@@ -38,6 +38,7 @@ internal readonly struct CombatUpdateResult
 internal sealed class CombatService : ICombatService
 {
     private const string WeaponDebugPrefix = "[WeaponDebug]";
+    private const bool EnableWeaponDebugLogs = false;
     private const float EnemyBaseCollisionRadiusFallback = 0.38f;
     private const float MinAttackPhaseDuration = 1.4f;
     private const float MaxFlankingPhaseDuration = 3.2f;
@@ -780,8 +781,11 @@ internal sealed class CombatService : ICombatService
         bool useProjectile = mode == FireMode.Projectile || mode == FireMode.Missile;
         bool fired;
 
-        Debug.Log(
-            $"{WeaponDebugPrefix} Fire request: owner={(weapon.OwnerObject != null ? weapon.OwnerObject.name : "None")} team={ownerFaction} weapon={weapon.Data.name} mode={mode}");
+        if (EnableWeaponDebugLogs)
+        {
+            Debug.Log(
+                $"{WeaponDebugPrefix} Fire request: owner={(weapon.OwnerObject != null ? weapon.OwnerObject.name : "None")} team={ownerFaction} weapon={weapon.Data.name} mode={mode}");
+        }
 
         if (useProjectile)
         {
@@ -794,12 +798,6 @@ internal sealed class CombatService : ICombatService
 
         if (fired)
         {
-            string shooterName = ownerFaction == CombatFaction.Player
-                ? "Игрок"
-                : (!string.IsNullOrWhiteSpace(sourceEnemyId)
-                    ? sourceEnemyId
-                    : (weapon.OwnerObject != null ? weapon.OwnerObject.name : "Враг"));
-            context.LogMessage?.Invoke(shooterName + " выстрелил: " + weapon.Data.name, "info");
             context.PlayWeaponShot?.Invoke(weapon.Data, weapon.GetMuzzlePosition(), ownerFaction);
         }
 
@@ -887,8 +885,11 @@ internal sealed class CombatService : ICombatService
             sourceDetachedTrailLifetime: weapon.Data.detachedTrailLifetime);
 
         CombatLayerUtility.ApplyProjectileLayer(projectileObject, ownerFaction);
-        Debug.Log(
-            $"{WeaponDebugPrefix} Projectile spawned: muzzle={(weapon.MuzzleTransform != null ? weapon.MuzzleTransform.name : "None")} position={origin} scale={projectileObject.transform.localScale.x:0.###}");
+        if (EnableWeaponDebugLogs)
+        {
+            Debug.Log(
+                $"{WeaponDebugPrefix} Projectile spawned: muzzle={(weapon.MuzzleTransform != null ? weapon.MuzzleTransform.name : "None")} position={origin} scale={projectileObject.transform.localScale.x:0.###}");
+        }
         return true;
     }
 
@@ -994,27 +995,27 @@ internal sealed class CombatService : ICombatService
 
             if (IsOwnedCollider(collider, weapon.OwnerObject))
             {
-                Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: owner collider.");
+                if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: owner collider.");
                 continue;
             }
 
             TeamMember teamMember = ResolveTeamMember(collider);
             if (teamMember == null)
             {
-                Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: no TeamMember.");
+                if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: no TeamMember.");
                 continue;
             }
 
             if (ownerFaction != CombatFaction.Neutral && teamMember.Faction == ownerFaction)
             {
-                Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: same team {ownerFaction}.");
+                if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: same team {ownerFaction}.");
                 continue;
             }
 
             IDamageable damageable = ResolveDamageable(collider);
             if (damageable == null)
             {
-                Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: no IDamageable.");
+                if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: no IDamageable.");
                 continue;
             }
 
@@ -1027,7 +1028,7 @@ internal sealed class CombatService : ICombatService
                 direction: shotDirection);
 
             damageable.TakeDamage(info);
-            Debug.Log($"{WeaponDebugPrefix} Hitscan damage applied to {collider.name}: {shotDamage:0.##}");
+            if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan damage applied to {collider.name}: {shotDamage:0.##}");
 
             if (ownerFaction == CombatFaction.Enemy)
             {

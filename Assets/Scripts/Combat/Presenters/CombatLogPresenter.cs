@@ -17,9 +17,19 @@ public sealed class CombatLogPresenter : MonoBehaviour
     [SerializeField] private RectTransform contentRect;
     [Tooltip("Максимальное количество строк в журнале. Старые строки удаляются первыми, чтобы журнал не рос бесконечно. Рекомендуемый диапазон: 50-120.")]
     [SerializeField, Min(1)] private int maxLogEntries = 80;
+    [Tooltip("Высота панели журнала в раскрытом виде.")]
+    [SerializeField, Min(24f)] private float expandedHeight = 200f;
+    [Tooltip("Высота панели журнала в свернутом виде.")]
+    [SerializeField, Min(24f)] private float collapsedHeight = 28f;
 
     private readonly List<string> entries = new List<string>();
     private bool shouldSnapToBottom;
+    private RectTransform panelRect;
+    private Image panelBackground;
+    private Outline panelOutline;
+    private Button toggleButton;
+    private TMP_Text toggleButtonText;
+    private bool isCollapsed;
 
     private void OnValidate()
     {
@@ -32,7 +42,11 @@ public sealed class CombatLogPresenter : MonoBehaviour
         logText = newLogText;
         scrollRect = newScrollRect;
         contentRect = newContentRect;
+        CachePanelReferences();
+        EnsureToggleButton();
         ConfigureScrollRect();
+        isCollapsed = false;
+        ApplyExpandedState(true);
         Refresh();
     }
 
@@ -49,6 +63,17 @@ public sealed class CombatLogPresenter : MonoBehaviour
         entries.Clear();
         shouldSnapToBottom = true;
         Refresh();
+    }
+
+    public void ToggleCollapsed()
+    {
+        SetCollapsed(!isCollapsed);
+    }
+
+    public void SetCollapsed(bool collapsed)
+    {
+        isCollapsed = collapsed;
+        ApplyExpandedState(!collapsed);
     }
 
     public void LogMessage(string message)
@@ -84,6 +109,141 @@ public sealed class CombatLogPresenter : MonoBehaviour
         UpdateScroll();
     }
 
+    private void CachePanelReferences()
+    {
+        panelRect = titleText != null ? titleText.transform.parent as RectTransform : null;
+        if (panelRect == null && scrollRect != null)
+        {
+            panelRect = scrollRect.transform as RectTransform;
+        }
+
+        if (panelRect != null)
+        {
+            panelBackground = panelRect.GetComponent<Image>();
+            panelOutline = panelRect.GetComponent<Outline>();
+        }
+    }
+
+    private void EnsureToggleButton()
+    {
+        if (panelRect == null)
+        {
+            return;
+        }
+
+        Transform existing = panelRect.Find("CombatLogToggle");
+        if (existing != null)
+        {
+            toggleButton = existing.GetComponent<Button>();
+            Transform existingLabel = existing.Find("Label");
+            toggleButtonText = existingLabel != null ? existingLabel.GetComponent<TMP_Text>() : null;
+            HookToggleButton();
+            return;
+        }
+
+        GameObject buttonObject = new GameObject("CombatLogToggle", typeof(RectTransform), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(panelRect, false);
+        buttonObject.transform.SetAsLastSibling();
+
+        RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
+        buttonRect.anchorMin = new Vector2(1f, 1f);
+        buttonRect.anchorMax = new Vector2(1f, 1f);
+        buttonRect.pivot = new Vector2(1f, 1f);
+        buttonRect.sizeDelta = new Vector2(30f, 22f);
+        buttonRect.anchoredPosition = new Vector2(-8f, -8f);
+
+        Image buttonBackground = buttonObject.GetComponent<Image>();
+        buttonBackground.color = new Color(0.08f, 0.14f, 0.2f, 0.95f);
+        buttonBackground.raycastTarget = true;
+
+        toggleButton = buttonObject.GetComponent<Button>();
+        toggleButton.transition = Selectable.Transition.ColorTint;
+
+        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        labelObject.transform.SetParent(buttonObject.transform, false);
+        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+
+        toggleButtonText = labelObject.GetComponent<TMP_Text>();
+        toggleButtonText.fontSize = 14f;
+        toggleButtonText.fontStyle = FontStyles.Bold;
+        toggleButtonText.alignment = TextAlignmentOptions.Center;
+        toggleButtonText.color = new Color(0.82f, 0.92f, 1f);
+        toggleButtonText.raycastTarget = false;
+
+        HookToggleButton();
+    }
+
+    private void HookToggleButton()
+    {
+        if (toggleButton == null)
+        {
+            return;
+        }
+
+        toggleButton.onClick.RemoveAllListeners();
+        toggleButton.onClick.AddListener(ToggleCollapsed);
+    }
+
+    private void ApplyExpandedState(bool expanded)
+    {
+        if (panelRect != null)
+        {
+            float targetHeight = expanded ? Mathf.Max(expandedHeight, collapsedHeight + 8f) : collapsedHeight;
+            Vector2 sizeDelta = panelRect.sizeDelta;
+            panelRect.sizeDelta = new Vector2(sizeDelta.x, targetHeight);
+        }
+
+        if (panelBackground != null)
+        {
+            panelBackground.enabled = expanded;
+        }
+
+        if (panelOutline != null)
+        {
+            panelOutline.enabled = expanded;
+        }
+
+        if (titleText != null)
+        {
+            titleText.gameObject.SetActive(expanded);
+        }
+
+        if (logText != null)
+        {
+            logText.gameObject.SetActive(expanded);
+        }
+
+        if (scrollRect != null)
+        {
+            scrollRect.enabled = expanded;
+        }
+
+        if (contentRect != null)
+        {
+            contentRect.gameObject.SetActive(expanded);
+        }
+
+        if (toggleButtonText != null)
+        {
+            toggleButtonText.text = expanded ? "−" : "+";
+        }
+
+        if (toggleButton != null)
+        {
+            toggleButton.targetGraphic = toggleButton.GetComponent<Image>();
+            toggleButton.gameObject.SetActive(true);
+        }
+
+        if (expanded)
+        {
+            Refresh();
+        }
+    }
+
     private void ConfigureScrollRect()
     {
         if (scrollRect == null)
@@ -100,7 +260,7 @@ public sealed class CombatLogPresenter : MonoBehaviour
 
     private void UpdateScroll()
     {
-        if (logText == null || contentRect == null)
+        if (isCollapsed || logText == null || contentRect == null)
         {
             return;
         }
