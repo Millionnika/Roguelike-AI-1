@@ -10658,7 +10658,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -561.6522, y: 22.785074}
+  m_AnchoredPosition: {x: -561.6522, y: 22.785095}
   m_SizeDelta: {x: 217.79, y: 49.1358}
   m_Pivot: {x: 1, y: 0}
 --- !u!1 &584196709
@@ -32201,7 +32201,7 @@ MonoBehaviour:
   m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 1920, y: 1080}
+  m_ReferenceResolution: {x: 2164.52, y: 997.05}
   m_ScreenMatchMode: 0
   m_MatchWidthOrHeight: 0.6
   m_PhysicalUnit: 3

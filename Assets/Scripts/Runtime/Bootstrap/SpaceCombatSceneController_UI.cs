@@ -62,14 +62,18 @@ public partial class SpaceCombatSceneController
         }
         hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
 
+        bool hasAuthoredHud = HasAuthoredInspectorHud(uiRoot);
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
         if (scaler == null)
         {
             scaler = canvasObject.AddComponent<CanvasScaler>();
         }
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1400f, 900f);
-        scaler.matchWidthOrHeight = 0.6f;
+        if (!hasAuthoredHud)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1400f, 900f);
+            scaler.matchWidthOrHeight = 0.6f;
+        }
 
         if (canvasObject.GetComponent<GraphicRaycaster>() == null)
         {
