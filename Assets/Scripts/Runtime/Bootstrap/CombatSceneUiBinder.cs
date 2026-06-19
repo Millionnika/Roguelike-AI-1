@@ -29,6 +29,10 @@ internal static class CombatSceneUiBinder
 
         Transform viewport = panel.Find("Viewport");
         scrollRect.viewport = viewport != null ? viewport.GetComponent<RectTransform>() : null;
+        if (titleText == null || logText == null || contentRect == null || scrollRect.viewport == null)
+        {
+            return false;
+        }
         combatLogPresenter.Configure(titleText, logText, scrollRect, contentRect);
         return true;
     }

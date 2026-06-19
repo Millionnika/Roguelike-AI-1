@@ -69,6 +69,11 @@ public sealed class WeaponInstance
 
     public bool CanFireAt(Vector3 targetWorldPosition)
     {
+        return CanFireAt(targetWorldPosition, 0f);
+    }
+
+    public bool CanFireAt(Vector3 targetWorldPosition, float targetRadius)
+    {
         if (Data == null || OwnerTransform == null || CooldownRemaining > 0f)
         {
             return false;
@@ -82,7 +87,8 @@ public sealed class WeaponInstance
         }
 
         float range = EffectiveMaxRange;
-        if (range > 0f && toTarget.sqrMagnitude > range * range)
+        float reach = Mathf.Max(0f, range + Mathf.Max(0f, targetRadius));
+        if (reach > 0f && toTarget.sqrMagnitude > reach * reach)
         {
             return false;
         }

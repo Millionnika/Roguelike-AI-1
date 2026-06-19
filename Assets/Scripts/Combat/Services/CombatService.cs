@@ -12,6 +12,7 @@ internal sealed class CombatUpdateContext
     public EnemyShip TargetEnemy;
     public bool HasPlayerTarget;
     public Vector3 PlayerTargetPosition;
+    public float PlayerTargetRadius;
     public Transform ProjectileRoot;
     public IPoolService PoolService;
     public int Wave;
@@ -682,8 +683,9 @@ internal sealed class CombatService : ICombatService
             }
 
             Vector3 targetPosition = context.PlayerTargetPosition;
+            float targetRadius = Mathf.Max(0f, context.PlayerTargetRadius);
             AimWeaponAt(weapon, targetPosition, deltaTime);
-            if (!weapon.CanFireAt(targetPosition))
+            if (!weapon.CanFireAt(targetPosition, targetRadius))
             {
                 continue;
             }

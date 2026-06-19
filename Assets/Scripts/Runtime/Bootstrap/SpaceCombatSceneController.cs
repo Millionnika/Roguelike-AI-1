@@ -2925,6 +2925,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     {
         Vector3 targetPoint = Vector3.zero;
         bool hasPlayerTarget = targetingController != null && targetingController.TryGetPlayerTargetPosition(out targetPoint);
+        float targetRadius = 0f;
+        if (targetingController != null)
+        {
+            targetingController.TryGetCurrentTargetRadius(out targetRadius);
+        }
         if (combatAudioController != null)
         {
             combatAudioController.SetPlayerTransform(player != null ? player.Transform : null);
@@ -2942,6 +2947,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             TargetEnemy = targetingController != null ? targetingController.TargetEnemy : null,
             HasPlayerTarget = hasPlayerTarget,
             PlayerTargetPosition = targetPoint,
+            PlayerTargetRadius = targetRadius,
             ProjectileRoot = projectileRoot,
             PoolService = poolService,
             Wave = wave,

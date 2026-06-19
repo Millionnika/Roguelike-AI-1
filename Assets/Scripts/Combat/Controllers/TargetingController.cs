@@ -575,6 +575,18 @@ public sealed class TargetingController : MonoBehaviour
         return false;
     }
 
+    public bool TryGetCurrentTargetRadius(out float targetRadius)
+    {
+        targetRadius = 0f;
+        if (!TryGetCurrentTargetTransform(out Transform targetTransform) || targetTransform == null)
+        {
+            return false;
+        }
+
+        targetRadius = ResolveTargetRadius(targetTransform);
+        return true;
+    }
+
     public void UpdateTargetState()
     {
         if (targetEnemy != null && !targetEnemy.IsAlive())
