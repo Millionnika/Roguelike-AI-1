@@ -556,6 +556,7 @@ internal sealed class CombatService : ICombatService
             return false;
         }
 
+        float playerRadius = ResolveCollisionRadius(context.Player != null ? context.Player.Transform : null);
         bool firedAny = false;
         for (int i = 0; i < enemy.WeaponInstances.Count; i++)
         {
@@ -567,7 +568,7 @@ internal sealed class CombatService : ICombatService
 
             weapon.Tick(deltaTime);
             AimWeaponAt(weapon, playerPosition, deltaTime);
-            if (!weapon.CanFireAt(playerPosition))
+            if (!weapon.CanFireAt(playerPosition, playerRadius))
             {
                 continue;
             }
@@ -793,6 +794,12 @@ internal sealed class CombatService : ICombatService
 
         if (fired)
         {
+            string shooterName = ownerFaction == CombatFaction.Player
+                ? "Игрок"
+                : (!string.IsNullOrWhiteSpace(sourceEnemyId)
+                    ? sourceEnemyId
+                    : (weapon.OwnerObject != null ? weapon.OwnerObject.name : "Враг"));
+            context.LogMessage?.Invoke(shooterName + " выстрелил: " + weapon.Data.name, "info");
             context.PlayWeaponShot?.Invoke(weapon.Data, weapon.GetMuzzlePosition(), ownerFaction);
         }
 

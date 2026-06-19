@@ -12,6 +12,7 @@ public sealed class PlayerShipController : MonoBehaviour
     private Material shieldHitMaterial;
     private Sprite shieldFallbackSprite;
     private Action<ShipEquipmentState> equipmentChanged;
+    private Action<string, string> combatLogMessage;
 
     public PlayerShip Player => player;
     public ShipEquipmentState EquipmentState => equipmentState;
@@ -20,12 +21,14 @@ public sealed class PlayerShipController : MonoBehaviour
         ShipEquipmentState sharedEquipmentState,
         Material newShieldHitMaterial,
         Sprite newShieldFallbackSprite,
-        Action<ShipEquipmentState> equipmentChangedCallback)
+        Action<ShipEquipmentState> equipmentChangedCallback,
+        Action<string, string> logMessageCallback = null)
     {
         equipmentState = sharedEquipmentState ?? new ShipEquipmentState();
         shieldHitMaterial = newShieldHitMaterial;
         shieldFallbackSprite = newShieldFallbackSprite;
         equipmentChanged = equipmentChangedCallback;
+        combatLogMessage = logMessageCallback;
     }
 
     public PlayerShip SpawnPlayer(Transform worldRoot)
@@ -235,7 +238,7 @@ public sealed class PlayerShipController : MonoBehaviour
 
     private void OnPlayerDamageApplied(DamageInfo info, DamageResolutionResult result)
     {
-        if (result.AppliedShieldDamage <= 0f)
+        if (result.AppliedShieldDamage <= 0f && result.AppliedArmorDamage <= 0f && result.AppliedHullDamage <= 0f)
         {
             return;
         }
@@ -244,6 +247,29 @@ public sealed class PlayerShipController : MonoBehaviour
         {
             player.ShieldVisual.PlayImpact(info.HitPoint, result.AppliedShieldDamage);
         }
+
+        if (combatLogMessage != null)
+        {
+            string sourceName = ResolveDamageSourceName(info.Source);
+            int totalDamage = Mathf.RoundToInt(Mathf.Max(0f, result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage));
+            combatLogMessage(sourceName + " " + totalDamage, "hit");
+        }
+    }
+
+    private static string ResolveDamageSourceName(GameObject sourceObject)
+    {
+        if (sourceObject == null)
+        {
+            return "Попадание";
+        }
+
+        EnemyBaseLair baseLair = sourceObject.GetComponentInParent<EnemyBaseLair>();
+        if (baseLair != null && !string.IsNullOrWhiteSpace(baseLair.name))
+        {
+            return baseLair.name;
+        }
+
+        return sourceObject.name;
     }
 
     private void ApplyShipVisualFromPrefab(ShipDataSO ship)

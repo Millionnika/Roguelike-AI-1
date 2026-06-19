@@ -212,6 +212,15 @@ public sealed class EnemyBaseLair : MonoBehaviour
             return;
         }
 
+        if (sceneController != null)
+        {
+            int totalDamage = Mathf.RoundToInt(Mathf.Max(0f, result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage));
+            if (totalDamage > 0)
+            {
+                sceneController.ReportCombatLog(name + " " + totalDamage, "hit");
+            }
+        }
+
         float currentTotal = Mathf.Max(0f, result.State.Shield) + Mathf.Max(0f, result.State.Armor) + Mathf.Max(0f, result.State.Hull);
         float lostRatio = 1f - (currentTotal / Mathf.Max(1f, initialTotalDurability));
         float triggerRatio = Mathf.Clamp01(spawnTriggerDamagePercent / 100f);
@@ -383,6 +392,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
         if (sceneController != null && experienceReward > 0)
         {
             sceneController.AddExternalExperience(experienceReward);
+            sceneController.ReportCombatLog(name + " уничтожена", "warning");
         }
 
         Destroy(gameObject);

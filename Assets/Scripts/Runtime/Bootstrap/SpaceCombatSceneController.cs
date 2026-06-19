@@ -648,7 +648,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             playerShipController = gameObject.AddComponent<PlayerShipController>();
         }
 
-        playerShipController.Initialize(equipmentState, shieldHitMaterial, ringSprite, _ => NotifyEquipmentStateChanged());
+        playerShipController.Initialize(equipmentState, shieldHitMaterial, ringSprite, _ => NotifyEquipmentStateChanged(), LogMessage);
         player = playerShipController.Player;
     }
 
@@ -1532,7 +1532,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private void OnEnemyDamageApplied(EnemyShip enemy, DamageInfo info, DamageResolutionResult result)
     {
-        if (enemy == null || result.AppliedShieldDamage <= 0f)
+        if (enemy == null)
         {
             return;
         }
@@ -1541,6 +1541,17 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         {
             enemy.ShieldVisual.PlayImpact(info.HitPoint, result.AppliedShieldDamage);
         }
+
+        int totalDamage = Mathf.RoundToInt(Mathf.Max(0f, result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage));
+        if (totalDamage > 0)
+        {
+            ReportCombatLog(enemy.Id + " " + totalDamage, "hit");
+        }
+    }
+
+    internal void ReportCombatLog(string message, string kind = "info")
+    {
+        LogMessage(message, kind);
     }
 
     private void NotifyEquipmentStateChanged()
