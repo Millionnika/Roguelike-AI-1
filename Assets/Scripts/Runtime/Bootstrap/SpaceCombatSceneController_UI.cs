@@ -380,10 +380,10 @@ public partial class SpaceCombatSceneController
             AddOutline(slot.gameObject, new Color(0.19f, 0.36f, 0.48f, 1f));
             slot.gameObject.AddComponent<Button>();
 
-            TMP_Text key = CreateText("Key", slot.transform, string.Empty, 10, FontStyle.Bold, Color.white);
+            TMP_Text key = CreateText("Key", slot.transform, string.Empty, 6, FontStyle.Bold, Color.white);
             SetAnchoredRect(key.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f), new Vector2(0f, -28f));
 
-            TMP_Text label = CreateText("Label", slot.transform, string.Empty, 11, FontStyle.Bold, new Color(0.84f, 0.92f, 1f));
+            TMP_Text label = CreateText("Label", slot.transform, string.Empty, 8, FontStyle.Bold, new Color(0.84f, 0.92f, 1f));
             label.alignment = TextAlignmentOptions.Center;
             SetAnchoredRect(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(6f, 24f), new Vector2(-6f, -24f));
 

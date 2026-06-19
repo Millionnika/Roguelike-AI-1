@@ -1,1 +1,1 @@
-v0.6.9-ui-module-hotkey-tidy
+﻿v0.6.10-ui-tmp-hotkeys

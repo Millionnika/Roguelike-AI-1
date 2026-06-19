@@ -207,12 +207,18 @@ public sealed class PlayerModuleController : MonoBehaviour
                 module.SlotTitle = slotTitle;
                 if (module.SlotKey != null)
                 {
-                    module.SlotKey.text = module.KeyLabel;
-                    module.SlotKey.fontSize = 10f;
+                    module.SlotKey.text = (module.KeyLabel ?? string.Empty).Trim('[', ']');
+                    module.SlotKey.fontSize = 6.5f;
                     module.SlotKey.alignment = TextAlignmentOptions.Center;
                     module.SlotKey.raycastTarget = false;
                 }
-                if (module.SlotTitle != null) module.SlotTitle.text = module.Name;
+                if (module.SlotTitle != null)
+                {
+                    module.SlotTitle.text = module.Name;
+                    module.SlotTitle.fontSize = 8f;
+                    module.SlotTitle.alignment = TextAlignmentOptions.Center;
+                    module.SlotTitle.raycastTarget = false;
+                }
                 updateModuleVisual?.Invoke(module);
             }
             else
