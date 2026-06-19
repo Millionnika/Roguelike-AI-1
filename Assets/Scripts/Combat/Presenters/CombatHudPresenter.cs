@@ -94,11 +94,18 @@ public sealed class CombatHudPresenter : MonoBehaviour
     {
         if (uiRoot == null)
         {
-            Debug.LogWarning("CombatHudPresenter: корневой объект UI не назначен.");
+            Debug.LogWarning("CombatHudPresenter: РєРѕСЂРЅРµРІРѕР№ РѕР±СЉРµРєС‚ UI РЅРµ РЅР°Р·РЅР°С‡РµРЅ.");
             return;
         }
 
-        if (uiRoot.Find("OverviewPanel") != null || uiRoot.Find("PlayerStatus") != null || uiRoot.Find("EquipmentPanel") != null)
+        bool hasAuthoredHud =
+            uiRoot.Find("OverviewPanel") != null ||
+            uiRoot.Find("PlayerStatus") != null ||
+            uiRoot.Find("EquipmentPanel") != null ||
+            uiRoot.Find("CombatLog") != null ||
+            uiRoot.Find("ModulePanel") != null;
+
+        if (hasAuthoredHud)
         {
             BindOverviewPanel(uiRoot);
             BindPlayerStatusPanel(uiRoot);
@@ -632,9 +639,6 @@ public sealed class CombatHudPresenter : MonoBehaviour
         authoredPanel.gameObject.SetActive(true);
         if (runtimePanel != null) runtimePanel.gameObject.SetActive(false);
 
-        RectTransform panelRect = authoredPanel.GetComponent<RectTransform>();
-        bool panelHadInvertedAnchors = NormalizeAuthoredRect(panelRect);
-        AlignEquipmentPanelToModulePanelIfNeeded(uiRoot, panelRect, panelHadInvertedAnchors);
         DisableDuplicateEquipmentPanels(uiRoot, authoredPanel);
         EquipmentUIController runtimeController = authoredPanel.GetComponent<EquipmentUIController>();
         if (runtimeController == null)
@@ -910,77 +914,9 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
     }
 
-    private static bool NormalizeAuthoredRect(RectTransform rect)
-    {
-        if (rect == null)
-        {
-            return false;
-        }
 
-        Vector2 anchorMin = rect.anchorMin;
-        Vector2 anchorMax = rect.anchorMax;
-        bool changed = false;
 
-        if (anchorMin.x > anchorMax.x)
-        {
-            float temp = anchorMin.x;
-            anchorMin.x = anchorMax.x;
-            anchorMax.x = temp;
-            changed = true;
-        }
 
-        if (anchorMin.y > anchorMax.y)
-        {
-            float temp = anchorMin.y;
-            anchorMin.y = anchorMax.y;
-            anchorMax.y = temp;
-            changed = true;
-        }
-
-        if (changed)
-        {
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-        }
-
-        return changed;
-    }
-
-    private static void AlignEquipmentPanelToModulePanelIfNeeded(Transform uiRoot, RectTransform equipmentPanelRect, bool forceAlign)
-    {
-        if (uiRoot == null || equipmentPanelRect == null)
-        {
-            return;
-        }
-
-        Transform modulePanelTransform = uiRoot.Find("ModulePanel");
-        RectTransform modulePanelRect = modulePanelTransform != null ? modulePanelTransform.GetComponent<RectTransform>() : null;
-        if (modulePanelRect == null)
-        {
-            return;
-        }
-
-        bool hasInvalidAnchors =
-            equipmentPanelRect.anchorMin.x > equipmentPanelRect.anchorMax.x ||
-            equipmentPanelRect.anchorMin.y > equipmentPanelRect.anchorMax.y;
-        bool hasInvalidSize = equipmentPanelRect.sizeDelta.x <= 0f || equipmentPanelRect.sizeDelta.y <= 0f;
-        bool shouldAutoAlign = forceAlign || hasInvalidAnchors || hasInvalidSize;
-        if (!shouldAutoAlign)
-        {
-            return;
-        }
-
-        equipmentPanelRect.anchorMin = modulePanelRect.anchorMin;
-        equipmentPanelRect.anchorMax = modulePanelRect.anchorMax;
-        equipmentPanelRect.pivot = modulePanelRect.pivot;
-
-        float moduleWidth = Mathf.Max(200f, modulePanelRect.sizeDelta.x);
-        float moduleHeight = Mathf.Max(48f, modulePanelRect.sizeDelta.y);
-        equipmentPanelRect.sizeDelta = new Vector2(moduleWidth * 1.95f, moduleHeight * 1.9f);
-        equipmentPanelRect.anchoredPosition = new Vector2(
-            modulePanelRect.anchoredPosition.x + moduleWidth + 26f,
-            modulePanelRect.anchoredPosition.y);
-    }
 
     private Image CreateImage(string objectName, Transform parent, Color color)
     {

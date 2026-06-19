@@ -215,7 +215,10 @@ public partial class SpaceCombatSceneController
         return uiRoot != null &&
                (uiRoot.Find("OverviewPanel") != null ||
                 uiRoot.Find("StartMenu") != null ||
-                uiRoot.Find("PlayerStatus") != null);
+                uiRoot.Find("PlayerStatus") != null ||
+                uiRoot.Find("ModulePanel") != null ||
+                uiRoot.Find("EquipmentPanel") != null ||
+                uiRoot.Find("CombatLog") != null);
     }
 
     private void BindCombatLogPanel(Transform uiRoot)
