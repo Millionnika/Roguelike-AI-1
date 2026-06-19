@@ -1,1 +1,1 @@
-﻿v0.6.10-ui-tmp-hotkeys
+﻿v0.6.11-ui-equipment-compact

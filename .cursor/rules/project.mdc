@@ -98,6 +98,7 @@
 - `CombatLogPresenter` теперь берёт expanded-height из сценового `CombatLog`, а не из жёсткой константы, чтобы журнал не менял высоту при запуске.
 - `InspectorUI` теперь держит сценовой `CanvasScaler.referenceResolution` без runtime-переопределения для authored HUD; в Play Mode HUD остаётся на масштабе `0.510506`, а `EquipmentPanel` / `ModulePanel` больше не скачут при старте.
 - `ModulePanel` hotkeys now use plain digits without brackets, and TMP sizes were lowered so the scene-authored HUD stays compact.
-- Текущая рабочая опорная версия: `v0.6.10-ui-tmp-hotkeys`.
+- `EquipmentPanel` slots were reduced to `32x32`, keybind labels are hidden, and the prefab/runtime fallback now matches the compact EVE-like look.
+- Текущая рабочая опорная версия: `v0.6.11-ui-equipment-compact`.
 - Следующий приоритет: коротко визуально перепроверить combat HUD в сцене, затем возвращаться к `enemy/base spawning`.
 - Поддерживать карту проекта в актуальном виде после крупных изменений структуры или систем.

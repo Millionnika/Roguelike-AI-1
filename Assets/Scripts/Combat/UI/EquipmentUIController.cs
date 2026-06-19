@@ -539,16 +539,16 @@ public sealed class EquipmentUIController : MonoBehaviour
         root.transform.SetParent(parent, false);
 
         RectTransform rootRect = root.GetComponent<RectTransform>();
-        rootRect.sizeDelta = new Vector2(72f, 72f);
+        rootRect.sizeDelta = new Vector2(32f, 32f);
 
         Image background = root.GetComponent<Image>();
         background.color = new Color(0.05f, 0.1f, 0.14f, 0.92f);
 
         LayoutElement layout = root.GetComponent<LayoutElement>();
-        layout.preferredWidth = 72f;
-        layout.preferredHeight = 72f;
-        layout.minWidth = 72f;
-        layout.minHeight = 72f;
+        layout.preferredWidth = 32f;
+        layout.preferredHeight = 32f;
+        layout.minWidth = 32f;
+        layout.minHeight = 32f;
 
         GameObject iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
         iconGo.transform.SetParent(root.transform, false);
@@ -556,8 +556,8 @@ public sealed class EquipmentUIController : MonoBehaviour
         iconRect.anchorMin = new Vector2(0.5f, 0.5f);
         iconRect.anchorMax = new Vector2(0.5f, 0.5f);
         iconRect.pivot = new Vector2(0.5f, 0.5f);
-        iconRect.sizeDelta = new Vector2(36f, 36f);
-        iconRect.anchoredPosition = new Vector2(0f, 4f);
+        iconRect.sizeDelta = new Vector2(20f, 20f);
+        iconRect.anchoredPosition = Vector2.zero;
         Image iconImage = iconGo.GetComponent<Image>();
         iconImage.color = new Color(1f, 1f, 1f, 0.25f);
 
@@ -568,9 +568,9 @@ public sealed class EquipmentUIController : MonoBehaviour
         keyRect.anchorMax = new Vector2(1f, 1f);
         keyRect.pivot = new Vector2(0.5f, 1f);
         keyRect.anchoredPosition = new Vector2(0f, -4f);
-        keyRect.sizeDelta = new Vector2(0f, 18f);
+        keyRect.sizeDelta = new Vector2(0f, 12f);
         TMP_Text keyText = keyGo.GetComponent<TMP_Text>();
-        keyText.fontSize = 12;
+        keyText.fontSize = 6.5f;
         keyText.alignment = TextAlignmentOptions.Center;
         keyText.color = Color.white;
         keyText.raycastTarget = false;

@@ -99,6 +99,13 @@ private void NormalizeKeyBindPresentation()
             keyBindText.alignment = TextAlignmentOptions.Center;
             keyBindText.color = Color.white;
             keyBindText.raycastTarget = false;
+            keyBindText.gameObject.SetActive(false);
+        }
+
+        Text legacyKey = GetComponentInChildren<Text>(true);
+        if (legacyKey != null)
+        {
+            legacyKey.gameObject.SetActive(false);
         }
     }
 

@@ -530,14 +530,14 @@ public static class EquipmentUiSceneBuilder
 
         GameObject root = new GameObject("SlotUI", typeof(RectTransform), typeof(Image), typeof(LayoutElement), typeof(SlotUI));
         RectTransform rootRect = root.GetComponent<RectTransform>();
-        rootRect.sizeDelta = new Vector2(72f, 72f);
+        rootRect.sizeDelta = new Vector2(32f, 32f);
         Image rootImage = root.GetComponent<Image>();
         rootImage.color = new Color(0.05f, 0.1f, 0.14f, 0.92f);
         LayoutElement layout = root.GetComponent<LayoutElement>();
-        layout.preferredWidth = 72f;
-        layout.preferredHeight = 72f;
-        layout.minWidth = 72f;
-        layout.minHeight = 72f;
+        layout.preferredWidth = 32f;
+        layout.preferredHeight = 32f;
+        layout.minWidth = 32f;
+        layout.minHeight = 32f;
 
         GameObject iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
         iconGo.transform.SetParent(root.transform, false);
@@ -545,8 +545,8 @@ public static class EquipmentUiSceneBuilder
         iconRect.anchorMin = new Vector2(0.5f, 0.5f);
         iconRect.anchorMax = new Vector2(0.5f, 0.5f);
         iconRect.pivot = new Vector2(0.5f, 0.5f);
-        iconRect.sizeDelta = new Vector2(36f, 36f);
-        iconRect.anchoredPosition = new Vector2(0f, 4f);
+        iconRect.sizeDelta = new Vector2(20f, 20f);
+        iconRect.anchoredPosition = Vector2.zero;
         Image iconImage = iconGo.GetComponent<Image>();
         iconImage.color = new Color(1f, 1f, 1f, 0.25f);
 
@@ -560,7 +560,7 @@ public static class EquipmentUiSceneBuilder
         keyRect.sizeDelta = new Vector2(0f, 18f);
         Text keyText = keyGo.GetComponent<Text>();
         keyText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        keyText.fontSize = 12;
+        keyText.fontSize = 6;
         keyText.alignment = TextAnchor.MiddleCenter;
         keyText.color = Color.white;
         keyText.text = "1";
