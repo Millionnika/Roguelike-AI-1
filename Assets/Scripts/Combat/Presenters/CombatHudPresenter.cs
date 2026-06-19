@@ -160,9 +160,9 @@ public sealed class CombatHudPresenter : MonoBehaviour
         if (levelText != null) levelText.text = Localize("level_label") + context.Player.Level;
         if (experienceText != null) experienceText.text = Localize("xp_label") + context.Player.Experience + " / " + context.Player.ExperienceToNext;
 
-        UpdateTargetPanel(context.Player, targetEnemy, targetBase);
+        UpdateTargetPanel(context.Player, targetEnemy, targetBase, context.TargetingController);
         UpdatePlayerBars(context.Player);
-        UpdateOverviewRows(context.Player, context.Enemies, context.EnemyBases, context.TargetingController);
+        UpdateOverviewRows(context.Player, context.Enemies, context.EnemyBases, context.AlliedBases, context.PortalTransform, context.TargetingController);
         UpdateStatus(context);
 
         if (equipmentUiController != null)
@@ -218,6 +218,12 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 }
 
                 EnemyBaseLair baseLair = row.BaseLair;
+                if (row.Kind == OverviewRowKind.AlliedBase || row.Kind == OverviewRowKind.Portal)
+                {
+                    return row.TargetTransform != null &&
+                           targetingController.TrySelectFromOverview(row.TargetTransform, row.DisplayName, engageAutoApproach);
+                }
+
                 return baseLair != null && baseLair.IsAlive && targetingController.TrySelectFromOverview(baseLair, engageAutoApproach);
             }
         }
@@ -230,13 +236,14 @@ public sealed class CombatHudPresenter : MonoBehaviour
         return overviewPanelRect != null && RectTransformUtility.RectangleContainsScreenPoint(overviewPanelRect, screenPosition, null);
     }
 
-    private void UpdateTargetPanel(PlayerShip player, EnemyShip targetEnemy, EnemyBaseLair targetBase)
+    private void UpdateTargetPanel(PlayerShip player, EnemyShip targetEnemy, EnemyBaseLair targetBase, TargetingController targetingController)
     {
         bool hasEnemyTarget = targetEnemy != null && targetEnemy.IsAlive();
         bool hasBaseTarget = targetBase != null && targetBase.IsAlive;
+        bool hasGenericTarget = !hasEnemyTarget && !hasBaseTarget && targetingController != null && targetingController.TryGetCurrentTargetTransform(out _);
         if (targetPanel != null)
         {
-            targetPanel.gameObject.SetActive(hasEnemyTarget || hasBaseTarget);
+            targetPanel.gameObject.SetActive(hasEnemyTarget || hasBaseTarget || hasGenericTarget);
         }
 
         if (hasEnemyTarget)
@@ -258,6 +265,30 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         if (!hasBaseTarget)
         {
+            if (!hasGenericTarget)
+            {
+                return;
+            }
+
+            if (targetNameText != null)
+            {
+                string label = targetingController != null && !string.IsNullOrWhiteSpace(targetingController.CurrentTargetLabel)
+                    ? targetingController.CurrentTargetLabel
+                    : Localize("target_none_name");
+                targetNameText.text = label;
+            }
+
+            if (targetDistanceText != null && player.Transform != null && targetingController.TryGetCurrentTargetTransform(out Transform genericTarget))
+            {
+                targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, genericTarget.position).ToString("0.0") + " km";
+            }
+
+            SetFillWidth(targetShieldFill, 0f, 252f);
+            SetFillWidth(targetArmorFill, 0f, 252f);
+            SetFillWidth(targetHullFill, 0f, 252f);
+            if (targetShieldValueText != null) targetShieldValueText.text = "0 / 0";
+            if (targetArmorValueText != null) targetArmorValueText.text = "0 / 0";
+            if (targetHullValueText != null) targetHullValueText.text = "0 / 0";
             return;
         }
 
@@ -298,6 +329,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         PlayerShip player,
         IReadOnlyList<EnemyShip> enemies,
         IReadOnlyList<EnemyBaseLair> enemyBases,
+        IReadOnlyList<AlliedRepairBase> alliedBases,
+        Transform portalTransform,
         TargetingController targetingController)
     {
         if (player == null || player.Transform == null)
@@ -320,6 +353,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 {
                     Kind = OverviewRowKind.Enemy,
                     Enemy = enemy,
+                    TargetTransform = enemy.Transform,
+                    DisplayName = enemy.Id,
                     Distance = Vector3.Distance(player.Transform.position, enemy.Transform.position)
                 });
             }
@@ -339,9 +374,42 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 {
                     Kind = OverviewRowKind.Base,
                     BaseLair = baseLair,
+                    TargetTransform = baseLair.transform,
+                    DisplayName = baseLair.name,
                     Distance = Vector3.Distance(player.Transform.position, baseLair.transform.position)
                 });
             }
+        }
+
+        if (alliedBases != null)
+        {
+            for (int i = 0; i < alliedBases.Count; i++)
+            {
+                AlliedRepairBase alliedBase = alliedBases[i];
+                if (alliedBase == null)
+                {
+                    continue;
+                }
+
+                overviewEntries.Add(new OverviewRowEntry
+                {
+                    Kind = OverviewRowKind.AlliedBase,
+                    TargetTransform = alliedBase.transform,
+                    DisplayName = alliedBase.name,
+                    Distance = Vector3.Distance(player.Transform.position, alliedBase.transform.position)
+                });
+            }
+        }
+
+        if (portalTransform != null && portalTransform.gameObject.activeInHierarchy)
+        {
+            overviewEntries.Add(new OverviewRowEntry
+            {
+                Kind = OverviewRowKind.Portal,
+                TargetTransform = portalTransform,
+                DisplayName = portalTransform.name,
+                Distance = Vector3.Distance(player.Transform.position, portalTransform.position)
+            });
         }
 
         overviewEntries.Sort(CompareOverviewEntries);
@@ -365,11 +433,11 @@ public sealed class CombatHudPresenter : MonoBehaviour
             overviewRows[i].Kind = entry.Kind;
             overviewRows[i].Enemy = entry.Enemy;
             overviewRows[i].BaseLair = entry.BaseLair;
+            overviewRows[i].TargetTransform = entry.TargetTransform;
+            overviewRows[i].DisplayName = entry.DisplayName;
             if (overviewRows[i].RootText != null)
             {
-                overviewRows[i].RootText.text = entry.Kind == OverviewRowKind.Enemy
-                    ? string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", entry.Enemy.Id, entry.Enemy.Type, entry.Distance)
-                    : string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", entry.BaseLair.name, "BASE", entry.Distance);
+                overviewRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", entry.DisplayName, GetOverviewTypeLabel(entry.Kind), entry.Distance);
             }
 
             float shieldPercent = 0f;
@@ -396,9 +464,15 @@ public sealed class CombatHudPresenter : MonoBehaviour
             Image background = overviewRows[i].RootTransform != null ? overviewRows[i].RootTransform.GetComponent<Image>() : null;
             if (background != null)
             {
+                bool genericSelected = false;
+                if (targetingController != null && entry.TargetTransform != null && targetingController.TryGetCurrentTargetTransform(out Transform currentTarget))
+                {
+                    genericSelected = currentTarget == entry.TargetTransform;
+                }
                 bool selected =
                     (entry.Kind == OverviewRowKind.Enemy && entry.Enemy == targetingController.TargetEnemy) ||
-                    (entry.Kind == OverviewRowKind.Base && entry.BaseLair == targetingController.TargetBase);
+                    (entry.Kind == OverviewRowKind.Base && entry.BaseLair == targetingController.TargetBase) ||
+                    ((entry.Kind == OverviewRowKind.AlliedBase || entry.Kind == OverviewRowKind.Portal) && genericSelected);
                 background.color = selected
                     ? new Color(0.12f, 0.3f, 0.42f, 1f)
                     : new Color(0.06f, 0.11f, 0.16f, 0.95f);
@@ -408,7 +482,48 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
     private static int CompareOverviewEntries(OverviewRowEntry left, OverviewRowEntry right)
     {
+        int leftPriority = GetOverviewKindPriority(left.Kind);
+        int rightPriority = GetOverviewKindPriority(right.Kind);
+        if (leftPriority != rightPriority)
+        {
+            return leftPriority.CompareTo(rightPriority);
+        }
+
         return left.Distance.CompareTo(right.Distance);
+    }
+
+    private static int GetOverviewKindPriority(OverviewRowKind kind)
+    {
+        switch (kind)
+        {
+            case OverviewRowKind.AlliedBase:
+                return 0;
+            case OverviewRowKind.Base:
+                return 1;
+            case OverviewRowKind.Portal:
+                return 2;
+            case OverviewRowKind.Enemy:
+                return 3;
+            default:
+                return 4;
+        }
+    }
+
+    private static string GetOverviewTypeLabel(OverviewRowKind kind)
+    {
+        switch (kind)
+        {
+            case OverviewRowKind.AlliedBase:
+                return "ALLY";
+            case OverviewRowKind.Base:
+                return "BASE";
+            case OverviewRowKind.Portal:
+                return "PORTAL";
+            case OverviewRowKind.Enemy:
+                return "ENEMY";
+            default:
+                return string.Empty;
+        }
     }
 
     private void UpdateStatus(CombatHudContext context)
@@ -1003,6 +1118,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         public OverviewRowKind Kind;
         public EnemyShip Enemy;
         public EnemyBaseLair BaseLair;
+        public Transform TargetTransform;
+        public string DisplayName;
     }
 
     private sealed class OverviewRowEntry
@@ -1010,6 +1127,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         public OverviewRowKind Kind;
         public EnemyShip Enemy;
         public EnemyBaseLair BaseLair;
+        public Transform TargetTransform;
+        public string DisplayName;
         public float Distance;
     }
 }
@@ -1019,9 +1138,11 @@ internal struct CombatHudContext
     public PlayerShip Player;
     public IReadOnlyList<EnemyShip> Enemies;
     public IReadOnlyList<EnemyBaseLair> EnemyBases;
+    public IReadOnlyList<AlliedRepairBase> AlliedBases;
     public IReadOnlyList<ModuleState> Modules;
     public ShipEquipmentState EquipmentState;
     public TargetingController TargetingController;
+    public Transform PortalTransform;
     public int CurrentWave;
     public bool GameStarted;
     public bool GameOver;
@@ -1037,6 +1158,8 @@ internal struct CombatHudContext
 internal enum OverviewRowKind
 {
     Empty,
+    AlliedBase,
     Enemy,
-    Base
+    Base,
+    Portal
 }

@@ -229,6 +229,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private bool suppressPointerMovementUntilRelease;
     private int enemySpawnSequence;
     private readonly List<EnemyBaseLair> activeEnemyBases = new List<EnemyBaseLair>();
+    private readonly List<AlliedRepairBase> activeAlliedBases = new List<AlliedRepairBase>();
     private AlliedRepairBase alliedRepairBaseInstance;
     private bool sectorUsesBaseObjective;
     private float homePortalCountdownTimer = -1f;
@@ -254,6 +255,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     public ShipEquipmentState CurrentEquipmentState => playerShipController != null ? playerShipController.EquipmentState : equipmentState;
     internal IReadOnlyList<EnemyShip> ActiveEnemies => enemies;
     internal IReadOnlyList<EnemyBaseLair> ActiveEnemyBases => activeEnemyBases;
+    internal IReadOnlyList<AlliedRepairBase> ActiveAlliedBases => activeAlliedBases;
     internal Transform ActivePortalTransform => gateTransform != null && gateTransform.gameObject.activeInHierarchy ? gateTransform : null;
 
     internal void ConfigureServices(
@@ -567,7 +569,16 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             targetingController = gameObject.AddComponent<TargetingController>();
         }
 
-        targetingController.Initialize(player, enemies, activeEnemyBases, worldRoot, mainCamera != null ? mainCamera : Camera.main, LogMessage, Localize);
+        targetingController.Initialize(
+            player,
+            enemies,
+            activeEnemyBases,
+            activeAlliedBases,
+            ActivePortalTransform,
+            worldRoot,
+            mainCamera != null ? mainCamera : Camera.main,
+            LogMessage,
+            Localize);
         targetingController.SetEquipmentState(CurrentEquipmentState);
     }
 
@@ -987,6 +998,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         minimapController?.Cleanup();
         sectorObjectiveController?.CleanupObjective();
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
         ResetSectorRuntimeState();
         combatSceneReferences?.ClearTransientHud();
         combatSceneReferences?.ClearWorldRoots();
@@ -1607,6 +1619,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             combatLogPresenter.Clear();
         }
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
         ResetSectorRuntimeState();
         sectorObjectiveController?.CleanupObjective();
         if (gateTransform != null)
@@ -1908,6 +1921,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private void OnSectorTravelStarted()
     {
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
         ResetSectorRuntimeState();
         sectorObjectiveController?.CleanupObjective();
         if (timelineSpawnController != null)
@@ -2217,6 +2231,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
             sectorUsesBaseObjective = activeEnemyBases.Count > 0;
             LogMessage("Базы сектора: " + activeEnemyBases.Count);
+            LogMessage("Союзная база: " + (alliedRepairBaseInstance != null ? alliedRepairBaseInstance.name : "нет"));
+            LogMessage("Портал: " + (ActivePortalTransform != null ? ActivePortalTransform.name : "нет"));
         }
 
         if (spawnAlliedRepairBase)
@@ -2273,6 +2289,10 @@ public partial class SpaceCombatSceneController : MonoBehaviour
                 alliedBaseHealStrength,
                 alliedBaseHealCooldown,
                 radius: 3.2f);
+            if (!activeAlliedBases.Contains(alliedRepairBaseInstance))
+            {
+                activeAlliedBases.Add(alliedRepairBaseInstance);
+            }
         }
     }
 
@@ -2353,6 +2373,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private void ClearBases()
     {
         CombatSceneCleanupService.ClearBases(activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
         sectorUsesBaseObjective = false;
         homePortalCountdownTimer = -1f;
         homePortalTransitionTriggered = false;
@@ -2484,6 +2505,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         EnsurePlayerProgressionController();
         playerProgressionController?.ResetRunState();
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
         ResetSectorRuntimeState();
         ShowPauseMenu(false);
         ShowGameOverPanel(false);
@@ -3254,9 +3276,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             Player = player,
             Enemies = enemies,
             EnemyBases = activeEnemyBases,
+            AlliedBases = activeAlliedBases,
             Modules = playerModuleController != null ? playerModuleController.ReadOnlyModules : null,
             EquipmentState = CurrentEquipmentState,
             TargetingController = targetingController,
+            PortalTransform = ActivePortalTransform,
             CurrentWave = wave,
             GameStarted = gameStarted,
             GameOver = gameOver,

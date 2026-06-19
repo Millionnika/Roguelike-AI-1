@@ -52,6 +52,8 @@ public sealed class TargetingController : MonoBehaviour
 
     private IReadOnlyList<EnemyShip> enemies;
     private IReadOnlyList<EnemyBaseLair> enemyBases;
+    private IReadOnlyList<AlliedRepairBase> alliedBases;
+    private Transform portalTransform;
     private PlayerShip player;
     private Camera mainCamera;
     private Transform worldRoot;
@@ -60,6 +62,8 @@ public sealed class TargetingController : MonoBehaviour
 
     private EnemyShip targetEnemy;
     private EnemyBaseLair targetBase;
+    private Transform targetTransformOverride;
+    private string targetLabelOverride;
     private bool manualTargetSelection;
     private bool manualAutoApproachRequested;
     private GameObject targetFrameObject;
@@ -77,6 +81,33 @@ public sealed class TargetingController : MonoBehaviour
     public EnemyBaseLair TargetBase => targetBase;
     public bool AutoTargetEnabled => autoTargetEnabled;
     public bool HasPlayerTarget => TryGetPlayerTargetPosition(out _);
+    public string CurrentTargetLabel
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(targetLabelOverride))
+            {
+                return targetLabelOverride;
+            }
+
+            if (targetEnemy != null)
+            {
+                return targetEnemy.Id;
+            }
+
+            if (targetBase != null)
+            {
+                return targetBase.name;
+            }
+
+            if (targetTransformOverride != null)
+            {
+                return targetTransformOverride.name;
+            }
+
+            return string.Empty;
+        }
+    }
     public Vector3 PlayerTargetPosition
     {
         get
@@ -90,6 +121,8 @@ public sealed class TargetingController : MonoBehaviour
         PlayerShip playerShip,
         IReadOnlyList<EnemyShip> enemyList,
         IReadOnlyList<EnemyBaseLair> enemyBaseList,
+        IReadOnlyList<AlliedRepairBase> alliedBaseList,
+        Transform portalTransform,
         Transform worldRootTransform,
         Camera camera,
         Action<string, string> logCallback,
@@ -98,6 +131,8 @@ public sealed class TargetingController : MonoBehaviour
         player = playerShip;
         enemies = enemyList;
         enemyBases = enemyBaseList;
+        alliedBases = alliedBaseList;
+        this.portalTransform = portalTransform;
         worldRoot = worldRootTransform;
         mainCamera = camera;
         logMessage = logCallback;
@@ -112,6 +147,16 @@ public sealed class TargetingController : MonoBehaviour
     internal void SetEnemyBases(IReadOnlyList<EnemyBaseLair> baseList)
     {
         enemyBases = baseList;
+    }
+
+    internal void SetAlliedBases(IReadOnlyList<AlliedRepairBase> baseList)
+    {
+        alliedBases = baseList;
+    }
+
+    internal void SetPortalTransform(Transform portal)
+    {
+        portalTransform = portal;
     }
 
     internal void SetPlayer(PlayerShip playerShip)
@@ -144,6 +189,8 @@ public sealed class TargetingController : MonoBehaviour
 
     internal void SetTargetEnemy(EnemyShip enemy)
     {
+        targetTransformOverride = null;
+        targetLabelOverride = string.Empty;
         if (manualTargetSelection)
         {
             // РџСЂРёРѕСЂРёС‚РµС‚ СЂСѓС‡РЅРѕРіРѕ РІС‹Р±РѕСЂР° РёРіСЂРѕРєР°: Р°РІС‚Рѕ-РѕР±РЅРѕРІР»РµРЅРёСЏ РЅРµ РґРѕР»Р¶РЅС‹ РїРµСЂРµР·Р°РїРёСЃС‹РІР°С‚СЊ С†РµР»СЊ,
@@ -170,6 +217,8 @@ public sealed class TargetingController : MonoBehaviour
     {
         targetEnemy = null;
         targetBase = null;
+        targetTransformOverride = null;
+        targetLabelOverride = string.Empty;
         manualTargetSelection = false;
         manualAutoApproachRequested = false;
         UpdateTargetState();
@@ -189,6 +238,8 @@ public sealed class TargetingController : MonoBehaviour
         }
 
         targetBase = null;
+        targetTransformOverride = null;
+        targetLabelOverride = string.Empty;
         targetEnemy = enemy;
         manualTargetSelection = true;
         manualAutoApproachRequested = engageAutoApproach;
@@ -205,11 +256,31 @@ public sealed class TargetingController : MonoBehaviour
         }
 
         targetEnemy = null;
+        targetTransformOverride = null;
+        targetLabelOverride = string.Empty;
         targetBase = baseLair;
         manualTargetSelection = true;
         manualAutoApproachRequested = engageAutoApproach;
         UpdateTargetState();
         LogTargetLocked(baseLair.name);
+        return true;
+    }
+
+    internal bool TrySelectFromOverview(Transform targetTransform, string targetLabel, bool engageAutoApproach)
+    {
+        if (targetTransform == null || !targetTransform.gameObject.activeInHierarchy)
+        {
+            return false;
+        }
+
+        targetEnemy = null;
+        targetBase = null;
+        targetTransformOverride = targetTransform;
+        targetLabelOverride = string.IsNullOrWhiteSpace(targetLabel) ? targetTransform.name : targetLabel;
+        manualTargetSelection = true;
+        manualAutoApproachRequested = engageAutoApproach;
+        UpdateTargetState();
+        LogTargetLocked(targetLabelOverride);
         return true;
     }
 
@@ -559,6 +630,12 @@ public sealed class TargetingController : MonoBehaviour
 
     public bool TryGetCurrentTargetTransform(out Transform targetTransform)
     {
+        if (targetTransformOverride != null && targetTransformOverride.gameObject.activeInHierarchy)
+        {
+            targetTransform = targetTransformOverride;
+            return true;
+        }
+
         if (targetEnemy != null && targetEnemy.IsAlive() && targetEnemy.Transform != null)
         {
             targetTransform = targetEnemy.Transform;
@@ -589,6 +666,14 @@ public sealed class TargetingController : MonoBehaviour
 
     public void UpdateTargetState()
     {
+        if (targetTransformOverride != null && !targetTransformOverride.gameObject.activeInHierarchy)
+        {
+            targetTransformOverride = null;
+            targetLabelOverride = string.Empty;
+            manualTargetSelection = false;
+            manualAutoApproachRequested = false;
+        }
+
         if (targetEnemy != null && !targetEnemy.IsAlive())
         {
             targetEnemy = null;
