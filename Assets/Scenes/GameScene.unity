@@ -2011,6 +2011,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlotUI
   iconImage: {fileID: 1820054738}
   keyBindText: {fileID: 249351502}
+  legacyKeyBindText: {fileID: 0}
   cooldownOverlay: {fileID: 1718178983}
   backgroundImage: {fileID: 69583554}
   placeholderIcon: {fileID: 0}
@@ -5551,6 +5552,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlotUI
   iconImage: {fileID: 1656468726}
   keyBindText: {fileID: 2033273589}
+  legacyKeyBindText: {fileID: 0}
   cooldownOverlay: {fileID: 1226091853}
   backgroundImage: {fileID: 288234630}
   placeholderIcon: {fileID: 0}
@@ -8351,8 +8353,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 10
+  m_fontSizeBase: 10
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -8934,8 +8936,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 10
+  m_fontSizeBase: 10
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -9662,8 +9664,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 10
+  m_fontSizeBase: 10
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -19777,6 +19779,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlotUI
   iconImage: {fileID: 778940841}
   keyBindText: {fileID: 112038777}
+  legacyKeyBindText: {fileID: 0}
   cooldownOverlay: {fileID: 968778553}
   backgroundImage: {fileID: 1152493882}
   placeholderIcon: {fileID: 0}
@@ -20853,6 +20856,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlotUI
   iconImage: {fileID: 494918146}
   keyBindText: {fileID: 1323474648}
+  legacyKeyBindText: {fileID: 0}
   cooldownOverlay: {fileID: 1031829471}
   backgroundImage: {fileID: 1194451803}
   placeholderIcon: {fileID: 0}
@@ -21207,6 +21211,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlotUI
   iconImage: {fileID: 1141156859}
   keyBindText: {fileID: 684024549}
+  legacyKeyBindText: {fileID: 0}
   cooldownOverlay: {fileID: 1559312062}
   backgroundImage: {fileID: 1196760036}
   placeholderIcon: {fileID: 0}
@@ -24530,6 +24535,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SlotUI
   iconImage: {fileID: 1326276576}
   keyBindText: {fileID: 2101122331}
+  legacyKeyBindText: {fileID: 0}
   cooldownOverlay: {fileID: 293967446}
   backgroundImage: {fileID: 1442877311}
   placeholderIcon: {fileID: 0}
@@ -35814,8 +35820,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 10
+  m_fontSizeBase: 10
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18

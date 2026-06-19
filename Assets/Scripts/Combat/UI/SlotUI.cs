@@ -8,6 +8,8 @@ public sealed class SlotUI : MonoBehaviour
     [SerializeField] private Image iconImage;
     [Tooltip("Inspector: key bind text")]
     [SerializeField] private TMP_Text keyBindText;
+    [Tooltip("Inspector: legacy key bind text")]
+    [SerializeField] private Text legacyKeyBindText;
     [Tooltip("Inspector: cooldown overlay")]
     [SerializeField] private Image cooldownOverlay;
     [Tooltip("Inspector: background image")]
@@ -32,8 +34,10 @@ public sealed class SlotUI : MonoBehaviour
     {
         iconImage = icon;
         keyBindText = keyBind;
+        legacyKeyBindText = null;
         cooldownOverlay = cooldown;
         backgroundImage = background;
+        NormalizeKeyBindPresentation();
     }
 
     public void Setup(Sprite icon, string keyBind)
@@ -52,10 +56,7 @@ public sealed class SlotUI : MonoBehaviour
             iconImage.enabled = hasItem || iconImage.sprite != null;
         }
 
-        if (keyBindText != null)
-        {
-            keyBindText.text = keyBind ?? string.Empty;
-        }
+        SetKeyBindText(keyBind);
 
         if (backgroundImage != null)
         {
@@ -67,14 +68,24 @@ public sealed class SlotUI : MonoBehaviour
 
     private void EnsureTextReference()
     {
-        if (keyBindText != null)
+        if (keyBindText != null || legacyKeyBindText != null)
         {
+            NormalizeKeyBindPresentation();
             return;
         }
 
         keyBindText = GetComponentInChildren<TMP_Text>(true);
         if (keyBindText != null)
         {
+            legacyKeyBindText = null;
+            NormalizeKeyBindPresentation();
+            return;
+        }
+
+        legacyKeyBindText = GetComponentInChildren<Text>(true);
+        if (legacyKeyBindText != null)
+        {
+            NormalizeKeyBindPresentation();
             return;
         }
 
@@ -84,14 +95,46 @@ public sealed class SlotUI : MonoBehaviour
         keyRect.anchorMin = new Vector2(0f, 1f);
         keyRect.anchorMax = new Vector2(1f, 1f);
         keyRect.pivot = new Vector2(0.5f, 1f);
-        keyRect.anchoredPosition = new Vector2(0f, -4f);
-        keyRect.sizeDelta = new Vector2(0f, 18f);
+        keyRect.anchoredPosition = new Vector2(0f, -2f);
+        keyRect.sizeDelta = new Vector2(0f, 14f);
 
         keyBindText = keyObject.GetComponent<TMP_Text>();
-        keyBindText.fontSize = 12f;
-        keyBindText.alignment = TextAlignmentOptions.Center;
-        keyBindText.color = Color.white;
-        keyBindText.raycastTarget = false;
+        legacyKeyBindText = null;
+        NormalizeKeyBindPresentation();
+    }
+
+    private void NormalizeKeyBindPresentation()
+    {
+        if (keyBindText != null)
+        {
+            keyBindText.fontSize = 10f;
+            keyBindText.alignment = TextAlignmentOptions.Center;
+            keyBindText.color = Color.white;
+            keyBindText.raycastTarget = false;
+        }
+
+        if (legacyKeyBindText != null)
+        {
+            legacyKeyBindText.fontSize = 10;
+            legacyKeyBindText.alignment = TextAnchor.MiddleCenter;
+            legacyKeyBindText.color = Color.white;
+            legacyKeyBindText.resizeTextForBestFit = false;
+            legacyKeyBindText.raycastTarget = false;
+        }
+    }
+
+    private void SetKeyBindText(string keyBind)
+    {
+        string value = keyBind ?? string.Empty;
+        if (keyBindText != null)
+        {
+            keyBindText.text = value;
+        }
+
+        if (legacyKeyBindText != null)
+        {
+            legacyKeyBindText.text = value;
+        }
     }
 
     public void SetCooldown01(float cooldown01)

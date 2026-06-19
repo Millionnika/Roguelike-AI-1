@@ -97,6 +97,7 @@
 - `EquipmentUIController` больше не выполняет responsive-pass для авторского `EquipmentPanel`, чтобы не менять размеры рядов и слотов на старте.
 - `CombatLogPresenter` теперь берёт expanded-height из сценового `CombatLog`, а не из жёсткой константы, чтобы журнал не менял высоту при запуске.
 - `InspectorUI` теперь держит сценовой `CanvasScaler.referenceResolution` без runtime-переопределения для authored HUD; в Play Mode HUD остаётся на масштабе `0.510506`, а `EquipmentPanel` / `ModulePanel` больше не скачут при старте.
-- Текущая рабочая опорная версия: `v0.6.8-ui-layout-lock`.
+- `ModulePanel` hotkeys were cleaned up: brackets were removed, the key text was reduced, and the authored scene was synced so the module numbers stay readable.
+- Текущая рабочая опорная версия: `v0.6.9-ui-module-hotkey-tidy`.
 - Следующий приоритет: коротко визуально перепроверить combat HUD в сцене, затем возвращаться к `enemy/base spawning`.
 - Поддерживать карту проекта в актуальном виде после крупных изменений структуры или систем.

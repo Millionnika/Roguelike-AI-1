@@ -205,7 +205,13 @@ public sealed class PlayerModuleController : MonoBehaviour
                 module.SlotImage = slotImage;
                 module.SlotKey = slotKey;
                 module.SlotTitle = slotTitle;
-                if (module.SlotKey != null) module.SlotKey.text = "[" + module.KeyLabel + "]";
+                if (module.SlotKey != null)
+                {
+                    module.SlotKey.text = module.KeyLabel;
+                    module.SlotKey.fontSize = 10f;
+                    module.SlotKey.alignment = TextAlignmentOptions.Center;
+                    module.SlotKey.raycastTarget = false;
+                }
                 if (module.SlotTitle != null) module.SlotTitle.text = module.Name;
                 updateModuleVisual?.Invoke(module);
             }
