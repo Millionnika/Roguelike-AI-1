@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -39,7 +39,8 @@ public sealed class EquipmentUIController : MonoBehaviour
         SpaceCombatSceneController controller,
         SlotUI prefab,
         Transform weaponContainer,
-        Transform moduleContainer)
+        Transform moduleContainer,
+        bool preserveTransform = false)
     {
         if (prefab != null)
         {
@@ -56,11 +57,20 @@ public sealed class EquipmentUIController : MonoBehaviour
             moduleSlotsContainer = moduleContainer;
         }
 
+        preservePanelTransform = preserveTransform;
         Bind(controller);
     }
 
+    private bool preservePanelTransform;
+
+
     private void OnEnable()
     {
+        if (LooksLikeAuthoredPanel())
+        {
+            preservePanelTransform = true;
+        }
+
         Bind(sceneController);
     }
 
@@ -68,6 +78,13 @@ public sealed class EquipmentUIController : MonoBehaviour
     {
         Unsubscribe();
     }
+
+    private bool LooksLikeAuthoredPanel()
+    {
+        Transform root = transform;
+        return root != null && (root.Find("WeaponsRow") != null || root.Find("ModulesRow") != null);
+    }
+
 
     private void OnRectTransformDimensionsChange()
     {
@@ -281,19 +298,24 @@ public sealed class EquipmentUIController : MonoBehaviour
             return;
         }
 
-        NormalizePanelRect(panelRect);
-        DisableConflictingPanelLayout(panelRect);
+        if (!preservePanelTransform)
+        {
+            NormalizePanelRect(panelRect);
+            DisableConflictingPanelLayout(panelRect);
+        }
 
         float panelWidth = Mathf.Max(1f, panelRect.rect.width);
         float panelHeight = Mathf.Max(1f, panelRect.rect.height);
         float usableHeight = Mathf.Max(1f, panelHeight - panelPadding * 2f - rowSpacing);
-        float rowHeight = Mathf.Max(minRowHeight, usableHeight * 0.5f);
+        float rowHeight = Mathf.Max(minRowHeight, usableHeight * 0.47f);
 
         SetRowRect(weaponsRect, panelPadding, rowHeight, panelPadding);
         SetRowRect(modulesRect, panelPadding + rowHeight + rowSpacing, rowHeight, panelPadding);
 
         UpdateRowLayoutGroup(weaponsRect);
         UpdateRowLayoutGroup(modulesRect);
+        EnsureRowChrome(weaponsRect, "WEAPONS");
+        EnsureRowChrome(modulesRect, "MODULES");
         ResizeSlotsToRow(weaponsRect, weaponSlots);
         ResizeSlotsToRow(modulesRect, moduleSlots);
     }
@@ -377,6 +399,68 @@ public sealed class EquipmentUIController : MonoBehaviour
         }
     }
 
+    private void EnsureRowChrome(RectTransform rowRect, string labelText)
+    {
+        if (rowRect == null)
+        {
+            return;
+        }
+
+        Transform backdrop = rowRect.Find("RowBackdrop");
+        if (backdrop == null)
+        {
+            GameObject backdropObject = new GameObject("RowBackdrop", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            backdropObject.transform.SetParent(rowRect, false);
+            backdropObject.transform.SetSiblingIndex(0);
+
+            RectTransform backdropRect = backdropObject.GetComponent<RectTransform>();
+            backdropRect.anchorMin = Vector2.zero;
+            backdropRect.anchorMax = Vector2.one;
+            backdropRect.offsetMin = new Vector2(-2f, 2f);
+            backdropRect.offsetMax = new Vector2(2f, -2f);
+
+            Image background = backdropObject.GetComponent<Image>();
+            background.color = new Color(0.03f, 0.08f, 0.12f, 0.72f);
+
+            LayoutElement layoutElement = backdropObject.GetComponent<LayoutElement>();
+            layoutElement.ignoreLayout = true;
+        }
+
+        Transform label = rowRect.Find("RowLabel");
+        if (label == null)
+        {
+            GameObject labelObject = new GameObject("RowLabel", typeof(RectTransform), typeof(TextMeshProUGUI), typeof(LayoutElement));
+            labelObject.transform.SetParent(rowRect, false);
+            labelObject.transform.SetAsLastSibling();
+
+            RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+            labelRect.anchorMin = new Vector2(0f, 0.5f);
+            labelRect.anchorMax = new Vector2(0f, 0.5f);
+            labelRect.pivot = new Vector2(0f, 0.5f);
+            labelRect.anchoredPosition = new Vector2(10f, 0f);
+            labelRect.sizeDelta = new Vector2(96f, 18f);
+
+            TMP_Text tmp = labelObject.GetComponent<TMP_Text>();
+            tmp.text = labelText;
+            tmp.fontSize = 11f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Left;
+            tmp.color = new Color(0.78f, 0.9f, 1f, 0.78f);
+            tmp.raycastTarget = false;
+
+            LayoutElement layoutElement = labelObject.GetComponent<LayoutElement>();
+            layoutElement.ignoreLayout = true;
+        }
+        else
+        {
+            TMP_Text tmp = label.GetComponent<TMP_Text>();
+            if (tmp != null)
+            {
+                tmp.text = labelText;
+            }
+        }
+    }
+
     private void ResizeSlotsToRow(RectTransform rowRect, List<SlotUI> slots)
     {
         if (rowRect == null || slots == null || slots.Count == 0)
@@ -406,7 +490,7 @@ public sealed class EquipmentUIController : MonoBehaviour
 
         float usableWidth = Mathf.Max(1f, rowRect.rect.width - paddingLeft - paddingRight - spacing * Mathf.Max(0, count - 1));
         float usableHeight = Mathf.Max(1f, rowRect.rect.height - paddingTop - paddingBottom);
-        float slotSize = Mathf.Max(minSlotSize, Mathf.Min(usableWidth / count, usableHeight));
+        float slotSize = Mathf.Max(minSlotSize, Mathf.Min(usableWidth / count, usableHeight) * 0.92f);
 
         for (int i = 0; i < slots.Count; i++)
         {
@@ -430,11 +514,11 @@ public sealed class EquipmentUIController : MonoBehaviour
             }
 
             layoutElement.minWidth = minSlotSize;
-            layoutElement.minHeight = minSlotSize;
-            layoutElement.preferredWidth = slotSize;
-            layoutElement.preferredHeight = slotSize;
-            layoutElement.flexibleWidth = 0f;
-            layoutElement.flexibleHeight = 0f;
+        layoutElement.minHeight = minSlotSize;
+        layoutElement.preferredWidth = slotSize;
+        layoutElement.preferredHeight = slotSize;
+        layoutElement.flexibleWidth = 0f;
+        layoutElement.flexibleHeight = 0f;
         }
     }
 

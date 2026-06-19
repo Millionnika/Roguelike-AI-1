@@ -656,7 +656,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
             sceneController,
             slotUiPrefab,
             weaponsRow != null ? weaponsRow.GetComponent<RectTransform>() : null,
-            modulesRow != null ? modulesRow.GetComponent<RectTransform>() : null);
+            modulesRow != null ? modulesRow.GetComponent<RectTransform>() : null,
+            true);
         equipmentUiController = runtimeController;
     }
 
