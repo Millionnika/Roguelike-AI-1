@@ -147,8 +147,6 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private bool autoAcquireTargetInWeaponRange = true;
     [Tooltip("Если включено, корпус корабля автоматически доворачивается в сторону выбранной цели. По умолчанию выключено, чтобы сохранить приоритет ручного управления.")]
     [SerializeField] private bool enableHullAutoAim;
-    [Tooltip("Если включено, при ручном lock цели корабль может автоматически подлетать к дистанции стрельбы. По умолчанию выключено, чтобы не создавать эффект 'магнита'.")]
-    [SerializeField] private bool enableAutoApproachToManualTarget;
     [Tooltip("Задержка (сек) после последнего ручного ввода перед включением авто-подлета к цели.")]
     [SerializeField, Min(0f)] private float autoApproachInputGrace = 0.3f;
     [Tooltip("Желаемая дистанция удержания до выбранной цели как доля от дальности оружия.")]
@@ -2636,12 +2634,9 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             return;
         }
 
-        if (!TryGetPrimaryWeaponEnvelope(out float weaponRange, out float weaponArcAngle))
-        {
-            return;
-        }
+        bool hasWeaponEnvelope = TryGetPrimaryWeaponEnvelope(out float weaponRange, out float weaponArcAngle);
 
-        if (autoAcquireTargetInWeaponRange)
+        if (autoAcquireTargetInWeaponRange && hasWeaponEnvelope)
         {
             targetingController.TickAutoTarget(weaponRange);
         }
@@ -2663,6 +2658,12 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         }
 
         float distance = toTarget.magnitude;
+        bool combatTarget = targetingController.TargetEnemy != null || targetingController.TargetBase != null;
+        if (combatTarget && !hasWeaponEnvelope)
+        {
+            return;
+        }
+
         Vector2 forward = player.Transform.up.sqrMagnitude > 0.0001f ? (Vector2)player.Transform.up : Vector2.up;
         float angleToTarget = Vector2.Angle(forward.normalized, toTarget.normalized);
         bool inRange = distance <= weaponRange * 0.98f;
@@ -2671,6 +2672,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         bool manualMoveNow = moveInput.sqrMagnitude > 0.01f ||
                              (pointerState.HasPointer &&
                               pointerState.PrimaryPressed &&
+                              !suppressPointerMovementUntilRelease &&
                               !IsGameplayHudBlocked(pointerState.ScreenPosition));
         if (manualMoveNow)
         {
@@ -2693,16 +2695,15 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         }
 
         float targetRadius = ResolveTargetRadius(targetTransform);
-        float standoffMultiplier = Mathf.Max(1.05f, autoApproachStandoffFactor);
-        float desiredStandoff = Mathf.Max(weaponRange * standoffMultiplier, weaponRange + targetRadius * 0.5f);
-        desiredStandoff += targetRadius * 0.25f;
-        float standoffTolerance = Mathf.Max(0.5f, targetRadius * 0.12f);
+        float combatStandoffMultiplier = Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f);
+        float combatStandoff = Mathf.Max(weaponRange * combatStandoffMultiplier, weaponRange + targetRadius * 0.45f);
+        float navigationStandoff = Mathf.Max(0.75f, targetRadius + 0.6f);
+        float desiredStandoff = combatTarget ? combatStandoff : navigationStandoff;
+        float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.35f;
         bool tooFar = distance > desiredStandoff + standoffTolerance;
         bool canAutoApproachNow = timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
 
-        bool shouldAutoApproachManualTarget =
-            enableAutoApproachToManualTarget ||
-            (targetingController != null && targetingController.ManualAutoApproachRequested);
+        bool shouldAutoApproachManualTarget = targetingController.ManualAutoApproachRequested;
 
         if (shouldAutoApproachManualTarget &&
             targetingController.HasManualTargetSelection &&
@@ -2717,7 +2718,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             player.MoveCommandTarget = standoffPoint;
             autoApproachCommandActive = true;
         }
-        else if (autoApproachCommandActive && (!tooFar || (inRange && inArc)))
+        else if (autoApproachCommandActive && (!tooFar || (combatTarget && inRange && inArc)))
         {
             player.MoveCommandActive = false;
             autoApproachCommandActive = false;

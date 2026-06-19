@@ -1,1 +1,1 @@
-v0.6.14-combat-targeting-world-doubleclick.fix
+v0.6.15-combat-targeting-approach-rules.fix
