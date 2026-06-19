@@ -285,7 +285,7 @@ public sealed class EquipmentUIController : MonoBehaviour
 
     private void ApplyResponsiveLayout()
     {
-        if (!autoResizeSlots)
+        if (!autoResizeSlots || preservePanelTransform)
         {
             return;
         }
@@ -298,11 +298,8 @@ public sealed class EquipmentUIController : MonoBehaviour
             return;
         }
 
-        if (!preservePanelTransform)
-        {
-            NormalizePanelRect(panelRect);
-            DisableConflictingPanelLayout(panelRect);
-        }
+        NormalizePanelRect(panelRect);
+        DisableConflictingPanelLayout(panelRect);
 
         float panelWidth = Mathf.Max(1f, panelRect.rect.width);
         float panelHeight = Mathf.Max(1f, panelRect.rect.height);

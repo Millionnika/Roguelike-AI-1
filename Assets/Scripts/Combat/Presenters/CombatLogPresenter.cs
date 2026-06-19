@@ -43,6 +43,11 @@ public sealed class CombatLogPresenter : MonoBehaviour
         scrollRect = newScrollRect;
         contentRect = newContentRect;
         CachePanelReferences();
+        if (panelRect != null)
+        {
+            expandedHeight = Mathf.Max(panelRect.sizeDelta.y, collapsedHeight + 8f);
+        }
+
         EnsureToggleButton();
         ConfigureScrollRect();
         isCollapsed = false;
