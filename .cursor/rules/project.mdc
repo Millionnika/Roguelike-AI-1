@@ -111,3 +111,6 @@
 - Двойной клик по overview теперь явно поддерживает союзную базу через отдельный `TrySelectFromOverview(AlliedRepairBase, ...)`, а портал остаётся обычной трансформ-целью для автоподлёта.
 - Текущая рабочая опорная версия: `v0.6.13-combat-overview-ally-targeting`.
 - Следующий приоритет: проверить в Play Mode выбор союзной базы и портала, затем продолжать к `enemy/base spawning`.
+- Исправлен компиляционный конфликт `CS0136` в `CombatHudPresenter`: локальные проценты для союзной базы переименованы в `alliedShieldPercent`, `alliedArmorPercent`, `alliedHullPercent`.
+- Проверка Unity console через MCP снова упёрлась в таймаут, поэтому runtime-подтверждение остаётся на стороне редактора.
+- Текущая рабочая опорная версия: `v0.6.13-combat-overview-ally-targeting.fix`.

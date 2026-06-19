@@ -296,12 +296,12 @@ public sealed class CombatHudPresenter : MonoBehaviour
                     targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetAlliedBase.transform.position).ToString("0.0") + " km";
                 }
 
-                float shieldPercent = alliedState.MaxShield <= 0f ? 0f : alliedState.Shield / Mathf.Max(0.01f, alliedState.MaxShield);
-                float armorPercent = alliedState.MaxArmor <= 0f ? 0f : alliedState.Armor / Mathf.Max(0.01f, alliedState.MaxArmor);
-                float hullPercent = alliedState.MaxHull <= 0f ? 0f : alliedState.Hull / Mathf.Max(0.01f, alliedState.MaxHull);
-                SetFillWidth(targetShieldFill, shieldPercent, 252f);
-                SetFillWidth(targetArmorFill, armorPercent, 252f);
-                SetFillWidth(targetHullFill, hullPercent, 252f);
+                float alliedShieldPercent = alliedState.MaxShield <= 0f ? 0f : alliedState.Shield / Mathf.Max(0.01f, alliedState.MaxShield);
+                float alliedArmorPercent = alliedState.MaxArmor <= 0f ? 0f : alliedState.Armor / Mathf.Max(0.01f, alliedState.MaxArmor);
+                float alliedHullPercent = alliedState.MaxHull <= 0f ? 0f : alliedState.Hull / Mathf.Max(0.01f, alliedState.MaxHull);
+                SetFillWidth(targetShieldFill, alliedShieldPercent, 252f);
+                SetFillWidth(targetArmorFill, alliedArmorPercent, 252f);
+                SetFillWidth(targetHullFill, alliedHullPercent, 252f);
                 if (targetShieldValueText != null) targetShieldValueText.text = FormatBarValue(alliedState.Shield, alliedState.MaxShield);
                 if (targetArmorValueText != null) targetArmorValueText.text = FormatBarValue(alliedState.Armor, alliedState.MaxArmor);
                 if (targetHullValueText != null) targetHullValueText.text = FormatBarValue(alliedState.Hull, alliedState.MaxHull);
