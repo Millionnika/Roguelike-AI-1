@@ -331,6 +331,15 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     {
         if (combatLogPresenter == null)
         {
+            GameObject combatLogObject = FindSceneGameObject("CombatLog");
+            if (combatLogObject != null)
+            {
+                combatLogPresenter = combatLogObject.GetComponent<CombatLogPresenter>();
+            }
+        }
+
+        if (combatLogPresenter == null)
+        {
             combatLogPresenter = GetComponent<CombatLogPresenter>();
         }
 
@@ -909,7 +918,6 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         sectorObjectiveController = GetOrAddSceneComponent<SectorObjectiveController>();
         combatSceneReferences = GetOrAddSceneComponent<CombatSceneReferences>();
         combatAudioController = GetOrAddSceneComponent<CombatAudioController>();
-        combatLogPresenter = GetOrAddSceneComponent<CombatLogPresenter>();
 
         Debug.Log("SpaceCombatSceneController: ссылки сцены автонастроены. Проверьте Inspector и сохраните сцену.", this);
     }

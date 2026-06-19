@@ -27921,6 +27921,7 @@ GameObject:
   - component: {fileID: 1654949657}
   - component: {fileID: 1654949656}
   - component: {fileID: 1654949655}
+  - component: {fileID: 1654949659}
   m_Layer: 0
   m_Name: CombatLog
   m_TagString: Untagged
@@ -28032,6 +28033,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1654949653}
   m_CullTransparentMesh: 1
+--- !u!114 &1654949659
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654949653}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e05125100347c3945bae8614e4c20c73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!21 &1668282776
 Material:
   serializedVersion: 8
