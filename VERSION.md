@@ -1,1 +1,1 @@
-v0.6.15-combat-targeting-approach-rules.fix
+v0.6.16-combat-doubleclick-pursuit.fix

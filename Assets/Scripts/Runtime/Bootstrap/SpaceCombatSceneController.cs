@@ -581,7 +581,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         }
 
         targetingController.Initialize(
-            player,
+            ResolveActivePlayer(),
             enemies,
             activeEnemyBases,
             activeAlliedBases,
@@ -610,7 +610,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             moveCommandVisualController = gameObject.AddComponent<MoveCommandVisualController>();
         }
 
-        moveCommandVisualController.Initialize(player, worldRoot, circleSprite);
+        moveCommandVisualController.Initialize(ResolveActivePlayer(), worldRoot, circleSprite);
     }
 
     private void EnsureMinimapController()
@@ -630,7 +630,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             minimapController = gameObject.AddComponent<MinimapController>();
         }
 
-        minimapController.SetPlayer(player);
+        minimapController.SetPlayer(ResolveActivePlayer());
     }
 
     private void EnsureBackgroundController()
@@ -650,7 +650,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             backgroundController = gameObject.AddComponent<BackgroundController>();
         }
 
-        backgroundController.Initialize(worldRoot, player, poolService, backgroundParallaxService, circleSprite, backgroundLayers);
+        backgroundController.Initialize(worldRoot, ResolveActivePlayer(), poolService, backgroundParallaxService, circleSprite, backgroundLayers);
     }
 
     private void EnsurePlayerShipController()
@@ -672,6 +672,37 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
         playerShipController.Initialize(equipmentState, shieldHitMaterial, ringSprite, _ => NotifyEquipmentStateChanged(), LogMessage);
         player = playerShipController.Player;
+        RefreshPlayerBindings(player);
+    }
+
+    private PlayerShip ResolveActivePlayer()
+    {
+        if (player != null && player.Transform != null)
+        {
+            return player;
+        }
+
+        if (playerShipController != null && playerShipController.Player != null && playerShipController.Player.Transform != null)
+        {
+            player = playerShipController.Player;
+            return player;
+        }
+
+        return null;
+    }
+
+    private void RefreshPlayerBindings(PlayerShip currentPlayer)
+    {
+        player = currentPlayer;
+
+        targetingController?.SetPlayer(currentPlayer);
+        moveCommandVisualController?.SetPlayer(currentPlayer);
+        minimapController?.SetPlayer(currentPlayer);
+        backgroundController?.SetPlayer(currentPlayer);
+        playerModuleController?.SetPlayer(currentPlayer);
+        playerProgressionController?.SetPlayer(currentPlayer);
+        combatCameraController?.SetTarget(currentPlayer != null ? currentPlayer.Transform : null);
+        combatAudioController?.SetPlayerTransform(currentPlayer != null ? currentPlayer.Transform : null);
     }
 
     private void EnsurePlayerModuleController()
@@ -1504,6 +1535,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             combatCameraController,
             playerModuleController,
             playerProgressionController);
+        RefreshPlayerBindings(player);
     }
 
     private void SelectShip(int index)
@@ -1550,6 +1582,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             combatAudioController,
             combatCameraController,
             resetProgress);
+        RefreshPlayerBindings(player);
     }
 
     private void OnEnemyDamageApplied(EnemyShip enemy, DamageInfo info, DamageResolutionResult result)
@@ -1682,6 +1715,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             playerProgressionController,
             combatAudioController,
             combatCameraController);
+        RefreshPlayerBindings(player);
     }
 
     private void ResumeRun()
@@ -1803,6 +1837,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     {
         EnsurePlayerShipController();
         player = CombatScenePlayerSetupService.RestorePlayerHull(playerShipController, percent);
+        RefreshPlayerBindings(player);
     }
 
     private void AddObjectiveScrapReward(int amount)
@@ -1943,12 +1978,12 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private PlayerShip GetPlayerShip()
     {
-        return player;
+        return ResolveActivePlayer();
     }
 
     public PlayerShip GetPlayerShipForExternalSystems()
     {
-        return player;
+        return ResolveActivePlayer();
     }
 
     private void TrySnapPlayerToCurrentSector()
@@ -2548,6 +2583,12 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private void HandleInput(float deltaTime)
     {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null)
+        {
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
         UpdateVirtualJoystick();
         if (combatCameraController != null)
@@ -2568,7 +2609,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
         if (moveInput.sqrMagnitude > 0.01f)
         {
-            player.MoveCommandActive = false;
+            activePlayer.MoveCommandActive = false;
         }
 
         Vector2 pointerPosition;
@@ -2614,14 +2655,14 @@ public partial class SpaceCombatSceneController : MonoBehaviour
                               (IsGameplayHudBlocked(pointerState.ScreenPosition) || suppressPointerMovementUntilRelease);
         Vector3 pointerWorldPosition = pointerState.HasPointer
             ? ScreenToWorldPosition(pointerState.ScreenPosition)
-            : player.Transform.position;
+            : activePlayer.Transform.position;
 
         MovementUpdateContext movementContext = new MovementUpdateContext(
             moveInput,
             pointerBlocked,
             pointerState,
             pointerWorldPosition);
-        movementService.UpdateMovement(player, movementContext, deltaTime);
+        movementService.UpdateMovement(activePlayer, movementContext, deltaTime);
 
         UpdatePlayerTargetAssist(deltaTime, moveInput, pointerState);
 
@@ -2629,7 +2670,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private void UpdatePlayerTargetAssist(float deltaTime, Vector2 moveInput, PointerInputState pointerState)
     {
-        if (player == null || player.Transform == null || targetingController == null)
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null || targetingController == null)
         {
             return;
         }
@@ -2643,15 +2685,15 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
         if (!targetingController.TryGetCurrentTargetTransform(out Transform targetTransform) || targetTransform == null)
         {
-            if (autoApproachCommandActive && player.MoveCommandActive)
+            if (autoApproachCommandActive && activePlayer.MoveCommandActive)
             {
-                player.MoveCommandActive = false;
+                activePlayer.MoveCommandActive = false;
                 autoApproachCommandActive = false;
             }
             return;
         }
 
-        Vector2 toTarget = (Vector2)(targetTransform.position - player.Transform.position);
+        Vector2 toTarget = (Vector2)(targetTransform.position - activePlayer.Transform.position);
         if (toTarget.sqrMagnitude <= 0.0001f)
         {
             return;
@@ -2664,7 +2706,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             return;
         }
 
-        Vector2 forward = player.Transform.up.sqrMagnitude > 0.0001f ? (Vector2)player.Transform.up : Vector2.up;
+        Vector2 forward = activePlayer.Transform.up.sqrMagnitude > 0.0001f ? (Vector2)activePlayer.Transform.up : Vector2.up;
         float angleToTarget = Vector2.Angle(forward.normalized, toTarget.normalized);
         bool inRange = distance <= weaponRange * 0.98f;
         bool inArc = weaponArcAngle >= 359.9f || angleToTarget <= weaponArcAngle * 0.5f;
@@ -2687,11 +2729,12 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             }
         }
 
-        if (enableHullAutoAim && !manualMoveNow)
+        bool forcePursuitTurn = targetingController.ManualAutoApproachRequested || autoApproachCommandActive;
+        if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow)
         {
             Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
             float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed);
-            player.Transform.rotation = Quaternion.RotateTowards(player.Transform.rotation, lookRotation, turnSpeed * deltaTime);
+            activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookRotation, turnSpeed * deltaTime);
         }
 
         float targetRadius = ResolveTargetRadius(targetTransform);
@@ -2708,20 +2751,53 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         if (shouldAutoApproachManualTarget &&
             targetingController.HasManualTargetSelection &&
             !manualMoveNow &&
-            canAutoApproachNow &&
-            tooFar)
+            canAutoApproachNow)
         {
-            Vector2 dirToTarget = toTarget.normalized;
-            Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
-            standoffPoint.z = player.Transform.position.z;
-            player.MoveCommandActive = true;
-            player.MoveCommandTarget = standoffPoint;
-            autoApproachCommandActive = true;
+            if (combatTarget)
+            {
+                if (tooFar)
+                {
+                    Vector2 dirToTarget = toTarget.normalized;
+                    Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+                    standoffPoint.z = activePlayer.Transform.position.z;
+                    activePlayer.MoveCommandActive = true;
+                    activePlayer.MoveCommandTarget = standoffPoint;
+                    autoApproachCommandActive = true;
+                }
+                else
+                {
+                    activePlayer.MoveCommandActive = false;
+                    autoApproachCommandActive = false;
+                    if (inRange && inArc)
+                    {
+                        targetingController.ClearManualAutoApproachRequest();
+                    }
+                }
+            }
+            else if (tooFar)
+            {
+                Vector2 dirToTarget = toTarget.normalized;
+                Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+                standoffPoint.z = activePlayer.Transform.position.z;
+                activePlayer.MoveCommandActive = true;
+                activePlayer.MoveCommandTarget = standoffPoint;
+                autoApproachCommandActive = true;
+            }
+            else
+            {
+                activePlayer.MoveCommandActive = false;
+                autoApproachCommandActive = false;
+                targetingController.ClearManualAutoApproachRequest();
+            }
         }
         else if (autoApproachCommandActive && (!tooFar || (combatTarget && inRange && inArc)))
         {
-            player.MoveCommandActive = false;
+            activePlayer.MoveCommandActive = false;
             autoApproachCommandActive = false;
+            if (combatTarget ? inRange && inArc : !tooFar)
+            {
+                targetingController.ClearManualAutoApproachRequest();
+            }
         }
     }
 

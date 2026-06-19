@@ -121,5 +121,7 @@
 - Уточнены правила выбора целей: один клик по объекту на карте или в `Обзоре` только выбирает цель, двойной клик включает автоподлёт.
 - Для врагов и вражеских баз автоподлёт держит дистанцию поражения оружия; для союзных баз и портала автоподлёт идёт к краю объекта почти вплотную.
 - `SpaceCombatSceneController` больше не использует старый флаг `enableAutoApproachToManualTarget`, чтобы одинарный клик не запускал движение.
-- Проверка через активный `unityMCP`: `SpaceCombatSceneController`, `TargetingController`, `CombatHudPresenter` без C# ошибок; в консоли остались только предупреждения `ShieldHit_SG` / 2D SRP Batcher.
-- Текущая рабочая опорная версия: `v0.6.15-combat-targeting-approach-rules.fix`.
+- `SpaceCombatSceneController` теперь принудительно синхронизирует активный `PlayerShip` между `TargetingController`, `MoveCommandVisualController`, `MinimapController`, `BackgroundController`, `CombatCameraController`, `PlayerModuleController` и `PlayerProgressionController`, чтобы после смены корабля и переходов не оставались висячие ссылки.
+- Двойной клик по боевой цели теперь не только подводит корабль на дистанцию, но и разворачивает корпус в сторону цели даже при выключенном обычном `enableHullAutoAim`; это закрывает сценарий, когда цель уже в радиусе, но вне дуги огня.
+- Проверка через активный `unityMCP`: `SpaceCombatSceneController` без C# ошибок; в консоли Unity после правки остался только warning `MCP-FOR-UNITY [WebSocket] Unexpected receive error: WebSocket is not initialised`.
+- Текущая рабочая опорная версия: `v0.6.16-combat-doubleclick-pursuit.fix`.
