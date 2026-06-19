@@ -266,6 +266,24 @@ public sealed class TargetingController : MonoBehaviour
         return true;
     }
 
+    internal bool TrySelectFromOverview(AlliedRepairBase alliedBase, bool engageAutoApproach)
+    {
+        if (alliedBase == null || !alliedBase.gameObject.activeInHierarchy)
+        {
+            return false;
+        }
+
+        targetEnemy = null;
+        targetBase = null;
+        targetTransformOverride = alliedBase.transform;
+        targetLabelOverride = string.IsNullOrWhiteSpace(alliedBase.name) ? alliedBase.gameObject.name : alliedBase.name;
+        manualTargetSelection = true;
+        manualAutoApproachRequested = engageAutoApproach;
+        UpdateTargetState();
+        LogTargetLocked(targetLabelOverride);
+        return true;
+    }
+
     internal bool TrySelectFromOverview(Transform targetTransform, string targetLabel, bool engageAutoApproach)
     {
         if (targetTransform == null || !targetTransform.gameObject.activeInHierarchy)

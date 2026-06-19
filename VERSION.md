@@ -1,1 +1,1 @@
-v0.6.12-ui-equipment-frame-fix
+v0.6.13-combat-overview-ally-targeting

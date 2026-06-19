@@ -4,6 +4,11 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class AlliedRepairBase : MonoBehaviour
 {
+    [Header("Прочность")]
+    [Min(0f)] [SerializeField] private float maxShield = 600f;
+    [Min(0f)] [SerializeField] private float maxArmor = 450f;
+    [Min(1f)] [SerializeField] private float maxHull = 900f;
+
     [Header("Repair")]
     [Tooltip("Доля от максимального запаса (щит/броня/корпус), восстанавливаемая за один тик.")]
     [Range(0f, 1f)] [SerializeField] private float healStrength = 0.2f;
@@ -21,10 +26,15 @@ public sealed class AlliedRepairBase : MonoBehaviour
     [SerializeField, Range(-30f, 30f)] private float idleSpinSpeed = 3f;
 
     private SpaceCombatSceneController sceneController;
+    private ShipDurabilityState durabilityState;
     private float nextHealTime;
+
+    public ShipDurabilityState CurrentDurability => durabilityState;
+    public bool IsAlive => durabilityState.Hull > 0.01f;
 
     private void Awake()
     {
+        InitializeDurability();
         sceneController = FindFirstObjectByType<SpaceCombatSceneController>();
         EnsureTeamMember();
         EnsureDefenseBattery();
@@ -122,9 +132,17 @@ public sealed class AlliedRepairBase : MonoBehaviour
 
     private void OnValidate()
     {
+        maxShield = Mathf.Max(0f, maxShield);
+        maxArmor = Mathf.Max(0f, maxArmor);
+        maxHull = Mathf.Max(1f, maxHull);
         healStrength = Mathf.Clamp01(healStrength);
         healCooldownSeconds = Mathf.Max(0.1f, healCooldownSeconds);
         healRadius = Mathf.Max(0.5f, healRadius);
+
+        if (!Application.isPlaying)
+        {
+            InitializeDurability();
+        }
 
         CircleCollider2D trigger = GetComponent<CircleCollider2D>();
         if (trigger != null)
@@ -132,5 +150,18 @@ public sealed class AlliedRepairBase : MonoBehaviour
             trigger.isTrigger = true;
             trigger.radius = healRadius;
         }
+    }
+
+    private void InitializeDurability()
+    {
+        durabilityState = new ShipDurabilityState
+        {
+            MaxShield = Mathf.Max(0f, maxShield),
+            Shield = Mathf.Max(0f, maxShield),
+            MaxArmor = Mathf.Max(0f, maxArmor),
+            Armor = Mathf.Max(0f, maxArmor),
+            MaxHull = Mathf.Max(1f, maxHull),
+            Hull = Mathf.Max(1f, maxHull)
+        };
     }
 }

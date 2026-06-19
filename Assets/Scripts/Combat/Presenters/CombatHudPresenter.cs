@@ -224,8 +224,14 @@ public sealed class CombatHudPresenter : MonoBehaviour
                     return enemy != null && enemy.IsAlive() && targetingController.TrySelectFromOverview(enemy, engageAutoApproach);
                 }
 
+                if (row.Kind == OverviewRowKind.AlliedBase)
+                {
+                    AlliedRepairBase alliedBase = row.AlliedBase;
+                    return alliedBase != null && targetingController.TrySelectFromOverview(alliedBase, engageAutoApproach);
+                }
+
                 EnemyBaseLair baseLair = row.BaseLair;
-                if (row.Kind == OverviewRowKind.AlliedBase || row.Kind == OverviewRowKind.Portal)
+                if (row.Kind == OverviewRowKind.Portal)
                 {
                     return row.TargetTransform != null &&
                            targetingController.TrySelectFromOverview(row.TargetTransform, row.DisplayName, engageAutoApproach);
@@ -248,9 +254,18 @@ public sealed class CombatHudPresenter : MonoBehaviour
         bool hasEnemyTarget = targetEnemy != null && targetEnemy.IsAlive();
         bool hasBaseTarget = targetBase != null && targetBase.IsAlive;
         bool hasGenericTarget = !hasEnemyTarget && !hasBaseTarget && targetingController != null && targetingController.TryGetCurrentTargetTransform(out _);
+        AlliedRepairBase targetAlliedBase = null;
+        if (!hasEnemyTarget && !hasBaseTarget && targetingController != null && targetingController.TryGetCurrentTargetTransform(out Transform genericTargetTransform))
+        {
+            targetAlliedBase = genericTargetTransform != null ? genericTargetTransform.GetComponentInParent<AlliedRepairBase>() : null;
+        }
+        if (targetAlliedBase != null)
+        {
+            hasGenericTarget = false;
+        }
         if (targetPanel != null)
         {
-            targetPanel.gameObject.SetActive(hasEnemyTarget || hasBaseTarget || hasGenericTarget);
+            targetPanel.gameObject.SetActive(hasEnemyTarget || hasBaseTarget || hasGenericTarget || targetAlliedBase != null);
         }
 
         if (hasEnemyTarget)
@@ -272,6 +287,27 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         if (!hasBaseTarget)
         {
+            if (targetAlliedBase != null)
+            {
+                ShipDurabilityState alliedState = targetAlliedBase.CurrentDurability;
+                if (targetNameText != null) targetNameText.text = targetAlliedBase.name + "  ALLY";
+                if (targetDistanceText != null && player.Transform != null)
+                {
+                    targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetAlliedBase.transform.position).ToString("0.0") + " km";
+                }
+
+                float shieldPercent = alliedState.MaxShield <= 0f ? 0f : alliedState.Shield / Mathf.Max(0.01f, alliedState.MaxShield);
+                float armorPercent = alliedState.MaxArmor <= 0f ? 0f : alliedState.Armor / Mathf.Max(0.01f, alliedState.MaxArmor);
+                float hullPercent = alliedState.MaxHull <= 0f ? 0f : alliedState.Hull / Mathf.Max(0.01f, alliedState.MaxHull);
+                SetFillWidth(targetShieldFill, shieldPercent, 252f);
+                SetFillWidth(targetArmorFill, armorPercent, 252f);
+                SetFillWidth(targetHullFill, hullPercent, 252f);
+                if (targetShieldValueText != null) targetShieldValueText.text = FormatBarValue(alliedState.Shield, alliedState.MaxShield);
+                if (targetArmorValueText != null) targetArmorValueText.text = FormatBarValue(alliedState.Armor, alliedState.MaxArmor);
+                if (targetHullValueText != null) targetHullValueText.text = FormatBarValue(alliedState.Hull, alliedState.MaxHull);
+                return;
+            }
+
             if (!hasGenericTarget)
             {
                 return;
@@ -401,6 +437,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 overviewEntries.Add(new OverviewRowEntry
                 {
                     Kind = OverviewRowKind.AlliedBase,
+                    AlliedBase = alliedBase,
                     TargetTransform = alliedBase.transform,
                     DisplayName = alliedBase.name,
                     Distance = Vector3.Distance(player.Transform.position, alliedBase.transform.position)
@@ -433,6 +470,9 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 overviewRows[i].Kind = OverviewRowKind.Empty;
                 overviewRows[i].Enemy = null;
                 overviewRows[i].BaseLair = null;
+                overviewRows[i].AlliedBase = null;
+                overviewRows[i].TargetTransform = null;
+                overviewRows[i].DisplayName = string.Empty;
                 continue;
             }
 
@@ -440,6 +480,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
             overviewRows[i].Kind = entry.Kind;
             overviewRows[i].Enemy = entry.Enemy;
             overviewRows[i].BaseLair = entry.BaseLair;
+            overviewRows[i].AlliedBase = entry.AlliedBase;
             overviewRows[i].TargetTransform = entry.TargetTransform;
             overviewRows[i].DisplayName = entry.DisplayName;
             if (overviewRows[i].RootText != null)
@@ -463,12 +504,20 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 armorPercent = state.MaxArmor <= 0f ? 0f : state.Armor / Mathf.Max(0.01f, state.MaxArmor);
                 hullPercent = state.MaxHull <= 0f ? 0f : state.Hull / Mathf.Max(0.01f, state.MaxHull);
             }
+            else if (entry.AlliedBase != null)
+            {
+                ShipDurabilityState state = entry.AlliedBase.CurrentDurability;
+                shieldPercent = state.MaxShield <= 0f ? 0f : state.Shield / Mathf.Max(0.01f, state.MaxShield);
+                armorPercent = state.MaxArmor <= 0f ? 0f : state.Armor / Mathf.Max(0.01f, state.MaxArmor);
+                hullPercent = state.MaxHull <= 0f ? 0f : state.Hull / Mathf.Max(0.01f, state.MaxHull);
+            }
 
             SetFillWidth(overviewRows[i].ShieldFill, shieldPercent, 110f);
             SetFillWidth(overviewRows[i].ArmorFill, armorPercent, 110f);
             SetFillWidth(overviewRows[i].HullFill, hullPercent, 110f);
 
             Image background = overviewRows[i].RootTransform != null ? overviewRows[i].RootTransform.GetComponent<Image>() : null;
+            bool selected = false;
             if (background != null)
             {
                 bool genericSelected = false;
@@ -476,13 +525,19 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 {
                     genericSelected = currentTarget == entry.TargetTransform;
                 }
-                bool selected =
-                    (entry.Kind == OverviewRowKind.Enemy && entry.Enemy == targetingController.TargetEnemy) ||
-                    (entry.Kind == OverviewRowKind.Base && entry.BaseLair == targetingController.TargetBase) ||
+
+                selected =
+                    (entry.Kind == OverviewRowKind.Enemy && targetingController != null && entry.Enemy == targetingController.TargetEnemy) ||
+                    (entry.Kind == OverviewRowKind.Base && targetingController != null && entry.BaseLair == targetingController.TargetBase) ||
                     ((entry.Kind == OverviewRowKind.AlliedBase || entry.Kind == OverviewRowKind.Portal) && genericSelected);
                 background.color = selected
                     ? new Color(0.12f, 0.3f, 0.42f, 1f)
-                    : new Color(0.06f, 0.11f, 0.16f, 0.95f);
+                    : GetOverviewRowColor(entry.Kind);
+            }
+
+            if (overviewRows[i].RootText != null)
+            {
+                overviewRows[i].RootText.color = GetOverviewRowTextColor(entry.Kind, selected);
             }
         }
     }
@@ -530,6 +585,45 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 return "ENEMY";
             default:
                 return string.Empty;
+        }
+    }
+
+    private static Color GetOverviewRowColor(OverviewRowKind kind)
+    {
+        switch (kind)
+        {
+            case OverviewRowKind.AlliedBase:
+                return new Color(0.06f, 0.16f, 0.24f, 0.96f);
+            case OverviewRowKind.Base:
+                return new Color(0.17f, 0.1f, 0.08f, 0.96f);
+            case OverviewRowKind.Portal:
+                return new Color(0.06f, 0.15f, 0.16f, 0.96f);
+            case OverviewRowKind.Enemy:
+                return new Color(0.16f, 0.08f, 0.08f, 0.96f);
+            default:
+                return new Color(0.06f, 0.11f, 0.16f, 0.95f);
+        }
+    }
+
+    private static Color GetOverviewRowTextColor(OverviewRowKind kind, bool selected)
+    {
+        if (selected)
+        {
+            return new Color(0.97f, 0.99f, 1f, 1f);
+        }
+
+        switch (kind)
+        {
+            case OverviewRowKind.AlliedBase:
+                return new Color(0.62f, 0.85f, 1f, 1f);
+            case OverviewRowKind.Base:
+                return new Color(1f, 0.78f, 0.54f, 1f);
+            case OverviewRowKind.Portal:
+                return new Color(0.58f, 1f, 0.84f, 1f);
+            case OverviewRowKind.Enemy:
+                return new Color(1f, 0.74f, 0.74f, 1f);
+            default:
+                return new Color(0.85f, 0.92f, 1f, 1f);
         }
     }
 
@@ -1055,6 +1149,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         public OverviewRowKind Kind;
         public EnemyShip Enemy;
         public EnemyBaseLair BaseLair;
+        public AlliedRepairBase AlliedBase;
         public Transform TargetTransform;
         public string DisplayName;
     }
@@ -1064,6 +1159,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         public OverviewRowKind Kind;
         public EnemyShip Enemy;
         public EnemyBaseLair BaseLair;
+        public AlliedRepairBase AlliedBase;
         public Transform TargetTransform;
         public string DisplayName;
         public float Distance;
