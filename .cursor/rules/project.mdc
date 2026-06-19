@@ -1,0 +1,75 @@
+﻿# Project Memory
+
+## Архитектура
+- Проект разделен по доменам, а не по слоям Unity-специфично.
+- Основная логика находится в `Assets/Scripts/`, отдельно вынесены `Editor`, `Runtime/Bootstrap`, `Data`, `Encounters`, `Combat`, `Player`, `Visuals`.
+- Конфиги и шаблоны боя/запуска хранятся в `ScriptableObject`-ассетах, сцены и визуальные префабы вынесены в `Assets/Scenes/`, `Assets/Prefabs/`, `Assets/Content/`.
+
+## Ключевые папки
+- `Assets/Scripts/Combat/` — ядро боевой системы, сервисы, UI, спавн, оружие, презентеры.
+- `Assets/Scripts/Encounters/` — поток забегов, карта сектора, события, награды, ресурсы забега.
+- `Assets/Scripts/Player/` — управление игроком, прогрессия, статы, перемещение.
+- `Assets/Scripts/Visuals/` — камера, фон, миникарта, визуальные эффекты корабля.
+- `Assets/Scripts/Runtime/Bootstrap/` — стартовые контроллеры сцен и инициализация.
+- `Assets/Scripts/Data/` — модели данных и каталоги текста.
+- `Assets/Scripts/Editor/` — editor-утилиты и генераторы ассетов/префабов.
+- `Assets/Wave/` — игровые конфиги, таймлайны волн, параметры ранов и карт.
+- `Assets/ScriptableObjects/Roguelike/` — дополнительные данные и тестовые наборы.
+- `Assets/Content/` — контент игры: корабли, оружие, VFX, базы, фабрично созданные ассеты.
+- `Assets/Prefabs/` — готовые префабы эффектов и UI.
+- `Assets/Scenes/` — основные сцены: `MainMenuScene`, `GameScene`, `SampleScene`.
+- `Assets/Resources/` — ресурсы, доступные через `Resources.Load`.
+- `Assets/Settings/` — шаблоны/настройки сцены и рендер-пайплайна.
+- `Assets/TextMesh Pro/` — встроенный TMP-контент и примеры.
+- `Assets/RockingProjects/` — сторонний/демо-контент, включая URP-материалы и эффекты.
+
+## Главные классы и системы
+- `CombatService`, `PoolService`, `DamageContracts`, `SpaceCombatContracts` — сервисная часть боя.
+- `EnemySpawner`, `TimelineSpawnController`, `WaveTimelineSO` — спавн и волны.
+- `PlayerShip`, `PlayerShipController`, `PlayerMovementService`, `PlayerProgressionController`, `PlayerStats` — игрок и прогрессия.
+- `EncounterFlowController`, `RunManager`, `RunMapDirector`, `SectorMapController`, `RunRewardController` — логика забега и карты.
+- `CombatHudPresenter`, `CombatLogPresenter`, `PauseMenuPresenter`, `StartMenuPresenter`, `RewardChoicePresenter` — UI-презентеры.
+- `CombatCameraController`, `MinimapController`, `BackgroundController`, `ShipThrusterEffect`, `ShipShieldVisual` — визуальные контроллеры.
+- Editor-скрипты вроде `ShipDataSOEditor`, `EnemyBasePrefabBuilder`, `EquipmentUiSceneBuilder` — генерация и удобство настройки.
+
+## Используемые технологии
+- Unity Input System (`Assets/InputSystem_Actions.inputactions`).
+- TextMesh Pro.
+- URP / Universal Render Pipeline.
+- ScriptableObject как основной формат данных.
+- `Resources`-подход для части ассетов.
+- Пулы объектов: есть `PoolService`, значит спавнящиеся объекты, вероятно, переиспользуются.
+- Дополнительно встречаются материалы/шаблоны TMP и URP-ассеты.
+- DOTween и Addressables в структуре не видны по именам файлов, явных следов нет.
+
+## Частые проблемы / риски
+- Большое число domain-specific скриптов в `Combat` и `Encounters` повышает риск связности между системами.
+- Есть смешение runtime, editor и data-контента в одном `Assets/Scripts` дереве, важно не тянуть editor-зависимости в runtime.
+- TMP и примерный контент внутри `Assets/TextMesh Pro/` могут засорять поиск, если не ограничивать область.
+- Часть ассетов лежит в `Resources`, значит нужно следить за размером и количеством runtime-load зависимостей.
+- `Assets/Content/FactoryGenerated` указывает на автогенерацию, возможны дубликаты или расхождения с исходными шаблонами.
+
+## Текущий фокус
+- Текущий крупный шаг: декомпозиция `SpaceCombatSceneController`.
+- Уже добавлен `CombatSceneReferences` как единый контейнер сценовых ссылок, мира, HUD и shared graphics.
+- UI сейчас переводится в сценово-авторский режим: `CombatSceneUiBinder` связывает `CombatLog`, `GateHint`, `ModulePanel`, `VirtualJoystick` с объектами сцены без полной генерации UI.
+- Cleanup и player setup уже вынесены в `CombatSceneCleanupService` и `CombatScenePlayerSetupService`.
+- UI/flow хвосты теперь вынесены в partial-файл `SpaceCombatSceneController_UI.cs`, чтобы дифф был читаемым и сценовый UI не дублировался внутри основного контроллера.
+- Исправлен регресс стартового меню: `RefreshStartMenuPresenter()` снова обновляет `StartMenuPresenter.Refresh(...)`, а не повторно биндингует сцену, чтобы выбор корабля и превью синхронизировались с `selectedShipIndex`.
+- Текущая рабочая опорная версия: `v0.5.1-startmenu-refresh-fix`.
+- Следующий приоритет: проверить стартовое меню на сцене, затем переходить к `enemy/base spawning`.
+- Панель оборудования переводится в более плотный EVE-подобный стиль: добавлены фоновые полосы и ярлыки рядов в `EquipmentUIController`, слоты сделаны визуально компактнее.
+- Модули больше не сбрасываются при переходе между секторами: `StartRun(false)` сохраняет состояние `PlayerModuleController`, сброс остаётся только для нового забега.
+- Текущая рабочая опорная версия: `v0.6-equipment-panel-persistence`.
+- Следующий приоритет: проверить визуал панели и сохранение on/off состояния модулей на переходе в новый сектор.
+- При открытии модальных экранов выбора/паузы теперь замораживается `Time.timeScale`, чтобы базы, спавн и другие боевые системы не продолжали стрелять во время выбора улучшений/локации.
+- Текущая рабочая опорная версия: `v0.6.1-modal-freeze-fix`.
+- Следующий приоритет: проверить, что при выборе улучшения/оружия/локации бой реально останавливается, и что после закрытия интерфейса `Time.timeScale` возвращается в `1`.
+- Журнал боя теперь умеет сворачиваться и разворачиваться через кнопку, чтобы экономить место на HUD; при свернутом виде остаётся только кнопка, сам лог и фон скрываются.
+- Текущая рабочая опорная версия: `v0.6.2-combat-log-collapse`.
+- Следующий приоритет: проверить в сцене, что журнал корректно разворачивается обратно и не мешает остальным UI-элементам.
+- Полноценный Play Mode-проход через MCP сейчас недоступен: меню запуска в Unity-инструментах не сработало, поэтому проверка ограничена сценой, иерархией и консолью.
+- В консоли уже видны текущие риски: предупреждение про `Engine VFX Prefab` в `ShipDataSO` и предупреждение SRP Batcher по `ShieldHit_SG`.
+- Старый websocket-MCP на `8090` отключён: в `ProjectSettings/McpUnitySettings.json` выставлен `AutoStartServer = false`, и сервер был остановлен из Unity, чтобы не мешать HTTP-MCP на `8081`.
+- Следующий шаг по инфраструктуре: убедиться, что после перезапуска Unity ошибка `Port 8090 is already in use` больше не появляется.
+- Поддерживать карту проекта в актуальном виде после крупных изменений структуры или систем.
