@@ -2648,8 +2648,10 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         }
 
         float targetRadius = ResolveTargetRadius(targetTransform);
-        float desiredStandoff = Mathf.Max(2f, weaponRange * Mathf.Clamp(autoApproachStandoffFactor, 0.35f, 1.25f)) + targetRadius * 0.65f;
-        float standoffTolerance = Mathf.Max(0.35f, targetRadius * 0.1f);
+        float standoffMultiplier = Mathf.Max(1.05f, autoApproachStandoffFactor);
+        float desiredStandoff = Mathf.Max(weaponRange * standoffMultiplier, weaponRange + targetRadius * 0.5f);
+        desiredStandoff += targetRadius * 0.25f;
+        float standoffTolerance = Mathf.Max(0.5f, targetRadius * 0.12f);
         bool tooFar = distance > desiredStandoff + standoffTolerance;
         bool canAutoApproachNow = timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
 
