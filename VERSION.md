@@ -1,1 +1,1 @@
-﻿v0.6.11-ui-equipment-compact
+v0.6.12-ui-equipment-frame-fix
