@@ -20,7 +20,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
     [Tooltip("Префаб слота экипировки для runtime-панели оружия и модулей.")]
     [SerializeField] private SlotUI slotUiPrefab;
 
-    private readonly List<EnemyRowView> enemyRows = new List<EnemyRowView>();
+    private readonly List<OverviewRowView> overviewRows = new List<OverviewRowView>();
+    private readonly List<OverviewRowEntry> overviewEntries = new List<OverviewRowEntry>();
 
     private SpaceCombatSceneController sceneController;
     private ISpaceCombatUiFactory uiFactory;
@@ -161,7 +162,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         UpdateTargetPanel(context.Player, targetEnemy, targetBase);
         UpdatePlayerBars(context.Player);
-        UpdateEnemyRows(context.Player, context.Enemies, context.TargetingController);
+        UpdateOverviewRows(context.Player, context.Enemies, context.EnemyBases, context.TargetingController);
         UpdateStatus(context);
 
         if (equipmentUiController != null)
@@ -193,16 +194,16 @@ public sealed class CombatHudPresenter : MonoBehaviour
             : new Color(0.05f, 0.1f, 0.14f, 0.92f);
     }
 
-    public bool TrySelectEnemyFromOverview(Vector2 screenPosition, TargetingController targetingController)
+    public bool TrySelectTargetFromOverview(Vector2 screenPosition, TargetingController targetingController, bool engageAutoApproach)
     {
         if (targetingController == null)
         {
             return false;
         }
 
-        for (int i = 0; i < enemyRows.Count; i++)
+        for (int i = 0; i < overviewRows.Count; i++)
         {
-            EnemyRowView row = enemyRows[i];
+            OverviewRowView row = overviewRows[i];
             if (row.RootTransform == null || !row.RootTransform.gameObject.activeSelf || row.RootText == null)
             {
                 continue;
@@ -210,8 +211,14 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
             if (RectTransformUtility.RectangleContainsScreenPoint(row.RootTransform, screenPosition, null))
             {
-                EnemyShip enemy = row.Enemy;
-                return enemy != null && enemy.IsAlive() && targetingController.TrySelectFromOverview(enemy);
+                if (row.Kind == OverviewRowKind.Enemy)
+                {
+                    EnemyShip enemy = row.Enemy;
+                    return enemy != null && enemy.IsAlive() && targetingController.TrySelectFromOverview(enemy, engageAutoApproach);
+                }
+
+                EnemyBaseLair baseLair = row.BaseLair;
+                return baseLair != null && baseLair.IsAlive && targetingController.TrySelectFromOverview(baseLair, engageAutoApproach);
             }
         }
 
@@ -287,62 +294,121 @@ public sealed class CombatHudPresenter : MonoBehaviour
         SetFillHeight(capacitorFill, player.CapacitorPercent, 60f);
     }
 
-    private void UpdateEnemyRows(PlayerShip player, IReadOnlyList<EnemyShip> enemies, TargetingController targetingController)
+    private void UpdateOverviewRows(
+        PlayerShip player,
+        IReadOnlyList<EnemyShip> enemies,
+        IReadOnlyList<EnemyBaseLair> enemyBases,
+        TargetingController targetingController)
     {
         if (player == null || player.Transform == null)
         {
             return;
         }
 
-        List<EnemyShip> sortedEnemies = new List<EnemyShip>();
+        overviewEntries.Clear();
         if (enemies != null)
         {
             for (int i = 0; i < enemies.Count; i++)
             {
-                if (enemies[i] != null)
+                EnemyShip enemy = enemies[i];
+                if (enemy == null || enemy.Transform == null)
                 {
-                    sortedEnemies.Add(enemies[i]);
+                    continue;
                 }
+
+                overviewEntries.Add(new OverviewRowEntry
+                {
+                    Kind = OverviewRowKind.Enemy,
+                    Enemy = enemy,
+                    Distance = Vector3.Distance(player.Transform.position, enemy.Transform.position)
+                });
             }
         }
 
-        sortedEnemies.Sort((left, right) =>
-            Vector3.Distance(left.Transform.position, player.Transform.position)
-                .CompareTo(Vector3.Distance(right.Transform.position, player.Transform.position)));
-
-        for (int i = 0; i < enemyRows.Count; i++)
+        if (enemyBases != null)
         {
-            bool active = i < sortedEnemies.Count;
-            if (enemyRows[i].RootTransform != null)
+            for (int i = 0; i < enemyBases.Count; i++)
             {
-                enemyRows[i].RootTransform.gameObject.SetActive(active);
+                EnemyBaseLair baseLair = enemyBases[i];
+                if (baseLair == null || !baseLair.IsAlive)
+                {
+                    continue;
+                }
+
+                overviewEntries.Add(new OverviewRowEntry
+                {
+                    Kind = OverviewRowKind.Base,
+                    BaseLair = baseLair,
+                    Distance = Vector3.Distance(player.Transform.position, baseLair.transform.position)
+                });
+            }
+        }
+
+        overviewEntries.Sort(CompareOverviewEntries);
+
+        for (int i = 0; i < overviewRows.Count; i++)
+        {
+            bool active = i < overviewEntries.Count;
+            if (overviewRows[i].RootTransform != null)
+            {
+                overviewRows[i].RootTransform.gameObject.SetActive(active);
             }
             if (!active)
             {
-                enemyRows[i].Enemy = null;
+                overviewRows[i].Kind = OverviewRowKind.Empty;
+                overviewRows[i].Enemy = null;
+                overviewRows[i].BaseLair = null;
                 continue;
             }
 
-            EnemyShip enemy = sortedEnemies[i];
-            enemyRows[i].Enemy = enemy;
-            float distance = Vector3.Distance(player.Transform.position, enemy.Transform.position);
-            if (enemyRows[i].RootText != null)
+            OverviewRowEntry entry = overviewEntries[i];
+            overviewRows[i].Kind = entry.Kind;
+            overviewRows[i].Enemy = entry.Enemy;
+            overviewRows[i].BaseLair = entry.BaseLair;
+            if (overviewRows[i].RootText != null)
             {
-                enemyRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", enemy.Id, enemy.Type, distance);
+                overviewRows[i].RootText.text = entry.Kind == OverviewRowKind.Enemy
+                    ? string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", entry.Enemy.Id, entry.Enemy.Type, entry.Distance)
+                    : string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", entry.BaseLair.name, "BASE", entry.Distance);
             }
 
-            SetFillWidth(enemyRows[i].ShieldFill, enemy.ShieldPercent, 110f);
-            SetFillWidth(enemyRows[i].ArmorFill, enemy.ArmorPercent, 110f);
-            SetFillWidth(enemyRows[i].HullFill, enemy.HullPercent, 110f);
+            float shieldPercent = 0f;
+            float armorPercent = 0f;
+            float hullPercent = 0f;
+            if (entry.Kind == OverviewRowKind.Enemy)
+            {
+                shieldPercent = entry.Enemy.ShieldPercent;
+                armorPercent = entry.Enemy.ArmorPercent;
+                hullPercent = entry.Enemy.HullPercent;
+            }
+            else if (entry.BaseLair != null)
+            {
+                ShipDurabilityState state = entry.BaseLair.CurrentDurability;
+                shieldPercent = state.MaxShield <= 0f ? 0f : state.Shield / Mathf.Max(0.01f, state.MaxShield);
+                armorPercent = state.MaxArmor <= 0f ? 0f : state.Armor / Mathf.Max(0.01f, state.MaxArmor);
+                hullPercent = state.MaxHull <= 0f ? 0f : state.Hull / Mathf.Max(0.01f, state.MaxHull);
+            }
 
-            Image background = enemyRows[i].RootTransform != null ? enemyRows[i].RootTransform.GetComponent<Image>() : null;
+            SetFillWidth(overviewRows[i].ShieldFill, shieldPercent, 110f);
+            SetFillWidth(overviewRows[i].ArmorFill, armorPercent, 110f);
+            SetFillWidth(overviewRows[i].HullFill, hullPercent, 110f);
+
+            Image background = overviewRows[i].RootTransform != null ? overviewRows[i].RootTransform.GetComponent<Image>() : null;
             if (background != null)
             {
-                background.color = targetingController != null && enemy == targetingController.TargetEnemy
+                bool selected =
+                    (entry.Kind == OverviewRowKind.Enemy && entry.Enemy == targetingController.TargetEnemy) ||
+                    (entry.Kind == OverviewRowKind.Base && entry.BaseLair == targetingController.TargetBase);
+                background.color = selected
                     ? new Color(0.12f, 0.3f, 0.42f, 1f)
                     : new Color(0.06f, 0.11f, 0.16f, 0.95f);
             }
         }
+    }
+
+    private static int CompareOverviewEntries(OverviewRowEntry left, OverviewRowEntry right)
+    {
+        return left.Distance.CompareTo(right.Distance);
     }
 
     private void UpdateStatus(CombatHudContext context)
@@ -390,7 +456,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         levelText = FindText(panel, "LevelText");
         experienceText = FindText(panel, "ExperienceText");
 
-        enemyRows.Clear();
+        overviewRows.Clear();
         Transform rowsRoot = panel.Find("EnemyRows");
         if (rowsRoot == null)
         {
@@ -405,7 +471,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 continue;
             }
 
-            enemyRows.Add(new EnemyRowView
+            overviewRows.Add(new OverviewRowView
             {
                 RootTransform = rowTransform.GetComponent<RectTransform>(),
                 RootText = FindText(rowTransform, "RowText"),
@@ -541,10 +607,10 @@ public sealed class CombatHudPresenter : MonoBehaviour
         rowsRoot.sizeDelta = new Vector2(-18f, 430f);
         rowsRoot.anchoredPosition = new Vector2(0f, -204f);
 
-        enemyRows.Clear();
+        overviewRows.Clear();
         for (int i = 0; i < 9; i++)
         {
-            enemyRows.Add(CreateEnemyRow(rowsRoot, i));
+            overviewRows.Add(CreateOverviewRow(rowsRoot, i));
         }
 
         capacitorText = CreateText("CapText", panel.transform, "Capacitor: 100%", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
@@ -645,7 +711,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         equipmentUiController = runtimeController;
     }
 
-    private EnemyRowView CreateEnemyRow(Transform parent, int index)
+    private OverviewRowView CreateOverviewRow(Transform parent, int index)
     {
         Image rowBackground = CreateImage("EnemyRow_" + index, parent, new Color(0.06f, 0.11f, 0.16f, 0.95f));
         RectTransform rowRect = rowBackground.rectTransform;
@@ -660,7 +726,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         TMP_Text text = CreateText("RowText", rowBackground.transform, string.Empty, 12, FontStyle.Bold, new Color(0.85f, 0.92f, 1f));
         SetAnchoredRect(text.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -4f), new Vector2(-8f, -18f));
 
-        return new EnemyRowView
+        return new OverviewRowView
         {
             RootTransform = rowRect,
             RootText = text,
@@ -927,14 +993,24 @@ public sealed class CombatHudPresenter : MonoBehaviour
         return Mathf.RoundToInt(Mathf.Max(0f, current)) + " / " + Mathf.RoundToInt(Mathf.Max(0f, max));
     }
 
-    private sealed class EnemyRowView
+    private sealed class OverviewRowView
     {
         public RectTransform RootTransform;
         public TMP_Text RootText;
         public Image ShieldFill;
         public Image ArmorFill;
         public Image HullFill;
+        public OverviewRowKind Kind;
         public EnemyShip Enemy;
+        public EnemyBaseLair BaseLair;
+    }
+
+    private sealed class OverviewRowEntry
+    {
+        public OverviewRowKind Kind;
+        public EnemyShip Enemy;
+        public EnemyBaseLair BaseLair;
+        public float Distance;
     }
 }
 
@@ -942,6 +1018,7 @@ internal struct CombatHudContext
 {
     public PlayerShip Player;
     public IReadOnlyList<EnemyShip> Enemies;
+    public IReadOnlyList<EnemyBaseLair> EnemyBases;
     public IReadOnlyList<ModuleState> Modules;
     public ShipEquipmentState EquipmentState;
     public TargetingController TargetingController;
@@ -955,4 +1032,11 @@ internal struct CombatHudContext
     public bool HasObjective;
     public string ObjectiveProgressText;
     public float ObjectiveProgress01;
+}
+
+internal enum OverviewRowKind
+{
+    Empty,
+    Enemy,
+    Base
 }

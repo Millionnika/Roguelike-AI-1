@@ -61,6 +61,7 @@ public sealed class TargetingController : MonoBehaviour
     private EnemyShip targetEnemy;
     private EnemyBaseLair targetBase;
     private bool manualTargetSelection;
+    private bool manualAutoApproachRequested;
     private GameObject targetFrameObject;
     private SpriteRenderer targetFrameRenderer;
     private Sprite runtimeTargetFrameSprite;
@@ -159,6 +160,7 @@ public sealed class TargetingController : MonoBehaviour
         if (targetEnemy != null)
         {
             targetBase = null;
+            manualAutoApproachRequested = false;
         }
 
         UpdateTargetState();
@@ -169,11 +171,17 @@ public sealed class TargetingController : MonoBehaviour
         targetEnemy = null;
         targetBase = null;
         manualTargetSelection = false;
+        manualAutoApproachRequested = false;
         UpdateTargetState();
         SetTargetingVisualsActive(false);
     }
 
     internal bool TrySelectFromOverview(EnemyShip enemy)
+    {
+        return TrySelectFromOverview(enemy, false);
+    }
+
+    internal bool TrySelectFromOverview(EnemyShip enemy, bool engageAutoApproach)
     {
         if (enemy == null || !enemy.IsAlive())
         {
@@ -183,8 +191,25 @@ public sealed class TargetingController : MonoBehaviour
         targetBase = null;
         targetEnemy = enemy;
         manualTargetSelection = true;
+        manualAutoApproachRequested = engageAutoApproach;
         UpdateTargetState();
         LogTargetLocked(enemy.Id);
+        return true;
+    }
+
+    internal bool TrySelectFromOverview(EnemyBaseLair baseLair, bool engageAutoApproach)
+    {
+        if (baseLair == null || !baseLair.IsAlive)
+        {
+            return false;
+        }
+
+        targetEnemy = null;
+        targetBase = baseLair;
+        manualTargetSelection = true;
+        manualAutoApproachRequested = engageAutoApproach;
+        UpdateTargetState();
+        LogTargetLocked(baseLair.name);
         return true;
     }
 
@@ -229,6 +254,7 @@ public sealed class TargetingController : MonoBehaviour
             targetBase = null;
             targetEnemy = selectedEnemy;
             manualTargetSelection = true;
+            manualAutoApproachRequested = false;
             UpdateTargetState();
             LogTargetLocked(selectedEnemy.Id);
             return true;
@@ -243,12 +269,18 @@ public sealed class TargetingController : MonoBehaviour
         targetEnemy = null;
         targetBase = selectedBase;
         manualTargetSelection = true;
+        manualAutoApproachRequested = false;
         UpdateTargetState();
         LogTargetLocked(selectedBase.name);
         return true;
     }
 
     public bool HasManualTargetSelection => manualTargetSelection;
+    public bool ManualAutoApproachRequested => manualAutoApproachRequested;
+    public void ClearManualAutoApproachRequest()
+    {
+        manualAutoApproachRequested = false;
+    }
     public void SetAutoTargetEnabled(bool enabled)
     {
         autoTargetEnabled = enabled;
@@ -282,6 +314,7 @@ public sealed class TargetingController : MonoBehaviour
             manualTargetSelection = false;
             targetEnemy = null;
             targetBase = null;
+            manualAutoApproachRequested = false;
         }
 
         if (targetEnemy != null &&
@@ -548,11 +581,13 @@ public sealed class TargetingController : MonoBehaviour
         {
             targetEnemy = null;
             manualTargetSelection = false;
+            manualAutoApproachRequested = false;
         }
         if (targetBase != null && !targetBase.IsAlive)
         {
             targetBase = null;
             manualTargetSelection = false;
+            manualAutoApproachRequested = false;
         }
 
         if (enemies == null)
@@ -1448,6 +1483,3 @@ public sealed class TargetingController : MonoBehaviour
                lowerName.Contains("enginefire");
     }
 }
-
-
-

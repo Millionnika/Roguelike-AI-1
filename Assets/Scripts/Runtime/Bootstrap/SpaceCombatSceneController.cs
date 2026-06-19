@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
@@ -9,7 +9,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-public class SpaceCombatSceneController : MonoBehaviour
+public partial class SpaceCombatSceneController : MonoBehaviour
 {
     [Header("UI References")]
     [Tooltip("Inspector: health bar")]
@@ -82,6 +82,10 @@ public class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private bool startDirectlyFromExternalMenu = true;
     [Tooltip("Имя сцены отдельного главного меню.")]
     [SerializeField] private string mainMenuSceneName = "MainMenuScene";
+
+    [Header("Ссылки сцены")]
+    [Tooltip("Единый контейнер сценовых ссылок и runtime-root объектов.")]
+    [SerializeField] private CombatSceneReferences combatSceneReferences;
 
     [Header("Данные")]
     [Tooltip("Список кораблей, доступных игроку для выбора в стартовом меню.")]
@@ -231,7 +235,11 @@ public class SpaceCombatSceneController : MonoBehaviour
     private bool homePortalTransitionTriggered;
     private TextMeshPro homePortalCountdownWorldText;
     private bool autoApproachCommandActive;
+    private float lastOverviewClickTime = -999f;
+    private Vector2 lastOverviewClickPosition;
     private float timeSinceManualMoveInput = 0f;
+    private const float OverviewDoubleClickInterval = 0.28f;
+    private const float OverviewDoubleClickMaxDistance = 24f;
 
     private enum ConfirmAction
     {
@@ -279,6 +287,19 @@ public class SpaceCombatSceneController : MonoBehaviour
         localizationService ??= new SpaceCombatLocalizationService();
         uiFactory ??= new SpaceCombatUiFactory();
         backgroundParallaxService ??= new BackgroundParallaxService();
+    }
+
+    private void EnsureCombatSceneReferences()
+    {
+        if (combatSceneReferences == null)
+        {
+            combatSceneReferences = GetComponent<CombatSceneReferences>();
+        }
+
+        if (combatSceneReferences == null)
+        {
+            combatSceneReferences = gameObject.AddComponent<CombatSceneReferences>();
+        }
     }
 
     private void EnsureCombatAudioController()
@@ -358,6 +379,7 @@ public class SpaceCombatSceneController : MonoBehaviour
 
         combatCameraController.Initialize(mainCamera != null ? mainCamera : Camera.main);
         mainCamera = combatCameraController.CurrentCamera;
+        combatSceneReferences?.CacheWorldRoots(mainCamera, worldRoot, enemyRoot, projectileRoot, baseRoot, gateTransform);
         if (player != null)
         {
             combatCameraController.SetTarget(player.Transform);
@@ -874,6 +896,7 @@ public class SpaceCombatSceneController : MonoBehaviour
         rewardChoicePresenter = GetOrAddSceneComponent<RewardChoicePresenter>();
         runRewardController = GetOrAddSceneComponent<RunRewardController>();
         sectorObjectiveController = GetOrAddSceneComponent<SectorObjectiveController>();
+        combatSceneReferences = GetOrAddSceneComponent<CombatSceneReferences>();
         combatAudioController = GetOrAddSceneComponent<CombatAudioController>();
         combatLogPresenter = GetOrAddSceneComponent<CombatLogPresenter>();
 
@@ -889,6 +912,7 @@ public class SpaceCombatSceneController : MonoBehaviour
     private void Awake()
     {
         EnsureServices();
+        EnsureCombatSceneReferences();
         LoadSettings();
         EnsureCombatAudioController();
         EnsureCombatLogPresenter();
@@ -962,7 +986,10 @@ public class SpaceCombatSceneController : MonoBehaviour
         backgroundController?.Cleanup();
         minimapController?.Cleanup();
         sectorObjectiveController?.CleanupObjective();
-        ClearBases();
+        CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        ResetSectorRuntimeState();
+        combatSceneReferences?.ClearTransientHud();
+        combatSceneReferences?.ClearWorldRoots();
     }
 
     private void ValidateSerializedReferences()
@@ -1042,6 +1069,8 @@ public class SpaceCombatSceneController : MonoBehaviour
 
     private void Update()
     {
+        UpdateGameplayTimeScale();
+
         if (gamePaused)
         {
             HandlePausedInput();
@@ -1203,18 +1232,7 @@ public class SpaceCombatSceneController : MonoBehaviour
         RefreshStartMenuPresenter();
     }
 
-    private void RefreshLocalizedTexts()
-    {
-        combatHudPresenter?.RefreshLocalizedTexts();
-        if (combatLogPresenter != null) combatLogPresenter.SetTitle(Localize("combat_log"));
-        if (gateHintText != null) gateHintText.text = Localize("warp_inactive");
-        perkSelectionPresenter?.RefreshLocalizedTexts();
-        gameOverPresenter?.RefreshLocalizedTexts();
-        pauseMenuPresenter?.RefreshLocalizedTexts();
-        confirmationDialogPresenter?.RefreshLocalizedTexts();
-        if (joystickHintText != null) joystickHintText.text = Localize("joystick_hint");
-        RefreshStartMenuPresenter();
-    }
+
 
     private string GetShipRoleText(ShipDataSO ship)
     {
@@ -1251,6 +1269,8 @@ public class SpaceCombatSceneController : MonoBehaviour
             float innerRadius = size * 0.39f;
             return distance <= radius && distance >= innerRadius ? Color.white : Color.clear;
         });
+
+        combatSceneReferences?.CacheSharedGraphics(uiFont, squareSprite, circleSprite, ringSprite);
     }
 
     private void CreateStarterShips()
@@ -1410,6 +1430,7 @@ public class SpaceCombatSceneController : MonoBehaviour
         projectileRoot.SetParent(worldRoot, false);
 
         BuildGate();
+        combatSceneReferences?.CacheWorldRoots(mainCamera, worldRoot, enemyRoot, projectileRoot, baseRoot, gateTransform);
     }
 
     private void BuildGate()
@@ -1447,23 +1468,20 @@ public class SpaceCombatSceneController : MonoBehaviour
         {
             textRenderer.sortingOrder = 6;
         }
+
+        combatSceneReferences?.CacheWorldRoots(mainCamera, worldRoot, enemyRoot, projectileRoot, baseRoot, gateTransform);
     }
 
     private void SpawnPlayer()
     {
         EnsurePlayerShipController();
-        player = playerShipController.SpawnPlayer(worldRoot);
-
-        if (combatAudioController != null)
-        {
-            combatAudioController.SetPlayerTransform(player != null ? player.Transform : null);
-        }
-        if (combatCameraController != null && player != null)
-        {
-            combatCameraController.SetTarget(player.Transform);
-        }
-        playerModuleController?.SetPlayer(player);
-        playerProgressionController?.SetPlayer(player);
+        player = CombatScenePlayerSetupService.SpawnPlayer(
+            playerShipController,
+            worldRoot,
+            combatAudioController,
+            combatCameraController,
+            playerModuleController,
+            playerProgressionController);
     }
 
     private void SelectShip(int index)
@@ -1498,24 +1516,18 @@ public class SpaceCombatSceneController : MonoBehaviour
 
     private void ApplyShipDefinition(ShipDataSO ship, bool resetProgress)
     {
-        if (ship == null)
-        {
-            return;
-        }
-
         EnsurePlayerShipController();
-        if (playerShipController.Player == null)
-        {
-            playerShipController.SpawnPlayer(worldRoot);
-        }
-
-        playerShipController.ApplyShipDefinition(ship, resetProgress);
-        player = playerShipController.Player;
         EnsurePlayerModuleController();
-        playerModuleController.SetPlayer(player);
-        playerModuleController.CreateModules(ship.moduleSlotCount, ship);
         EnsurePlayerProgressionController();
-        playerProgressionController.SetPlayer(player);
+        player = CombatScenePlayerSetupService.ApplyShipDefinition(
+            playerShipController,
+            ship,
+            worldRoot,
+            playerModuleController,
+            playerProgressionController,
+            combatAudioController,
+            combatCameraController,
+            resetProgress);
     }
 
     private void OnEnemyDamageApplied(EnemyShip enemy, DamageInfo info, DamageResolutionResult result)
@@ -1583,9 +1595,8 @@ public class SpaceCombatSceneController : MonoBehaviour
         {
             combatLogPresenter.Clear();
         }
-        ClearEnemies();
-        ClearProjectiles();
-        ClearBases();
+        CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        ResetSectorRuntimeState();
         sectorObjectiveController?.CleanupObjective();
         if (gateTransform != null)
         {
@@ -1605,7 +1616,10 @@ public class SpaceCombatSceneController : MonoBehaviour
             timelineSpawnController.ResetRuntime();
             wave = timelineSpawnController.CurrentWave;
         }
-        playerModuleController?.ResetModules();
+        if (resetRunState)
+        {
+            playerModuleController?.ResetModules();
+        }
         if (resetRunState)
         {
             ApplyShipDefinition(availableShips[selectedShipIndex], true);
@@ -1625,8 +1639,15 @@ public class SpaceCombatSceneController : MonoBehaviour
 
     private void PreparePlayerForNextEncounter()
     {
-        playerShipController?.PrepareForNextEncounter();
-        player = playerShipController != null ? playerShipController.Player : player;
+        EnsurePlayerShipController();
+        EnsurePlayerModuleController();
+        EnsurePlayerProgressionController();
+        player = CombatScenePlayerSetupService.PreparePlayerForNextEncounter(
+            playerShipController,
+            playerModuleController,
+            playerProgressionController,
+            combatAudioController,
+            combatCameraController);
     }
 
     private void ResumeRun()
@@ -1653,6 +1674,22 @@ public class SpaceCombatSceneController : MonoBehaviour
         {
             ShowStartMenu(false);
         }
+
+        UpdateGameplayTimeScale();
+    }
+
+    private void UpdateGameplayTimeScale()
+    {
+        bool freezeGameplay =
+            gamePaused ||
+            gameOver ||
+            IsRewardChoicePanelVisible() ||
+            IsNonCombatPanelVisible() ||
+            IsEncounterChoicePanelVisible() ||
+            IsSectorMapPanelVisible() ||
+            IsLevelUpPending();
+
+        Time.timeScale = freezeGameplay ? 0f : 1f;
     }
 
     private bool IsEncounterChoicePanelVisible()
@@ -1730,8 +1767,8 @@ public class SpaceCombatSceneController : MonoBehaviour
 
     private void RestorePlayerHull(float percent)
     {
-        playerShipController?.RestoreHull(percent);
-        player = playerShipController != null ? playerShipController.Player : player;
+        EnsurePlayerShipController();
+        player = CombatScenePlayerSetupService.RestorePlayerHull(playerShipController, percent);
     }
 
     private void AddObjectiveScrapReward(int amount)
@@ -1859,9 +1896,8 @@ public class SpaceCombatSceneController : MonoBehaviour
 
     private void OnSectorTravelStarted()
     {
-        ClearEnemies();
-        ClearProjectiles();
-        ClearBases();
+        CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        ResetSectorRuntimeState();
         sectorObjectiveController?.CleanupObjective();
         if (timelineSpawnController != null)
         {
@@ -1899,39 +1935,9 @@ public class SpaceCombatSceneController : MonoBehaviour
         player.MoveCommandActive = false;
     }
 
-    private void ShowStartMenu(bool show)
-    {
-        if (show)
-        {
-            startMenuPresenter?.Show();
-        }
-        else
-        {
-            startMenuPresenter?.Hide();
-        }
 
-        if (joystickRootObject != null)
-        {
-            joystickRootObject.SetActive(!show && useVirtualJoystick);
-        }
 
-        if (show)
-        {
-            RefreshStartMenuPresenter();
-        }
-    }
 
-    private void RefreshStartMenuPresenter()
-    {
-        startMenuPresenter?.Refresh(
-            availableShips,
-            selectedShipIndex,
-            gameStarted && !gameOver,
-            currentLanguage == LanguageOption.RU,
-            selectedFpsIndex,
-            useVirtualJoystick,
-            Mathf.RoundToInt(masterVolume * 100f));
-    }
 
     private string NextEnemyId()
     {
@@ -2199,6 +2205,7 @@ public class SpaceCombatSceneController : MonoBehaviour
             }
 
             sectorUsesBaseObjective = activeEnemyBases.Count > 0;
+            LogMessage("Базы сектора: " + activeEnemyBases.Count);
         }
 
         if (spawnAlliedRepairBase)
@@ -2334,34 +2341,7 @@ public class SpaceCombatSceneController : MonoBehaviour
 
     private void ClearBases()
     {
-        for (int i = activeEnemyBases.Count - 1; i >= 0; i--)
-        {
-            EnemyBaseLair lair = activeEnemyBases[i];
-            if (lair != null)
-            {
-                Destroy(lair.gameObject);
-            }
-        }
-        activeEnemyBases.Clear();
-
-        if (alliedRepairBaseInstance != null)
-        {
-            Destroy(alliedRepairBaseInstance.gameObject);
-            alliedRepairBaseInstance = null;
-        }
-
-        if (baseRoot != null)
-        {
-            for (int i = baseRoot.childCount - 1; i >= 0; i--)
-            {
-                Transform child = baseRoot.GetChild(i);
-                if (child != null)
-                {
-                    Destroy(child.gameObject);
-                }
-            }
-        }
-
+        CombatSceneCleanupService.ClearBases(activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
         sectorUsesBaseObjective = false;
         homePortalCountdownTimer = -1f;
         homePortalTransitionTriggered = false;
@@ -2369,150 +2349,24 @@ public class SpaceCombatSceneController : MonoBehaviour
 
     private void ClearEnemies()
     {
-        for (int i = 0; i < enemies.Count; i++)
-        {
-            if (enemies[i].Transform != null)
-            {
-                if (enemies[i].Prefab != null)
-                {
-                    poolService.Return(enemies[i].Prefab, enemies[i].Transform.gameObject);
-                }
-                else
-                {
-                    Destroy(enemies[i].Transform.gameObject);
-                }
-            }
-        }
-
-        enemies.Clear();
+        CombatSceneCleanupService.ClearEnemies(enemies, poolService);
     }
 
     private void ClearProjectiles()
     {
-        if (projectileRoot == null)
-        {
-            return;
-        }
-
-        List<Transform> children = new List<Transform>();
-        for (int i = 0; i < projectileRoot.childCount; i++)
-        {
-            children.Add(projectileRoot.GetChild(i));
-        }
-
-        for (int i = 0; i < children.Count; i++)
-        {
-            ProjectileBehaviour projectile = children[i].GetComponent<ProjectileBehaviour>();
-            if (projectile != null)
-            {
-                projectile.ForceDespawn();
-            }
-            else
-            {
-                Destroy(children[i].gameObject);
-            }
-        }
+        CombatSceneCleanupService.ClearProjectiles(projectileRoot);
     }
 
-    private void BuildHud()
+    private void ResetSectorRuntimeState()
     {
-        EnsureEventSystemForHud();
-        Transform uiRoot = ResolveInspectorUiRoot();
-        GameObject canvasObject = uiRoot.gameObject;
-        hudCanvas = canvasObject.GetComponent<Canvas>();
-        if (hudCanvas == null)
-        {
-            hudCanvas = canvasObject.AddComponent<Canvas>();
-        }
-        hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-
-        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-        if (scaler == null)
-        {
-            scaler = canvasObject.AddComponent<CanvasScaler>();
-        }
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1400f, 900f);
-        scaler.matchWidthOrHeight = 0.6f;
-
-        if (canvasObject.GetComponent<GraphicRaycaster>() == null)
-        {
-            canvasObject.AddComponent<GraphicRaycaster>();
-        }
-
-        if (HasAuthoredInspectorHud(uiRoot))
-        {
-            EnsureCombatHudPresenter();
-            combatHudPresenter.BindOrBuild(uiRoot);
-            equipmentUiController = combatHudPresenter.EquipmentUiController;
-            statusText = combatHudPresenter.StatusText;
-            BindCombatLogPanel(uiRoot);
-            BindGateHint(uiRoot);
-            BindModulePanel(uiRoot);
-            EnsurePauseMenuPresenter();
-            pauseMenuPresenter.Bind(uiRoot);
-            EnsurePerkSelectionPresenter();
-            perkSelectionPresenter.Bind(uiRoot);
-            EnsureGameOverPresenter();
-            gameOverPresenter.Bind(uiRoot);
-            EnsureConfirmationDialogPresenter();
-            confirmationDialogPresenter.Bind(uiRoot);
-            EnsureStartMenuPresenter();
-            startMenuPresenter.Bind(uiRoot, availableShips);
-            BindVirtualJoystick(uiRoot);
-            EnsureMinimapController();
-            minimapController?.Initialize(player, uiRoot);
-            return;
-        }
-
-        Image rootBackground = CreateImage("Frame", uiRoot, new Color(0.01f, 0.015f, 0.02f, 0f));
-        RectTransform rootRect = rootBackground.rectTransform;
-        rootRect.anchorMin = Vector2.zero;
-        rootRect.anchorMax = Vector2.one;
-        rootRect.offsetMin = Vector2.zero;
-        rootRect.offsetMax = Vector2.zero;
-
-        EnsureCombatHudPresenter();
-        combatHudPresenter.BindOrBuild(uiRoot);
-        equipmentUiController = combatHudPresenter.EquipmentUiController;
-        statusText = combatHudPresenter.StatusText;
-        CreateCombatLogPanel(uiRoot);
-        CreateGateHint(uiRoot);
-        CreateModuleHud(uiRoot);
-        EnsurePauseMenuPresenter();
-        pauseMenuPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
-        CreateStatusLabel(uiRoot);
-        EnsurePerkSelectionPresenter();
-        perkSelectionPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
-        EnsureGameOverPresenter();
-        gameOverPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
-        EnsureConfirmationDialogPresenter();
-        confirmationDialogPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
-        EnsureStartMenuPresenter();
-        startMenuPresenter.Build(uiRoot, availableShips);
-        if (useVirtualJoystick)
-        {
-            CreateVirtualJoystick(uiRoot);
-        }
-
-        EnsureMinimapController();
-        minimapController?.Initialize(player, uiRoot);
+        sectorUsesBaseObjective = false;
+        homePortalCountdownTimer = -1f;
+        homePortalTransitionTriggered = false;
     }
 
-    private static void EnsureEventSystemForHud()
-    {
-        EventSystem eventSystem = FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include);
-        if (eventSystem == null)
-        {
-            GameObject eventSystemObject = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            eventSystem = eventSystemObject.GetComponent<EventSystem>();
-        }
 
-        if (eventSystem != null && eventSystem.GetComponent<InputSystemUIInputModule>() == null)
-        {
-            eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
-        }
-    }
+
+
 
 #if UNITY_EDITOR
     private void OnValidate()
@@ -2532,6 +2386,15 @@ public class SpaceCombatSceneController : MonoBehaviour
 
     private void EnsureEditorVisibleControllers()
     {
+        if (combatSceneReferences == null)
+        {
+            combatSceneReferences = GetComponent<CombatSceneReferences>();
+            if (combatSceneReferences == null)
+            {
+                combatSceneReferences = gameObject.AddComponent<CombatSceneReferences>();
+            }
+        }
+
         if (targetingController == null)
         {
             targetingController = GetComponent<TargetingController>();
@@ -2552,542 +2415,49 @@ public class SpaceCombatSceneController : MonoBehaviour
     }
 #endif
 
-    private Transform ResolveInspectorUiRoot()
-    {
-        GameObject inspectorUi = FindSceneGameObject("InspectorUI");
-        if (inspectorUi != null)
-        {
-            inspectorUi.SetActive(true);
-            return inspectorUi.transform;
-        }
-
-        GameObject canvasObject = new GameObject("InspectorUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        return canvasObject.transform;
-    }
-
-    private static GameObject FindSceneGameObject(string objectName)
-    {
-        GameObject activeObject = GameObject.Find(objectName);
-        if (activeObject != null)
-        {
-            return activeObject;
-        }
-
-        GameObject[] allObjects = Resources.FindObjectsOfTypeAll<GameObject>();
-        for (int i = 0; i < allObjects.Length; i++)
-        {
-            GameObject candidate = allObjects[i];
-            if (candidate == null || candidate.name != objectName || !candidate.scene.IsValid())
-            {
-                continue;
-            }
-
-            return candidate;
-        }
-
-        return null;
-    }
-
-    private static bool HasAuthoredInspectorHud(Transform uiRoot)
-    {
-        return uiRoot != null &&
-               (uiRoot.Find("OverviewPanel") != null ||
-                uiRoot.Find("StartMenu") != null ||
-                uiRoot.Find("PlayerStatus") != null);
-    }
-
-    private void BindCombatLogPanel(Transform uiRoot)
-    {
-        Transform panel = uiRoot.Find("CombatLog");
-        if (panel == null)
-        {
-            return;
-        }
-
-        TMP_Text titleText = FindText(panel, "Label");
-        TMP_Text logText = FindText(panel, "Viewport/Content/Text");
-        Transform content = panel.Find("Viewport/Content");
-        RectTransform contentRect = content != null ? content.GetComponent<RectTransform>() : null;
-        ScrollRect scrollRect = panel.GetComponent<ScrollRect>();
-        if (scrollRect == null)
-        {
-            scrollRect = panel.gameObject.AddComponent<ScrollRect>();
-        }
-
-        Transform viewport = panel.Find("Viewport");
-        scrollRect.viewport = viewport != null ? viewport.GetComponent<RectTransform>() : null;
-        EnsureCombatLogPresenter();
-        combatLogPresenter.Configure(titleText, logText, scrollRect, contentRect);
-    }
-
-    private void BindGateHint(Transform uiRoot)
-    {
-        Transform panel = uiRoot.Find("GateHint");
-        if (panel == null)
-        {
-            CreateGateHint(uiRoot);
-            panel = uiRoot.Find("GateHint");
-        }
-        gateHintText = FindText(panel, "Text");
-    }
-
-    private void BindModulePanel(Transform uiRoot)
-    {
-        Transform panel = uiRoot.Find("ModulePanel");
-        modulePanelRect = panel != null ? panel.GetComponent<RectTransform>() : null;
-        EnsurePlayerModuleController();
-        playerModuleController.BindModuleSlots(modulePanelRect);
-    }
-
-    private void BindVirtualJoystick(Transform uiRoot)
-    {
-        Transform root = uiRoot.Find("VirtualJoystick");
-        joystickRootObject = root != null ? root.gameObject : null;
-        Transform baseTransform = root != null ? root.Find("Base") : null;
-        joystickAreaRect = baseTransform != null ? baseTransform.GetComponent<RectTransform>() : null;
-        joystickKnobImage = FindImage(baseTransform, "Knob");
-        joystickHintText = FindText(baseTransform, "Hint");
-    }
-
-    private static void EnsureButton(Transform target)
-    {
-        if (target != null && target.GetComponent<Button>() == null)
-        {
-            target.gameObject.AddComponent<Button>();
-        }
-    }
-
-    private static bool NormalizeAuthoredRect(RectTransform rect)
-    {
-        if (rect == null)
-        {
-            return false;
-        }
-
-        Vector2 anchorMin = rect.anchorMin;
-        Vector2 anchorMax = rect.anchorMax;
-        bool changed = false;
-
-        if (anchorMin.x > anchorMax.x)
-        {
-            float temp = anchorMin.x;
-            anchorMin.x = anchorMax.x;
-            anchorMax.x = temp;
-            changed = true;
-        }
-
-        if (anchorMin.y > anchorMax.y)
-        {
-            float temp = anchorMin.y;
-            anchorMin.y = anchorMax.y;
-            anchorMax.y = temp;
-            changed = true;
-        }
-
-        if (changed)
-        {
-            rect.anchorMin = anchorMin;
-            rect.anchorMax = anchorMax;
-        }
-
-        return changed;
-    }
-
-    private static Image FindImage(Transform root, string path)
-    {
-        Transform child = root != null ? root.Find(path) : null;
-        return child != null ? child.GetComponent<Image>() : null;
-    }
-
-    private static TMP_Text FindText(Transform root, string path)
-    {
-        Transform child = root != null ? root.Find(path) : null;
-        return child != null ? child.GetComponent<TMP_Text>() : null;
-    }
-
-    private void CreateCombatLogPanel(Transform parent)
-    {
-        Image panel = CreateImage("CombatLog", parent, new Color(0f, 0.03f, 0.06f, 0.82f));
-        RectTransform rect = panel.rectTransform;
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(0f, 0f);
-        rect.pivot = new Vector2(0f, 0f);
-        rect.sizeDelta = new Vector2(360f, 200f);
-        rect.anchoredPosition = new Vector2(14f, 14f);
-        AddOutline(panel.gameObject, new Color(0.16f, 0.34f, 0.48f, 1f));
-
-        TMP_Text titleText = CreateText("Label", panel.transform, "COMBAT LOG", 16, FontStyle.Bold, new Color(0.52f, 0.8f, 1f));
-        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -8f), new Vector2(-10f, -30f));
-
-        GameObject viewportObject = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
-        viewportObject.transform.SetParent(panel.transform, false);
-        Image viewportImage = viewportObject.GetComponent<Image>();
-        viewportImage.color = new Color(0f, 0f, 0f, 0.01f);
-        viewportImage.raycastTarget = true;
-        Mask viewportMask = viewportObject.GetComponent<Mask>();
-        viewportMask.showMaskGraphic = false;
-        RectTransform viewportRect = viewportObject.GetComponent<RectTransform>();
-        SetAnchoredRect(viewportRect, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 10f), new Vector2(-10f, -36f));
-
-        RectTransform contentRect = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
-        contentRect.SetParent(viewportRect, false);
-        contentRect.anchorMin = new Vector2(0f, 1f);
-        contentRect.anchorMax = new Vector2(1f, 1f);
-        contentRect.pivot = new Vector2(0f, 1f);
-        contentRect.anchoredPosition = Vector2.zero;
-        contentRect.sizeDelta = new Vector2(0f, 160f);
-
-        TMP_Text logText = CreateText("Text", contentRect, string.Empty, 13, FontStyle.Normal, new Color(0.74f, 0.86f, 1f));
-        logText.alignment = TextAlignmentOptions.TopLeft;
-        logText.textWrappingMode = TextWrappingModes.Normal;
-        logText.overflowMode = TextOverflowModes.Overflow;
-        SetAnchoredRect(logText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(0f, -160f));
-
-        ScrollRect scrollRect = panel.gameObject.AddComponent<ScrollRect>();
-        scrollRect.viewport = viewportRect;
-        scrollRect.content = contentRect;
-        EnsureCombatLogPresenter();
-        combatLogPresenter.Configure(titleText, logText, scrollRect, contentRect);
-    }
-
-    private void CreateGateHint(Transform parent)
-    {
-        Image panel = CreateImage("GateHint", parent, new Color(0.04f, 0.11f, 0.17f, 0.88f));
-        RectTransform rect = panel.rectTransform;
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(0f, 0f);
-        rect.pivot = new Vector2(0f, 0f);
-        rect.sizeDelta = new Vector2(470f, 34f);
-        rect.anchoredPosition = new Vector2(20f, 226f);
-        AddOutline(panel.gameObject, new Color(0.38f, 0.77f, 1f, 1f));
-
-        gateHintText = CreateText("Text", panel.transform, "Warp gate inactive", 14, FontStyle.Bold, new Color(0.76f, 0.9f, 1f));
-        SetAnchoredRect(gateHintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 6f), new Vector2(-10f, -6f));
-        panel.gameObject.SetActive(false);
-    }
-
-    private void CreateModuleHud(Transform parent)
-    {
-        RectTransform root = new GameObject("ModulePanel", typeof(RectTransform)).GetComponent<RectTransform>();
-        root.SetParent(parent, false);
-        modulePanelRect = root;
-        root.anchorMin = new Vector2(1f, 0f);
-        root.anchorMax = new Vector2(1f, 0f);
-        root.pivot = new Vector2(1f, 0f);
-        root.sizeDelta = new Vector2(360f, 100f);
-        root.anchoredPosition = new Vector2(-310f, 18f);
-
-        for (int i = 0; i < 4; i++)
-        {
-            Image slot = CreateImage("ModuleSlot_" + i, root, new Color(0.05f, 0.1f, 0.14f, 0.92f));
-            RectTransform slotRect = slot.rectTransform;
-            slotRect.anchorMin = new Vector2(0f, 0f);
-            slotRect.anchorMax = new Vector2(0f, 0f);
-            slotRect.pivot = new Vector2(0f, 0f);
-            slotRect.sizeDelta = new Vector2(78f, 78f);
-            slotRect.anchoredPosition = new Vector2(i * 88f, 10f);
-            AddOutline(slot.gameObject, new Color(0.19f, 0.36f, 0.48f, 1f));
-            slot.gameObject.AddComponent<Button>();
-
-            TMP_Text key = CreateText("Key", slot.transform, string.Empty, 14, FontStyle.Bold, Color.white);
-            SetAnchoredRect(key.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f), new Vector2(0f, -28f));
-
-            TMP_Text label = CreateText("Label", slot.transform, string.Empty, 11, FontStyle.Bold, new Color(0.84f, 0.92f, 1f));
-            label.alignment = TextAlignmentOptions.Center;
-            SetAnchoredRect(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(6f, 24f), new Vector2(-6f, -24f));
-
-        }
-
-        EnsurePlayerModuleController();
-        playerModuleController.BindModuleSlots(modulePanelRect);
-    }
-
-    private void CreateVirtualJoystick(Transform parent)
-    {
-        joystickRootObject = new GameObject("VirtualJoystick", typeof(RectTransform));
-        joystickRootObject.transform.SetParent(parent, false);
-        RectTransform root = joystickRootObject.GetComponent<RectTransform>();
-        root.anchorMin = Vector2.zero;
-        root.anchorMax = Vector2.one;
-        root.offsetMin = Vector2.zero;
-        root.offsetMax = Vector2.zero;
-
-        Image baseImage = CreateImage("Base", joystickRootObject.transform, new Color(0.08f, 0.15f, 0.22f, 0.45f));
-        joystickAreaRect = baseImage.rectTransform;
-        joystickAreaRect.anchorMin = new Vector2(0f, 0f);
-        joystickAreaRect.anchorMax = new Vector2(0f, 0f);
-        joystickAreaRect.pivot = new Vector2(0f, 0f);
-        joystickAreaRect.sizeDelta = new Vector2(170f, 170f);
-        joystickAreaRect.anchoredPosition = new Vector2(26f, 26f);
-        AddOutline(baseImage.gameObject, new Color(0.32f, 0.62f, 0.86f, 0.95f));
-        joystickKnobImage = CreateImage("Knob", baseImage.transform, new Color(0.62f, 0.86f, 1f, 0.8f));
-        RectTransform knobRect = joystickKnobImage.rectTransform;
-        knobRect.anchorMin = new Vector2(0.5f, 0.5f);
-        knobRect.anchorMax = new Vector2(0.5f, 0.5f);
-        knobRect.pivot = new Vector2(0.5f, 0.5f);
-        knobRect.sizeDelta = new Vector2(74f, 74f);
-        knobRect.anchoredPosition = Vector2.zero;
-
-        joystickHintText = CreateText("Hint", baseImage.transform, Localize("joystick_hint"), 15, FontStyle.Bold, new Color(0.9f, 0.97f, 1f));
-        joystickHintText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(joystickHintText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -26f), new Vector2(0f, -46f));
-    }
-
-    private void CreateStatusLabel(Transform parent)
-    {
-        statusText = CreateText("StatusLabel", parent, "Move: WASD  Select: LMB  Modules: 1-4  Warp: G", 15, FontStyle.Bold, new Color(0.88f, 0.94f, 1f));
-        RectTransform rect = statusText.rectTransform;
-        rect.anchorMin = new Vector2(0.5f, 1f);
-        rect.anchorMax = new Vector2(0.5f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.sizeDelta = new Vector2(700f, 28f);
-        rect.anchoredPosition = new Vector2(-150f, -10f);
-        statusText.gameObject.SetActive(false);
-    }
-
-    private void EnsureEncounterChoiceUi()
-    {
-        if (encounterChoicePresenter != null && encounterChoicePresenter.HasPanel)
-        {
-            return;
-        }
-
-        if (hudCanvas == null)
-        {
-            return;
-        }
-
-        EnsureEncounterChoicePresenter();
-        GameObject panelObject = new GameObject("EncounterChoicePanel", typeof(RectTransform));
-        panelObject.transform.SetParent(hudCanvas.transform, false);
-        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
-        StretchToParent(rootRect);
-
-        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
-        StretchToParent(dim.rectTransform);
-
-        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(560f, 360f);
-        AddOutline(panel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-        TMP_Text titleText = CreateText("Title", panel.transform, "Выберите следующую локацию", 28, FontStyle.Bold, Color.white);
-        titleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
-
-        TMP_Text bodyText = CreateText("Body", panel.transform, string.Empty, 16, FontStyle.Normal, new Color(0.74f, 0.86f, 0.96f));
-        bodyText.alignment = TextAlignmentOptions.Center;
-        bodyText.textWrappingMode = TextWrappingModes.Normal;
-        SetAnchoredRect(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(34f, -76f), new Vector2(-34f, -124f));
-
-        List<Button> buttons = new List<Button>();
-        List<TMP_Text> labels = new List<TMP_Text>();
-        for (int i = 0; i < 3; i++)
-        {
-            UiButtonView buttonView = CreateMenuButton(
-                panel.transform,
-                "encounter_choice_" + (i + 1),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 48f - i * 72f),
-                new Vector2(450f, 58f));
-
-            if (buttonView.Label != null)
-            {
-                buttonView.Label.fontSize = 17f;
-                buttonView.Label.textWrappingMode = TextWrappingModes.Normal;
-            }
-
-            buttons.Add(buttonView.Rect.GetComponent<Button>());
-            labels.Add(buttonView.Label);
-        }
-
-        encounterChoicePresenter.Configure(panelObject, titleText, bodyText, buttons, labels);
-    }
-
-    private void EnsureNonCombatUi()
-    {
-        if (nonCombatEncounterPresenter != null && nonCombatEncounterPresenter.HasPanel)
-        {
-            return;
-        }
-
-        if (hudCanvas == null)
-        {
-            return;
-        }
-
-        EnsureNonCombatEncounterPresenter();
-        GameObject panelObject = new GameObject("NonCombatEncounterPanel", typeof(RectTransform));
-        panelObject.transform.SetParent(hudCanvas.transform, false);
-        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
-        StretchToParent(rootRect);
-
-        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
-        StretchToParent(dim.rectTransform);
-
-        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(560f, 320f);
-        AddOutline(panel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-        TMP_Text titleText = CreateText("Title", panel.transform, "Локация", 28, FontStyle.Bold, Color.white);
-        titleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
-
-        TMP_Text bodyText = CreateText("Body", panel.transform, string.Empty, 17, FontStyle.Normal, new Color(0.82f, 0.92f, 1f));
-        bodyText.alignment = TextAlignmentOptions.Center;
-        bodyText.textWrappingMode = TextWrappingModes.Normal;
-        SetAnchoredRect(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(38f, -84f), new Vector2(-38f, -214f));
-
-        UiButtonView actionButtonView = CreateMenuButton(
-            panel.transform,
-            "non_combat_action",
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0f, -112f),
-            new Vector2(250f, 56f));
-        actionButtonView.Label.text = "Продолжить";
-
-        nonCombatEncounterPresenter.Configure(
-            panelObject,
-            titleText,
-            bodyText,
-            actionButtonView.Rect.GetComponent<Button>(),
-            actionButtonView.Label);
-    }
-
-    private void EnsureRewardChoiceUi()
-    {
-        if (rewardChoicePresenter != null && rewardChoicePresenter.HasPanel)
-        {
-            return;
-        }
-
-        if (hudCanvas == null)
-        {
-            return;
-        }
-
-        EnsureRewardChoicePresenter();
-        GameObject panelObject = new GameObject("RewardChoicePanel", typeof(RectTransform));
-        panelObject.transform.SetParent(hudCanvas.transform, false);
-        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
-        StretchToParent(rootRect);
-
-        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
-        StretchToParent(dim.rectTransform);
-
-        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(590f, 330f);
-        AddOutline(panel.gameObject, new Color(0.38f, 0.54f, 0.22f, 1f));
-
-        TMP_Text titleText = CreateText("Title", panel.transform, "Выберите награду", 28, FontStyle.Bold, Color.white);
-        titleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
-
-        List<Button> buttons = new List<Button>();
-        List<TMP_Text> labels = new List<TMP_Text>();
-        for (int i = 0; i < 3; i++)
-        {
-            UiButtonView buttonView = CreateMenuButton(
-                panel.transform,
-                "reward_choice_" + (i + 1),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 56f - i * 78f),
-                new Vector2(480f, 66f));
-
-            if (buttonView.Label != null)
-            {
-                buttonView.Label.fontSize = 16f;
-                buttonView.Label.textWrappingMode = TextWrappingModes.Normal;
-            }
-
-            buttons.Add(buttonView.Rect.GetComponent<Button>());
-            labels.Add(buttonView.Label);
-        }
-
-        rewardChoicePresenter.Configure(panelObject, titleText, buttons, labels);
-    }
-
-    private UiButtonView CreateMenuButton(Transform parent, string id, Vector2 anchor, Vector2 anchoredPosition, Vector2 size)
-    {
-        Image buttonImage = CreateImage(id, parent, new Color(0.08f, 0.16f, 0.22f, 0.98f));
-        buttonImage.gameObject.AddComponent<Button>();
-        RectTransform rect = buttonImage.rectTransform;
-        rect.anchorMin = anchor;
-        rect.anchorMax = anchor;
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = size;
-        rect.anchoredPosition = anchoredPosition;
-        AddOutline(buttonImage.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-        EnsureButtonScaleAnimator(buttonImage.gameObject);
-
-        TMP_Text label = CreateText("Label", buttonImage.transform, id, 20, FontStyle.Bold, Color.white);
-        label.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
-
-        return new UiButtonView
-        {
-            Id = id,
-            Rect = rect,
-            Background = buttonImage,
-            Label = label
-        };
-    }
-
-    private void HandlePausedInput()
-    {
-        if (HandleConfirmationInput())
-        {
-            return;
-        }
-
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-        {
-            ResumeRun();
-            return;
-        }
-
-        if (startMenuPresenter != null && startMenuPresenter.IsVisible)
-        {
-            HandleStartMenuInput();
-            return;
-        }
-
-        Vector2 pointerPosition;
-        if (!TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            return;
-        }
-
-        pauseMenuPresenter?.HandlePointerDown(pointerPosition);
-    }
-
-    private void HandleGameOverInput()
-    {
-        if (HandleConfirmationInput())
-        {
-            return;
-        }
-
-        Vector2 pointerPosition;
-        if (!TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            return;
-        }
-
-        gameOverPresenter?.TickInput(pointerPosition);
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private void ReturnToMainMenu()
     {
@@ -3102,8 +2472,8 @@ public class SpaceCombatSceneController : MonoBehaviour
         gamePaused = false;
         EnsurePlayerProgressionController();
         playerProgressionController?.ResetRunState();
-        ClearEnemies();
-        ClearProjectiles();
+        CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        ResetSectorRuntimeState();
         ShowPauseMenu(false);
         ShowGameOverPanel(false);
         ShowStartMenu(true);
@@ -3111,134 +2481,27 @@ public class SpaceCombatSceneController : MonoBehaviour
         UpdateHud();
     }
 
-    private void ShowGameOverPanel(bool show)
-    {
-        if (show)
-        {
-            gameOverPresenter?.Show();
-        }
-        else
-        {
-            gameOverPresenter?.Hide();
-        }
-    }
 
-    private void ShowPauseMenu(bool show)
-    {
-        if (show)
-        {
-            pauseMenuPresenter?.Show();
-        }
-        else
-        {
-            pauseMenuPresenter?.Hide();
-        }
 
-        if (!show)
-        {
-            pauseSettingsOpened = false;
-        }
-    }
 
-    private void OpenPauseSettings()
-    {
-        ShowPauseMenu(false);
-        pauseSettingsOpened = true;
-        ShowStartMenu(true);
-        startMenuPresenter?.SetPage(StartMenuPage.Settings);
-    }
 
-    private void HandleStartMenuBackRequested()
-    {
-        if (pauseSettingsOpened && gamePaused)
-        {
-            pauseSettingsOpened = false;
-            ShowStartMenu(false);
-            ShowPauseMenu(true);
-        }
-        else
-        {
-            startMenuPresenter?.SetPage(StartMenuPage.Main);
-        }
-    }
 
-    private void ExitGame()
-    {
-#if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-#else
-        Application.Quit();
-#endif
-    }
 
-    private void RequestConfirmation(ConfirmAction action, string bodyText)
-    {
-        EnsureConfirmationDialogPresenter();
-        if (hudCanvas != null)
-        {
-            confirmationDialogPresenter.Build(hudCanvas.transform, uiFactory, uiFont, squareSprite);
-        }
 
-        pendingConfirmAction = action;
-        confirmationDialogPresenter?.Show(Localize("confirm_title"), bodyText, ExecutePendingConfirmation, CancelPendingConfirmation);
-    }
 
-    private bool HandleConfirmationInput()
-    {
-        if (pendingConfirmAction == ConfirmAction.None || confirmationDialogPresenter == null || !confirmationDialogPresenter.IsVisible)
-        {
-            return false;
-        }
 
-        Vector2 pointerPosition;
-        if (!TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            return true;
-        }
 
-        return confirmationDialogPresenter.HandlePointerDown(pointerPosition);
-    }
 
-    private void CancelPendingConfirmation()
-    {
-        pendingConfirmAction = ConfirmAction.None;
-    }
 
-    private void ExecutePendingConfirmation()
-    {
-        ConfirmAction action = pendingConfirmAction;
-        pendingConfirmAction = ConfirmAction.None;
 
-        if (action == ConfirmAction.ReturnToMainMenu)
-        {
-            ReturnToMainMenu();
-        }
-        else if (action == ConfirmAction.ExitGame)
-        {
-            ExitGame();
-        }
-    }
 
-    private static void EnsureButtonScaleAnimator(GameObject buttonObject)
-    {
-        if (buttonObject == null)
-        {
-            return;
-        }
 
-        if (buttonObject.GetComponent<UIButtonScaleAnimator>() == null)
-        {
-            buttonObject.AddComponent<UIButtonScaleAnimator>();
-        }
-    }
 
-    private void StretchToParent(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-    }
+
+
+
+
+
 
     private void HandleInput(float deltaTime)
     {
@@ -3279,7 +2542,7 @@ public class SpaceCombatSceneController : MonoBehaviour
                 return;
             }
 
-            if (TrySelectEnemyFromOverview(pointerPosition))
+            if (TrySelectTargetFromOverview(pointerPosition))
             {
                 return;
             }
@@ -3360,10 +2623,21 @@ public class SpaceCombatSceneController : MonoBehaviour
         bool inRange = distance <= weaponRange * 0.98f;
         bool inArc = weaponArcAngle >= 359.9f || angleToTarget <= weaponArcAngle * 0.5f;
 
-        bool manualMoveNow = moveInput.sqrMagnitude > 0.01f || (pointerState.HasPointer && pointerState.PrimaryPressed);
-        if (manualMoveNow && autoApproachCommandActive)
+        bool manualMoveNow = moveInput.sqrMagnitude > 0.01f ||
+                             (pointerState.HasPointer &&
+                              pointerState.PrimaryPressed &&
+                              !IsGameplayHudBlocked(pointerState.ScreenPosition));
+        if (manualMoveNow)
         {
-            autoApproachCommandActive = false;
+            if (autoApproachCommandActive)
+            {
+                autoApproachCommandActive = false;
+            }
+
+            if (targetingController.ManualAutoApproachRequested)
+            {
+                targetingController.ClearManualAutoApproachRequest();
+            }
         }
 
         if (enableHullAutoAim && !manualMoveNow)
@@ -3379,7 +2653,11 @@ public class SpaceCombatSceneController : MonoBehaviour
         bool tooFar = distance > desiredStandoff + standoffTolerance;
         bool canAutoApproachNow = timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
 
-        if (enableAutoApproachToManualTarget &&
+        bool shouldAutoApproachManualTarget =
+            enableAutoApproachToManualTarget ||
+            (targetingController != null && targetingController.ManualAutoApproachRequested);
+
+        if (shouldAutoApproachManualTarget &&
             targetingController.HasManualTargetSelection &&
             !manualMoveNow &&
             canAutoApproachNow &&
@@ -3498,9 +2776,28 @@ public class SpaceCombatSceneController : MonoBehaviour
         return moveInput.sqrMagnitude > 1f ? moveInput.normalized : moveInput;
     }
 
-    private bool TrySelectEnemyFromOverview(Vector2 screenPosition)
+    private bool TrySelectTargetFromOverview(Vector2 screenPosition)
     {
-        return combatHudPresenter != null && combatHudPresenter.TrySelectEnemyFromOverview(screenPosition, targetingController);
+        bool engageAutoApproach = IsOverviewDoubleClick(screenPosition);
+        bool selected = combatHudPresenter != null && combatHudPresenter.TrySelectTargetFromOverview(screenPosition, targetingController, engageAutoApproach);
+        if (selected)
+        {
+            lastOverviewClickTime = Time.unscaledTime;
+            lastOverviewClickPosition = screenPosition;
+        }
+
+        return selected;
+    }
+
+    private bool IsOverviewDoubleClick(Vector2 screenPosition)
+    {
+        float now = Time.unscaledTime;
+        if (now - lastOverviewClickTime > OverviewDoubleClickInterval)
+        {
+            return false;
+        }
+
+        return Vector2.Distance(lastOverviewClickPosition, screenPosition) <= OverviewDoubleClickMaxDistance;
     }
 
     private bool TrySelectEnemyFromWorld(Vector2 screenPosition)
@@ -3937,6 +3234,7 @@ public class SpaceCombatSceneController : MonoBehaviour
         {
             Player = player,
             Enemies = enemies,
+            EnemyBases = activeEnemyBases,
             Modules = playerModuleController != null ? playerModuleController.ReadOnlyModules : null,
             EquipmentState = CurrentEquipmentState,
             TargetingController = targetingController,
@@ -4028,6 +3326,3 @@ public class SpaceCombatSceneController : MonoBehaviour
     }
 
 }
-
-
-
