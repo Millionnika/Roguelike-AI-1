@@ -1,1 +1,1 @@
-v0.6.13-combat-overview-ally-targeting.fix
+v0.6.14-combat-targeting-world-doubleclick.fix

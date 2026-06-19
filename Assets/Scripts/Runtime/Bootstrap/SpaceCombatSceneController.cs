@@ -238,9 +238,13 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private bool autoApproachCommandActive;
     private float lastOverviewClickTime = -999f;
     private Vector2 lastOverviewClickPosition;
+    private float lastWorldClickTime = -999f;
+    private Vector2 lastWorldClickPosition;
     private float timeSinceManualMoveInput = 0f;
     private const float OverviewDoubleClickInterval = 0.28f;
     private const float OverviewDoubleClickMaxDistance = 24f;
+    private const float WorldDoubleClickInterval = 0.28f;
+    private const float WorldDoubleClickMaxDistance = 24f;
 
     private enum ConfirmAction
     {
@@ -2588,7 +2592,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
                 return;
             }
 
-            if (!IsGameplayHudBlocked(pointerPosition) && TrySelectEnemyFromWorld(pointerPosition))
+            if (!IsGameplayHudBlocked(pointerPosition) && TrySelectTargetFromWorld(pointerPosition))
             {
                 suppressPointerMovementUntilRelease = true;
                 return;
@@ -2843,10 +2847,29 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         return Vector2.Distance(lastOverviewClickPosition, screenPosition) <= OverviewDoubleClickMaxDistance;
     }
 
-    private bool TrySelectEnemyFromWorld(Vector2 screenPosition)
+    private bool TrySelectTargetFromWorld(Vector2 screenPosition)
     {
         Vector3 worldPosition = ScreenToWorldPosition(screenPosition);
-        return targetingController != null && targetingController.TrySelectFromWorld(worldPosition);
+        bool engageAutoApproach = IsWorldDoubleClick(screenPosition);
+        bool selected = targetingController != null && targetingController.TrySelectFromWorld(worldPosition, engageAutoApproach);
+        if (selected)
+        {
+            lastWorldClickTime = Time.unscaledTime;
+            lastWorldClickPosition = screenPosition;
+        }
+
+        return selected;
+    }
+
+    private bool IsWorldDoubleClick(Vector2 screenPosition)
+    {
+        float now = Time.unscaledTime;
+        if (now - lastWorldClickTime > WorldDoubleClickInterval)
+        {
+            return false;
+        }
+
+        return Vector2.Distance(lastWorldClickPosition, screenPosition) <= WorldDoubleClickMaxDistance;
     }
 
     private bool IsGameplayHudBlocked(Vector2 screenPosition)

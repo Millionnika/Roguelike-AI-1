@@ -304,6 +304,11 @@ public sealed class TargetingController : MonoBehaviour
 
     public bool TrySelectFromWorld(Vector3 worldPoint)
     {
+        return TrySelectFromWorld(worldPoint, false);
+    }
+
+    public bool TrySelectFromWorld(Vector3 worldPoint, bool engageAutoApproach)
+    {
         EnemyShip selectedEnemy = null;
         float bestDistanceSqr = float.MaxValue;
 
@@ -317,19 +322,12 @@ public sealed class TargetingController : MonoBehaviour
                     continue;
                 }
 
-                Bounds bounds;
-                if (!TryCalculateTargetBounds(enemy.Transform, out bounds))
+                float distanceSqr;
+                if (!TrySelectTargetAtWorldPoint(enemy.Transform, worldPoint, out distanceSqr))
                 {
                     continue;
                 }
 
-                bounds.Expand(new Vector3(targetWorldClickPadding, targetWorldClickPadding, 0f));
-                if (!bounds.Contains(worldPoint))
-                {
-                    continue;
-                }
-
-                float distanceSqr = ((Vector2)bounds.center - (Vector2)worldPoint).sqrMagnitude;
                 if (distanceSqr < bestDistanceSqr)
                 {
                     bestDistanceSqr = distanceSqr;
@@ -338,30 +336,96 @@ public sealed class TargetingController : MonoBehaviour
             }
         }
 
+        EnemyBaseLair selectedBase = null;
+        if (enemyBases != null)
+        {
+            for (int i = 0; i < enemyBases.Count; i++)
+            {
+                EnemyBaseLair baseLair = enemyBases[i];
+                if (baseLair == null || !baseLair.IsAlive)
+                {
+                    continue;
+                }
+
+                float distanceSqr;
+                if (!TrySelectTargetAtWorldPoint(baseLair.transform, worldPoint, out distanceSqr))
+                {
+                    continue;
+                }
+
+                if (distanceSqr < bestDistanceSqr)
+                {
+                    bestDistanceSqr = distanceSqr;
+                    selectedEnemy = null;
+                    selectedBase = baseLair;
+                }
+            }
+        }
+
+        AlliedRepairBase selectedAlliedBase = null;
+        if (alliedBases != null)
+        {
+            for (int i = 0; i < alliedBases.Count; i++)
+            {
+                AlliedRepairBase alliedBase = alliedBases[i];
+                if (alliedBase == null || !alliedBase.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                float distanceSqr;
+                if (!TrySelectTargetAtWorldPoint(alliedBase.transform, worldPoint, out distanceSqr))
+                {
+                    continue;
+                }
+
+                if (distanceSqr < bestDistanceSqr)
+                {
+                    bestDistanceSqr = distanceSqr;
+                    selectedEnemy = null;
+                    selectedBase = null;
+                    selectedAlliedBase = alliedBase;
+                }
+            }
+        }
+
+        Transform selectedTransform = null;
+        string selectedLabel = string.Empty;
+        if (portalTransform != null && portalTransform.gameObject.activeInHierarchy)
+        {
+            float distanceSqr;
+            if (TrySelectTargetAtWorldPoint(portalTransform, worldPoint, out distanceSqr) && distanceSqr < bestDistanceSqr)
+            {
+                bestDistanceSqr = distanceSqr;
+                selectedEnemy = null;
+                selectedBase = null;
+                selectedAlliedBase = null;
+                selectedTransform = portalTransform;
+                selectedLabel = string.IsNullOrWhiteSpace(portalTransform.name) ? portalTransform.gameObject.name : portalTransform.name;
+            }
+        }
+
         if (selectedEnemy != null)
         {
-            targetBase = null;
-            targetEnemy = selectedEnemy;
-            manualTargetSelection = true;
-            manualAutoApproachRequested = false;
-            UpdateTargetState();
-            LogTargetLocked(selectedEnemy.Id);
-            return true;
+            return TrySelectFromOverview(selectedEnemy, engageAutoApproach);
         }
 
-        EnemyBaseLair selectedBase = TrySelectBaseAtWorldPoint(worldPoint);
-        if (selectedBase == null)
+        if (selectedBase != null)
         {
-            return false;
+            return TrySelectFromOverview(selectedBase, engageAutoApproach);
         }
 
-        targetEnemy = null;
-        targetBase = selectedBase;
-        manualTargetSelection = true;
-        manualAutoApproachRequested = false;
-        UpdateTargetState();
-        LogTargetLocked(selectedBase.name);
-        return true;
+        if (selectedAlliedBase != null)
+        {
+            return TrySelectFromOverview(selectedAlliedBase, engageAutoApproach);
+        }
+
+        if (selectedTransform != null)
+        {
+            return TrySelectFromOverview(selectedTransform, selectedLabel, engageAutoApproach);
+        }
+
+        return false;
     }
 
     public bool HasManualTargetSelection => manualTargetSelection;
@@ -818,47 +882,28 @@ public sealed class TargetingController : MonoBehaviour
         perWeaponArcRenderers.Clear();
     }
 
-    private EnemyBaseLair TrySelectBaseAtWorldPoint(Vector3 worldPosition)
+    private bool TrySelectTargetAtWorldPoint(Transform targetTransform, Vector3 worldPosition, out float distanceSqr)
     {
-        Collider2D[] hits = Physics2D.OverlapPointAll(worldPosition);
-        EnemyBaseLair selectedBase = null;
-        float bestDistance = float.MaxValue;
-
-        for (int i = 0; i < hits.Length; i++)
+        distanceSqr = float.MaxValue;
+        if (targetTransform == null || !targetTransform.gameObject.activeInHierarchy)
         {
-            Collider2D collider = hits[i];
-            if (collider == null)
-            {
-                continue;
-            }
-
-            EnemyBaseLair baseLair = collider.GetComponentInParent<EnemyBaseLair>();
-            if (baseLair == null || !baseLair.IsAlive)
-            {
-                continue;
-            }
-
-            Bounds bounds;
-            if (!TryCalculateTargetBounds(baseLair.transform, out bounds))
-            {
-                continue;
-            }
-
-            bounds.Expand(new Vector3(targetWorldClickPadding, targetWorldClickPadding, 0f));
-            if (!bounds.Contains(worldPosition))
-            {
-                continue;
-            }
-
-            float distance = ((Vector2)bounds.center - (Vector2)worldPosition).sqrMagnitude;
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                selectedBase = baseLair;
-            }
+            return false;
         }
 
-        return selectedBase;
+        Bounds bounds;
+        if (!TryCalculateTargetBounds(targetTransform, out bounds))
+        {
+            return false;
+        }
+
+        bounds.Expand(new Vector3(targetWorldClickPadding, targetWorldClickPadding, 0f));
+        if (!bounds.Contains(worldPosition))
+        {
+            return false;
+        }
+
+        distanceSqr = ((Vector2)bounds.center - (Vector2)worldPosition).sqrMagnitude;
+        return true;
     }
 
     private void EnsureTargetingVisuals()

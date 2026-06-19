@@ -482,10 +482,10 @@ public sealed class CombatHudPresenter : MonoBehaviour
             overviewRows[i].BaseLair = entry.BaseLair;
             overviewRows[i].AlliedBase = entry.AlliedBase;
             overviewRows[i].TargetTransform = entry.TargetTransform;
-            overviewRows[i].DisplayName = entry.DisplayName;
+            overviewRows[i].DisplayName = GetCompactOverviewDisplayName(entry);
             if (overviewRows[i].RootText != null)
             {
-                overviewRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", entry.DisplayName, GetOverviewTypeLabel(entry.Kind), entry.Distance);
+                overviewRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", overviewRows[i].DisplayName, GetOverviewTypeLabel(entry.Kind), entry.Distance);
             }
 
             float shieldPercent = 0f;
@@ -586,6 +586,45 @@ public sealed class CombatHudPresenter : MonoBehaviour
             default:
                 return string.Empty;
         }
+    }
+
+    private static string GetCompactOverviewDisplayName(OverviewRowEntry entry)
+    {
+        if (entry == null || string.IsNullOrWhiteSpace(entry.DisplayName))
+        {
+            return string.Empty;
+        }
+
+        if (entry.Kind == OverviewRowKind.Enemy)
+        {
+            return entry.DisplayName;
+        }
+
+        string compactName = entry.DisplayName;
+        int prefabIndex = compactName.IndexOf("_Prefab", StringComparison.Ordinal);
+        if (prefabIndex >= 0)
+        {
+            compactName = compactName.Substring(0, prefabIndex);
+        }
+
+        int sectorIndex = compactName.IndexOf("_Sector", StringComparison.Ordinal);
+        if (sectorIndex >= 0)
+        {
+            compactName = compactName.Substring(0, sectorIndex);
+        }
+
+        compactName = compactName.Replace("_", string.Empty);
+        if (entry.Kind == OverviewRowKind.AlliedBase && compactName.EndsWith("Base", StringComparison.Ordinal))
+        {
+            compactName = compactName.Substring(0, compactName.Length - 4);
+        }
+
+        if (compactName.Length > 12)
+        {
+            compactName = compactName.Substring(0, 11) + "…";
+        }
+
+        return compactName;
     }
 
     private static Color GetOverviewRowColor(OverviewRowKind kind)
@@ -938,6 +977,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         AddOutline(rowBackground.gameObject, new Color(0.12f, 0.24f, 0.34f, 1f));
 
         TMP_Text text = CreateText("RowText", rowBackground.transform, string.Empty, 12, FontStyle.Bold, new Color(0.85f, 0.92f, 1f));
+        text.enableWordWrapping = false;
+        text.overflowMode = TextOverflowModes.Ellipsis;
         SetAnchoredRect(text.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -4f), new Vector2(-8f, -18f));
 
         return new OverviewRowView
