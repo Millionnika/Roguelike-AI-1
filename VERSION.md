@@ -1,1 +1,1 @@
-v0.6.16-combat-doubleclick-pursuit.fix
+v0.6.18-spacecombat-bootstrap-split

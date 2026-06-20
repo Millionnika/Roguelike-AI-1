@@ -1,0 +1,1859 @@
+# Project Tree
+
+Охват: `Assets/Scripts/Combat/`, `Assets/Scripts/Player/`, `Assets/Scripts/Encounters/`, `Assets/Scripts/Visuals/`, `Assets/Scripts/Runtime/Bootstrap/` и сцена `Assets/Scenes/GameScene.unity`.
+Фокус: ключевые runtime-системы. `Editor`, `Plugins`, сторонние ассеты и `.meta` не включены.
+
+## Assets/Scripts/Runtime/Bootstrap/
+### `Assets/Scripts/Runtime/Bootstrap/CombatSceneCleanupService.cs`
+- `class CombatSceneCleanupService`
+- key fields/properties: none
+- key methods:
+  - `ClearCombatRuntime()`
+  - `ClearEnemies()`
+  - `ClearProjectiles()`
+  - `ClearBases()`
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: ProjectileBehaviour, AlliedRepairBase, EnemyBaseLair, IPoolService
+
+### `Assets/Scripts/Runtime/Bootstrap/CombatScenePlayerSetupService.cs`
+- `class CombatScenePlayerSetupService`
+- key fields/properties: none
+- key methods:
+  - `GetInitialShipIndex()`
+  - `SpawnPlayer()`
+  - `ApplyShipDefinition()`
+  - `PreparePlayerForNextEncounter()`
+  - `RestorePlayerHull()`
+  - `BindPlayerSideEffects()`
+- using namespaces: System.Collections.Generic, SpaceFrontier.Player, UnityEngine
+- depends on: PlayerProgressionController, PlayerModuleController, CombatCameraController, CombatAudioController, PlayerShipController, PlayerShip
+
+### `Assets/Scripts/Runtime/Bootstrap/CombatSceneReferences.cs`
+- `class CombatSceneReferences : MonoBehaviour`
+- key fields/properties:
+  - `Camera` `mainCamera`
+  - `Transform` `worldRoot`
+  - `Transform` `enemyRoot`
+  - `Transform` `projectileRoot`
+  - `Transform` `baseRoot`
+  - `Transform` `gateTransform`
+  - `Canvas` `hudCanvas`
+  - `TMP_Text` `gateHintText`
+  - `TMP_Text` `statusText`
+  - `TMP_Text` `joystickHintText`
+  - `GameObject` `joystickRootObject`
+  - `RectTransform` `modulePanelRect`
+  - ... (+24 more)
+- key methods:
+  - `CacheWorldRoots()`
+  - `CacheHud()`
+  - `SetHudCanvas()`
+  - `SetGateHintText()`
+  - `SetStatusText()`
+  - `SetJoystickHintText()`
+  - `SetJoystickRootObject()`
+  - `SetModulePanelRect()`
+  - `SetJoystickAreaRect()`
+  - `SetJoystickKnobImage()`
+  - ... (+3 more)
+- using namespaces: TMPro, UnityEngine, UnityEngine.UI
+
+### `Assets/Scripts/Runtime/Bootstrap/CombatSceneUiBinder.cs`
+- `class CombatSceneUiBinder`
+- key fields/properties: none
+- key methods:
+  - `BindCombatLogPanel()`
+  - `BindGateHint()`
+  - `BindModulePanel()`
+  - `BindVirtualJoystick()`
+  - `HasAuthoredInspectorHud()`
+  - `FindImage()`
+  - `FindText()`
+- using namespaces: TMPro, UnityEngine, UnityEngine.UI
+- depends on: PlayerModuleController, CombatSceneReferences, CombatLogPresenter
+
+### `Assets/Scripts/Runtime/Bootstrap/DevicePlatformService.cs`
+- `class RuntimePlatformService : IPlatformService`
+- `class DevicePlatformService`
+- key fields/properties:
+  - `DevicePlatformFamily` `CurrentFamily` (runtime service)
+  - `IPlatformService` `Runtime`
+  - `DevicePlatformFamily` `CurrentFamily` (static facade)
+- key methods:
+  - `IsDesktopLike()`
+  - `ShouldUseVirtualJoystick()`
+- using namespaces: UnityEngine
+- depends on: IPlatformService
+
+### `Assets/Scripts/Runtime/Bootstrap/MainMenuSceneController.cs`
+- `class MainMenuSceneController : MonoBehaviour`
+- key fields/properties:
+  - `string` `gameSceneName`
+  - `Canvas` `menuCanvas`
+  - `TMP_Text` `titleText`
+  - `Button` `newGameButton`
+  - `Button` `continueButton`
+  - `Button` `exitButton`
+  - `GameObject` `confirmPanel`
+  - `Button` `confirmYesButton`
+  - `Button` `confirmNoButton`
+- key methods:
+  - `Awake()`
+  - `BindButtons()`
+  - `BindButton()`
+  - `StartNewGame()`
+  - `ContinueGame()`
+  - `RequestExit()`
+  - `CloseConfirm()`
+  - `ExitGame()`
+  - `EnsureRuntimeMenu()`
+  - `CreateImage()`
+  - ... (+3 more)
+- using namespaces: TMPro, UnityEngine, UnityEngine.EventSystems, UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.UI
+- depends on: UIButtonScaleAnimator
+
+### `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_UI.cs`
+- `partial class SpaceCombatSceneController`
+- key fields/properties: none or mostly inspector/serialized references.
+- key methods:
+  - `RefreshLocalizedTexts()`
+  - `ShowStartMenu()`
+  - `RefreshStartMenuPresenter()`
+  - `BuildHud()`
+  - `EnsureEventSystemForHud()`
+  - `ResolveInspectorUiRoot()`
+  - `FindSceneGameObject()`
+  - `HasAuthoredInspectorHud()`
+  - `BindCombatLogPanel()`
+  - `BindGateHint()`
+  - ... (+26 more)
+- using namespaces: System.Collections.Generic, TMPro, UnityEngine, UnityEngine.EventSystems, UnityEngine.InputSystem, UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.UI
+- depends on: UIButtonScaleAnimator, CombatSceneUiBinder
+
+### `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Bootstrap.cs`
+- `partial class SpaceCombatSceneController`
+- key fields/properties: none.
+- key methods:
+  - `EnsureServices()`
+  - `EnsureCombatSceneReferences()`
+  - `EnsureCombatAudioController()`
+  - `EnsureCombatLogPresenter()`
+  - `EnsureCombatCameraController()`
+  - `EnsureEncounterChoicePresenter()`
+  - `EnsureNonCombatEncounterPresenter()`
+  - `EnsureRewardChoicePresenter()`
+  - `EnsureRunRewardController()`
+  - `EnsureSectorObjectiveController()`
+  - ... (+70 more bootstrap / scene-wiring methods)
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.EventSystems, UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.UI
+- depends on: CombatSceneReferences, CombatScenePlayerSetupService, CombatSceneCleanupService, CombatSceneUiBinder, MoveCommandVisualController, MinimapController, BackgroundController, PlayerShipController, PlayerModuleController, CombatHudPresenter, PauseMenuPresenter, StartMenuPresenter
+
+### `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`
+- `partial class SpaceCombatSceneController : MonoBehaviour`
+- key fields/properties:
+  - `Slider` `healthBar`
+  - `TMP_Text` `scoreText`
+  - `TMP_Text` `waveText`
+  - `EquipmentUIController` `equipmentUiController`
+  - `SlotUI` `slotUiPrefab`
+  - `CombatAudioController` `combatAudioController`
+  - `CombatLogPresenter` `combatLogPresenter`
+  - `CombatCameraController` `combatCameraController`
+  - `EncounterFlowController` `encounterFlowController`
+  - `TimelineSpawnController` `timelineSpawnController`
+  - `EnemySpawner` `enemySpawner`
+  - `TargetingController` `targetingController`
+  - ... (+125 more)
+- key methods:
+  - `Awake()`
+  - `OnDestroy()`
+  - `Update()`
+  - `LateUpdate()`
+  - `HandleInput()`
+  - `UpdatePlayerTargetAssist()`
+  - `StartRun()`
+  - `PreparePlayerForNextEncounter()`
+  - `SpawnEnemyFromTimeline()`
+  - `SpawnSectorBases()`
+  - ... (+110 more runtime/gameplay methods)
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.EventSystems, UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.UI
+- depends on: CombatScenePlayerSetupService, ConfirmationDialogPresenter, NonCombatEncounterPresenter, PlayerProgressionController, MoveCommandVisualController, IBackgroundParallaxService, EncounterCompletionContext, BackgroundParallaxService, SectorObjectiveController, CombatSceneCleanupService
+
+## Assets/Scripts/Combat/
+### `Assets/Scripts/Combat/Controllers/CombatAudioController.cs`
+- `class CombatAudioController : MonoBehaviour`
+- key fields/properties:
+  - `float` `shotBaseVolume`
+  - `float` `shotPitchRandomRange`
+  - `float` `shotVolumeRandomRange`
+  - `int` `shotAudioVoices`
+  - `float` `enemyShotSpatialBlend`
+  - `float` `enemyShotNearDistance`
+  - `float` `enemyShotFarDistance`
+  - `float` `enemyShotNearVolumeMultiplier`
+  - `float` `enemyShotFarVolumeMultiplier`
+  - `float` `enemyShotPanStrength`
+  - `float` `enemyShotPanDistance`
+  - `float` `enemyShotNearPitchOffset`
+  - ... (+4 more)
+- key methods:
+  - `Awake()`
+  - `OnValidate()`
+  - `SetPlayerTransform()`
+  - `PlayWeaponShot()`
+  - `EnsureWeaponAudioSources()`
+  - `AllSourcesValid()`
+- using namespaces: UnityEngine
+- depends on: WeaponDataSO
+
+### `Assets/Scripts/Combat/Controllers/TargetingController.cs`
+- `class TargetingController : MonoBehaviour`
+- key fields/properties:
+  - `Sprite` `targetFrameSourceSprite`
+  - `Color` `targetFrameColor`
+  - `float` `targetFramePadding`
+  - `Color` `targetLineColor`
+  - `float` `targetLineAlpha`
+  - `float` `targetLineWidth`
+  - `int` `targetLineSortingOrder`
+  - `bool` `targetLineDashed`
+  - `float` `targetLineDashSize`
+  - `float` `targetLineGapSize`
+  - `float` `targetWorldClickPadding`
+  - `bool` `autoTargetEnabled`
+  - ... (+43 more)
+- key methods:
+  - `Initialize()`
+  - `SetEnemies()`
+  - `SetEnemyBases()`
+  - `SetAlliedBases()`
+  - `SetPortalTransform()`
+  - `SetPlayer()`
+  - `SetEquipmentState()`
+  - `SetCamera()`
+  - `SetWorldRoot()`
+  - `SetTargetEnemy()`
+  - ... (+43 more)
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, TMPro, UnityEngine
+- depends on: AlliedRepairBase, WeaponInstance, EnemyBaseLair, WeaponDataSO, PlayerShip
+
+### `Assets/Scripts/Combat/Pickups/ScrapPickupBehaviour.cs`
+- `class ScrapPickupBehaviour : MonoBehaviour`
+- key fields/properties:
+  - `int` `amount`
+  - `float` `magnetDelay`
+  - `float` `magnetRadius`
+  - `float` `magnetSpeed`
+  - `RunResources` `runResources`
+  - `Transform` `playerTransform`
+  - `float` `magnetDelayTimer`
+  - `bool` `collected`
+- key methods:
+  - `Initialize()`
+  - `Reset()`
+  - `Awake()`
+  - `Update()`
+  - `OnTriggerEnter2D()`
+  - `OnCollisionEnter2D()`
+  - `TryCollect()`
+  - `EnsurePhysicsSetup()`
+- using namespaces: System, SpaceFrontier.Player, UnityEngine
+- depends on: RunResources, TeamMember
+
+### `Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs`
+- `class CombatHudPresenter : MonoBehaviour`
+- `class OverviewRowView`
+- `class OverviewRowEntry`
+- `struct CombatHudContext`
+- key fields/properties:
+  - `Slider` `healthBar`
+  - `TMP_Text` `scoreText`
+  - `TMP_Text` `waveText`
+  - `EquipmentUIController` `equipmentUiController`
+  - `SlotUI` `slotUiPrefab`
+  - `List<OverviewRowView>` `overviewRows`
+  - `List<OverviewRowEntry>` `overviewEntries`
+  - `SpaceCombatSceneController` `sceneController`
+  - `ISpaceCombatUiFactory` `uiFactory`
+  - `Font` `uiFont`
+  - `Sprite` `squareSprite`
+  - `TMP_Text` `overviewTitleText`
+  - ... (+71 more)
+- key methods:
+  - `Initialize()`
+  - `BindOrBuild()`
+  - `Tick()`
+  - `RefreshLocalizedTexts()`
+  - `UpdateModuleVisual()`
+  - `TrySelectTargetFromOverview()`
+  - `IsOverviewBlocked()`
+  - `UpdateTargetPanel()`
+  - `UpdatePlayerBars()`
+  - `UpdateOverviewRows()`
+  - ... (+34 more)
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, TMPro, UnityEngine, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory, EquipmentUIController, TargetingController, ShipDurabilityState, AlliedRepairBase, EnemyBaseLair, PlayerShip, SlotUI
+
+### `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs`
+- `class CombatLogPresenter : MonoBehaviour`
+- key fields/properties:
+  - `TMP_Text` `titleText`
+  - `TMP_Text` `logText`
+  - `ScrollRect` `scrollRect`
+  - `RectTransform` `contentRect`
+  - `int` `maxLogEntries`
+  - `float` `expandedHeight`
+  - `float` `collapsedHeight`
+  - `List<string>` `entries`
+  - `bool` `shouldSnapToBottom`
+  - `RectTransform` `panelRect`
+  - `Image` `panelBackground`
+  - `Outline` `panelOutline`
+  - ... (+3 more)
+- key methods:
+  - `OnValidate()`
+  - `Configure()`
+  - `SetTitle()`
+  - `Clear()`
+  - `ToggleCollapsed()`
+  - `SetCollapsed()`
+  - `LogMessage()`
+  - `Refresh()`
+  - `CachePanelReferences()`
+  - `EnsureToggleButton()`
+  - ... (+6 more)
+- using namespaces: System.Collections.Generic, TMPro, UnityEngine, UnityEngine.UI
+
+### `Assets/Scripts/Combat/Presenters/ConfirmationDialogPresenter.cs`
+- `class ConfirmationDialogPresenter : MonoBehaviour`
+- key fields/properties:
+  - `GameObject` `panelObject`
+  - `TMP_Text` `titleText`
+  - `TMP_Text` `bodyText`
+  - `UiButtonView` `yesButtonView`
+  - `UiButtonView` `noButtonView`
+  - `Action` `onYes`
+  - `Action` `onNo`
+  - `bool` `IsVisible`
+- key methods:
+  - `Initialize()`
+  - `Bind()`
+  - `Build()`
+  - `RefreshLocalizedTexts()`
+  - `Show()`
+  - `Hide()`
+  - `HandlePointerDown()`
+  - `Localize()`
+  - `FindText()`
+  - `BindButton()`
+  - ... (+4 more)
+- using namespaces: System, TMPro, UnityEngine, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory, UIButtonScaleAnimator
+
+### `Assets/Scripts/Combat/Presenters/EncounterChoicePresenter.cs`
+- `class EncounterChoicePresenter : MonoBehaviour`
+- key fields/properties:
+  - `GameObject` `panelObject`
+  - `TMP_Text` `titleText`
+  - `TMP_Text` `bodyText`
+  - `List<Button>` `choiceButtons`
+  - `List<TMP_Text>` `choiceLabels`
+  - `List<EncounterSO>` `currentChoices`
+  - `Action<EncounterSO>` `onSelected`
+  - `bool` `HasPanel`
+  - `bool` `IsVisible`
+- key methods:
+  - `Configure()`
+  - `ShowChoices()`
+  - `Hide()`
+  - `TrySelectAt()`
+  - `SelectByIndex()`
+  - `SelectChoice()`
+  - `ClearButtonListeners()`
+  - `GetNodeTypeDisplayName()`
+- using namespaces: System, System.Collections.Generic, TMPro, UnityEngine, UnityEngine.UI
+- depends on: EncounterSO
+
+### `Assets/Scripts/Combat/Presenters/GameOverPresenter.cs`
+- `class GameOverPresenter : MonoBehaviour`
+- key fields/properties:
+  - `GameObject` `panelObject`
+  - `UiButtonView` `retryButtonView`
+  - `UiButtonView` `menuButtonView`
+  - `UiButtonView` `exitButtonView`
+  - `Action` `OnRetry`
+  - `Action` `OnReturnToMenuRequested`
+  - `Action` `OnExitRequested`
+  - `bool` `IsVisible`
+- key methods:
+  - `Initialize()`
+  - `Bind()`
+  - `Build()`
+  - `RefreshLocalizedTexts()`
+  - `Show()`
+  - `Hide()`
+  - `TickInput()`
+  - `Localize()`
+  - `BindButton()`
+  - `CreateButton()`
+  - ... (+3 more)
+- using namespaces: System, TMPro, UnityEngine, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory, UIButtonScaleAnimator
+
+### `Assets/Scripts/Combat/Presenters/NonCombatEncounterPresenter.cs`
+- `class NonCombatEncounterPresenter : MonoBehaviour`
+- key fields/properties:
+  - `GameObject` `panelObject`
+  - `TMP_Text` `titleText`
+  - `TMP_Text` `bodyText`
+  - `Button` `actionButton`
+  - `TMP_Text` `actionButtonText`
+  - `Action` `onAction`
+  - `bool` `HasPanel`
+  - `bool` `IsVisible`
+- key methods:
+  - `Configure()`
+  - `Show()`
+  - `Hide()`
+  - `TryActivateAt()`
+  - `InvokeAction()`
+  - `GetActionText()`
+  - `GetNodeTypeDisplayName()`
+- using namespaces: System, TMPro, UnityEngine, UnityEngine.UI
+- depends on: EncounterSO
+
+### `Assets/Scripts/Combat/Presenters/PauseMenuPresenter.cs`
+- `class PauseMenuPresenter : MonoBehaviour`
+- key fields/properties:
+  - `GameObject` `pauseMenuObject`
+  - `RectTransform` `pauseHudButtonRect`
+  - `UiButtonView` `pauseHudButtonView`
+  - `UiButtonView` `pauseResumeButtonView`
+  - `UiButtonView` `pauseSettingsButtonView`
+  - `UiButtonView` `pauseMenuButtonView`
+  - `UiButtonView` `pauseExitButtonView`
+  - `Action` `OnResume`
+  - `Action` `OnOpenSettings`
+  - `Action` `OnReturnToMenuRequested`
+  - `Action` `OnExitRequested`
+  - `bool` `IsMenuVisible`
+- key methods:
+  - `Initialize()`
+  - `Bind()`
+  - `Build()`
+  - `RefreshLocalizedTexts()`
+  - `Show()`
+  - `Hide()`
+  - `SetHudButtonVisible()`
+  - `IsHudButtonClicked()`
+  - `HandlePointerDown()`
+  - `IsPointerOverPauseUi()`
+  - ... (+7 more)
+- using namespaces: System, TMPro, UnityEngine, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory, UIButtonScaleAnimator
+
+### `Assets/Scripts/Combat/Presenters/PerkSelectionPresenter.cs`
+- `class PerkSelectionPresenter : MonoBehaviour`
+- key fields/properties:
+  - `GameObject` `panelObject`
+  - `TMP_Text` `titleText`
+  - `TMP_Text` `hintText`
+  - `TMP_Text[]` `optionTexts`
+  - `RectTransform[]` `optionRects`
+  - `int` `visibleChoiceCount`
+  - `Action<int>` `OnPerkSelected`
+  - `bool` `IsVisible`
+- key methods:
+  - `Initialize()`
+  - `Bind()`
+  - `Build()`
+  - `RefreshLocalizedTexts()`
+  - `Show()`
+  - `Hide()`
+  - `TickInput()`
+  - `SelectFromPointer()`
+  - `Select()`
+  - `Localize()`
+  - ... (+4 more)
+- using namespaces: System, System.Collections.Generic, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory, UIButtonScaleAnimator
+
+### `Assets/Scripts/Combat/Presenters/RewardChoicePresenter.cs`
+- `class RewardChoicePresenter : MonoBehaviour`
+- key fields/properties:
+  - `GameObject` `panelObject`
+  - `TMP_Text` `titleText`
+  - `List<Button>` `choiceButtons`
+  - `List<TMP_Text>` `choiceLabels`
+  - `List<RewardSO>` `currentChoices`
+  - `Action<RewardSO>` `onSelected`
+  - `bool` `HasPanel`
+  - `bool` `IsVisible`
+- key methods:
+  - `Configure()`
+  - `Bind()`
+  - `Build()`
+  - `Show()`
+  - `Hide()`
+  - `TrySelectAt()`
+  - `SelectByIndex()`
+  - `TickInput()`
+  - `Select()`
+  - `FindText()`
+  - ... (+2 more)
+- using namespaces: System, System.Collections.Generic, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory, UIButtonScaleAnimator, RewardSO
+
+### `Assets/Scripts/Combat/Presenters/SectorMapPresenter.cs`
+- `class SectorMapPresenter : MonoBehaviour`
+- key fields/properties:
+  - `GameObject` `panelObject`
+  - `TMP_Text` `titleText`
+  - `TMP_Text` `hintText`
+  - `RectTransform` `mapRoot`
+  - `Sprite` `mapBackgroundSprite`
+  - `Color` `panelBackgroundColor`
+  - `Color` `dimBackgroundColor`
+  - `float` `nodeSize`
+  - `float` `spacingX`
+  - `float` `spacingY`
+  - `float` `lineWidth`
+  - `int` `fontSize`
+  - ... (+35 more)
+- key methods:
+  - `Show()`
+  - `Hide()`
+  - `PrepareNodeLists()`
+  - `IsRenderableGameplayNode()`
+  - `BuildBackground()`
+  - `CalculateNodeAnchors()`
+  - `BuildRouteLines()`
+  - `CreateLine()`
+  - `BuildNodeButtons()`
+  - `ResolveNodeColor()`
+  - ... (+21 more)
+- using namespaces: System, System.Collections.Generic, TMPro, UnityEngine, UnityEngine.EventSystems, UnityEngine.InputSystem.UI, UnityEngine.UI
+- depends on: SectorMapNode
+
+### `Assets/Scripts/Combat/Presenters/StartMenuPresenter.cs`
+- `class StartMenuPresenter : MonoBehaviour`
+- key fields/properties:
+  - `enum` `StartMenuPage`
+  - `GameObject` `startMenuObject`
+  - `GameObject` `mainMenuPanelObject`
+  - `GameObject` `hangarPanelObject`
+  - `GameObject` `settingsPanelObject`
+  - `List<ShipCardView>` `shipCardViews`
+  - `UiButtonView[]` `fpsButtonViews`
+  - `TMP_Text` `startMenuShipNameText`
+  - `TMP_Text` `startMenuRoleText`
+  - `TMP_Text` `startMenuDescriptionText`
+  - `TMP_Text` `startMenuStatsText`
+  - `TMP_Text` `startMenuHintText`
+  - ... (+41 more)
+- key methods:
+  - `Initialize()`
+  - `Bind()`
+  - `EnsureMasterVolumeControls()`
+  - `Build()`
+  - `Show()`
+  - `Hide()`
+  - `SetPage()`
+  - `Refresh()`
+  - `TickInput()`
+  - `RefreshTexts()`
+  - ... (+23 more)
+- using namespaces: System, System.Collections.Generic, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory, UIButtonScaleAnimator
+
+### `Assets/Scripts/Combat/Services/BackgroundParallaxService.cs`
+- `class BackgroundParallaxService : IBackgroundParallaxService`
+- `class LayerState`
+- key fields/properties:
+  - `BackgroundLayerConfig` `Config`
+  - `List<GameObject>` `Tiles`
+  - `List<LayerState>` `layers`
+  - `IPoolService` `poolService`
+- key methods:
+  - `Initialize()`
+  - `Update()`
+  - `Dispose()`
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: IBackgroundParallaxService, IPoolService
+
+### `Assets/Scripts/Combat/Services/CombatLayerUtility.cs`
+- `class CombatLayerUtility`
+- key fields/properties: none
+- key methods:
+  - `ApplyShipLayer()`
+  - `ApplyProjectileLayer()`
+  - `ResolveLayerId()`
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: PlayerShip
+
+### `Assets/Scripts/Combat/Services/CombatService.cs`
+- `class CombatUpdateContext`
+- `readonly struct CombatUpdateResult`
+- `class CombatService : ICombatService`
+- key fields/properties:
+  - `PlayerShip` `Player`
+  - `List<EnemyShip>` `Enemies`
+  - `List<ModuleState>` `Modules`
+  - `ShipEquipmentState` `EquipmentState`
+  - `EnemyShip` `TargetEnemy`
+  - `bool` `HasPlayerTarget`
+  - `Vector3` `PlayerTargetPosition`
+  - `float` `PlayerTargetRadius`
+  - `Transform` `ProjectileRoot`
+  - `IPoolService` `PoolService`
+  - `int` `Wave`
+  - `Action<ModuleState>` `UpdateModuleVisual`
+  - ... (+5 more)
+- key methods:
+  - `UpdateFrame()`
+  - `ApplyDamage()`
+  - `UpdateEnemies()`
+  - `UpdateEnemyPosition()`
+  - `MoveEnemyWithBaseCollision()`
+  - `ResolveCollisionRadius()`
+  - `IsBlockedByBase()`
+  - `TryResolveBaseOverlap()`
+  - `TryMoveAlongBaseEdge()`
+  - `TryFireEnemyWeapons()`
+  - ... (+19 more)
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, UnityEngine
+- depends on: DamageResolutionResult, ShipDurabilityState, ProjectileBehaviour, CombatLayerUtility, ICombatService, WeaponInstance, DamageService, EnemyBaseLair, IPoolService, WeaponDataSO
+
+### `Assets/Scripts/Combat/Services/DamageContracts.cs`
+- `struct DamageInfo`
+- `struct DamageLayerShare`
+- `interface IDamageable`
+- `struct ShipDurabilityState`
+- `struct DamageResolutionResult`
+- `class DamageService`
+- key fields/properties:
+  - `enum` `CombatFaction`
+  - `enum` `FireMode`
+  - `struct` `DamageInfo`
+  - `float` `Amount`
+  - `CombatFaction` `SourceFaction`
+  - `GameObject` `Source`
+  - `WeaponDataSO` `WeaponData`
+  - `Vector2` `HitPoint`
+  - `Vector2` `Direction`
+  - `enum` `DamageLayerType`
+  - `struct` `DamageLayerShare`
+  - `DamageLayerType` `layer`
+  - ... (+15 more)
+- key methods:
+  - `ResolveDamage()`
+  - `ApplyDamage()`
+  - `ApplyShareWithOverflow()`
+  - `GetPriorityIndex()`
+  - `GetLayerValue()`
+  - `SetLayerValue()`
+  - `AccumulateApplied()`
+  - `ClampState()`
+- using namespaces: UnityEngine, System.Collections.Generic
+- depends on: DamageDistributionProfileSO, WeaponDataSO
+
+### `Assets/Scripts/Combat/Services/DamageDistributionProfileSO.cs`
+- `class DamageDistributionProfileSO : ScriptableObject`
+- key fields/properties:
+  - `List<DamageLayerShare>` `shares`
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: DamageLayerShare
+
+### `Assets/Scripts/Combat/Services/PoolService.cs`
+- `class PoolService : IPoolService`
+- `class Pool`
+- key fields/properties:
+  - `GameObject` `Prefab`
+  - `Transform` `Root`
+  - `Stack<GameObject>` `Inactive`
+  - `Transform` `globalRoot`
+- key methods:
+  - `InitializePool()`
+  - `Get()`
+  - `Return()`
+  - `GetOrCreatePool()`
+- using namespaces: System, System.Collections.Generic, UnityEngine
+- depends on: IPoolService
+
+### `Assets/Scripts/Combat/Services/SpaceCombatContracts.cs`
+- `interface IPlatformService`
+- `interface ICombatService`
+- `interface IInputService`
+- `interface IMovementService`
+- `interface IPoolService`
+- `interface ILocalizationService`
+- `interface IBackgroundParallaxService`
+- `interface ISpaceCombatUiFactory`
+- key fields/properties:
+  - `interface` `IPlatformService`
+  - `interface` `ICombatService`
+  - `interface` `IInputService`
+  - `interface` `IMovementService`
+  - `interface` `IPoolService`
+  - `interface` `ILocalizationService`
+  - `interface` `IBackgroundParallaxService`
+  - `interface` `ISpaceCombatUiFactory`
+- using namespaces: System.Collections.Generic, TMPro, UnityEngine, UnityEngine.UI
+- depends on: MovementUpdateContext, CombatUpdateContext, CombatUpdateResult, PointerInputState, PlayerStats, PlayerShip
+
+### `Assets/Scripts/Combat/Spawning/AlliedRepairBase.cs`
+- `class AlliedRepairBase : MonoBehaviour`
+- key fields/properties:
+  - `WeaponDataSO` `defenseWeaponData`
+  - `bool` `idleSpinEnabled`
+  - `float` `idleSpinSpeed`
+  - `SpaceCombatSceneController` `sceneController`
+  - `ShipDurabilityState` `durabilityState`
+  - `float` `nextHealTime`
+  - `ShipDurabilityState` `CurrentDurability`
+  - `bool` `IsAlive`
+- key methods:
+  - `Awake()`
+  - `Update()`
+  - `ApplyHeal()`
+  - `ConfigureHealing()`
+  - `EnsureTrigger()`
+  - `EnsureTeamMember()`
+  - `EnsureDefenseBattery()`
+  - `OnValidate()`
+  - `InitializeDurability()`
+- using namespaces: SpaceFrontier.Player, UnityEngine
+- depends on: ShipDurabilityState, CombatLayerUtility, BaseDefenseBattery, WeaponDataSO, TeamMember, PlayerShip
+
+### `Assets/Scripts/Combat/Spawning/BaseDefenseBattery.cs`
+- `class BaseDefenseBattery : MonoBehaviour`
+- key fields/properties:
+  - `CombatFaction` `faction`
+  - `List<WeaponDataSO>` `weapons`
+  - `List<Transform>` `muzzles`
+  - `float` `targetRefreshInterval`
+  - `bool` `showShotTracer`
+  - `Color` `tracerColor`
+  - `float` `tracerWidth`
+  - `float` `tracerLifetime`
+  - `int` `tracerSortingOrder`
+  - `bool` `forceRotateWeaponVisualToTarget`
+  - `List<WeaponInstance>` `runtimeWeapons`
+  - `List<Transform>` `runtimeAimMounts`
+  - ... (+3 more)
+- key methods:
+  - `ConfigureFaction()`
+  - `EnsureWeapon()`
+  - `ConfigureLoadout()`
+  - `Awake()`
+  - `Update()`
+  - `BuildRuntimeWeapons()`
+  - `EnsureRuntimeMuzzle()`
+  - `AutoFillMuzzlesIfNeeded()`
+  - `FindNearestHostileTarget()`
+  - `CanAnyWeaponReach()`
+  - ... (+9 more)
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: CombatLayerUtility, WeaponInstance, EnemyBaseLair, WeaponDataSO, IDamageable, DamageInfo, TeamMember
+
+### `Assets/Scripts/Combat/Spawning/EnemyBaseLair.cs`
+- `class EnemyBaseLair : MonoBehaviour`
+- key fields/properties:
+  - `enum` `SpawnMode`
+  - `bool` `idleSpinEnabled`
+  - `float` `idleSpinSpeed`
+  - `SpawnMode` `spawnMode`
+  - `bool` `continuousSpawnEnabled`
+  - `ShipDataSO` `enemyShipData`
+  - `GameObject` `enemyPrefab`
+  - `WeaponDataSO` `baseWeaponData`
+  - `Transform[]` `spawnPoints`
+  - `SpaceCombatSceneController` `sceneController`
+  - `ShipDamageReceiver` `damageReceiver`
+  - `ShipDurabilityState` `durabilityState`
+  - ... (+6 more)
+- key methods:
+  - `Awake()`
+  - `OnDestroy()`
+  - `Update()`
+  - `InitializeDurability()`
+  - `EnsureDamageReceiver()`
+  - `ResolveSceneController()`
+  - `EnsureTeamMember()`
+  - `EnsureDefenseBattery()`
+  - `ResolveBaseWeapon()`
+  - `ReadDurability()`
+  - ... (+12 more)
+- using namespaces: System.Collections, UnityEngine
+- depends on: DamageResolutionResult, ShipDurabilityState, CombatLayerUtility, BaseDefenseBattery, ShipDamageReceiver, WeaponDataSO, DamageInfo, TeamMember
+
+### `Assets/Scripts/Combat/Spawning/EnemySpawner.cs`
+- `class EnemySpawner : MonoBehaviour`
+- key fields/properties:
+  - `Material` `shieldHitMaterial`
+  - `Sprite` `shieldImpactSprite`
+  - `IPoolService` `poolService`
+  - `Transform` `enemyRoot`
+  - `HashSet<string>` `warningKeys`
+- key methods:
+  - `Initialize()`
+  - `IsReadyToSpawn()`
+  - `SpawnEnemy()`
+  - `WarnNoCompatibleWeapons()`
+  - `WarnOnce()`
+  - `GetCompatibleStartingWeapons()`
+  - `EnsureThrusterEffect()`
+  - `EnsureShieldVisual()`
+  - `ClearRuntimeWeaponVisuals()`
+  - `AssignEnemyIdentity()`
+  - ... (+8 more)
+- using namespaces: System, System.Collections.Generic, UnityEngine, Random = UnityEngine.Random
+- depends on: DamageResolutionResult, ShipDurabilityState, CombatLayerUtility, ShipDamageReceiver, ShipThrusterEffect, ShipShieldVisual, WeaponInstance, IPoolService, WeaponDataSO, DamageInfo
+
+### `Assets/Scripts/Combat/Spawning/TimelineSpawnController.cs`
+- `class TimelineSpawnController : MonoBehaviour`
+- `class SpawnEventRuntimeState`
+- key fields/properties:
+  - `bool` `oneShotExecuted`
+  - `float` `continuousAccumulator`
+  - `float` `offscreenViewportMargin`
+  - `float` `timelinePhaseDuration`
+  - `float` `timelineDifficultyPerPhase`
+  - `List<SpawnEventRuntimeState>` `spawnEventStates`
+  - `Camera` `spawnCamera`
+  - `float` `GameTimer`
+  - `int` `CurrentWave`
+  - `bool` `IsTimelineFinished`
+  - `int` `SpawnedThisFrame`
+  - `float` `NextEventTime`
+- key methods:
+  - `OnValidate()`
+  - `SetCamera()`
+  - `SetSpawnEnemyCallback()`
+  - `ResetRuntime()`
+  - `Tick()`
+  - `GetLevelScale()`
+  - `GetNextTimelineEventTime()`
+  - `TickContinuousEvent()`
+  - `ExecuteOneShotPattern()`
+  - `ExecuteBurstPattern()`
+  - ... (+7 more)
+- using namespaces: System, System.Collections.Generic, UnityEngine
+- depends on: WaveTimelineSO, SpawnEvent
+
+### `Assets/Scripts/Combat/Spawning/WaveTimelineSO.cs`
+- `class SpawnEvent`
+- `class WaveTimelineSO : ScriptableObject`
+- key fields/properties:
+  - `enum` `SpawnPatternType`
+  - `SpawnPatternType` `pattern`
+  - `List<SpawnEvent>` `events`
+- using namespaces: System, System.Collections.Generic, UnityEngine, UnityEngine.Serialization
+
+### `Assets/Scripts/Combat/UI/EquipmentUIController.cs`
+- `class EquipmentUIController : MonoBehaviour`
+- key fields/properties:
+  - `SpaceCombatSceneController` `sceneController`
+  - `SlotUI` `slotPrefab`
+  - `Transform` `weaponSlotsContainer`
+  - `Transform` `moduleSlotsContainer`
+  - `bool` `autoResizeSlots`
+  - `float` `panelPadding`
+  - `float` `rowSpacing`
+  - `float` `slotSpacing`
+  - `float` `minRowHeight`
+  - `float` `minSlotSize`
+  - `List<SlotUI>` `weaponSlots`
+  - `List<SlotUI>` `moduleSlots`
+  - ... (+2 more)
+- key methods:
+  - `Configure()`
+  - `OnEnable()`
+  - `OnDisable()`
+  - `LooksLikeAuthoredPanel()`
+  - `OnRectTransformDimensionsChange()`
+  - `Bind()`
+  - `Refresh()`
+  - `RefreshCooldowns()`
+  - `Unsubscribe()`
+  - `HasUiReferences()`
+  - ... (+12 more)
+- using namespaces: System.Collections.Generic, TMPro, UnityEngine, UnityEngine.UI
+- depends on: ModuleDataSO, WeaponDataSO, SlotUI
+
+### `Assets/Scripts/Combat/UI/SlotUI.cs`
+- `class SlotUI : MonoBehaviour`
+- key fields/properties:
+  - `Image` `iconImage`
+  - `TMP_Text` `keyBindText`
+  - `Image` `cooldownOverlay`
+  - `Image` `backgroundImage`
+  - `Sprite` `placeholderIcon`
+  - `Color` `equippedIconColor`
+  - `Color` `emptyIconColor`
+  - `Color` `equippedBackgroundColor`
+  - `Color` `emptyBackgroundColor`
+- key methods:
+  - `Awake()`
+  - `AssignReferences()`
+  - `Setup()`
+  - `EnsureTextReference()`
+  - `NormalizeKeyBindPresentation()`
+  - `SetKeyBindText()`
+  - `SetCooldown01()`
+- using namespaces: TMPro, UnityEngine, UnityEngine.UI
+
+### `Assets/Scripts/Combat/UI/SpaceCombatUiFactory.cs`
+- `class SpaceCombatUiFactory : ISpaceCombatUiFactory`
+- key fields/properties: none or mostly inspector/serialized references.
+- key methods:
+  - `CreateImage()`
+  - `CreateRawImage()`
+  - `CreateText()`
+  - `AddOutline()`
+  - `CreateBar()`
+  - `CreateLabeledBar()`
+  - `SetAnchoredRect()`
+  - `SetFillWidth()`
+  - `SetFillHeight()`
+- using namespaces: TMPro, UnityEngine, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory
+
+### `Assets/Scripts/Combat/UI/UIButtonScaleAnimator.cs`
+- `class UIButtonScaleAnimator : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler`
+- key fields/properties:
+  - `float` `hoverScale`
+  - `float` `pressedScale`
+  - `float` `scaleLerpSpeed`
+  - `Vector3` `authoredBaseScale`
+  - `Vector3` `baseScale`
+  - `float` `targetScale`
+  - `bool` `hovered`
+  - `bool` `pressed`
+- key methods:
+  - `Awake()`
+  - `OnEnable()`
+  - `Update()`
+  - `OnPointerEnter()`
+  - `OnPointerExit()`
+  - `OnPointerDown()`
+  - `OnPointerUp()`
+  - `UpdateTargetScale()`
+- using namespaces: UnityEngine, UnityEngine.EventSystems
+
+### `Assets/Scripts/Combat/Weapons/ModuleDataSO.cs`
+- `class ModuleDataSO : ScriptableObject`
+- key fields/properties:
+  - `string` `displayName`
+  - `Sprite` `icon`
+- using namespaces: UnityEngine
+
+### `Assets/Scripts/Combat/Weapons/ProjectileBehaviour.cs`
+- `class ProjectileBehaviour : MonoBehaviour`
+- key fields/properties:
+  - `Rigidbody2D` `body`
+  - `Collider2D` `projectileCollider`
+  - `IPoolService` `poolService`
+  - `GameObject` `prefabKey`
+  - `GameObject` `ownerObject`
+  - `CombatFaction` `ownerFaction`
+  - `WeaponDataSO` `weaponData`
+  - `Vector2` `direction`
+  - `float` `damage`
+  - `float` `speed`
+  - `float` `maxDistance`
+  - `float` `maxLifetime`
+  - ... (+30 more)
+- key methods:
+  - `Initialize()`
+  - `ForceDespawn()`
+  - `Awake()`
+  - `OnEnable()`
+  - `OnDisable()`
+  - `FixedUpdate()`
+  - `UpdateMissileMotion()`
+  - `AcquireMissileTarget()`
+  - `OnTriggerEnter2D()`
+  - `OnCollisionEnter2D()`
+  - ... (+15 more)
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: IPoolService, WeaponDataSO, IDamageable, DamageInfo, TeamMember
+
+### `Assets/Scripts/Combat/Weapons/ShipDamageReceiver.cs`
+- `class ShipDamageReceiver : MonoBehaviour, IDamageable`
+- key fields/properties:
+  - `CombatFaction` `faction`
+  - `Func<ShipDurabilityState>` `readState`
+  - `Action<ShipDurabilityState>` `writeState`
+  - `Action` `onDestroyed`
+  - `bool` `isDestroyed`
+  - `CombatFaction` `Faction`
+- key methods:
+  - `Initialize()`
+  - `TakeDamage()`
+- using namespaces: System, UnityEngine
+- depends on: DamageResolutionResult, ShipDurabilityState, DamageService, IDamageable, DamageInfo, TeamMember
+
+### `Assets/Scripts/Combat/Weapons/TeamMember.cs`
+- `class TeamMember : MonoBehaviour`
+- key fields/properties:
+  - `CombatFaction` `faction`
+  - `CombatFaction` `Faction`
+- key methods:
+  - `SetFaction()`
+- using namespaces: UnityEngine
+
+### `Assets/Scripts/Combat/Weapons/WeaponDataSO.cs`
+- `class WeaponDataSO : ScriptableObject`
+- key fields/properties:
+  - `FireMode` `fireMode`
+  - `DamageDistributionProfileSO` `damageProfile`
+  - `GameObject` `projectilePrefab`
+  - `float` `fireRate`
+  - `float` `capacitorPerShot`
+  - `ShipClass` `requiredClass`
+  - `Sprite` `icon`
+  - `GameObject` `visualPrefab`
+  - `GameObject` `impactVfxPrefab`
+  - `GameObject` `projectileTrailPrefab`
+  - `bool` `detachTrailOnDespawn`
+  - `AudioClip` `fireSound`
+- key methods:
+  - `OnValidate()`
+- using namespaces: UnityEngine
+- depends on: DamageDistributionProfileSO
+
+### `Assets/Scripts/Combat/Weapons/WeaponInstance.cs`
+- `class WeaponInstance`
+- key fields/properties:
+  - `WeaponDataSO` `Data`
+  - `Transform` `OwnerTransform`
+  - `Transform` `MuzzleTransform`
+  - `CombatFaction` `OwnerFaction`
+  - `GameObject` `OwnerObject`
+  - `float` `CooldownRemaining`
+  - `float` `EffectiveCooldown`
+  - `float` `EffectiveMaxRange`
+- key methods:
+  - `Tick()`
+  - `CanFireAt()`
+  - `BeginFire()`
+  - `FireAt()`
+  - `FireDirection()`
+  - `GetMuzzlePosition()`
+  - `GetForwardDirection()`
+  - `GetArcCenterDirection()`
+  - `GetShotDirectionTo()`
+  - `ApplySpread()`
+- using namespaces: System, UnityEngine
+- depends on: WeaponDataSO
+
+## Assets/Scripts/Player/
+### `Assets/Scripts/Player/GridMovement.cs`
+- `class GridMovement : MonoBehaviour`
+- key fields/properties:
+  - `float` `moveSpeed`
+  - `LayerMask` `obstacleLayer`
+  - `Vector2` `targetPosition`
+  - `bool` `isMoving`
+- using namespaces: UnityEngine, UnityEngine.InputSystem
+
+### `Assets/Scripts/Player/PlayerModuleController.cs`
+- `class PlayerModuleController : MonoBehaviour`
+- key fields/properties:
+  - `RectTransform` `modulePanelRect`
+  - `List<ModuleState>` `modules`
+  - `PlayerShip` `player`
+  - `Action<ModuleState>` `updateModuleVisual`
+  - `Action` `refreshEquipmentUi`
+  - `List<ModuleState>` `Modules`
+  - `IReadOnlyList<ModuleState>` `ReadOnlyModules`
+- key methods:
+  - `Initialize()`
+  - `SetPlayer()`
+  - `CreateModules()`
+  - `ResetModules()`
+  - `ToggleModule()`
+  - `HandleHotkeys()`
+  - `TryToggleModuleFromHud()`
+  - `BindModuleSlots()`
+  - `IsModulePanelBlocked()`
+  - `Localize()`
+  - ... (+1 more)
+- using namespaces: System, System.Collections.Generic, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.UI, SpaceFrontier.Player
+- depends on: WeaponDataSO, PlayerShip
+
+### `Assets/Scripts/Player/PlayerMovementService.cs`
+- `readonly struct PointerInputState`
+- `readonly struct MovementUpdateContext`
+- `class PlayerInputService : IInputService`
+- `class PlayerMovementService : IMovementService`
+- key fields/properties:
+  - `struct` `PointerInputState`
+  - `bool` `HasPointer`
+  - `Vector2` `ScreenPosition`
+  - `bool` `PrimaryPressed`
+  - `struct` `MovementUpdateContext`
+  - `Vector2` `ManualInput`
+  - `bool` `PointerBlocked`
+  - `PointerInputState` `PointerState`
+  - `Vector3` `PointerWorldPosition`
+  - `Vector2` `velocitySmoothRef`
+  - `bool` `wasPointerPressed`
+  - `float` `pointerPressDuration`
+  - ... (+3 more)
+- key methods:
+  - `ReadPointerState()`
+  - `UpdateMovement()`
+  - `HandlePointerMode()`
+  - `GetHoldDirection()`
+  - `GetClickDirection()`
+  - `StopClickMovement()`
+  - `MoveWithBaseCollision()`
+  - `ResolveCollisionRadius()`
+  - `IsBlockedByBase()`
+  - `TryResolveBaseOverlap()`
+  - ... (+1 more)
+- using namespaces: SpaceFrontier.Player, UnityEngine, UnityEngine.InputSystem
+- depends on: IMovementService, IInputService, EnemyBaseLair, PlayerShip
+
+### `Assets/Scripts/Player/PlayerProgressionController.cs`
+- `class PlayerProgressionController : MonoBehaviour`
+- key fields/properties:
+  - `bool` `levelUpPending`
+  - `List<PerkChoice>` `activePerks`
+  - `PlayerShip` `player`
+  - `PerkSelectionPresenter` `perkSelectionPresenter`
+  - `bool` `LevelUpPending`
+- key methods:
+  - `Initialize()`
+  - `SetPlayer()`
+  - `HandleLevelUpRequested()`
+  - `AddExternalExperience()`
+  - `TickPerkSelectionInput()`
+  - `ResetRunState()`
+  - `BeginLevelUp()`
+  - `ApplyPerk()`
+  - `Localize()`
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, UnityEngine
+- depends on: PerkSelectionPresenter, PlayerShip
+
+### `Assets/Scripts/Player/PlayerShip.cs`
+- `class PlayerShip`
+- key fields/properties:
+  - `Transform` `Transform`
+  - `float` `Speed`
+  - `float` `Acceleration`
+  - `float` `Drag`
+  - `float` `RotationResponsiveness`
+  - `Vector2` `Velocity`
+  - `bool` `MoveCommandActive`
+  - `Vector3` `MoveCommandTarget`
+  - `PlayerStats` `Stats`
+  - `SpriteRenderer` `BodyRenderer`
+  - `SpriteRenderer` `AuraRenderer`
+  - `SpriteRenderer` `ThrusterRenderer`
+  - ... (+28 more)
+- key methods:
+  - `SetVisuals()`
+  - `UpdateCapacitor()`
+  - `ConsumeCapacitor()`
+  - `HealShield()`
+  - `HealArmor()`
+  - `IsAlive()`
+  - `AddExperience()`
+- using namespaces: UnityEngine
+- depends on: ShipDamageReceiver, ShipThrusterEffect, ShipShieldVisual, PlayerStats, TeamMember
+
+### `Assets/Scripts/Player/PlayerShipController.cs`
+- `class PlayerShipController : MonoBehaviour`
+- key fields/properties:
+  - `PlayerShip` `player`
+  - `ShipEquipmentState` `equipmentState`
+  - `Transform` `weaponSlotsRoot`
+  - `GameObject` `playerVisualInstance`
+  - `Material` `shieldHitMaterial`
+  - `Sprite` `shieldFallbackSprite`
+  - `Action<ShipEquipmentState>` `equipmentChanged`
+  - `PlayerShip` `Player`
+  - `ShipEquipmentState` `EquipmentState`
+- key methods:
+  - `Initialize()`
+  - `SpawnPlayer()`
+  - `ApplyShipDefinition()`
+  - `PrepareForNextEncounter()`
+  - `RestoreHull()`
+  - `GetHullPercent()`
+  - `ConfigureEquipment()`
+  - `ConfigurePlayerDamageReceiver()`
+  - `ReadPlayerDurability()`
+  - `WritePlayerDurability()`
+  - ... (+17 more)
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, UnityEngine
+- depends on: DamageResolutionResult, ShipDurabilityState, CombatLayerUtility, ShipDamageReceiver, ShipThrusterEffect, ShipShieldVisual, WeaponInstance, EnemyBaseLair, ModuleDataSO, WeaponDataSO
+
+### `Assets/Scripts/Player/PlayerStats.cs`
+- `class PlayerStats`
+- key fields/properties:
+  - `float` `MaxShield`
+  - `float` `Shield`
+  - `float` `MaxArmor`
+  - `float` `Armor`
+  - `float` `MaxHull`
+  - `float` `Hull`
+  - `float` `MaxCapacitor`
+  - `float` `Capacitor`
+  - `float` `CapacitorRechargeTime`
+  - `float` `CapacitorRechargeRate`
+  - `int` `Level`
+  - `int` `Experience`
+  - ... (+8 more)
+- key methods:
+  - `UpdateCapacitor()`
+  - `ConsumeCapacitor()`
+  - `HealShield()`
+  - `HealArmor()`
+  - `IsAlive()`
+  - `AddExperience()`
+- using namespaces: UnityEngine
+
+## Assets/Scripts/Encounters/
+### `Assets/Scripts/Encounters/EncounterFlowController.cs`
+- `readonly struct EncounterCompletionContext`
+- `class EncounterFlowController : MonoBehaviour`
+- key fields/properties:
+  - `struct` `EncounterCompletionContext`
+  - `LocationNodeType` `completedNodeType`
+  - `float` `playerHullPercent`
+  - `float` `damageTaken`
+  - `float` `elapsedTime`
+  - `int` `enemiesKilled`
+  - `bool` `timelineFinished`
+  - `int` `aliveEnemyCount`
+  - `RunPresetSO` `runPreset`
+  - `RunManager` `runManager`
+  - `RunMapDirector` `runMapDirector`
+  - `RunEventDirector` `runEventDirector`
+  - ... (+28 more)
+- key methods:
+  - `Awake()`
+  - `OnValidate()`
+  - `Initialize()`
+  - `ImportFallbackEncounters()`
+  - `StartRun()`
+  - `ResetEncounterCompletionState()`
+  - `GetActiveTimeline()`
+  - `TryCompleteCombatEncounter()`
+  - `TryHandleChoicePointer()`
+  - `TrySelectChoiceIndex()`
+  - ... (+41 more)
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, UnityEngine
+- depends on: NonCombatEncounterPresenter, EncounterChoicePresenter, RewardChoicePresenter, SectorWarpController, RunRewardController, SectorMapController, SectorMapPresenter, RunEventDirector, EncounterResult, WaveTimelineSO
+
+### `Assets/Scripts/Encounters/EncounterPoolSO.cs`
+- `class EncounterPoolSO : ScriptableObject`
+- key fields/properties:
+  - `List<EncounterSO>` `encounters`
+- key methods:
+  - `OnValidate()`
+  - `GetEncountersByType()`
+  - `GetValidEncounters()`
+  - `GetRandomEncounter()`
+  - `IsValidEncounter()`
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: RunMapDirector, EncounterSO, Pool
+
+### `Assets/Scripts/Encounters/EncounterSO.cs`
+- `class EncounterSO : ScriptableObject`
+- key fields/properties:
+  - `enum` `LocationNodeType`
+  - `string` `displayName`
+  - `LocationNodeType` `nodeType`
+  - `Sprite` `icon`
+  - `WaveTimelineSO` `waveTimeline`
+  - `RewardTableSO` `rewardTable`
+  - `SectorObjectiveSO` `objective`
+- key methods:
+  - `OnValidate()`
+  - `IsCombatNode()`
+- using namespaces: UnityEngine
+- depends on: SectorObjectiveSO, WaveTimelineSO, RunMapDirector, RewardTableSO
+
+### `Assets/Scripts/Encounters/EventDirectorConfigSO.cs`
+- `class EventDirectorConfigSO : ScriptableObject`
+- key fields/properties:
+  - `enum` `Tension`
+- key methods:
+  - `OnValidate()`
+- using namespaces: UnityEngine
+
+### `Assets/Scripts/Encounters/ObjectiveCollectible.cs`
+- `class ObjectiveCollectible : MonoBehaviour`
+- key fields/properties:
+  - `float` `collectDelay`
+  - `Action<ObjectiveCollectible>` `onCollected`
+  - `bool` `collected`
+  - `float` `collectDelayTimer`
+- key methods:
+  - `Initialize()`
+  - `Reset()`
+  - `Awake()`
+  - `Update()`
+  - `OnTriggerEnter2D()`
+  - `OnCollisionEnter2D()`
+  - `TryCollect()`
+  - `EnsurePhysics()`
+- using namespaces: System, UnityEngine
+- depends on: TeamMember
+
+### `Assets/Scripts/Encounters/ObjectiveMarker.cs`
+- `class ObjectiveMarker : MonoBehaviour`
+- key fields/properties:
+  - `float` `radius`
+  - `float` `Radius`
+- key methods:
+  - `SetRadius()`
+  - `OnValidate()`
+  - `Awake()`
+  - `UpdateScale()`
+- using namespaces: UnityEngine
+
+### `Assets/Scripts/Encounters/RewardSO.cs`
+- `class RewardSO : ScriptableObject`
+- key fields/properties:
+  - `enum` `RewardType`
+  - `enum` `RewardRarity`
+  - `string` `displayName`
+  - `Sprite` `icon`
+  - `RewardType` `rewardType`
+  - `float` `amount`
+  - `RewardRarity` `rarity`
+- key methods:
+  - `OnValidate()`
+- using namespaces: UnityEngine
+
+### `Assets/Scripts/Encounters/RewardTableSO.cs`
+- `class RewardTableSO : ScriptableObject`
+- key fields/properties:
+  - `List<RewardSO>` `rewards`
+  - `int` `choicesCount`
+  - `IReadOnlyList<RewardSO>` `Rewards`
+  - `int` `ChoicesCount`
+- key methods:
+  - `GenerateChoices()`
+  - `PickWeighted()`
+  - `OnValidate()`
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: RewardSO
+
+### `Assets/Scripts/Encounters/RunEventDirector.cs`
+- `class RunEventDirector : MonoBehaviour`
+- key fields/properties:
+  - `RunPresetSO` `runPreset`
+  - `EventDirectorConfigSO` `config`
+  - `Tension` `currentTension`
+  - `int` `combatStreak`
+  - `int` `completedNodeCount`
+  - `float` `lastPlayerHullPercent`
+  - `float` `lastDamageTaken`
+  - `LocationNodeType` `lastCompletedNodeType`
+  - `HashSet<LocationNodeType>` `loggedWeightNodesThisFrame`
+  - `int` `loggedWeightFrame`
+  - `RunMapDirector` `cachedRunMapDirector`
+  - `bool` `IsConfigured`
+  - ... (+9 more)
+- key methods:
+  - `Awake()`
+  - `ResolveRunPresetFromMapDirector()`
+  - `OnEncounterCompleted()`
+  - `GetCurrentTension()`
+  - `PrintCurrentDirectorState()`
+  - `ModifyNodeWeight()`
+  - `GetDangerLevelModifier()`
+  - `CalculateTension()`
+  - `GetHighTensionMultiplier()`
+  - `GetLowTensionMultiplier()`
+  - ... (+4 more)
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: EventDirectorConfigSO, EncounterResult, RunMapDirector, RunPresetSO
+
+### `Assets/Scripts/Encounters/RunManager.cs`
+- `readonly struct EncounterResult`
+- `class RunManager : MonoBehaviour`
+- key fields/properties:
+  - `struct` `EncounterResult`
+  - `LocationNodeType` `completedNodeType`
+  - `float` `playerHullPercent`
+  - `float` `damageTaken`
+  - `float` `elapsedTime`
+  - `int` `enemiesKilled`
+  - `EncounterSO` `currentEncounter`
+  - `EncounterSO` `lastSelectedEncounter`
+  - `int` `completedEncounterCount`
+  - `bool` `runStarted`
+  - `RunResources` `runResources`
+  - `EncounterResult` `lastEncounterResult`
+  - ... (+6 more)
+- key methods:
+  - `Awake()`
+  - `StartRun()`
+  - `SelectEncounter()`
+  - `CompleteCurrentEncounter()`
+  - `AddScrap()`
+  - `SpendScrap()`
+  - `ResetRunResources()`
+- using namespaces: UnityEngine
+- depends on: RunResources, EncounterSO
+
+### `Assets/Scripts/Encounters/RunMapConfigSO.cs`
+- `class NodeTypeWeight`
+- `class RunMapConfigSO : ScriptableObject`
+- key fields/properties:
+  - `LocationNodeType` `nodeType`
+  - `List<NodeTypeWeight>` `baseNodeWeights`
+  - `bool` `forceBossAtEnd`
+- key methods:
+  - `OnValidate()`
+  - `HasUsableWeights()`
+- using namespaces: System, System.Collections.Generic, UnityEngine
+- depends on: RunEventDirector, RunMapDirector, EncounterSO
+
+### `Assets/Scripts/Encounters/RunMapDirector.cs`
+- `class RunMapDirector : MonoBehaviour`
+- key fields/properties:
+  - `RunPresetSO` `runPreset`
+  - `RunMapConfigSO` `config`
+  - `EncounterPoolSO` `encounterPool`
+  - `RunEventDirector` `eventDirector`
+  - `List<EncounterSO>` `candidateBuffer`
+  - `List<NodeTypeWeight>` `modifiedWeightBuffer`
+  - `List<EncounterSO>` `testChoiceBuffer`
+  - `RunPresetSO` `RunPreset`
+  - `RunMapConfigSO` `Config`
+  - `EncounterPoolSO` `EncounterPool`
+  - `RunEventDirector` `EventDirector`
+  - `bool` `IsConfigured`
+  - ... (+2 more)
+- key methods:
+  - `Awake()`
+  - `TryGenerateNextChoices()`
+  - `GenerateTestChoices()`
+  - `EnsureEventDirectorReference()`
+  - `BuildModifiedWeights()`
+  - `ShouldForceBoss()`
+  - `FillChoicesOfType()`
+  - `PickEncounterOfType()`
+  - `FillAnyValidChoices()`
+  - `AddCandidates()`
+  - ... (+4 more)
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: RunEventDirector, EncounterPoolSO, NodeTypeWeight, RunMapConfigSO, EncounterSO, RunPresetSO
+
+### `Assets/Scripts/Encounters/RunPresetSO.cs`
+- `class RunPresetSO : ScriptableObject`
+- key fields/properties:
+  - `string` `displayName`
+  - `EncounterPoolSO` `encounterPool`
+  - `RunMapConfigSO` `runMapConfig`
+  - `EventDirectorConfigSO` `eventDirectorConfig`
+  - `EncounterSO` `startingEncounter`
+  - `bool` `useSectorMap`
+  - `SectorMapConfigSO` `sectorMapConfig`
+  - `bool` `useSimpleMode`
+  - `List<WaveTimelineSO>` `combatTimelines`
+  - `List<WaveTimelineSO>` `eliteTimelines`
+  - `List<EncounterSO>` `repairEncounters`
+  - `List<EncounterSO>` `restEncounters`
+  - ... (+1 more)
+- key methods:
+  - `OnValidate()`
+  - `ConfigureSimpleTestRun()`
+  - `CheckRunPreset()`
+  - `FixWeightsByPool()`
+  - `HasEncountersOfType()`
+  - `GetNodeWeight()`
+  - `ValidatePreset()`
+  - `ValidateWeightedTypes()`
+  - `ValidateCombatTimelines()`
+  - `IsCombatNode()`
+  - ... (+1 more)
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: EventDirectorConfigSO, SectorMapConfigSO, RunEventDirector, EncounterPoolSO, WaveTimelineSO, NodeTypeWeight, RunMapConfigSO, RunMapDirector, EncounterSO
+
+### `Assets/Scripts/Encounters/RunResources.cs`
+- `class RunResources : MonoBehaviour`
+- key fields/properties:
+  - `int` `scrap`
+  - `int` `Scrap`
+- key methods:
+  - `AddScrap()`
+  - `SpendScrap()`
+  - `ResetRunResources()`
+- using namespaces: UnityEngine
+
+### `Assets/Scripts/Encounters/RunRewardController.cs`
+- `class RunRewardController : MonoBehaviour`
+- key fields/properties:
+  - `RunManager` `runManager`
+  - `Func<PlayerShip>` `playerGetter`
+- key methods:
+  - `Initialize()`
+  - `ApplyReward()`
+  - `ApplyHullPercent()`
+  - `ApplyShieldPercent()`
+  - `ApplyCapacitorPercent()`
+  - `Log()`
+- using namespaces: System, SpaceFrontier.Player, UnityEngine
+- depends on: RunManager, PlayerShip, RewardSO
+
+### `Assets/Scripts/Encounters/SectorMapConfigSO.cs`
+- `class SectorMapConfigSO : ScriptableObject`
+- key fields/properties:
+  - `bool` `useRandomSeedPerRun`
+  - `int` `fixedSeed`
+  - `EncounterPoolSO` `encounterPool`
+  - `bool` `forceBossOrCombatEnd`
+  - `Vector2` `sectorWorldSize`
+  - `Vector2` `worldOrigin`
+- key methods:
+  - `OnValidate()`
+- using namespaces: UnityEngine
+- depends on: EncounterPoolSO, EncounterSO
+
+### `Assets/Scripts/Encounters/SectorMapController.cs`
+- `class SectorMapController : MonoBehaviour`
+- key fields/properties:
+  - `SectorMapConfigSO` `config`
+  - `RunPresetSO` `runPreset`
+  - `List<SectorMapNode>` `nodes`
+  - `List<SectorMapNode>` `reachableBuffer`
+  - `HashSet<int>` `usedRowX`
+  - `HashSet<SectorMapNode>` `reachableFromStart`
+  - `HashSet<SectorMapNode>` `canReachFinish`
+  - `HashSet<SectorMapNode>` `activeNodes`
+  - `List<SectorMapNode>` `removeBuffer`
+  - `SectorMapNode` `currentNode`
+  - `int` `activeSeed`
+  - `EncounterSO` `CurrentEncounter`
+  - ... (+3 more)
+- key methods:
+  - `Initialize()`
+  - `GenerateMap()`
+  - `GetReachableNextNodes()`
+  - `SelectNode()`
+  - `MarkCurrentCompleted()`
+  - `HasAvailableNextNodes()`
+  - `ResetMap()`
+  - `ResolveSeed()`
+  - `BuildGuaranteedRoutes()`
+  - `EnsureIntermediateRowsHaveNodes()`
+  - ... (+35 more)
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: SectorMapConfigSO, EncounterPoolSO, SectorMapNode, EncounterSO, RunPresetSO
+
+### `Assets/Scripts/Encounters/SectorMapNode.cs`
+- `class SectorMapNode`
+- key fields/properties:
+  - `int` `x`
+  - `int` `y`
+  - `Vector2` `mapPosition`
+  - `Vector3` `worldPosition`
+  - `EncounterSO` `encounter`
+  - `bool` `visited`
+  - `bool` `current`
+  - `bool` `reachable`
+  - `bool` `completed`
+  - `bool` `locked`
+  - `bool` `isFinish`
+  - `bool` `isHome`
+  - ... (+3 more)
+- key methods:
+  - `IsConnectedTo()`
+- using namespaces: System.Collections.Generic, UnityEngine
+- depends on: EncounterSO
+
+### `Assets/Scripts/Encounters/SectorObjectiveController.cs`
+- `class SectorObjectiveController : MonoBehaviour`
+- key fields/properties:
+  - `Transform` `objectiveRoot`
+  - `bool` `warnWhenPlayerMissing`
+  - `Color` `collectColor`
+  - `Color` `holdZoneColor`
+  - `Color` `anomalyColor`
+  - `int` `fallbackSortingOrder`
+  - `List<GameObject>` `spawnedObjects`
+  - `List<ObjectiveCollectible>` `activeCollectibles`
+  - `Transform` `worldRoot`
+  - `Transform` `playerTransform`
+  - `Sprite` `fallbackSprite`
+  - `Action<int>` `addScrap`
+  - ... (+10 more)
+- key methods:
+  - `Initialize()`
+  - `BeginObjective()`
+  - `Tick()`
+  - `CleanupObjective()`
+  - `SpawnCollectibles()`
+  - `SpawnObjectiveMarker()`
+  - `UpdateTimedMarkerObjective()`
+  - `OnCollectibleCollected()`
+  - `CompleteObjective()`
+  - `SpawnObjectiveObject()`
+  - ... (+3 more)
+- using namespaces: System, System.Collections.Generic, UnityEngine
+- depends on: ObjectiveCollectible, SectorObjectiveSO, ObjectiveMarker
+
+### `Assets/Scripts/Encounters/SectorObjectiveSO.cs`
+- `class SectorObjectiveSO : ScriptableObject`
+- key fields/properties:
+  - `enum` `SectorObjectiveType`
+  - `string` `displayName`
+  - `SectorObjectiveType` `objectiveType`
+  - `GameObject` `objectivePrefab`
+  - `Sprite` `icon`
+- key methods:
+  - `OnValidate()`
+- using namespaces: UnityEngine
+
+### `Assets/Scripts/Encounters/SectorWarpController.cs`
+- `class SectorWarpController : MonoBehaviour`
+- key fields/properties:
+  - `float` `warpSpeed`
+  - `float` `arrivalDistance`
+  - `AnimationCurve` `speedCurve`
+  - `bool` `disablePlayerInputDuringWarp`
+  - `bool` `clearVelocityOnStart`
+  - `bool` `clearVelocityOnArrival`
+  - `GameObject` `warpVfxPrefab`
+  - `float` `warpVfxScale`
+  - `PlayerShip` `activePlayer`
+  - `Vector3` `targetPosition`
+  - `Action` `onArrived`
+  - `GameObject` `runtimeWarpVfx`
+  - ... (+3 more)
+- key methods:
+  - `StartWarp()`
+  - `Update()`
+  - `EvaluateSpeedMultiplier()`
+  - `CompleteWarp()`
+  - `SpawnWarpVfxIfNeeded()`
+  - `CleanupVfx()`
+  - `ClearPlayerVelocity()`
+- using namespaces: System, SpaceFrontier.Player, UnityEngine
+- depends on: PlayerShip
+
+## Assets/Scripts/Visuals/
+### `Assets/Scripts/Visuals/BackgroundController.cs`
+- `class BackgroundController : MonoBehaviour`
+- key fields/properties:
+  - `List<BackgroundLayerConfig>` `backgroundLayers`
+  - `List<BackgroundLayerConfig>` `effectiveLayers`
+  - `Transform` `starRoot`
+  - `Transform` `playerTransform`
+  - `IPoolService` `poolService`
+  - `IBackgroundParallaxService` `backgroundParallaxService`
+  - `Sprite` `fallbackCircleSprite`
+  - `GameObject` `runtimeStarLayerPrefab`
+  - `GameObject` `runtimeNebulaLayerPrefab`
+  - `GameObject` `runtimeAsteroidLayerPrefab`
+  - `bool` `warnedMissingLayers`
+- key methods:
+  - `Initialize()`
+  - `SetPlayer()`
+  - `Tick()`
+  - `Cleanup()`
+  - `BuildStarfield()`
+  - `EnsureBackgroundLayers()`
+  - `GetRuntimeStarLayerPrefab()`
+  - `GetRuntimeNebulaLayerPrefab()`
+  - `GetRuntimeAsteroidLayerPrefab()`
+  - `CreateLayerSprite()`
+- using namespaces: System.Collections.Generic, SpaceFrontier.Player, UnityEngine
+- depends on: IBackgroundParallaxService, IPoolService, PlayerShip
+
+### `Assets/Scripts/Visuals/CombatCameraController.cs`
+- `class CombatCameraController : MonoBehaviour`
+- key fields/properties:
+  - `Camera` `targetCamera`
+  - `float` `defaultOrthographicSize`
+  - `float` `minOrthographicSize`
+  - `float` `maxOrthographicSize`
+  - `float` `zoomStep`
+  - `float` `scrollUnitsPerNotch`
+  - `float` `zoomSmoothing`
+  - `float` `followSmoothing`
+  - `float` `velocityLookAhead`
+  - `Transform` `target`
+  - `float` `targetOrthographicSize`
+  - `Camera` `CurrentCamera`
+- key methods:
+  - `Awake()`
+  - `OnValidate()`
+  - `Initialize()`
+  - `SetTarget()`
+  - `Tick()`
+  - `LateTick()`
+  - `ResetCamera()`
+  - `EnsureCamera()`
+- using namespaces: UnityEngine, UnityEngine.InputSystem
+
+### `Assets/Scripts/Visuals/MinimapController.cs`
+- `class MinimapController : MonoBehaviour`
+- key fields/properties:
+  - `bool` `minimapEnabled`
+  - `float` `minimapOrthoSize`
+  - `float` `minimapMinOrthoSize`
+  - `float` `minimapMaxOrthoSize`
+  - `float` `minimapZoomStep`
+  - `float` `minimapPanelSize`
+  - `Color` `minimapBackgroundColor`
+  - `bool` `showEntityMarkers`
+  - `float` `markerEdgeClamp`
+  - `float` `enemyMarkerMinSize`
+  - `float` `enemyMarkerMaxSize`
+  - `float` `baseMarkerSize`
+  - ... (+19 more)
+- key methods:
+  - `Initialize()`
+  - `SetPlayer()`
+  - `BindUi()`
+  - `Tick()`
+  - `ZoomIn()`
+  - `ZoomOut()`
+  - `Cleanup()`
+  - `OnDestroy()`
+  - `EnsureMinimap()`
+  - `EnsureMarkerLayer()`
+  - ... (+14 more)
+- using namespaces: SpaceFrontier.Player, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.UI, System.Collections.Generic
+- depends on: EnemyBaseLair, PlayerShip
+
+### `Assets/Scripts/Visuals/MoveCommandVisualController.cs`
+- `class MoveCommandVisualController : MonoBehaviour`
+- key fields/properties:
+  - `Color` `moveCommandLineColor`
+  - `float` `moveCommandLineWidth`
+  - `int` `moveCommandLineSortingOrder`
+  - `bool` `moveCommandLineDashed`
+  - `float` `moveCommandLineDashSize`
+  - `float` `moveCommandLineGapSize`
+  - `Sprite` `moveCommandMarkerSprite`
+  - `Color` `moveCommandMarkerColor`
+  - `float` `moveCommandMarkerSize`
+  - `PlayerShip` `player`
+  - `Transform` `worldRoot`
+  - `Sprite` `fallbackMarkerSprite`
+  - ... (+5 more)
+- key methods:
+  - `Initialize()`
+  - `SetPlayer()`
+  - `SetWorldRoot()`
+  - `SetFallbackMarkerSprite()`
+  - `Tick()`
+  - `OnDestroy()`
+  - `EnsureMoveCommandVisuals()`
+  - `ConfigureLineRenderer()`
+  - `GetLineMaterial()`
+  - `GetDashedLineTexture()`
+- using namespaces: SpaceFrontier.Player, UnityEngine
+- depends on: PlayerShip
+
+### `Assets/Scripts/Visuals/ShipShieldVisual.cs`
+- `class ShipShieldVisual : MonoBehaviour`
+- `class ImpactRipple`
+- key fields/properties:
+  - `SpriteRenderer` `shieldRenderer`
+  - `Material` `shieldMaterial`
+  - `Sprite` `impactSprite`
+  - `Color` `baseColor`
+  - `bool` `readBaseColorFromRenderer`
+  - `float` `pulseAlpha`
+  - `float` `pulseSpeed`
+  - `float` `hitAlphaBoost`
+  - `float` `hitTintStrength`
+  - `Color` `hitTint`
+  - `float` `shieldHitPulseDuration`
+  - `float` `shieldHitPulseAlphaBoost`
+  - ... (+17 more)
+- key methods:
+  - `Initialize()`
+  - `SetShieldState()`
+  - `PlayImpact()`
+  - `Update()`
+  - `OnDisable()`
+  - `OnDestroy()`
+  - `UpdateRipples()`
+  - `ClearRipples()`
+  - `TriggerShieldPulse()`
+  - `UpdateShieldPulse()`
+  - ... (+2 more)
+- using namespaces: System.Collections.Generic, UnityEngine
+
+### `Assets/Scripts/Visuals/ShipThrusterEffect.cs`
+- `class ShipThrusterEffect : MonoBehaviour`
+- key fields/properties:
+  - `float` `idleIntensity`
+  - `float` `pulseAmplitude`
+  - `float` `pulseSpeed`
+  - `float` `maxScaleMultiplier`
+  - `GameObject` `engineVfxPrefab`
+  - `bool` `enableParticleVfx`
+  - `float` `idleEmissionRate`
+  - `float` `movingEmissionRate`
+  - `float` `afterburnerEmissionMultiplier`
+  - `float` `emissionLerpSpeed`
+  - `float` `particleStartSize`
+  - `float` `particleLifetime`
+  - ... (+17 more)
+- key methods:
+  - `Awake()`
+  - `OnEnable()`
+  - `ConfigureFromShipData()`
+  - `Configure()`
+  - `SetIntensity()`
+  - `LateUpdate()`
+  - `UpdateSpriteThrusters()`
+  - `UpdateParticleThrusters()`
+  - `CacheRenderers()`
+  - `RebuildParticleEffects()`
+  - ... (+12 more)
+- using namespaces: System.Collections.Generic, UnityEngine
+
+## Assets/Scenes/GameScene.unity
+- `Space Combat Controller`
+  - `SpaceCombatSceneController`
+  - `MinimapController`
+  - `TargetingController`
+  - `CombatSceneReferences`
+  - serialized settings: `autoAcquireTargetInWeaponRange=1`, `enableHullAutoAim=0`, `enableAutoApproachToManualTarget=0`, `autoApproachInputGrace=0.3`, `autoApproachStandoffFactor=0.82`, `playerAimTurnSpeed=140`
+- `Main Camera`
+  - `CombatCameraController`
+  - serialized settings: `defaultOrthographicSize=13`, `minOrthographicSize=4`, `maxOrthographicSize=28`, `zoomStep=24`, `followSmoothing=6`, `velocityLookAhead=0.15`
+- `InspectorUI`
+  - `Canvas`, `CanvasScaler`, `GraphicRaycaster`
+  - HUD root for: `PlayerStatus`, `OverviewPanel`, `EquipmentPanel`, `ModulePanel`, `CombatLog`, `MinimapPanel`, `GateHint`, `PauseMenu`, `StartMenu`
+- `PlayerStatus`
+  - health/armor/shield/XP display; bound by `CombatHudPresenter`
+- `OverviewPanel`
+  - target overview; bound by `CombatHudPresenter`
+- `EquipmentPanel`
+  - `EquipmentUIController`, `VerticalLayoutGroup`, `Image`
+  - settings: `autoResizeSlots=0`, `panelPadding=10`, `rowSpacing=8`, `slotSpacing=10`, `minRowHeight=32`, `minSlotSize=16`
+- `ModulePanel`
+  - module hotbar panel; updated by `PlayerModuleController` / HUD binding
+- `CombatLog`
+  - `CombatLogPresenter`, `ScrollRect`, `Image`, `Outline`
+  - settings: `maxLogEntries=80`, `expandedHeight=200`, `collapsedHeight=28`
+- `MinimapPanel`
+  - `MinimapController`
+  - settings: `minimapOrthoSize=20`, `minimapMinOrthoSize=12`, `minimapMaxOrthoSize=48`, `minimapPanelSize=200`
+- `GateHint`
+  - portal hint UI, starts inactive
+- `PauseMenu`
+  - pause menu root; logic in `PauseMenuPresenter`
+- `StartMenu`
+  - start menu root; logic in `StartMenuPresenter`
+
+## Note
+- This is a structural map for fast navigation, not a line-by-line code audit.
+- If you want, the next pass can expand one subsystem only: Combat, Player, Encounters, Visuals, or Bootstrap.

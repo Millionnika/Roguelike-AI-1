@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
@@ -22,152 +22,152 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private EquipmentUIController equipmentUiController;
     [Tooltip("Inspector: slot ui prefab")]
     [SerializeField] private SlotUI slotUiPrefab;
-    [Header("Аудио боя")]
-    [Tooltip("Компонент, отвечающий за звук выстрелов оружия. Если поле пустое, контроллер найдет компонент на сцене или добавит его автоматически.")]
+    [Header("РђСѓРґРёРѕ Р±РѕСЏ")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РѕС‚РІРµС‡Р°СЋС‰РёР№ Р·Р° Р·РІСѓРє РІС‹СЃС‚СЂРµР»РѕРІ РѕСЂСѓР¶РёСЏ. Р•СЃР»Рё РїРѕР»Рµ РїСѓСЃС‚РѕРµ, РєРѕРЅС‚СЂРѕР»Р»РµСЂ РЅР°Р№РґРµС‚ РєРѕРјРїРѕРЅРµРЅС‚ РЅР° СЃС†РµРЅРµ РёР»Рё РґРѕР±Р°РІРёС‚ РµРіРѕ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.")]
     [SerializeField] private CombatAudioController combatAudioController;
-    [Header("Журнал боя")]
-    [Tooltip("Компонент, отвечающий за хранение и отображение журнала боя. Если поле пустое, контроллер найдет компонент на сцене или добавит его автоматически.")]
+    [Header("Р–СѓСЂРЅР°Р» Р±РѕСЏ")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РѕС‚РІРµС‡Р°СЋС‰РёР№ Р·Р° С…СЂР°РЅРµРЅРёРµ Рё РѕС‚РѕР±СЂР°Р¶РµРЅРёРµ Р¶СѓСЂРЅР°Р»Р° Р±РѕСЏ. Р•СЃР»Рё РїРѕР»Рµ РїСѓСЃС‚РѕРµ, РєРѕРЅС‚СЂРѕР»Р»РµСЂ РЅР°Р№РґРµС‚ РєРѕРјРїРѕРЅРµРЅС‚ РЅР° СЃС†РµРЅРµ РёР»Рё РґРѕР±Р°РІРёС‚ РµРіРѕ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.")]
     [SerializeField] private CombatLogPresenter combatLogPresenter;
-    [Header("Камера боя")]
-    [Tooltip("Компонент, отвечающий за основную камеру боя: настройку, следование за игроком и zoom. Если поле пустое, контроллер найдет компонент на сцене или добавит его автоматически.")]
+    [Header("РљР°РјРµСЂР° Р±РѕСЏ")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РѕС‚РІРµС‡Р°СЋС‰РёР№ Р·Р° РѕСЃРЅРѕРІРЅСѓСЋ РєР°РјРµСЂСѓ Р±РѕСЏ: РЅР°СЃС‚СЂРѕР№РєСѓ, СЃР»РµРґРѕРІР°РЅРёРµ Р·Р° РёРіСЂРѕРєРѕРј Рё zoom. Р•СЃР»Рё РїРѕР»Рµ РїСѓСЃС‚РѕРµ, РєРѕРЅС‚СЂРѕР»Р»РµСЂ РЅР°Р№РґРµС‚ РєРѕРјРїРѕРЅРµРЅС‚ РЅР° СЃС†РµРЅРµ РёР»Рё РґРѕР±Р°РІРёС‚ РµРіРѕ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.")]
     [SerializeField] private CombatCameraController combatCameraController;
-    [Header("Локации")]
-    [Tooltip("Контроллер run/encounter flow: выбор локаций, завершение encounter, небоевые заглушки и связь с RunManager.")]
+    [Header("Р›РѕРєР°С†РёРё")]
+    [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ run/encounter flow: РІС‹Р±РѕСЂ Р»РѕРєР°С†РёР№, Р·Р°РІРµСЂС€РµРЅРёРµ encounter, РЅРµР±РѕРµРІС‹Рµ Р·Р°РіР»СѓС€РєРё Рё СЃРІСЏР·СЊ СЃ RunManager.")]
     [SerializeField] private EncounterFlowController encounterFlowController;
-    [Tooltip("Контроллер runtime-спавна WaveTimelineSO: таймер, волны, паттерны и позиции спавна за экраном.")]
+    [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ runtime-СЃРїР°РІРЅР° WaveTimelineSO: С‚Р°Р№РјРµСЂ, РІРѕР»РЅС‹, РїР°С‚С‚РµСЂРЅС‹ Рё РїРѕР·РёС†РёРё СЃРїР°РІРЅР° Р·Р° СЌРєСЂР°РЅРѕРј.")]
     [SerializeField] private TimelineSpawnController timelineSpawnController;
-    [Tooltip("Компонент, создающий и настраивающий вражеские корабли из ShipDataSO. Список врагов остается в SpaceCombatSceneController.")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, СЃРѕР·РґР°СЋС‰РёР№ Рё РЅР°СЃС‚СЂР°РёРІР°СЋС‰РёР№ РІСЂР°Р¶РµСЃРєРёРµ РєРѕСЂР°Р±Р»Рё РёР· ShipDataSO. РЎРїРёСЃРѕРє РІСЂР°РіРѕРІ РѕСЃС‚Р°РµС‚СЃСЏ РІ SpaceCombatSceneController.")]
     [SerializeField] private EnemySpawner enemySpawner;
-    [Tooltip("Компонент, отвечающий за выбор текущей цели, рамку/линию цели и активацию TargetRing на выбранном враге.")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РѕС‚РІРµС‡Р°СЋС‰РёР№ Р·Р° РІС‹Р±РѕСЂ С‚РµРєСѓС‰РµР№ С†РµР»Рё, СЂР°РјРєСѓ/Р»РёРЅРёСЋ С†РµР»Рё Рё Р°РєС‚РёРІР°С†РёСЋ TargetRing РЅР° РІС‹Р±СЂР°РЅРЅРѕРј РІСЂР°РіРµ.")]
     [SerializeField] private TargetingController targetingController;
-    [Tooltip("Компонент визуализации команды движения: линия к точке и маркер цели. Не влияет на игровую механику движения.")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ РІРёР·СѓР°Р»РёР·Р°С†РёРё РєРѕРјР°РЅРґС‹ РґРІРёР¶РµРЅРёСЏ: Р»РёРЅРёСЏ Рє С‚РѕС‡РєРµ Рё РјР°СЂРєРµСЂ С†РµР»Рё. РќРµ РІР»РёСЏРµС‚ РЅР° РёРіСЂРѕРІСѓСЋ РјРµС…Р°РЅРёРєСѓ РґРІРёР¶РµРЅРёСЏ.")]
     [SerializeField] private MoveCommandVisualController moveCommandVisualController;
-    [Tooltip("Компонент системы миникарты: камера, RenderTexture, привязка к панели и обновление позиции.")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ СЃРёСЃС‚РµРјС‹ РјРёРЅРёРєР°СЂС‚С‹: РєР°РјРµСЂР°, RenderTexture, РїСЂРёРІСЏР·РєР° Рє РїР°РЅРµР»Рё Рё РѕР±РЅРѕРІР»РµРЅРёРµ РїРѕР·РёС†РёРё.")]
     [SerializeField] private MinimapController minimapController;
-    [Header("Фон и параллакс")]
-    [Tooltip("Компонент фона и параллакса. Отвечает за слои звезд/туманности, runtime-fallback и обновление фона по позиции игрока.")]
+    [Header("Р¤РѕРЅ Рё РїР°СЂР°Р»Р»Р°РєСЃ")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ С„РѕРЅР° Рё РїР°СЂР°Р»Р»Р°РєСЃР°. РћС‚РІРµС‡Р°РµС‚ Р·Р° СЃР»РѕРё Р·РІРµР·Рґ/С‚СѓРјР°РЅРЅРѕСЃС‚Рё, runtime-fallback Рё РѕР±РЅРѕРІР»РµРЅРёРµ С„РѕРЅР° РїРѕ РїРѕР·РёС†РёРё РёРіСЂРѕРєР°.")]
     [SerializeField] private BackgroundController backgroundController;
-    [Tooltip("Компонент, создающий корабль игрока, применяющий ShipDataSO, экипировку, слои и прием урона.")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, СЃРѕР·РґР°СЋС‰РёР№ РєРѕСЂР°Р±Р»СЊ РёРіСЂРѕРєР°, РїСЂРёРјРµРЅСЏСЋС‰РёР№ ShipDataSO, СЌРєРёРїРёСЂРѕРІРєСѓ, СЃР»РѕРё Рё РїСЂРёРµРј СѓСЂРѕРЅР°.")]
     [SerializeField] private PlayerShipController playerShipController;
-    [Tooltip("Компонент, владеющий runtime-модулями игрока: создание, биндинг HUD-слотов и переключение клавишами/кликом.")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РІР»Р°РґРµСЋС‰РёР№ runtime-РјРѕРґСѓР»СЏРјРё РёРіСЂРѕРєР°: СЃРѕР·РґР°РЅРёРµ, Р±РёРЅРґРёРЅРі HUD-СЃР»РѕС‚РѕРІ Рё РїРµСЂРµРєР»СЋС‡РµРЅРёРµ РєР»Р°РІРёС€Р°РјРё/РєР»РёРєРѕРј.")]
     [SerializeField] private PlayerModuleController playerModuleController;
-    [Header("Боевой HUD")]
-    [Tooltip("Компонент отображения боевого HUD: статус игрока, цель, обзор врагов и панель экипировки.")]
+    [Header("Р‘РѕРµРІРѕР№ HUD")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ РѕС‚РѕР±СЂР°Р¶РµРЅРёСЏ Р±РѕРµРІРѕРіРѕ HUD: СЃС‚Р°С‚СѓСЃ РёРіСЂРѕРєР°, С†РµР»СЊ, РѕР±Р·РѕСЂ РІСЂР°РіРѕРІ Рё РїР°РЅРµР»СЊ СЌРєРёРїРёСЂРѕРІРєРё.")]
     [SerializeField] private CombatHudPresenter combatHudPresenter;
-    [Tooltip("Presenter меню паузы: HUD-кнопка, панель паузы и обработка UI-нажатий.")]
+    [Tooltip("Presenter РјРµРЅСЋ РїР°СѓР·С‹: HUD-РєРЅРѕРїРєР°, РїР°РЅРµР»СЊ РїР°СѓР·С‹ Рё РѕР±СЂР°Р±РѕС‚РєР° UI-РЅР°Р¶Р°С‚РёР№.")]
     [SerializeField] private PauseMenuPresenter pauseMenuPresenter;
-    [Tooltip("Presenter диалога подтверждения: показ вопроса и обработка кнопок Да/Нет.")]
+    [Tooltip("Presenter РґРёР°Р»РѕРіР° РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ: РїРѕРєР°Р· РІРѕРїСЂРѕСЃР° Рё РѕР±СЂР°Р±РѕС‚РєР° РєРЅРѕРїРѕРє Р”Р°/РќРµС‚.")]
     [SerializeField] private ConfirmationDialogPresenter confirmationDialogPresenter;
-    [Tooltip("Presenter экрана поражения: показ панели Game Over и обработка кнопок повтора, меню и выхода.")]
+    [Tooltip("Presenter СЌРєСЂР°РЅР° РїРѕСЂР°Р¶РµРЅРёСЏ: РїРѕРєР°Р· РїР°РЅРµР»Рё Game Over Рё РѕР±СЂР°Р±РѕС‚РєР° РєРЅРѕРїРѕРє РїРѕРІС‚РѕСЂР°, РјРµРЅСЋ Рё РІС‹С…РѕРґР°.")]
     [SerializeField] private GameOverPresenter gameOverPresenter;
-    [Tooltip("Presenter выбора улучшения при повышении уровня. Отвечает за панель, тексты вариантов и UI-ввод выбора.")]
+    [Tooltip("Presenter РІС‹Р±РѕСЂР° СѓР»СѓС‡С€РµРЅРёСЏ РїСЂРё РїРѕРІС‹С€РµРЅРёРё СѓСЂРѕРІРЅСЏ. РћС‚РІРµС‡Р°РµС‚ Р·Р° РїР°РЅРµР»СЊ, С‚РµРєСЃС‚С‹ РІР°СЂРёР°РЅС‚РѕРІ Рё UI-РІРІРѕРґ РІС‹Р±РѕСЂР°.")]
     [SerializeField] private PerkSelectionPresenter perkSelectionPresenter;
-    [Tooltip("Компонент прогресса игрока: опыт, повышение уровня, выбор улучшений и блокировка gameplay во время выбора.")]
+    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ РїСЂРѕРіСЂРµСЃСЃР° РёРіСЂРѕРєР°: РѕРїС‹С‚, РїРѕРІС‹С€РµРЅРёРµ СѓСЂРѕРІРЅСЏ, РІС‹Р±РѕСЂ СѓР»СѓС‡С€РµРЅРёР№ Рё Р±Р»РѕРєРёСЂРѕРІРєР° gameplay РІРѕ РІСЂРµРјСЏ РІС‹Р±РѕСЂР°.")]
     [SerializeField] private PlayerProgressionController playerProgressionController;
-    [Tooltip("Presenter стартового меню, ангара и настроек. Отвечает за UI, страницы и обработку нажатий меню.")]
+    [Tooltip("Presenter СЃС‚Р°СЂС‚РѕРІРѕРіРѕ РјРµРЅСЋ, Р°РЅРіР°СЂР° Рё РЅР°СЃС‚СЂРѕРµРє. РћС‚РІРµС‡Р°РµС‚ Р·Р° UI, СЃС‚СЂР°РЅРёС†С‹ Рё РѕР±СЂР°Р±РѕС‚РєСѓ РЅР°Р¶Р°С‚РёР№ РјРµРЅСЋ.")]
     [SerializeField] private StartMenuPresenter startMenuPresenter;
-    [Tooltip("Presenter панели выбора следующей локации. Отвечает только за показ вариантов и обработку нажатий UI.")]
+    [Tooltip("Presenter РїР°РЅРµР»Рё РІС‹Р±РѕСЂР° СЃР»РµРґСѓСЋС‰РµР№ Р»РѕРєР°С†РёРё. РћС‚РІРµС‡Р°РµС‚ С‚РѕР»СЊРєРѕ Р·Р° РїРѕРєР°Р· РІР°СЂРёР°РЅС‚РѕРІ Рё РѕР±СЂР°Р±РѕС‚РєСѓ РЅР°Р¶Р°С‚РёР№ UI.")]
     [SerializeField] private EncounterChoicePresenter encounterChoicePresenter;
-    [Tooltip("Presenter панели небоевой локации. Отвечает только за показ заглушки и обработку кнопки действия.")]
+    [Tooltip("Presenter РїР°РЅРµР»Рё РЅРµР±РѕРµРІРѕР№ Р»РѕРєР°С†РёРё. РћС‚РІРµС‡Р°РµС‚ С‚РѕР»СЊРєРѕ Р·Р° РїРѕРєР°Р· Р·Р°РіР»СѓС€РєРё Рё РѕР±СЂР°Р±РѕС‚РєСѓ РєРЅРѕРїРєРё РґРµР№СЃС‚РІРёСЏ.")]
     [SerializeField] private NonCombatEncounterPresenter nonCombatEncounterPresenter;
-    [Tooltip("Presenter панели выбора награды после завершения локации.")]
+    [Tooltip("Presenter РїР°РЅРµР»Рё РІС‹Р±РѕСЂР° РЅР°РіСЂР°РґС‹ РїРѕСЃР»Рµ Р·Р°РІРµСЂС€РµРЅРёСЏ Р»РѕРєР°С†РёРё.")]
     [SerializeField] private RewardChoicePresenter rewardChoicePresenter;
-    [Tooltip("Контроллер применения наград MVP и Scrap.")]
+    [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ РїСЂРёРјРµРЅРµРЅРёСЏ РЅР°РіСЂР°Рґ MVP Рё Scrap.")]
     [SerializeField] private RunRewardController runRewardController;
-    [Tooltip("Контроллер целей сектора: сбор контейнеров, удержание зоны и сканирование аномалии.")]
+    [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ С†РµР»РµР№ СЃРµРєС‚РѕСЂР°: СЃР±РѕСЂ РєРѕРЅС‚РµР№РЅРµСЂРѕРІ, СѓРґРµСЂР¶Р°РЅРёРµ Р·РѕРЅС‹ Рё СЃРєР°РЅРёСЂРѕРІР°РЅРёРµ Р°РЅРѕРјР°Р»РёРё.")]
     [SerializeField] private SectorObjectiveController sectorObjectiveController;
     [Tooltip("Inspector: shield hit material")]
     [SerializeField] private Material shieldHitMaterial;
-    [Tooltip("Если включено, встроенное старт-меню отключается и бой начинается сразу после загрузки сцены.")]
+    [Tooltip("Р•СЃР»Рё РІРєР»СЋС‡РµРЅРѕ, РІСЃС‚СЂРѕРµРЅРЅРѕРµ СЃС‚Р°СЂС‚-РјРµРЅСЋ РѕС‚РєР»СЋС‡Р°РµС‚СЃСЏ Рё Р±РѕР№ РЅР°С‡РёРЅР°РµС‚СЃСЏ СЃСЂР°Р·Сѓ РїРѕСЃР»Рµ Р·Р°РіСЂСѓР·РєРё СЃС†РµРЅС‹.")]
     [SerializeField] private bool startDirectlyFromExternalMenu = true;
-    [Tooltip("Имя сцены отдельного главного меню.")]
+    [Tooltip("РРјСЏ СЃС†РµРЅС‹ РѕС‚РґРµР»СЊРЅРѕРіРѕ РіР»Р°РІРЅРѕРіРѕ РјРµРЅСЋ.")]
     [SerializeField] private string mainMenuSceneName = "MainMenuScene";
 
-    [Header("Ссылки сцены")]
-    [Tooltip("Единый контейнер сценовых ссылок и runtime-root объектов.")]
+    [Header("РЎСЃС‹Р»РєРё СЃС†РµРЅС‹")]
+    [Tooltip("Р•РґРёРЅС‹Р№ РєРѕРЅС‚РµР№РЅРµСЂ СЃС†РµРЅРѕРІС‹С… СЃСЃС‹Р»РѕРє Рё runtime-root РѕР±СЉРµРєС‚РѕРІ.")]
     [SerializeField] private CombatSceneReferences combatSceneReferences;
 
-    [Header("Данные")]
-    [Tooltip("Список кораблей, доступных игроку для выбора в стартовом меню.")]
+    [Header("Р”Р°РЅРЅС‹Рµ")]
+    [Tooltip("РЎРїРёСЃРѕРє РєРѕСЂР°Р±Р»РµР№, РґРѕСЃС‚СѓРїРЅС‹С… РёРіСЂРѕРєСѓ РґР»СЏ РІС‹Р±РѕСЂР° РІ СЃС‚Р°СЂС‚РѕРІРѕРј РјРµРЅСЋ.")]
     [SerializeField] private List<ShipDataSO> availableShips = new List<ShipDataSO>();
-    [Tooltip("Ручной таймлайн для тестирования боя. Используется как резервный вариант, если RunManager не имеет выбранной EncounterSO с WaveTimelineSO.")]
+    [Tooltip("Р СѓС‡РЅРѕР№ С‚Р°Р№РјР»Р°Р№РЅ РґР»СЏ С‚РµСЃС‚РёСЂРѕРІР°РЅРёСЏ Р±РѕСЏ. РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ РєР°Рє СЂРµР·РµСЂРІРЅС‹Р№ РІР°СЂРёР°РЅС‚, РµСЃР»Рё RunManager РЅРµ РёРјРµРµС‚ РІС‹Р±СЂР°РЅРЅРѕР№ EncounterSO СЃ WaveTimelineSO.")]
     [SerializeField] public WaveTimelineSO currentTimeline;
     [SerializeField, HideInInspector] private List<EncounterSO> testNextEncounters = new List<EncounterSO>();
 
-    [Header("Фон")]
-    [Tooltip("Legacy-настройки слоев фона. Используются только как резерв для BackgroundController, чтобы не потерять старые настройки сцены при переносе.")]
+    [Header("Р¤РѕРЅ")]
+    [Tooltip("Legacy-РЅР°СЃС‚СЂРѕР№РєРё СЃР»РѕРµРІ С„РѕРЅР°. РСЃРїРѕР»СЊР·СѓСЋС‚СЃСЏ С‚РѕР»СЊРєРѕ РєР°Рє СЂРµР·РµСЂРІ РґР»СЏ BackgroundController, С‡С‚РѕР±С‹ РЅРµ РїРѕС‚РµСЂСЏС‚СЊ СЃС‚Р°СЂС‹Рµ РЅР°СЃС‚СЂРѕР№РєРё СЃС†РµРЅС‹ РїСЂРё РїРµСЂРµРЅРѕСЃРµ.")]
     [SerializeField] private List<BackgroundLayerConfig> backgroundLayers = new List<BackgroundLayerConfig>();
-    [Header("Базы и цель сектора")]
-    [Tooltip("Префаб пиратской базы.")]
+    [Header("Р‘Р°Р·С‹ Рё С†РµР»СЊ СЃРµРєС‚РѕСЂР°")]
+    [Tooltip("РџСЂРµС„Р°Р± РїРёСЂР°С‚СЃРєРѕР№ Р±Р°Р·С‹.")]
     [SerializeField] private GameObject pirateBasePrefab;
-    [Tooltip("Префаб рейдерской базы.")]
+    [Tooltip("РџСЂРµС„Р°Р± СЂРµР№РґРµСЂСЃРєРѕР№ Р±Р°Р·С‹.")]
     [SerializeField] private GameObject raiderBasePrefab;
-    [Tooltip("Минимум вражеских баз в секторе.")]
+    [Tooltip("РњРёРЅРёРјСѓРј РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· РІ СЃРµРєС‚РѕСЂРµ.")]
     [SerializeField, Min(1)] private int minEnemyBasesPerSector = 1;
-    [Tooltip("Максимум вражеских баз в секторе.")]
+    [Tooltip("РњР°РєСЃРёРјСѓРј РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· РІ СЃРµРєС‚РѕСЂРµ.")]
     [SerializeField, Min(1)] private int maxEnemyBasesPerSector = 3;
-    [Tooltip("Минимальная дистанция спавна вражеских баз от игрока.")]
+    [Tooltip("РњРёРЅРёРјР°Р»СЊРЅР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ СЃРїР°РІРЅР° РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· РѕС‚ РёРіСЂРѕРєР°.")]
     [SerializeField, Min(4f)] private float enemyBaseSpawnRadiusMin = 18f;
-    [Tooltip("Максимальная дистанция спавна вражеских баз от игрока.")]
+    [Tooltip("РњР°РєСЃРёРјР°Р»СЊРЅР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ СЃРїР°РІРЅР° РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· РѕС‚ РёРіСЂРѕРєР°.")]
     [SerializeField, Min(6f)] private float enemyBaseSpawnRadiusMax = 34f;
-    [Tooltip("Минимальная дистанция между вражескими базами внутри сектора.")]
+    [Tooltip("РњРёРЅРёРјР°Р»СЊРЅР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ РјРµР¶РґСѓ РІСЂР°Р¶РµСЃРєРёРјРё Р±Р°Р·Р°РјРё РІРЅСѓС‚СЂРё СЃРµРєС‚РѕСЂР°.")]
     [SerializeField, Min(6f)] private float enemyBaseMinSeparation = 16f;
-    [Tooltip("Дополнительный множитель разведения баз между собой.")]
+    [Tooltip("Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РјРЅРѕР¶РёС‚РµР»СЊ СЂР°Р·РІРµРґРµРЅРёСЏ Р±Р°Р· РјРµР¶РґСѓ СЃРѕР±РѕР№.")]
     [SerializeField, Min(1f)] private float enemyBaseSeparationMultiplier = 1.6f;
-    [Tooltip("Отступ от границы экрана, чтобы базы появлялись вне кадра.")]
+    [Tooltip("РћС‚СЃС‚СѓРї РѕС‚ РіСЂР°РЅРёС†С‹ СЌРєСЂР°РЅР°, С‡С‚РѕР±С‹ Р±Р°Р·С‹ РїРѕСЏРІР»СЏР»РёСЃСЊ РІРЅРµ РєР°РґСЂР°.")]
     [SerializeField, Min(0f)] private float enemyBaseOutOfViewPadding = 8f;
-    [Tooltip("Если включено, контроллер перезапишет параметры спавна на каждой базе значениями ниже.")]
+    [Tooltip("Р•СЃР»Рё РІРєР»СЋС‡РµРЅРѕ, РєРѕРЅС‚СЂРѕР»Р»РµСЂ РїРµСЂРµР·Р°РїРёС€РµС‚ РїР°СЂР°РјРµС‚СЂС‹ СЃРїР°РІРЅР° РЅР° РєР°Р¶РґРѕР№ Р±Р°Р·Рµ Р·РЅР°С‡РµРЅРёСЏРјРё РЅРёР¶Рµ.")]
     [SerializeField] private bool overrideEnemyBaseSpawnSettings;
-    [Tooltip("Сколько врагов спавнит каждая база за один цикл (используется только при override).")]
+    [Tooltip("РЎРєРѕР»СЊРєРѕ РІСЂР°РіРѕРІ СЃРїР°РІРЅРёС‚ РєР°Р¶РґР°СЏ Р±Р°Р·Р° Р·Р° РѕРґРёРЅ С†РёРєР» (РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїСЂРё override).")]
     [SerializeField, Min(1)] private int enemyBaseSpawnCountPerCycle = 2;
-    [Tooltip("Пауза между циклами спавна врагов у базы (используется только при override).")]
+    [Tooltip("РџР°СѓР·Р° РјРµР¶РґСѓ С†РёРєР»Р°РјРё СЃРїР°РІРЅР° РІСЂР°РіРѕРІ Сѓ Р±Р°Р·С‹ (РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїСЂРё override).")]
     [SerializeField, Min(0.5f)] private float enemyBaseSpawnCycleInterval = 8f;
-    [Tooltip("Задержка перед первым циклом спавна у базы (используется только при override).")]
+    [Tooltip("Р—Р°РґРµСЂР¶РєР° РїРµСЂРµРґ РїРµСЂРІС‹Рј С†РёРєР»РѕРј СЃРїР°РІРЅР° Сѓ Р±Р°Р·С‹ (РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїСЂРё override).")]
     [SerializeField, Min(0f)] private float enemyBaseSpawnStartDelay = 2f;
-    [Tooltip("Префаб союзной ремонтной базы.")]
+    [Tooltip("РџСЂРµС„Р°Р± СЃРѕСЋР·РЅРѕР№ СЂРµРјРѕРЅС‚РЅРѕР№ Р±Р°Р·С‹.")]
     [SerializeField] private GameObject alliedRepairBasePrefab;
-    [Tooltip("Создавать ли союзную ремонтную базу в секторе.")]
+    [Tooltip("РЎРѕР·РґР°РІР°С‚СЊ Р»Рё СЃРѕСЋР·РЅСѓСЋ СЂРµРјРѕРЅС‚РЅСѓСЋ Р±Р°Р·Сѓ РІ СЃРµРєС‚РѕСЂРµ.")]
     [SerializeField] private bool spawnAlliedRepairBase = true;
-    [Tooltip("Дистанция союзной базы от игрока при старте сектора.")]
+    [Tooltip("Р”РёСЃС‚Р°РЅС†РёСЏ СЃРѕСЋР·РЅРѕР№ Р±Р°Р·С‹ РѕС‚ РёРіСЂРѕРєР° РїСЂРё СЃС‚Р°СЂС‚Рµ СЃРµРєС‚РѕСЂР°.")]
     [SerializeField, Min(4f)] private float alliedBaseSpawnRadius = 14f;
-    [Tooltip("Всегда создавать союзную базу и стартовый портал в домашнем секторе.")]
+    [Tooltip("Р’СЃРµРіРґР° СЃРѕР·РґР°РІР°С‚СЊ СЃРѕСЋР·РЅСѓСЋ Р±Р°Р·Сѓ Рё СЃС‚Р°СЂС‚РѕРІС‹Р№ РїРѕСЂС‚Р°Р» РІ РґРѕРјР°С€РЅРµРј СЃРµРєС‚РѕСЂРµ.")]
     [SerializeField] private bool forceHomeSectorSafeZone = true;
-    [Tooltip("Дистанция стартового портала от игрока в домашнем секторе.")]
+    [Tooltip("Р”РёСЃС‚Р°РЅС†РёСЏ СЃС‚Р°СЂС‚РѕРІРѕРіРѕ РїРѕСЂС‚Р°Р»Р° РѕС‚ РёРіСЂРѕРєР° РІ РґРѕРјР°С€РЅРµРј СЃРµРєС‚РѕСЂРµ.")]
     [SerializeField, Min(6f)] private float homePortalSpawnRadius = 18f;
-    [Tooltip("Дистанция, с которой можно активировать стартовый портал в домашнем секторе.")]
+    [Tooltip("Р”РёСЃС‚Р°РЅС†РёСЏ, СЃ РєРѕС‚РѕСЂРѕР№ РјРѕР¶РЅРѕ Р°РєС‚РёРІРёСЂРѕРІР°С‚СЊ СЃС‚Р°СЂС‚РѕРІС‹Р№ РїРѕСЂС‚Р°Р» РІ РґРѕРјР°С€РЅРµРј СЃРµРєС‚РѕСЂРµ.")]
     [SerializeField, Min(1f)] private float homePortalInteractDistance = 4.5f;
-    [Tooltip("Время отсчета у портала перед открытием выбора направления.")]
+    [Tooltip("Р’СЂРµРјСЏ РѕС‚СЃС‡РµС‚Р° Сѓ РїРѕСЂС‚Р°Р»Р° РїРµСЂРµРґ РѕС‚РєСЂС‹С‚РёРµРј РІС‹Р±РѕСЂР° РЅР°РїСЂР°РІР»РµРЅРёСЏ.")]
     [SerializeField, Min(0.5f)] private float homePortalCountdownDuration = 3f;
-    [Tooltip("Вертикальный оффсет world-текста отсчета над порталом.")]
+    [Tooltip("Р’РµСЂС‚РёРєР°Р»СЊРЅС‹Р№ РѕС„С„СЃРµС‚ world-С‚РµРєСЃС‚Р° РѕС‚СЃС‡РµС‚Р° РЅР°Рґ РїРѕСЂС‚Р°Р»РѕРј.")]
     [SerializeField, Min(0f)] private float homePortalCountdownTextHeight = 2.8f;
-    [Tooltip("Размер world-текста отсчета портала.")]
+    [Tooltip("Р Р°Р·РјРµСЂ world-С‚РµРєСЃС‚Р° РѕС‚СЃС‡РµС‚Р° РїРѕСЂС‚Р°Р»Р°.")]
     [SerializeField, Min(0.2f)] private float homePortalCountdownTextSize = 5.2f;
-    [Header("Автоприцел игрока")]
-    [Tooltip("Если игрок не выбрал цель вручную, корабль автоматически берет ближайшую цель в радиусе поражения.")]
+    [Header("РђРІС‚РѕРїСЂРёС†РµР» РёРіСЂРѕРєР°")]
+    [Tooltip("Р•СЃР»Рё РёРіСЂРѕРє РЅРµ РІС‹Р±СЂР°Р» С†РµР»СЊ РІСЂСѓС‡РЅСѓСЋ, РєРѕСЂР°Р±Р»СЊ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё Р±РµСЂРµС‚ Р±Р»РёР¶Р°Р№С€СѓСЋ С†РµР»СЊ РІ СЂР°РґРёСѓСЃРµ РїРѕСЂР°Р¶РµРЅРёСЏ.")]
     [SerializeField] private bool autoAcquireTargetInWeaponRange = true;
-    [Tooltip("Если включено, корпус корабля автоматически доворачивается в сторону выбранной цели. По умолчанию выключено, чтобы сохранить приоритет ручного управления.")]
+    [Tooltip("Р•СЃР»Рё РІРєР»СЋС‡РµРЅРѕ, РєРѕСЂРїСѓСЃ РєРѕСЂР°Р±Р»СЏ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё РґРѕРІРѕСЂР°С‡РёРІР°РµС‚СЃСЏ РІ СЃС‚РѕСЂРѕРЅСѓ РІС‹Р±СЂР°РЅРЅРѕР№ С†РµР»Рё. РџРѕ СѓРјРѕР»С‡Р°РЅРёСЋ РІС‹РєР»СЋС‡РµРЅРѕ, С‡С‚РѕР±С‹ СЃРѕС…СЂР°РЅРёС‚СЊ РїСЂРёРѕСЂРёС‚РµС‚ СЂСѓС‡РЅРѕРіРѕ СѓРїСЂР°РІР»РµРЅРёСЏ.")]
     [SerializeField] private bool enableHullAutoAim;
-    [Tooltip("Задержка (сек) после последнего ручного ввода перед включением авто-подлета к цели.")]
+    [Tooltip("Р—Р°РґРµСЂР¶РєР° (СЃРµРє) РїРѕСЃР»Рµ РїРѕСЃР»РµРґРЅРµРіРѕ СЂСѓС‡РЅРѕРіРѕ РІРІРѕРґР° РїРµСЂРµРґ РІРєР»СЋС‡РµРЅРёРµРј Р°РІС‚Рѕ-РїРѕРґР»РµС‚Р° Рє С†РµР»Рё.")]
     [SerializeField, Min(0f)] private float autoApproachInputGrace = 0.3f;
-    [Tooltip("Желаемая дистанция удержания до выбранной цели как доля от дальности оружия.")]
+    [Tooltip("Р–РµР»Р°РµРјР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ СѓРґРµСЂР¶Р°РЅРёСЏ РґРѕ РІС‹Р±СЂР°РЅРЅРѕР№ С†РµР»Рё РєР°Рє РґРѕР»СЏ РѕС‚ РґР°Р»СЊРЅРѕСЃС‚Рё РѕСЂСѓР¶РёСЏ.")]
     [SerializeField, Range(0.35f, 1.25f)] private float autoApproachStandoffFactor = 0.82f;
-    [Tooltip("Скорость плавного доворота корпуса игрока к цели (град/сек).")]
+    [Tooltip("РЎРєРѕСЂРѕСЃС‚СЊ РїР»Р°РІРЅРѕРіРѕ РґРѕРІРѕСЂРѕС‚Р° РєРѕСЂРїСѓСЃР° РёРіСЂРѕРєР° Рє С†РµР»Рё (РіСЂР°Рґ/СЃРµРє).")]
     [SerializeField, Min(10f)] private float playerAimTurnSpeed = 140f;
-    [Tooltip("Сила лечения союзной базы за тик.")]
+    [Tooltip("РЎРёР»Р° Р»РµС‡РµРЅРёСЏ СЃРѕСЋР·РЅРѕР№ Р±Р°Р·С‹ Р·Р° С‚РёРє.")]
     [SerializeField, Range(0f, 1f)] private float alliedBaseHealStrength = 0.2f;
-    [Tooltip("Кулдаун лечения союзной базы (секунды).")]
+    [Tooltip("РљСѓР»РґР°СѓРЅ Р»РµС‡РµРЅРёСЏ СЃРѕСЋР·РЅРѕР№ Р±Р°Р·С‹ (СЃРµРєСѓРЅРґС‹).")]
     [SerializeField, Min(1f)] private float alliedBaseHealCooldown = 30f;
 
     [Header("Shield Visuals")]
-    [Tooltip("РђРјРїР»РёС‚СѓРґР° РїСѓР»СЊСЃР°С†РёРё РїСЂРѕР·СЂР°С‡РЅРѕСЃС‚Рё С‰РёС‚Р° (fallback, РµСЃР»Рё ShipShieldVisual РЅРµ РЅР°Р·РЅР°С‡РµРЅ).")]
+    [Tooltip("Р С’Р СР С—Р В»Р С‘РЎвЂљРЎС“Р Т‘Р В° Р С—РЎС“Р В»РЎРЉРЎРѓР В°РЎвЂ Р С‘Р С‘ Р С—РЎР‚Р С•Р В·РЎР‚Р В°РЎвЂЎР Р…Р С•РЎРѓРЎвЂљР С‘ РЎвЂ°Р С‘РЎвЂљР В° (fallback, Р ВµРЎРѓР В»Р С‘ ShipShieldVisual Р Р…Р Вµ Р Р…Р В°Р В·Р Р…Р В°РЎвЂЎР ВµР Р…).")]
     [SerializeField, Range(0f, 0.6f)] private float shieldPulseAlpha = 0.12f;
-    [Tooltip("РЎРєРѕСЂРѕСЃС‚СЊ РїСѓР»СЊСЃР°С†РёРё С‰РёС‚Р° (fallback, РµСЃР»Рё ShipShieldVisual РЅРµ РЅР°Р·РЅР°С‡РµРЅ).")]
+    [Tooltip("Р РЋР С”Р С•РЎР‚Р С•РЎРѓРЎвЂљРЎРЉ Р С—РЎС“Р В»РЎРЉРЎРѓР В°РЎвЂ Р С‘Р С‘ РЎвЂ°Р С‘РЎвЂљР В° (fallback, Р ВµРЎРѓР В»Р С‘ ShipShieldVisual Р Р…Р Вµ Р Р…Р В°Р В·Р Р…Р В°РЎвЂЎР ВµР Р…).")]
     [SerializeField, Min(0.1f)] private float shieldPulseSpeed = 3.2f;
-    [Tooltip("Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅР°СЏ СЏСЂРєРѕСЃС‚СЊ С‰РёС‚Р° РІ РјРѕРјРµРЅС‚ РїРѕРїР°РґР°РЅРёСЏ (fallback).")]
+    [Tooltip("Р вЂќР С•Р С—Р С•Р В»Р Р…Р С‘РЎвЂљР ВµР В»РЎРЉР Р…Р В°РЎРЏ РЎРЏРЎР‚Р С”Р С•РЎРѓРЎвЂљРЎРЉ РЎвЂ°Р С‘РЎвЂљР В° Р Р† Р СР С•Р СР ВµР Р…РЎвЂљ Р С—Р С•Р С—Р В°Р Т‘Р В°Р Р…Р С‘РЎРЏ (fallback).")]
     [SerializeField, Range(0f, 2f)] private float shieldHitAlphaBoost = 0.55f;
-    [Tooltip("РЎРёР»Р° РїРѕРґРєСЂР°С€РёРІР°РЅРёСЏ С‰РёС‚Р° РїСЂРё РїРѕРїР°РґР°РЅРёРё (fallback).")]
+    [Tooltip("Р РЋР С‘Р В»Р В° Р С—Р С•Р Т‘Р С”РЎР‚Р В°РЎв‚¬Р С‘Р Р†Р В°Р Р…Р С‘РЎРЏ РЎвЂ°Р С‘РЎвЂљР В° Р С—РЎР‚Р С‘ Р С—Р С•Р С—Р В°Р Т‘Р В°Р Р…Р С‘Р С‘ (fallback).")]
     [SerializeField, Range(0f, 1f)] private float shieldHitTintStrength = 0.65f;
-    [Tooltip("Р¦РІРµС‚ РїРѕРґСЃРІРµС‚РєРё С‰РёС‚Р° РїСЂРё РїРѕРїР°РґР°РЅРёРё (fallback).")]
+    [Tooltip("Р В¦Р Р†Р ВµРЎвЂљ Р С—Р С•Р Т‘РЎРѓР Р†Р ВµРЎвЂљР С”Р С‘ РЎвЂ°Р С‘РЎвЂљР В° Р С—РЎР‚Р С‘ Р С—Р С•Р С—Р В°Р Т‘Р В°Р Р…Р С‘Р С‘ (fallback).")]
     [SerializeField] private Color shieldHitTint = new Color(0.72f, 0.95f, 1f, 1f);
 
     private enum LanguageOption
@@ -280,687 +280,6 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         backgroundParallaxService = newBackgroundParallaxService;
     }
 
-    private void EnsureServices()
-    {
-        EnsureDataAssets();
-        platformService ??= new RuntimePlatformService();
-        inputService ??= new PlayerInputService();
-        movementService ??= new PlayerMovementService();
-        combatService ??= new CombatService();
-        poolService ??= new PoolService();
-        localizationService ??= new SpaceCombatLocalizationService();
-        uiFactory ??= new SpaceCombatUiFactory();
-        backgroundParallaxService ??= new BackgroundParallaxService();
-    }
-
-    private void EnsureCombatSceneReferences()
-    {
-        if (combatSceneReferences == null)
-        {
-            combatSceneReferences = GetComponent<CombatSceneReferences>();
-        }
-
-        if (combatSceneReferences == null)
-        {
-            combatSceneReferences = gameObject.AddComponent<CombatSceneReferences>();
-        }
-    }
-
-    private void EnsureCombatAudioController()
-    {
-        if (combatAudioController == null)
-        {
-            combatAudioController = GetComponent<CombatAudioController>();
-        }
-
-        if (combatAudioController == null)
-        {
-            combatAudioController = FindAnyObjectByType<CombatAudioController>(FindObjectsInactive.Include);
-        }
-
-        if (combatAudioController == null)
-        {
-            combatAudioController = gameObject.AddComponent<CombatAudioController>();
-        }
-
-        if (player != null)
-        {
-            combatAudioController.SetPlayerTransform(player.Transform);
-        }
-    }
-
-    private void EnsureCombatLogPresenter()
-    {
-        if (combatLogPresenter == null)
-        {
-            GameObject combatLogObject = FindSceneGameObject("CombatLog");
-            if (combatLogObject != null)
-            {
-                combatLogPresenter = combatLogObject.GetComponent<CombatLogPresenter>();
-            }
-        }
-
-        if (combatLogPresenter == null)
-        {
-            combatLogPresenter = GetComponent<CombatLogPresenter>();
-        }
-
-        if (combatLogPresenter == null)
-        {
-            combatLogPresenter = FindAnyObjectByType<CombatLogPresenter>(FindObjectsInactive.Include);
-        }
-
-        if (combatLogPresenter == null)
-        {
-            combatLogPresenter = gameObject.AddComponent<CombatLogPresenter>();
-        }
-    }
-
-    private void EnsureCombatCameraController()
-    {
-        if (combatCameraController == null)
-        {
-            Camera sceneCamera = mainCamera != null ? mainCamera : Camera.main;
-            if (sceneCamera != null)
-            {
-                combatCameraController = sceneCamera.GetComponent<CombatCameraController>();
-            }
-        }
-
-        if (combatCameraController == null)
-        {
-            combatCameraController = FindAnyObjectByType<CombatCameraController>(FindObjectsInactive.Include);
-        }
-
-        if (combatCameraController == null)
-        {
-            Camera sceneCamera = mainCamera != null ? mainCamera : Camera.main;
-            if (sceneCamera == null)
-            {
-                GameObject cameraObject = new GameObject("Main Camera");
-                cameraObject.tag = "MainCamera";
-                sceneCamera = cameraObject.AddComponent<Camera>();
-                cameraObject.AddComponent<AudioListener>();
-            }
-
-            combatCameraController = sceneCamera.GetComponent<CombatCameraController>();
-            if (combatCameraController == null)
-            {
-                combatCameraController = sceneCamera.gameObject.AddComponent<CombatCameraController>();
-            }
-        }
-
-        combatCameraController.Initialize(mainCamera != null ? mainCamera : Camera.main);
-        mainCamera = combatCameraController.CurrentCamera;
-        combatSceneReferences?.CacheWorldRoots(mainCamera, worldRoot, enemyRoot, projectileRoot, baseRoot, gateTransform);
-        if (player != null)
-        {
-            combatCameraController.SetTarget(player.Transform);
-        }
-    }
-
-    private void EnsureEncounterChoicePresenter()
-    {
-        if (encounterChoicePresenter == null)
-        {
-            encounterChoicePresenter = GetComponent<EncounterChoicePresenter>();
-        }
-
-        if (encounterChoicePresenter == null)
-        {
-            encounterChoicePresenter = FindAnyObjectByType<EncounterChoicePresenter>(FindObjectsInactive.Include);
-        }
-
-        if (encounterChoicePresenter == null)
-        {
-            encounterChoicePresenter = gameObject.AddComponent<EncounterChoicePresenter>();
-        }
-    }
-
-    private void EnsureNonCombatEncounterPresenter()
-    {
-        if (nonCombatEncounterPresenter == null)
-        {
-            nonCombatEncounterPresenter = GetComponent<NonCombatEncounterPresenter>();
-        }
-
-        if (nonCombatEncounterPresenter == null)
-        {
-            nonCombatEncounterPresenter = FindAnyObjectByType<NonCombatEncounterPresenter>(FindObjectsInactive.Include);
-        }
-
-        if (nonCombatEncounterPresenter == null)
-        {
-            nonCombatEncounterPresenter = gameObject.AddComponent<NonCombatEncounterPresenter>();
-        }
-    }
-
-    private void EnsureRewardChoicePresenter()
-    {
-        if (rewardChoicePresenter == null)
-        {
-            rewardChoicePresenter = GetComponent<RewardChoicePresenter>();
-        }
-
-        if (rewardChoicePresenter == null)
-        {
-            rewardChoicePresenter = FindAnyObjectByType<RewardChoicePresenter>(FindObjectsInactive.Include);
-        }
-
-        if (rewardChoicePresenter == null)
-        {
-            rewardChoicePresenter = gameObject.AddComponent<RewardChoicePresenter>();
-        }
-    }
-
-    private void EnsureRunRewardController()
-    {
-        if (runRewardController == null)
-        {
-            runRewardController = GetComponent<RunRewardController>();
-        }
-
-        if (runRewardController == null)
-        {
-            runRewardController = FindAnyObjectByType<RunRewardController>(FindObjectsInactive.Include);
-        }
-
-        if (runRewardController == null)
-        {
-            runRewardController = gameObject.AddComponent<RunRewardController>();
-        }
-
-        RunManager manager = encounterFlowController != null ? encounterFlowController.RunManager : null;
-        runRewardController.Initialize(manager, () => player, LogMessage);
-    }
-
-    private void EnsureSectorObjectiveController()
-    {
-        if (sectorObjectiveController == null)
-        {
-            sectorObjectiveController = GetComponent<SectorObjectiveController>();
-        }
-
-        if (sectorObjectiveController == null)
-        {
-            sectorObjectiveController = FindAnyObjectByType<SectorObjectiveController>(FindObjectsInactive.Include);
-        }
-
-        if (sectorObjectiveController == null)
-        {
-            sectorObjectiveController = gameObject.AddComponent<SectorObjectiveController>();
-        }
-
-        sectorObjectiveController.Initialize(worldRoot, circleSprite, AddObjectiveScrapReward, LogMessage);
-    }
-
-    private void EnsureEncounterFlowController()
-    {
-        if (encounterFlowController == null)
-        {
-            encounterFlowController = GetComponent<EncounterFlowController>();
-        }
-
-        if (encounterFlowController == null)
-        {
-            encounterFlowController = FindAnyObjectByType<EncounterFlowController>(FindObjectsInactive.Include);
-        }
-
-        if (encounterFlowController == null)
-        {
-            encounterFlowController = gameObject.AddComponent<EncounterFlowController>();
-        }
-
-        encounterFlowController.ImportFallbackEncounters(testNextEncounters);
-        encounterFlowController.Initialize(
-            StartSelectedCombatEncounter,
-            OnSectorTravelStarted,
-            GetPlayerHullPercent,
-            GetPlayerShip,
-            RestorePlayerHull,
-            LogMessage);
-        EnsureRunRewardController();
-    }
-
-    private void EnsureTimelineSpawnController()
-    {
-        if (timelineSpawnController == null)
-        {
-            timelineSpawnController = GetComponent<TimelineSpawnController>();
-        }
-
-        if (timelineSpawnController == null)
-        {
-            timelineSpawnController = FindAnyObjectByType<TimelineSpawnController>(FindObjectsInactive.Include);
-        }
-
-        if (timelineSpawnController == null)
-        {
-            timelineSpawnController = gameObject.AddComponent<TimelineSpawnController>();
-        }
-
-        timelineSpawnController.SetCamera(mainCamera != null ? mainCamera : Camera.main);
-        timelineSpawnController.SetSpawnEnemyCallback(SpawnEnemyFromTimeline);
-    }
-
-    private void EnsureEnemySpawner()
-    {
-        if (enemySpawner == null)
-        {
-            enemySpawner = GetComponent<EnemySpawner>();
-        }
-
-        if (enemySpawner == null)
-        {
-            enemySpawner = FindAnyObjectByType<EnemySpawner>(FindObjectsInactive.Include);
-        }
-
-        if (enemySpawner == null)
-        {
-            enemySpawner = gameObject.AddComponent<EnemySpawner>();
-        }
-
-        enemySpawner.Initialize(poolService, enemyRoot, shieldHitMaterial, ringSprite, OnEnemyDamageApplied, AttachWeaponVisual);
-    }
-
-    private void EnsureTargetingController()
-    {
-        if (targetingController == null)
-        {
-            targetingController = GetComponent<TargetingController>();
-        }
-
-        if (targetingController == null)
-        {
-            targetingController = FindAnyObjectByType<TargetingController>(FindObjectsInactive.Include);
-        }
-
-        if (targetingController == null)
-        {
-            targetingController = gameObject.AddComponent<TargetingController>();
-        }
-
-        targetingController.Initialize(
-            ResolveActivePlayer(),
-            enemies,
-            activeEnemyBases,
-            activeAlliedBases,
-            ActivePortalTransform,
-            worldRoot,
-            mainCamera != null ? mainCamera : Camera.main,
-            LogMessage,
-            Localize);
-        targetingController.SetEquipmentState(CurrentEquipmentState);
-    }
-
-    private void EnsureMoveCommandVisualController()
-    {
-        if (moveCommandVisualController == null)
-        {
-            moveCommandVisualController = GetComponent<MoveCommandVisualController>();
-        }
-
-        if (moveCommandVisualController == null)
-        {
-            moveCommandVisualController = FindAnyObjectByType<MoveCommandVisualController>(FindObjectsInactive.Include);
-        }
-
-        if (moveCommandVisualController == null)
-        {
-            moveCommandVisualController = gameObject.AddComponent<MoveCommandVisualController>();
-        }
-
-        moveCommandVisualController.Initialize(ResolveActivePlayer(), worldRoot, circleSprite);
-    }
-
-    private void EnsureMinimapController()
-    {
-        if (minimapController == null)
-        {
-            minimapController = GetComponent<MinimapController>();
-        }
-
-        if (minimapController == null)
-        {
-            minimapController = FindAnyObjectByType<MinimapController>(FindObjectsInactive.Include);
-        }
-
-        if (minimapController == null)
-        {
-            minimapController = gameObject.AddComponent<MinimapController>();
-        }
-
-        minimapController.SetPlayer(ResolveActivePlayer());
-    }
-
-    private void EnsureBackgroundController()
-    {
-        if (backgroundController == null)
-        {
-            backgroundController = GetComponent<BackgroundController>();
-        }
-
-        if (backgroundController == null)
-        {
-            backgroundController = FindAnyObjectByType<BackgroundController>(FindObjectsInactive.Include);
-        }
-
-        if (backgroundController == null)
-        {
-            backgroundController = gameObject.AddComponent<BackgroundController>();
-        }
-
-        backgroundController.Initialize(worldRoot, ResolveActivePlayer(), poolService, backgroundParallaxService, circleSprite, backgroundLayers);
-    }
-
-    private void EnsurePlayerShipController()
-    {
-        if (playerShipController == null)
-        {
-            playerShipController = GetComponent<PlayerShipController>();
-        }
-
-        if (playerShipController == null)
-        {
-            playerShipController = FindAnyObjectByType<PlayerShipController>(FindObjectsInactive.Include);
-        }
-
-        if (playerShipController == null)
-        {
-            playerShipController = gameObject.AddComponent<PlayerShipController>();
-        }
-
-        playerShipController.Initialize(equipmentState, shieldHitMaterial, ringSprite, _ => NotifyEquipmentStateChanged(), LogMessage);
-        player = playerShipController.Player;
-        RefreshPlayerBindings(player);
-    }
-
-    private PlayerShip ResolveActivePlayer()
-    {
-        if (player != null && player.Transform != null)
-        {
-            return player;
-        }
-
-        if (playerShipController != null && playerShipController.Player != null && playerShipController.Player.Transform != null)
-        {
-            player = playerShipController.Player;
-            return player;
-        }
-
-        return null;
-    }
-
-    private void RefreshPlayerBindings(PlayerShip currentPlayer)
-    {
-        player = currentPlayer;
-
-        targetingController?.SetPlayer(currentPlayer);
-        moveCommandVisualController?.SetPlayer(currentPlayer);
-        minimapController?.SetPlayer(currentPlayer);
-        backgroundController?.SetPlayer(currentPlayer);
-        playerModuleController?.SetPlayer(currentPlayer);
-        playerProgressionController?.SetPlayer(currentPlayer);
-        combatCameraController?.SetTarget(currentPlayer != null ? currentPlayer.Transform : null);
-        combatAudioController?.SetPlayerTransform(currentPlayer != null ? currentPlayer.Transform : null);
-    }
-
-    private void EnsurePlayerModuleController()
-    {
-        if (playerModuleController == null)
-        {
-            playerModuleController = GetComponent<PlayerModuleController>();
-        }
-
-        if (playerModuleController == null)
-        {
-            playerModuleController = FindAnyObjectByType<PlayerModuleController>(FindObjectsInactive.Include);
-        }
-
-        if (playerModuleController == null)
-        {
-            playerModuleController = gameObject.AddComponent<PlayerModuleController>();
-        }
-
-        playerModuleController.Initialize(Localize, LogMessage, UpdateModuleVisual, RefreshEquipmentUi);
-        playerModuleController.SetPlayer(player);
-        if (modulePanelRect != null)
-        {
-            playerModuleController.BindModuleSlots(modulePanelRect);
-        }
-    }
-
-    private void EnsureCombatHudPresenter()
-    {
-        if (combatHudPresenter == null)
-        {
-            combatHudPresenter = GetComponent<CombatHudPresenter>();
-        }
-
-        if (combatHudPresenter == null)
-        {
-            combatHudPresenter = FindAnyObjectByType<CombatHudPresenter>(FindObjectsInactive.Include);
-        }
-
-        if (combatHudPresenter == null)
-        {
-            combatHudPresenter = gameObject.AddComponent<CombatHudPresenter>();
-        }
-
-        combatHudPresenter.Initialize(
-            this,
-            uiFactory,
-            uiFont,
-            squareSprite,
-            slotUiPrefab,
-            healthBar,
-            scoreText,
-            waveText,
-            equipmentUiController,
-            Localize);
-        equipmentUiController = combatHudPresenter.EquipmentUiController;
-        statusText = combatHudPresenter.StatusText;
-    }
-
-    private void EnsurePauseMenuPresenter()
-    {
-        if (pauseMenuPresenter == null)
-        {
-            pauseMenuPresenter = GetComponent<PauseMenuPresenter>();
-        }
-
-        if (pauseMenuPresenter == null)
-        {
-            pauseMenuPresenter = FindAnyObjectByType<PauseMenuPresenter>(FindObjectsInactive.Include);
-        }
-
-        if (pauseMenuPresenter == null)
-        {
-            pauseMenuPresenter = gameObject.AddComponent<PauseMenuPresenter>();
-        }
-
-        pauseMenuPresenter.Initialize(Localize);
-        pauseMenuPresenter.OnResume = ResumeRun;
-        pauseMenuPresenter.OnOpenSettings = OpenPauseSettings;
-        pauseMenuPresenter.OnReturnToMenuRequested = () => RequestConfirmation(ConfirmAction.ReturnToMainMenu, Localize("confirm_to_menu"));
-        pauseMenuPresenter.OnExitRequested = () => RequestConfirmation(ConfirmAction.ExitGame, Localize("confirm_exit"));
-    }
-
-    private void EnsureConfirmationDialogPresenter()
-    {
-        if (confirmationDialogPresenter == null)
-        {
-            confirmationDialogPresenter = GetComponent<ConfirmationDialogPresenter>();
-        }
-
-        if (confirmationDialogPresenter == null)
-        {
-            confirmationDialogPresenter = FindAnyObjectByType<ConfirmationDialogPresenter>(FindObjectsInactive.Include);
-        }
-
-        if (confirmationDialogPresenter == null)
-        {
-            confirmationDialogPresenter = gameObject.AddComponent<ConfirmationDialogPresenter>();
-        }
-
-        confirmationDialogPresenter.Initialize(Localize);
-    }
-
-    private void EnsureGameOverPresenter()
-    {
-        if (gameOverPresenter == null)
-        {
-            gameOverPresenter = GetComponent<GameOverPresenter>();
-        }
-
-        if (gameOverPresenter == null)
-        {
-            gameOverPresenter = FindAnyObjectByType<GameOverPresenter>(FindObjectsInactive.Include);
-        }
-
-        if (gameOverPresenter == null)
-        {
-            gameOverPresenter = gameObject.AddComponent<GameOverPresenter>();
-        }
-
-        gameOverPresenter.Initialize(Localize);
-        gameOverPresenter.OnRetry = () => StartRun();
-        gameOverPresenter.OnReturnToMenuRequested = () => RequestConfirmation(ConfirmAction.ReturnToMainMenu, Localize("confirm_to_menu"));
-        gameOverPresenter.OnExitRequested = () => RequestConfirmation(ConfirmAction.ExitGame, Localize("confirm_exit"));
-    }
-
-    private void EnsurePerkSelectionPresenter()
-    {
-        if (perkSelectionPresenter == null)
-        {
-            perkSelectionPresenter = GetComponent<PerkSelectionPresenter>();
-        }
-
-        if (perkSelectionPresenter == null)
-        {
-            perkSelectionPresenter = FindAnyObjectByType<PerkSelectionPresenter>(FindObjectsInactive.Include);
-        }
-
-        if (perkSelectionPresenter == null)
-        {
-            perkSelectionPresenter = gameObject.AddComponent<PerkSelectionPresenter>();
-        }
-
-        perkSelectionPresenter.Initialize(Localize);
-    }
-
-    private void EnsurePlayerProgressionController()
-    {
-        if (playerProgressionController == null)
-        {
-            playerProgressionController = GetComponent<PlayerProgressionController>();
-        }
-
-        if (playerProgressionController == null)
-        {
-            playerProgressionController = FindAnyObjectByType<PlayerProgressionController>(FindObjectsInactive.Include);
-        }
-
-        if (playerProgressionController == null)
-        {
-            playerProgressionController = gameObject.AddComponent<PlayerProgressionController>();
-        }
-
-        playerProgressionController.Initialize(perkSelectionPresenter, Localize, LogMessage);
-        playerProgressionController.SetPlayer(player);
-    }
-
-    private void EnsureStartMenuPresenter()
-    {
-        if (startMenuPresenter == null)
-        {
-            startMenuPresenter = GetComponent<StartMenuPresenter>();
-        }
-
-        if (startMenuPresenter == null)
-        {
-            startMenuPresenter = FindAnyObjectByType<StartMenuPresenter>(FindObjectsInactive.Include);
-        }
-
-        if (startMenuPresenter == null)
-        {
-            startMenuPresenter = gameObject.AddComponent<StartMenuPresenter>();
-        }
-
-        startMenuPresenter.Initialize(uiFactory, uiFont, squareSprite, Localize, GetShipRoleText, GetShipDescriptionText, fpsOptions);
-        startMenuPresenter.OnContinueRequested = ResumeRun;
-        startMenuPresenter.OnNewGameRequested = () => startMenuPresenter.SetPage(StartMenuPage.Hangar);
-        startMenuPresenter.OnSettingsRequested = () => startMenuPresenter.SetPage(StartMenuPage.Settings);
-        startMenuPresenter.OnExitRequested = () => RequestConfirmation(ConfirmAction.ExitGame, Localize("confirm_exit"));
-        startMenuPresenter.OnShipSelected = SelectShip;
-        startMenuPresenter.OnStartRunRequested = () => StartRun();
-        startMenuPresenter.OnLanguageToggleRequested = SetLanguageByIndex;
-        startMenuPresenter.OnFpsToggleRequested = SetFpsIndex;
-        startMenuPresenter.OnMasterVolumeStepRequested = ChangeMasterVolumeStep;
-        startMenuPresenter.OnBackRequested = HandleStartMenuBackRequested;
-    }
-
-    private float GetPlayerHullPercent()
-    {
-        return playerShipController != null ? playerShipController.GetHullPercent() : player != null ? player.HullPercent : 0f;
-    }
-
-    private WaveTimelineSO GetActiveTimeline()
-    {
-        return encounterFlowController != null
-            ? encounterFlowController.GetActiveTimeline(currentTimeline)
-            : currentTimeline;
-    }
-
-    [ContextMenu("Автонастроить ссылки сцены")]
-    private void AutoWireSceneReferences()
-    {
-        Camera sceneCamera = mainCamera != null ? mainCamera : Camera.main;
-        if (sceneCamera == null)
-        {
-            GameObject cameraObject = new GameObject("Main Camera");
-            cameraObject.tag = "MainCamera";
-            sceneCamera = cameraObject.AddComponent<Camera>();
-            cameraObject.AddComponent<AudioListener>();
-        }
-        combatCameraController = sceneCamera.GetComponent<CombatCameraController>();
-        if (combatCameraController == null)
-        {
-            combatCameraController = sceneCamera.gameObject.AddComponent<CombatCameraController>();
-        }
-        encounterFlowController = GetOrAddSceneComponent<EncounterFlowController>();
-        timelineSpawnController = GetOrAddSceneComponent<TimelineSpawnController>();
-        enemySpawner = GetOrAddSceneComponent<EnemySpawner>();
-        targetingController = GetOrAddSceneComponent<TargetingController>();
-        moveCommandVisualController = GetOrAddSceneComponent<MoveCommandVisualController>();
-        minimapController = GetOrAddSceneComponent<MinimapController>();
-        backgroundController = GetOrAddSceneComponent<BackgroundController>();
-        playerShipController = GetOrAddSceneComponent<PlayerShipController>();
-        playerModuleController = GetOrAddSceneComponent<PlayerModuleController>();
-        combatHudPresenter = GetOrAddSceneComponent<CombatHudPresenter>();
-        pauseMenuPresenter = GetOrAddSceneComponent<PauseMenuPresenter>();
-        confirmationDialogPresenter = GetOrAddSceneComponent<ConfirmationDialogPresenter>();
-        gameOverPresenter = GetOrAddSceneComponent<GameOverPresenter>();
-        perkSelectionPresenter = GetOrAddSceneComponent<PerkSelectionPresenter>();
-        playerProgressionController = GetOrAddSceneComponent<PlayerProgressionController>();
-        startMenuPresenter = GetOrAddSceneComponent<StartMenuPresenter>();
-        encounterChoicePresenter = GetOrAddSceneComponent<EncounterChoicePresenter>();
-        nonCombatEncounterPresenter = GetOrAddSceneComponent<NonCombatEncounterPresenter>();
-        rewardChoicePresenter = GetOrAddSceneComponent<RewardChoicePresenter>();
-        runRewardController = GetOrAddSceneComponent<RunRewardController>();
-        sectorObjectiveController = GetOrAddSceneComponent<SectorObjectiveController>();
-        combatSceneReferences = GetOrAddSceneComponent<CombatSceneReferences>();
-        combatAudioController = GetOrAddSceneComponent<CombatAudioController>();
-
-        Debug.Log("SpaceCombatSceneController: ссылки сцены автонастроены. Проверьте Inspector и сохраните сцену.", this);
-    }
-
-    private T GetOrAddSceneComponent<T>() where T : Component
-    {
-        T component = GetComponent<T>();
-        return component != null ? component : gameObject.AddComponent<T>();
-    }
-
     private void Awake()
     {
         EnsureServices();
@@ -1063,7 +382,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         }
         if (GetActiveTimeline() == null)
         {
-            Debug.LogError("SpaceCombatSceneController: не назначен активный WaveTimelineSO. Укажите Current Timeline для ручного теста или EncounterSO с Wave Timeline через RunManager.", this);
+            Debug.LogError("SpaceCombatSceneController: РЅРµ РЅР°Р·РЅР°С‡РµРЅ Р°РєС‚РёРІРЅС‹Р№ WaveTimelineSO. РЈРєР°Р¶РёС‚Рµ Current Timeline РґР»СЏ СЂСѓС‡РЅРѕРіРѕ С‚РµСЃС‚Р° РёР»Рё EncounterSO СЃ Wave Timeline С‡РµСЂРµР· RunManager.", this);
         }
     }
 
@@ -1341,9 +660,9 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         availableShips.Add(CreateRuntimeShipData(
             "Aegis",
             "Balanced Frigate",
-            "РЎР±Р°Р»Р°РЅСЃРёСЂРѕРІР°РЅРЅС‹Р№ С„СЂРµРіР°С‚",
+            "Р РЋР В±Р В°Р В»Р В°Р Р…РЎРѓР С‘РЎР‚Р С•Р Р†Р В°Р Р…Р Р…РЎвЂ№Р в„– РЎвЂћРЎР‚Р ВµР С–Р В°РЎвЂљ",
             "Universal hull with reliable capacitor and solid survivability. Good first choice for learning the combat loop.",
-            "РЈРЅРёРІРµСЂСЃР°Р»СЊРЅС‹Р№ РєРѕСЂРїСѓСЃ СЃ РЅР°РґРµР¶РЅРѕР№ СЌРЅРµСЂРіРµС‚РёРєРѕР№ Рё С…РѕСЂРѕС€РµР№ Р¶РёРІСѓС‡РµСЃС‚СЊСЋ.",
+            "Р Р€Р Р…Р С‘Р Р†Р ВµРЎР‚РЎРѓР В°Р В»РЎРЉР Р…РЎвЂ№Р в„– Р С”Р С•РЎР‚Р С—РЎС“РЎРѓ РЎРѓ Р Р…Р В°Р Т‘Р ВµР В¶Р Р…Р С•Р в„– РЎРЊР Р…Р ВµРЎР‚Р С–Р ВµРЎвЂљР С‘Р С”Р С•Р в„– Р С‘ РЎвЂ¦Р С•РЎР‚Р С•РЎв‚¬Р ВµР в„– Р В¶Р С‘Р Р†РЎС“РЎвЂЎР ВµРЎРѓРЎвЂљРЎРЉРЎР‹.",
             ShipClass.Medium,
             6.5f,
             11f,
@@ -1365,9 +684,9 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         availableShips.Add(CreateRuntimeShipData(
             "Bulwark",
             "Heavy Cruiser",
-            "РўСЏР¶С‘Р»С‹Р№ РєСЂРµР№СЃРµСЂ",
+            "Р СћРЎРЏР В¶РЎвЂР В»РЎвЂ№Р в„– Р С”РЎР‚Р ВµР в„–РЎРѓР ВµРЎР‚",
             "Slow but durable platform with the best shields and armor. Repairs are stronger and capacitor is deep enough for long fights.",
-            "РњРµРґР»РµРЅРЅС‹Р№, РЅРѕ РѕС‡РµРЅСЊ РїСЂРѕС‡РЅС‹Р№ РєРѕСЂР°Р±Р»СЊ СЃ РјРѕС‰РЅС‹РјРё С‰РёС‚Р°РјРё Рё Р±СЂРѕРЅС‘Р№.",
+            "Р СљР ВµР Т‘Р В»Р ВµР Р…Р Р…РЎвЂ№Р в„–, Р Р…Р С• Р С•РЎвЂЎР ВµР Р…РЎРЉ Р С—РЎР‚Р С•РЎвЂЎР Р…РЎвЂ№Р в„– Р С”Р С•РЎР‚Р В°Р В±Р В»РЎРЉ РЎРѓ Р СР С•РЎвЂ°Р Р…РЎвЂ№Р СР С‘ РЎвЂ°Р С‘РЎвЂљР В°Р СР С‘ Р С‘ Р В±РЎР‚Р С•Р Р…РЎвЂР в„–.",
             ShipClass.Heavy,
             5.4f,
             8.2f,
@@ -1389,9 +708,9 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         availableShips.Add(CreateRuntimeShipData(
             "Raptor",
             "Strike Interceptor",
-            "РЈРґР°СЂРЅС‹Р№ РїРµСЂРµС…РІР°С‚С‡РёРє",
+            "Р Р€Р Т‘Р В°РЎР‚Р Р…РЎвЂ№Р в„– Р С—Р ВµРЎР‚Р ВµРЎвЂ¦Р Р†Р В°РЎвЂљРЎвЂЎР С‘Р С”",
             "Fast hunter with stronger volleys and snappier capacitor recovery. Lower defenses reward mobility and target focus.",
-            "Р‘С‹СЃС‚СЂС‹Р№ РѕС…РѕС‚РЅРёРє СЃ РїРѕРІС‹С€РµРЅРЅС‹Рј СѓСЂРѕРЅРѕРј. РўСЂРµР±СѓРµС‚ РјРѕР±РёР»СЊРЅРѕСЃС‚Рё Рё РїСЂРёРѕСЂРёС‚РµС‚Р° С†РµР»РµР№.",
+            "Р вЂРЎвЂ№РЎРѓРЎвЂљРЎР‚РЎвЂ№Р в„– Р С•РЎвЂ¦Р С•РЎвЂљР Р…Р С‘Р С” РЎРѓ Р С—Р С•Р Р†РЎвЂ№РЎв‚¬Р ВµР Р…Р Р…РЎвЂ№Р С РЎС“РЎР‚Р С•Р Р…Р С•Р С. Р СћРЎР‚Р ВµР В±РЎС“Р ВµРЎвЂљ Р СР С•Р В±Р С‘Р В»РЎРЉР Р…Р С•РЎРѓРЎвЂљР С‘ Р С‘ Р С—РЎР‚Р С‘Р С•РЎР‚Р С‘РЎвЂљР ВµРЎвЂљР В° РЎвЂ Р ВµР В»Р ВµР в„–.",
             ShipClass.Light,
             8f,
             13.4f,
@@ -2241,7 +1560,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
         if (basePrefabs.Count == 0)
         {
-            Debug.LogWarning("SpaceCombatSceneController: не назначены префабы вражеских баз (pirate/raider).", this);
+            Debug.LogWarning("SpaceCombatSceneController: РЅРµ РЅР°Р·РЅР°С‡РµРЅС‹ РїСЂРµС„Р°Р±С‹ РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· (pirate/raider).", this);
         }
         else
         {
@@ -2275,9 +1594,9 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             }
 
             sectorUsesBaseObjective = activeEnemyBases.Count > 0;
-            LogMessage("Базы сектора: " + activeEnemyBases.Count);
-            LogMessage("Союзная база: " + (alliedRepairBaseInstance != null ? alliedRepairBaseInstance.name : "нет"));
-            LogMessage("Портал: " + (ActivePortalTransform != null ? ActivePortalTransform.name : "нет"));
+            LogMessage("Р‘Р°Р·С‹ СЃРµРєС‚РѕСЂР°: " + activeEnemyBases.Count);
+            LogMessage("РЎРѕСЋР·РЅР°СЏ Р±Р°Р·Р°: " + (alliedRepairBaseInstance != null ? alliedRepairBaseInstance.name : "РЅРµС‚"));
+            LogMessage("РџРѕСЂС‚Р°Р»: " + (ActivePortalTransform != null ? ActivePortalTransform.name : "РЅРµС‚"));
         }
 
         if (spawnAlliedRepairBase)
@@ -2307,7 +1626,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         if (gateHintText != null && gateHintText.transform.parent != null)
         {
             gateHintText.transform.parent.gameObject.SetActive(true);
-            gateHintText.text = "Домашний сектор: база и портал активны";
+            gateHintText.text = "Р”РѕРјР°С€РЅРёР№ СЃРµРєС‚РѕСЂ: Р±Р°Р·Р° Рё РїРѕСЂС‚Р°Р» Р°РєС‚РёРІРЅС‹";
         }
     }
 
@@ -2642,7 +1961,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         if (keyboard != null && keyboard.tKey.wasPressedThisFrame && targetingController != null)
         {
             targetingController.ToggleAutoTargetEnabled();
-            LogMessage(targetingController.AutoTargetEnabled ? "Автонаведение включено" : "Автонаведение выключено", "info");
+            LogMessage(targetingController.AutoTargetEnabled ? "РђРІС‚РѕРЅР°РІРµРґРµРЅРёРµ РІРєР»СЋС‡РµРЅРѕ" : "РђРІС‚РѕРЅР°РІРµРґРµРЅРёРµ РІС‹РєР»СЋС‡РµРЅРѕ", "info");
         }
 
         PointerInputState pointerState = inputService.ReadPointerState();
@@ -3142,7 +2461,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             amount,
             resources,
             player != null ? player.Transform : null,
-            (collectedAmount, total) => LogMessage("Scrap +" + collectedAmount + " (всего: " + total + ")", "warning"));
+            (collectedAmount, total) => LogMessage("Scrap +" + collectedAmount + " (РІСЃРµРіРѕ: " + total + ")", "warning"));
     }
 
     private void UpdateTimelineSpawner(float deltaTime)
@@ -3156,7 +2475,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
                 bool canUse = distance <= Mathf.Max(1f, homePortalInteractDistance);
                 if (homePortalTransitionTriggered)
                 {
-                    gateHintText.text = "Переход...";
+                    gateHintText.text = "РџРµСЂРµС…РѕРґ...";
                     UpdateHomePortalWorldCountdown(0);
                     return;
                 }
@@ -3164,7 +2483,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
                 if (!canUse)
                 {
                     homePortalCountdownTimer = -1f;
-                    gateHintText.text = "Домашний сектор: подлетите к порталу";
+                    gateHintText.text = "Р”РѕРјР°С€РЅРёР№ СЃРµРєС‚РѕСЂ: РїРѕРґР»РµС‚РёС‚Рµ Рє РїРѕСЂС‚Р°Р»Сѓ";
                     UpdateHomePortalWorldCountdown(-1);
                     return;
                 }
@@ -3179,7 +2498,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
                 }
 
                 int secondsLeft = Mathf.Max(0, Mathf.CeilToInt(homePortalCountdownTimer));
-                gateHintText.text = "Переход через портал: " + secondsLeft;
+                gateHintText.text = "РџРµСЂРµС…РѕРґ С‡РµСЂРµР· РїРѕСЂС‚Р°Р»: " + secondsLeft;
                 UpdateHomePortalWorldCountdown(secondsLeft);
                 if (homePortalCountdownTimer <= 0f)
                 {
@@ -3198,8 +2517,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
                 gateHintText.transform.parent.gameObject.SetActive(true);
                 int aliveEnemyBaseCount = GetAliveEnemyBaseCount();
                 gateHintText.text = aliveEnemyBaseCount > 0
-                    ? "Базы противника: " + aliveEnemyBaseCount + ". Уничтожьте все базы."
-                    : "Базы уничтожены. Добейте оставшихся противников.";
+                    ? "Р‘Р°Р·С‹ РїСЂРѕС‚РёРІРЅРёРєР°: " + aliveEnemyBaseCount + ". РЈРЅРёС‡С‚РѕР¶СЊС‚Рµ РІСЃРµ Р±Р°Р·С‹."
+                    : "Р‘Р°Р·С‹ СѓРЅРёС‡С‚РѕР¶РµРЅС‹. Р”РѕР±РµР№С‚Рµ РѕСЃС‚Р°РІС€РёС…СЃСЏ РїСЂРѕС‚РёРІРЅРёРєРѕРІ.";
             }
             return;
         }

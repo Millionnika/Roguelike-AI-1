@@ -125,3 +125,7 @@
 - Двойной клик по боевой цели теперь не только подводит корабль на дистанцию, но и разворачивает корпус в сторону цели даже при выключенном обычном `enableHullAutoAim`; это закрывает сценарий, когда цель уже в радиусе, но вне дуги огня.
 - Проверка через активный `unityMCP`: `SpaceCombatSceneController` без C# ошибок; в консоли Unity после правки остался только warning `MCP-FOR-UNITY [WebSocket] Unexpected receive error: WebSocket is not initialised`.
 - Текущая рабочая опорная версия: `v0.6.16-combat-doubleclick-pursuit.fix`.
+- Отдельная структурная карта проекта сохранена в `.cursor/rules/project_tree.mdc`: дерево ключевых папок, файлов, сценовых объектов и основных зависимостей для Combat/Player/Encounters/Visuals/Bootstrap.
+- `SpaceCombatSceneController` дальше распилен: bootstrap/scene-wiring вынесены в `SpaceCombatSceneController_Bootstrap.cs`, основной файл уменьшен до 2798 строк.
+- Текущая рабочая опорная версия: `v0.6.18-spacecombat-bootstrap-split`.
+- Следующий приоритет: вынести из `SpaceCombatSceneController` боевой цикл и ввод в отдельный partial, затем снова проверить сцену.
