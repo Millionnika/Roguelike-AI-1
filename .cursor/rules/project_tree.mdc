@@ -130,24 +130,6 @@
 - using namespaces: System.Collections.Generic, TMPro, UnityEngine, UnityEngine.EventSystems, UnityEngine.InputSystem, UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.UI
 - depends on: UIButtonScaleAnimator, CombatSceneUiBinder
 
-### `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Bootstrap.cs`
-- `partial class SpaceCombatSceneController`
-- key fields/properties: none.
-- key methods:
-  - `EnsureServices()`
-  - `EnsureCombatSceneReferences()`
-  - `EnsureCombatAudioController()`
-  - `EnsureCombatLogPresenter()`
-  - `EnsureCombatCameraController()`
-  - `EnsureEncounterChoicePresenter()`
-  - `EnsureNonCombatEncounterPresenter()`
-  - `EnsureRewardChoicePresenter()`
-  - `EnsureRunRewardController()`
-  - `EnsureSectorObjectiveController()`
-  - ... (+70 more bootstrap / scene-wiring methods)
-- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.EventSystems, UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.UI
-- depends on: CombatSceneReferences, CombatScenePlayerSetupService, CombatSceneCleanupService, CombatSceneUiBinder, MoveCommandVisualController, MinimapController, BackgroundController, PlayerShipController, PlayerModuleController, CombatHudPresenter, PauseMenuPresenter, StartMenuPresenter
-
 ### `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`
 - `partial class SpaceCombatSceneController : MonoBehaviour`
 - key fields/properties:
@@ -165,6 +147,16 @@
   - `TargetingController` `targetingController`
   - ... (+125 more)
 - key methods:
+  - `EnsureServices()`
+  - `EnsureCombatSceneReferences()`
+  - `EnsureCombatAudioController()`
+  - `EnsureCombatLogPresenter()`
+  - `EnsureCombatCameraController()`
+  - `EnsureEncounterChoicePresenter()`
+  - `EnsureNonCombatEncounterPresenter()`
+  - `EnsureRewardChoicePresenter()`
+  - `EnsureRunRewardController()`
+  - `EnsureSectorObjectiveController()`
   - `Awake()`
   - `OnDestroy()`
   - `Update()`

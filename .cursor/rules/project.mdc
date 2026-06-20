@@ -126,6 +126,9 @@
 - Проверка через активный `unityMCP`: `SpaceCombatSceneController` без C# ошибок; в консоли Unity после правки остался только warning `MCP-FOR-UNITY [WebSocket] Unexpected receive error: WebSocket is not initialised`.
 - Текущая рабочая опорная версия: `v0.6.16-combat-doubleclick-pursuit.fix`.
 - Отдельная структурная карта проекта сохранена в `.cursor/rules/project_tree.mdc`: дерево ключевых папок, файлов, сценовых объектов и основных зависимостей для Combat/Player/Encounters/Visuals/Bootstrap.
-- `SpaceCombatSceneController` дальше распилен: bootstrap/scene-wiring вынесены в `SpaceCombatSceneController_Bootstrap.cs`, основной файл уменьшен до 2798 строк.
-- Текущая рабочая опорная версия: `v0.6.18-spacecombat-bootstrap-split`.
-- Следующий приоритет: вынести из `SpaceCombatSceneController` боевой цикл и ввод в отдельный partial, затем снова проверить сцену.
+- Попытка вынести bootstrap/scene-wiring в `SpaceCombatSceneController_Bootstrap.cs` оказалась неудачной: partial-склейка сломала компиляцию, поэтому логику вернули обратно в `SpaceCombatSceneController.cs`.
+- Текущая длина `SpaceCombatSceneController.cs` после восстановления: 3479 строк.
+- Текущая рабочая опорная версия: `v0.6.19-spacecombat-bootstrap-restore`.
+- Следующий приоритет: снова резать контроллер более безопасно, только маленькими независимыми кусками, без отдельного partial bootstrap.
+- MCP для Unity оставлен под управлением окна плагина Unity: `ProjectSettings/McpUnitySettings.json` возвращён на безопасные значения, потому что HTTP Local уже был настроен и работал через UI.
+- Текущий статус MCP: связь рабочая через активный Unity-инстанс, лишний автозапуск из project settings не нужен.
