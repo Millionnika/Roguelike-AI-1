@@ -130,6 +130,18 @@
 - using namespaces: System.Collections.Generic, TMPro, UnityEngine, UnityEngine.EventSystems, UnityEngine.InputSystem, UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.UI
 - depends on: UIButtonScaleAnimator, CombatSceneUiBinder
 
+### `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_VisualHelpers.cs`
+- `partial class SpaceCombatSceneController`
+- key fields/properties: none.
+- key methods:
+  - `CreateFilledSprite()`
+  - `CreateImage()`
+  - `CreateText()`
+  - `AddOutline()`
+  - `SetAnchoredRect()`
+- using namespaces: System, System.Collections.Generic, SpaceFrontier.Player, TMPro, UnityEngine, UnityEngine.InputSystem, UnityEngine.EventSystems, UnityEngine.InputSystem.UI, UnityEngine.SceneManagement, UnityEngine.UI
+- depends on: ISpaceCombatUiFactory
+
 ### `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`
 - `partial class SpaceCombatSceneController : MonoBehaviour`
 - key fields/properties:

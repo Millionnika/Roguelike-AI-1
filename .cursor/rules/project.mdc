@@ -132,3 +132,6 @@
 - Следующий приоритет: снова резать контроллер более безопасно, только маленькими независимыми кусками, без отдельного partial bootstrap.
 - MCP для Unity оставлен под управлением окна плагина Unity: `ProjectSettings/McpUnitySettings.json` возвращён на безопасные значения, потому что HTTP Local уже был настроен и работал через UI.
 - Текущий статус MCP: связь рабочая через активный Unity-инстанс, лишний автозапуск из project settings не нужен.
+- Выделены хвостовые UI/sprite helper-методы в `SpaceCombatSceneController_VisualHelpers.cs`; основной `SpaceCombatSceneController.cs` уменьшен до 3440 строк и снова компилируется без ошибок.
+- Текущая рабочая опорная версия: `v0.6.20-spacecombat-visual-helpers-split`.
+- Следующий приоритет: дробить только небольшие независимые блоки, избегая крупного bootstrap-split.
