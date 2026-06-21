@@ -1,1 +1,1 @@
-v0.6.30-spacecombat-bootstrap-tail-split.fix
+v0.6.31-spacecombat-autopilot-mode

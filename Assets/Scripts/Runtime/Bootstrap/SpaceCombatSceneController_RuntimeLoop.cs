@@ -599,6 +599,11 @@ public partial class SpaceCombatSceneController
 
         bool hasWeaponEnvelope = TryGetPrimaryWeaponEnvelope(out float weaponRange, out float weaponArcAngle);
 
+        if (autoPilotEnabled)
+        {
+            UpdateAutoPilotTarget(activePlayer);
+        }
+
         if (autoAcquireTargetInWeaponRange && hasWeaponEnvelope)
         {
             targetingController.TickAutoTarget(weaponRange);
@@ -1286,6 +1291,7 @@ public partial class SpaceCombatSceneController
         }
         bool levelUpPending = IsLevelUpPending();
         pauseMenuPresenter?.SetHudButtonVisible(gameStarted && !gameOver && !gamePaused && !levelUpPending);
+        SetAutoPilotButtonVisible(gameStarted && !gameOver && !gamePaused && !levelUpPending);
 
         string shipName = (availableShips != null && availableShips.Count > 0 && selectedShipIndex >= 0 && selectedShipIndex < availableShips.Count)
             ? availableShips[selectedShipIndex].displayName

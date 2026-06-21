@@ -16,6 +16,7 @@ public partial class SpaceCombatSceneController
         perkSelectionPresenter?.RefreshLocalizedTexts();
         gameOverPresenter?.RefreshLocalizedTexts();
         confirmationDialogPresenter?.RefreshLocalizedTexts();
+        RefreshAutoPilotButton();
 
         RefreshStartMenuPresenter();
     }
@@ -92,6 +93,7 @@ public partial class SpaceCombatSceneController
             combatSceneReferences?.SetStatusText(statusText);
             EnsurePauseMenuPresenter();
             pauseMenuPresenter.Bind(uiRoot);
+            BindAutoPilotButton(uiRoot);
             EnsurePerkSelectionPresenter();
             perkSelectionPresenter.Bind(uiRoot);
             EnsureGameOverPresenter();
@@ -135,6 +137,7 @@ public partial class SpaceCombatSceneController
         CreateModuleHud(uiRoot);
         EnsurePauseMenuPresenter();
         pauseMenuPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
+        BindAutoPilotButton(uiRoot);
         CreateStatusLabel(uiRoot);
         EnsurePerkSelectionPresenter();
         perkSelectionPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
