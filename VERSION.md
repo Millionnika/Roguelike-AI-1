@@ -1,1 +1,1 @@
-v0.6.24-spacecombat-ship-catalog-split
+v0.6.25-spacecombat-world-setup-split
