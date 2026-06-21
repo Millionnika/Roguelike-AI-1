@@ -3,20 +3,6 @@ using UnityEngine;
 
 public partial class SpaceCombatSceneController
 {
-    private void RefreshPlayerBindings(PlayerShip currentPlayer)
-    {
-        player = currentPlayer;
-
-        targetingController?.SetPlayer(currentPlayer);
-        moveCommandVisualController?.SetPlayer(currentPlayer);
-        minimapController?.SetPlayer(currentPlayer);
-        backgroundController?.SetPlayer(currentPlayer);
-        playerModuleController?.SetPlayer(currentPlayer);
-        playerProgressionController?.SetPlayer(currentPlayer);
-        combatCameraController?.SetTarget(currentPlayer != null ? currentPlayer.Transform : null);
-        combatAudioController?.SetPlayerTransform(currentPlayer != null ? currentPlayer.Transform : null);
-    }
-
     private void SpawnPlayer()
     {
         EnsurePlayerShipController();
