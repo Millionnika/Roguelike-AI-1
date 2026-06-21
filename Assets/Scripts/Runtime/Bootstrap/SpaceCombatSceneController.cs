@@ -1297,66 +1297,6 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         return localizationService.GetShipDescriptionText(ship, currentLanguage == LanguageOption.RU);
     }
 
-    private void SpawnPlayer()
-    {
-        EnsurePlayerShipController();
-        player = CombatScenePlayerSetupService.SpawnPlayer(
-            playerShipController,
-            worldRoot,
-            combatAudioController,
-            combatCameraController,
-            playerModuleController,
-            playerProgressionController);
-        RefreshPlayerBindings(player);
-    }
-
-    private void SelectShip(int index)
-    {
-        if (availableShips == null || availableShips.Count == 0)
-        {
-            return;
-        }
-
-        selectedShipIndex = Mathf.Clamp(index, 0, availableShips.Count - 1);
-        ApplyShipDefinition(availableShips[selectedShipIndex], false);
-        RefreshStartMenuPresenter();
-    }
-
-    private int GetInitialShipIndex()
-    {
-        if (availableShips == null || availableShips.Count == 0)
-        {
-            return 0;
-        }
-
-        for (int i = 0; i < availableShips.Count; i++)
-        {
-            if (availableShips[i] != null && availableShips[i].shipPrefab != null)
-            {
-                return i;
-            }
-        }
-
-        return 0;
-    }
-
-    private void ApplyShipDefinition(ShipDataSO ship, bool resetProgress)
-    {
-        EnsurePlayerShipController();
-        EnsurePlayerModuleController();
-        EnsurePlayerProgressionController();
-        player = CombatScenePlayerSetupService.ApplyShipDefinition(
-            playerShipController,
-            ship,
-            worldRoot,
-            playerModuleController,
-            playerProgressionController,
-            combatAudioController,
-            combatCameraController,
-            resetProgress);
-        RefreshPlayerBindings(player);
-    }
-
     private void OnEnemyDamageApplied(EnemyShip enemy, DamageInfo info, DamageResolutionResult result)
     {
         if (enemy == null)
@@ -1474,20 +1414,6 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         encounterStartHullPercent = player != null ? player.HullPercent : 1f;
         LogMessage(Localize("log_launch") + availableShips[selectedShipIndex].displayName);
         LogMessage(Localize("log_sector_scan"));
-    }
-
-    private void PreparePlayerForNextEncounter()
-    {
-        EnsurePlayerShipController();
-        EnsurePlayerModuleController();
-        EnsurePlayerProgressionController();
-        player = CombatScenePlayerSetupService.PreparePlayerForNextEncounter(
-            playerShipController,
-            playerModuleController,
-            playerProgressionController,
-            combatAudioController,
-            combatCameraController);
-        RefreshPlayerBindings(player);
     }
 
     private void ResumeRun()
