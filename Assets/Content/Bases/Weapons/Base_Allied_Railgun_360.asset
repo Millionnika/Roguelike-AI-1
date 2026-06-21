@@ -28,6 +28,8 @@ MonoBehaviour:
   projectileVisualScale: 0.16
   missileTurnSpeed: 240
   missileSeekRadius: 18
+  missileExplosionRadius: 0
+  missileExplosionEdgeDamageMultiplier: 0.5
   missileWobbleAmplitude: 0.08
   missileWobbleFrequency: 8
   missileAcceleration: 0.6

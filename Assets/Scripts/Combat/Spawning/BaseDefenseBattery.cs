@@ -432,62 +432,8 @@ public sealed class BaseDefenseBattery : MonoBehaviour
             return;
         }
 
-        Quaternion worldRotation = Quaternion.FromToRotation(Vector3.up, new Vector3(desiredForward.x, desiredForward.y, 0f).normalized);
-
-        // 1) Primary case: dedicated visual node under mount.
-        Transform explicitVisual = mount.Find("WeaponVisualInstance");
-        if (explicitVisual != null)
-        {
-            explicitVisual.rotation = worldRotation;
-        }
-
-        // 2) Fallback: rotate any sprite-bearing direct children under mount except muzzle helpers.
-        for (int i = 0; i < mount.childCount; i++)
-        {
-            Transform child = mount.GetChild(i);
-            if (child == null)
-            {
-                continue;
-            }
-
-            if (child.name.IndexOf("muzzle", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                continue;
-            }
-
-            if (child.GetComponentInChildren<SpriteRenderer>(true) != null)
-            {
-                child.rotation = worldRotation;
-            }
-        }
-
-        // 3) Extra fallback for hand-edited prefabs:
-        // some visuals are placed in WeaponSlot as siblings of WeaponMount.
-        Transform slot = mount.parent;
-        if (slot == null)
-        {
-            return;
-        }
-
-        for (int i = 0; i < slot.childCount; i++)
-        {
-            Transform sibling = slot.GetChild(i);
-            if (sibling == null || sibling == mount)
-            {
-                continue;
-            }
-
-            if (sibling.name.IndexOf("muzzle", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                sibling.name.IndexOf("spawn", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                continue;
-            }
-
-            if (sibling.GetComponentInChildren<SpriteRenderer>(true) != null)
-            {
-                sibling.rotation = worldRotation;
-            }
-        }
+        // Визуал уже должен наследовать ориентацию от mount.
+        // Здесь ничего не крутим, чтобы не ломать авторский локальный оффсет префаба.
     }
 
     private void TryFire(WeaponInstance weapon, Transform target)

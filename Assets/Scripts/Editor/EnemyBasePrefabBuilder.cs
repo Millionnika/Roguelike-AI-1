@@ -377,7 +377,8 @@ public static class EnemyBasePrefabBuilder
             visual.name = "WeaponVisualInstance";
             visual.transform.SetParent(mount, false);
             visual.transform.localPosition = Vector3.zero;
-            visual.transform.localRotation = Quaternion.identity;
+            // Сохраняем авторский локальный поворот префаба, чтобы оружие смотрело по своей оси стрельбы.
+            visual.transform.localRotation = weaponData.visualPrefab.transform.localRotation;
             visual.transform.localScale = Vector3.one;
         }
     }

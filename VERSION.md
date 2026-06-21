@@ -1,1 +1,1 @@
-v0.6.21-missile-aoe-explosion
+v0.6.22-pirate-base-weapon-visual-fix
