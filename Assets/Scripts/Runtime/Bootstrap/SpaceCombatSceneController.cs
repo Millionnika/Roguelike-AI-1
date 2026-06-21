@@ -234,6 +234,9 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private bool homePortalTransitionTriggered;
     private TextMeshPro homePortalCountdownWorldText;
     private bool autoApproachCommandActive;
+    private float postCombatCompletionTimer = -1f;
+    private bool postCombatCompletionPending;
+    [SerializeField, Min(0.5f)] private float postCombatCompletionDelay = 6f;
     private float lastOverviewClickTime = -999f;
     private Vector2 lastOverviewClickPosition;
     private float lastWorldClickTime = -999f;

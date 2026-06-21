@@ -150,6 +150,8 @@ public partial class SpaceCombatSceneController
         enemySpawnSequence = 0;
         targetingController?.ClearTarget();
         autoApproachCommandActive = false;
+        postCombatCompletionPending = false;
+        postCombatCompletionTimer = -1f;
         ShowGameOverPanel(false);
         combatLogPresenter?.Clear();
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
@@ -379,6 +381,39 @@ public partial class SpaceCombatSceneController
                                  (sectorObjectiveController != null && sectorObjectiveController.IsObjectiveCompleted);
         bool completionReady = combatCompleted && objectiveCompleted;
 
+        if (!completionReady)
+        {
+            postCombatCompletionPending = false;
+            postCombatCompletionTimer = -1f;
+            return;
+        }
+
+        if (!postCombatCompletionPending)
+        {
+            postCombatCompletionPending = true;
+            postCombatCompletionTimer = Mathf.Max(0.5f, postCombatCompletionDelay);
+            if (gateHintText != null && gateHintText.transform.parent != null)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                gateHintText.text = "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
+            }
+            return;
+        }
+
+        postCombatCompletionTimer -= Time.deltaTime;
+        if (postCombatCompletionTimer > 0f)
+        {
+            if (gateHintText != null && gateHintText.transform.parent != null)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                gateHintText.text = "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
+            }
+            return;
+        }
+
+        postCombatCompletionPending = false;
+        postCombatCompletionTimer = -1f;
+
         int aliveCombatObjects = requiresCombatResolution
             ? enemies.Count + (requiresBaseObjective ? aliveEnemyBaseCount : 0)
             : 0;
@@ -447,6 +482,8 @@ public partial class SpaceCombatSceneController
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
         activeAlliedBases.Clear();
         ResetSectorRuntimeState();
+        postCombatCompletionPending = false;
+        postCombatCompletionTimer = -1f;
         sectorObjectiveController?.CleanupObjective();
         if (timelineSpawnController != null)
         {

@@ -35,6 +35,17 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         playerProgressionController?.SetPlayer(currentPlayer);
         combatCameraController?.SetTarget(currentPlayer != null ? currentPlayer.Transform : null);
         combatAudioController?.SetPlayerTransform(currentPlayer != null ? currentPlayer.Transform : null);
+
+        if (autoPilotEnabled)
+        {
+            autoApproachCommandActive = false;
+            playerModuleController?.EnableAutopilotCombatModules();
+            targetingController?.ClearManualAutoApproachRequest();
+            if (currentPlayer != null)
+            {
+                UpdateAutoPilotTarget(currentPlayer);
+            }
+        }
     }
 
     private void Awake()

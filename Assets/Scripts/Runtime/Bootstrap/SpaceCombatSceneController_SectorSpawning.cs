@@ -308,5 +308,7 @@ public partial class SpaceCombatSceneController
         sectorUsesBaseObjective = false;
         homePortalCountdownTimer = -1f;
         homePortalTransitionTriggered = false;
+        postCombatCompletionPending = false;
+        postCombatCompletionTimer = -1f;
     }
 }

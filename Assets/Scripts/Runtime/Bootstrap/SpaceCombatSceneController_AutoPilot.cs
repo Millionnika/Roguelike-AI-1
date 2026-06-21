@@ -53,6 +53,11 @@ public partial class SpaceCombatSceneController
         else
         {
             playerModuleController?.EnableAutopilotCombatModules();
+            PlayerShip activePlayer = ResolveActivePlayer();
+            if (activePlayer != null)
+            {
+                UpdateAutoPilotTarget(activePlayer);
+            }
         }
 
         RefreshAutoPilotButton();
