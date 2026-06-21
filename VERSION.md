@@ -1,1 +1,1 @@
-v0.6.23-enemy-ship-balance
+v0.6.24-spacecombat-ship-catalog-split
