@@ -40,6 +40,10 @@ public sealed class WeaponDataSO : ScriptableObject
     [Min(1f)] public float missileTurnSpeed = 240f;
     [Tooltip("Радиус поиска цели для самонаведения.")]
     [Min(0.1f)] public float missileSeekRadius = 18f;
+    [Tooltip("Радиус взрыва ракеты. 0 = без урона по области.")]
+    [Min(0f)] public float missileExplosionRadius = 0f;
+    [Tooltip("Множитель урона у края радиуса взрыва. 1 = без падения, 0 = полный спад к краю.")]
+    [Range(0f, 1f)] public float missileExplosionEdgeDamageMultiplier = 0.5f;
     [Tooltip("Амплитуда бокового колебания траектории.")]
     [Min(0f)] public float missileWobbleAmplitude = 0.08f;
     [Tooltip("Частота бокового колебания траектории.")]
@@ -100,6 +104,8 @@ public sealed class WeaponDataSO : ScriptableObject
         missileAimPauseSpeedMultiplier = Mathf.Max(0f, missileAimPauseSpeedMultiplier);
         missileBoostSpeedMultiplier = Mathf.Max(0.1f, missileBoostSpeedMultiplier);
         missileBoostAcceleration = Mathf.Max(0f, missileBoostAcceleration);
+        missileExplosionRadius = Mathf.Max(0f, missileExplosionRadius);
+        missileExplosionEdgeDamageMultiplier = Mathf.Clamp01(missileExplosionEdgeDamageMultiplier);
         impactVfxLifetime = Mathf.Max(0f, impactVfxLifetime);
         impactVfxScale = Mathf.Max(0.01f, impactVfxScale);
         projectileTrailScale = Mathf.Max(0.01f, projectileTrailScale);

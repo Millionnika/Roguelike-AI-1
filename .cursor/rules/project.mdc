@@ -135,3 +135,8 @@
 - Выделены хвостовые UI/sprite helper-методы в `SpaceCombatSceneController_VisualHelpers.cs`; основной `SpaceCombatSceneController.cs` уменьшен до 3440 строк и снова компилируется без ошибок.
 - Текущая рабочая опорная версия: `v0.6.20-spacecombat-visual-helpers-split`.
 - Следующий приоритет: дробить только небольшие независимые блоки, избегая крупного bootstrap-split.
+- Ракетам добавлен AoE-урон по области: `WeaponDataSO` получил `missileExplosionRadius` и `missileExplosionEdgeDamageMultiplier`, а `ProjectileBehaviour` теперь наносит splash damage целям в радиусе взрыва.
+- Для ракеты добавлен простой runtime-VFX: белый круг-взрыв `MissileExplosionVfx`, который раздувается и гаснет сам.
+- `Missile.asset` и `Base_Pirate_Missile_360.asset` получили рабочие значения радиуса взрыва, чтобы AoE реально включился в игре.
+- Текущая рабочая опорная версия: `v0.6.21-missile-aoe-explosion`.
+- Следующий приоритет: протестировать ракетный взрыв в Play Mode и при необходимости подправить радиус/спад урона и размер VFX.

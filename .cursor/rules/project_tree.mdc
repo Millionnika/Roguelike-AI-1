@@ -967,6 +967,8 @@
   - `float` `speed`
   - `float` `maxDistance`
   - `float` `maxLifetime`
+  - `float` `missileExplosionRadius`
+  - `float` `missileExplosionEdgeDamageMultiplier`
   - ... (+30 more)
 - key methods:
   - `Initialize()`
@@ -979,9 +981,27 @@
   - `AcquireMissileTarget()`
   - `OnTriggerEnter2D()`
   - `OnCollisionEnter2D()`
+  - `ApplyMissileSplashDamage()`
+  - `SpawnMissileExplosionVfx()`
   - ... (+15 more)
 - using namespaces: System.Collections.Generic, UnityEngine
 - depends on: IPoolService, WeaponDataSO, IDamageable, DamageInfo, TeamMember
+
+### `Assets/Scripts/Combat/Weapons/MissileExplosionVfx.cs`
+- `class MissileExplosionVfx : MonoBehaviour`
+- key fields/properties:
+  - `SpriteRenderer` `spriteRenderer`
+  - `float` `lifetime`
+  - `float` `elapsed`
+  - `float` `startScale`
+  - `float` `endScale`
+  - `float` `startAlpha`
+- key methods:
+  - `Spawn()`
+  - `Awake()`
+  - `Update()`
+- using namespaces: UnityEngine
+- depends on: SpriteRenderer, Texture2D, Sprite
 
 ### `Assets/Scripts/Combat/Weapons/ShipDamageReceiver.cs`
 - `class ShipDamageReceiver : MonoBehaviour, IDamageable`
@@ -1019,6 +1039,8 @@
   - `Sprite` `icon`
   - `GameObject` `visualPrefab`
   - `GameObject` `impactVfxPrefab`
+  - `float` `missileExplosionRadius`
+  - `float` `missileExplosionEdgeDamageMultiplier`
   - `GameObject` `projectileTrailPrefab`
   - `bool` `detachTrailOnDespawn`
   - `AudioClip` `fireSound`

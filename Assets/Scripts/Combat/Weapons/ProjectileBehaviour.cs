@@ -36,6 +36,8 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     private float missileAimPauseSpeedMultiplier;
     private float missileBoostSpeedMultiplier;
     private float missileBoostAcceleration;
+    private float missileExplosionRadius;
+    private float missileExplosionEdgeDamageMultiplier;
     private Vector2 preferredTargetPoint;
     private Transform missileTarget;
     private GameObject impactVfxPrefab;
@@ -111,6 +113,8 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         missileAimPauseSpeedMultiplier = weaponData != null ? Mathf.Max(0f, weaponData.missileAimPauseSpeedMultiplier) : 0.05f;
         missileBoostSpeedMultiplier = weaponData != null ? Mathf.Max(0.1f, weaponData.missileBoostSpeedMultiplier) : 2.8f;
         missileBoostAcceleration = weaponData != null ? Mathf.Max(0f, weaponData.missileBoostAcceleration) : 42f;
+        missileExplosionRadius = weaponData != null ? Mathf.Max(0f, weaponData.missileExplosionRadius) : 0f;
+        missileExplosionEdgeDamageMultiplier = weaponData != null ? Mathf.Clamp01(weaponData.missileExplosionEdgeDamageMultiplier) : 0.5f;
         missileSpeedCurrent = isMissile ? speed * missileLaunchSpeedMultiplier : speed;
         if (isMissile)
         {
@@ -359,9 +363,94 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         };
 
         damageable.TakeDamage(info);
+        if (isMissile && missileExplosionRadius > 0f)
+        {
+            ApplyMissileSplashDamage(hitPoint, damageable, targetTeamMember);
+            SpawnMissileExplosionVfx(hitPoint);
+        }
         SpawnImpactVfx(hitPoint);
         Debug.Log($"{WeaponDebugPrefix} Projectile damage applied to {other.name}: {damage:0.##}");
         Despawn();
+    }
+
+    private void ApplyMissileSplashDamage(Vector2 hitPoint, IDamageable directDamageable, TeamMember directTargetTeamMember)
+    {
+        Collider2D[] splashHits = Physics2D.OverlapCircleAll(hitPoint, missileExplosionRadius);
+        if (splashHits == null || splashHits.Length == 0)
+        {
+            return;
+        }
+
+        Component directDamageableComponent = directDamageable as Component;
+        GameObject directDamageableObject = directDamageableComponent != null ? directDamageableComponent.gameObject : null;
+        GameObject directTargetObject = directTargetTeamMember != null ? directTargetTeamMember.gameObject : null;
+        HashSet<GameObject> damagedObjects = new HashSet<GameObject>();
+
+        for (int i = 0; i < splashHits.Length; i++)
+        {
+            Collider2D splashCollider = splashHits[i];
+            if (splashCollider == null || IsOwnerCollider(splashCollider))
+            {
+                continue;
+            }
+
+            TeamMember splashTeamMember = ResolveTeamMember(splashCollider);
+            if (splashTeamMember == null)
+            {
+                continue;
+            }
+
+            if (ownerFaction != CombatFaction.Neutral && splashTeamMember.Faction == ownerFaction)
+            {
+                continue;
+            }
+
+            IDamageable splashDamageable = ResolveDamageable(splashCollider);
+            if (splashDamageable == null)
+            {
+                continue;
+            }
+
+            Component splashDamageableComponent = splashDamageable as Component;
+            GameObject splashObject = splashDamageableComponent != null ? splashDamageableComponent.gameObject : splashCollider.gameObject;
+            if (splashObject == null)
+            {
+                continue;
+            }
+
+            if (splashObject == directDamageableObject || splashObject == directTargetObject)
+            {
+                continue;
+            }
+
+            if (!damagedObjects.Add(splashObject))
+            {
+                continue;
+            }
+
+            Vector2 splashPoint = splashCollider.ClosestPoint(hitPoint);
+            float distance = Vector2.Distance(hitPoint, splashPoint);
+            float normalizedDistance = missileExplosionRadius > 0.0001f ? Mathf.Clamp01(distance / missileExplosionRadius) : 1f;
+            float splashDamageMultiplier = Mathf.Lerp(1f, missileExplosionEdgeDamageMultiplier, normalizedDistance);
+            float splashDamage = Mathf.Max(0f, damage * splashDamageMultiplier);
+            if (splashDamage <= 0f)
+            {
+                continue;
+            }
+
+            DamageInfo splashInfo = new DamageInfo
+            {
+                Amount = splashDamage,
+                SourceFaction = ownerFaction,
+                Source = ownerObject,
+                WeaponData = weaponData,
+                HitPoint = hitPoint,
+                Direction = direction
+            };
+
+            splashDamageable.TakeDamage(splashInfo);
+            Debug.Log($"{WeaponDebugPrefix} Missile splash damage applied to {splashCollider.name}: {splashDamage:0.##}");
+        }
     }
 
     private void SpawnImpactVfx(Vector2 hitPoint)
@@ -383,6 +472,11 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         impactTransform.localScale = Vector3.one * impactVfxScale;
 
         Destroy(impactObject, Mathf.Max(0.01f, impactVfxLifetime));
+    }
+
+    private void SpawnMissileExplosionVfx(Vector2 hitPoint)
+    {
+        MissileExplosionVfx.Spawn(hitPoint, missileExplosionRadius);
     }
 
     private void Despawn()
