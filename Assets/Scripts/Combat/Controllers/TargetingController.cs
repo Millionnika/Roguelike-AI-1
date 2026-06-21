@@ -64,6 +64,7 @@ public sealed class TargetingController : MonoBehaviour
     private EnemyBaseLair targetBase;
     private Transform targetTransformOverride;
     private string targetLabelOverride;
+    private bool targetAllowsWeaponFire = true;
     private bool manualTargetSelection;
     private bool manualAutoApproachRequested;
     private GameObject targetFrameObject;
@@ -81,6 +82,7 @@ public sealed class TargetingController : MonoBehaviour
     public EnemyBaseLair TargetBase => targetBase;
     public bool AutoTargetEnabled => autoTargetEnabled;
     public bool HasPlayerTarget => TryGetPlayerTargetPosition(out _);
+    public bool TargetAllowsWeaponFire => targetAllowsWeaponFire;
     public string CurrentTargetLabel
     {
         get
@@ -191,6 +193,7 @@ public sealed class TargetingController : MonoBehaviour
     {
         targetTransformOverride = null;
         targetLabelOverride = string.Empty;
+        targetAllowsWeaponFire = true;
         if (manualTargetSelection)
         {
             // РџСЂРёРѕСЂРёС‚РµС‚ СЂСѓС‡РЅРѕРіРѕ РІС‹Р±РѕСЂР° РёРіСЂРѕРєР°: Р°РІС‚Рѕ-РѕР±РЅРѕРІР»РµРЅРёСЏ РЅРµ РґРѕР»Р¶РЅС‹ РїРµСЂРµР·Р°РїРёСЃС‹РІР°С‚СЊ С†РµР»СЊ,
@@ -219,6 +222,7 @@ public sealed class TargetingController : MonoBehaviour
         targetBase = null;
         targetTransformOverride = null;
         targetLabelOverride = string.Empty;
+        targetAllowsWeaponFire = true;
         manualTargetSelection = false;
         manualAutoApproachRequested = false;
         UpdateTargetState();
@@ -259,6 +263,7 @@ public sealed class TargetingController : MonoBehaviour
         targetTransformOverride = null;
         targetLabelOverride = string.Empty;
         targetBase = baseLair;
+        targetAllowsWeaponFire = true;
         manualTargetSelection = true;
         manualAutoApproachRequested = engageAutoApproach;
         UpdateTargetState();
@@ -277,6 +282,7 @@ public sealed class TargetingController : MonoBehaviour
         targetBase = null;
         targetTransformOverride = alliedBase.transform;
         targetLabelOverride = string.IsNullOrWhiteSpace(alliedBase.name) ? alliedBase.gameObject.name : alliedBase.name;
+        targetAllowsWeaponFire = false;
         manualTargetSelection = true;
         manualAutoApproachRequested = engageAutoApproach;
         UpdateTargetState();
@@ -284,7 +290,7 @@ public sealed class TargetingController : MonoBehaviour
         return true;
     }
 
-    internal bool TrySelectFromOverview(Transform targetTransform, string targetLabel, bool engageAutoApproach)
+    internal bool TrySelectFromOverview(Transform targetTransform, string targetLabel, bool engageAutoApproach, bool allowWeaponFire = true)
     {
         if (targetTransform == null || !targetTransform.gameObject.activeInHierarchy)
         {
@@ -295,6 +301,7 @@ public sealed class TargetingController : MonoBehaviour
         targetBase = null;
         targetTransformOverride = targetTransform;
         targetLabelOverride = string.IsNullOrWhiteSpace(targetLabel) ? targetTransform.name : targetLabel;
+        targetAllowsWeaponFire = allowWeaponFire;
         manualTargetSelection = true;
         manualAutoApproachRequested = engageAutoApproach;
         UpdateTargetState();
@@ -422,7 +429,7 @@ public sealed class TargetingController : MonoBehaviour
 
         if (selectedTransform != null)
         {
-            return TrySelectFromOverview(selectedTransform, selectedLabel, engageAutoApproach);
+            return TrySelectFromOverview(selectedTransform, selectedLabel, engageAutoApproach, false);
         }
 
         return false;
@@ -752,6 +759,7 @@ public sealed class TargetingController : MonoBehaviour
         {
             targetTransformOverride = null;
             targetLabelOverride = string.Empty;
+            targetAllowsWeaponFire = true;
             manualTargetSelection = false;
             manualAutoApproachRequested = false;
         }
@@ -759,12 +767,14 @@ public sealed class TargetingController : MonoBehaviour
         if (targetEnemy != null && !targetEnemy.IsAlive())
         {
             targetEnemy = null;
+            targetAllowsWeaponFire = true;
             manualTargetSelection = false;
             manualAutoApproachRequested = false;
         }
         if (targetBase != null && !targetBase.IsAlive)
         {
             targetBase = null;
+            targetAllowsWeaponFire = true;
             manualTargetSelection = false;
             manualAutoApproachRequested = false;
         }

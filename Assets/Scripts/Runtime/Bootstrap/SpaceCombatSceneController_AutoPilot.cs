@@ -112,7 +112,7 @@ public partial class SpaceCombatSceneController
         if (portal != null && (!targetingController.TryGetCurrentTargetTransform(out Transform currentTarget) || currentTarget != portal))
         {
             string portalLabel = string.IsNullOrWhiteSpace(portal.name) ? portal.gameObject.name : portal.name;
-            targetingController.TrySelectFromOverview(portal, portalLabel, true);
+            targetingController.TrySelectFromOverview(portal, portalLabel, true, false);
         }
     }
 

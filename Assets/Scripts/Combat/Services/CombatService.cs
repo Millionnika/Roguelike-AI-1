@@ -679,7 +679,7 @@ internal sealed class CombatService : ICombatService
                 context.EquipmentState.WeaponTimers[i] = weapon.CooldownRemaining;
             }
 
-            if (!weaponGroupActive || !context.HasPlayerTarget)
+            if (!weaponGroupActive || !context.HasPlayerTarget || !context.TargetAllowsWeaponFire)
             {
                 continue;
             }
