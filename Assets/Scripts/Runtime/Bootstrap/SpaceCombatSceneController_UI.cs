@@ -801,6 +801,75 @@ public partial class SpaceCombatSceneController
         }
     }
 
+    private static Image CreateImage(string name, Transform parent, Color color)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        Image image = go.GetComponent<Image>();
+        image.color = color;
+        return image;
+    }
+
+    private static TMP_Text CreateText(string name, Transform parent, string content, int size, FontStyles style)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        TMP_Text text = go.GetComponent<TMP_Text>();
+        text.text = content;
+        text.fontSize = size;
+        text.fontStyle = style;
+        text.color = Color.white;
+        return text;
+    }
+
+    private static TMP_Text CreateText(string name, Transform parent, string content, int size, FontStyle style, Color color)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        TMP_Text text = go.GetComponent<TMP_Text>();
+        text.text = content;
+        text.fontSize = size;
+        text.fontStyle = style == FontStyle.Bold
+            ? FontStyles.Bold
+            : style == FontStyle.Italic
+                ? FontStyles.Italic
+                : style == FontStyle.BoldAndItalic
+                    ? FontStyles.Bold | FontStyles.Italic
+                    : FontStyles.Normal;
+        text.color = color;
+        return text;
+    }
+
+    private static void AddOutline(GameObject target, Color color)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        Outline outline = target.GetComponent<Outline>();
+        if (outline == null)
+        {
+            outline = target.AddComponent<Outline>();
+        }
+
+        outline.effectColor = color;
+        outline.effectDistance = new Vector2(1f, -1f);
+    }
+
+    private static void SetAnchoredRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        if (rect == null)
+        {
+            return;
+        }
+
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+    }
+
     private void StretchToParent(RectTransform rect)
     {
         rect.anchorMin = Vector2.zero;

@@ -1,1 +1,1 @@
-v0.6.29-spacecombat-runtime-loop-split
+v0.6.30-spacecombat-bootstrap-tail-split
