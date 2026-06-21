@@ -659,7 +659,9 @@ public partial class SpaceCombatSceneController
             }
         }
 
-        bool forcePursuitTurn = targetingController.ManualAutoApproachRequested || autoApproachCommandActive;
+        bool forcePursuitTurn = targetingController.ManualAutoApproachRequested ||
+                                autoApproachCommandActive ||
+                                (autoPilotEnabled && combatTarget);
         if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow)
         {
             Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);

@@ -50,6 +50,10 @@ public partial class SpaceCombatSceneController
             autoApproachCommandActive = false;
             targetingController?.ClearManualAutoApproachRequest();
         }
+        else
+        {
+            playerModuleController?.EnableAutopilotCombatModules();
+        }
 
         RefreshAutoPilotButton();
     }

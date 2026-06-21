@@ -135,6 +135,36 @@ public sealed class PlayerModuleController : MonoBehaviour
         logMessage?.Invoke(module.Name + (module.Active ? Localize("log_module_on") : Localize("log_module_off")), "info");
     }
 
+    public bool SetModuleActive(ModuleType type, bool active)
+    {
+        for (int i = 0; i < modules.Count; i++)
+        {
+            ModuleState module = modules[i];
+            if (module.Type != type || module.Active == active)
+            {
+                continue;
+            }
+
+            module.Active = active;
+            if (module.Type == ModuleType.Afterburner && !active && player != null)
+            {
+                player.SpeedMultiplier = 1f;
+            }
+
+            updateModuleVisual?.Invoke(module);
+            return true;
+        }
+
+        return false;
+    }
+
+    public void EnableAutopilotCombatModules()
+    {
+        SetModuleActive(ModuleType.Weapon, true);
+        SetModuleActive(ModuleType.ShieldRep, true);
+        SetModuleActive(ModuleType.ArmorRep, true);
+    }
+
     public void HandleHotkeys(Keyboard keyboard)
     {
         if (keyboard == null)
