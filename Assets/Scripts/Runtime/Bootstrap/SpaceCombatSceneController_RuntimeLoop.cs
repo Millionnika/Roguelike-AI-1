@@ -1040,6 +1040,7 @@ public partial class SpaceCombatSceneController
             EquipmentState = CurrentEquipmentState,
             TargetEnemy = targetingController != null ? targetingController.TargetEnemy : null,
             HasPlayerTarget = hasPlayerTarget,
+            TargetAllowsWeaponFire = targetingController == null || targetingController.TargetAllowsWeaponFire,
             PlayerTargetPosition = targetPoint,
             PlayerTargetRadius = targetRadius,
             ProjectileRoot = projectileRoot,

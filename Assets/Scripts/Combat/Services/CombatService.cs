@@ -11,6 +11,7 @@ internal sealed class CombatUpdateContext
     public ShipEquipmentState EquipmentState;
     public EnemyShip TargetEnemy;
     public bool HasPlayerTarget;
+    public bool TargetAllowsWeaponFire;
     public Vector3 PlayerTargetPosition;
     public float PlayerTargetRadius;
     public Transform ProjectileRoot;
