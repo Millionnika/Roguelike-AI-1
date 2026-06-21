@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
+using UnityEngine.EventSystems;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -8,6 +10,8 @@ using UnityEngine.UI;
 
 public partial class SpaceCombatSceneController
 {
+    private static readonly List<RaycastResult> UiRaycastResults = new List<RaycastResult>(16);
+
     private void Update()
     {
         UpdateGameplayTimeScale();
@@ -877,6 +881,11 @@ public partial class SpaceCombatSceneController
 
     private bool IsGameplayHudBlocked(Vector2 screenPosition)
     {
+        if (IsPointerOverAnyUi(screenPosition))
+        {
+            return true;
+        }
+
         if (combatHudPresenter != null && combatHudPresenter.IsOverviewBlocked(screenPosition))
         {
             return true;
@@ -888,6 +897,23 @@ public partial class SpaceCombatSceneController
         }
 
         return false;
+    }
+
+    private bool IsPointerOverAnyUi(Vector2 screenPosition)
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null)
+        {
+            return false;
+        }
+
+        UiRaycastResults.Clear();
+        PointerEventData eventData = new PointerEventData(eventSystem)
+        {
+            position = screenPosition
+        };
+        eventSystem.RaycastAll(eventData, UiRaycastResults);
+        return UiRaycastResults.Count > 0;
     }
 
     private void UpdateVirtualJoystick()
