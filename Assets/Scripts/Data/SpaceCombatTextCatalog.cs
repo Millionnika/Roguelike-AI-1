@@ -92,6 +92,8 @@ internal sealed class SpaceCombatLocalizationService : ILocalizationService
             case "perk_damage": return ru ? "Урон +15%" : "Damage +15%";
             case "perk_capacitor": return ru ? "Энергия +20%" : "Capacitor +20%";
             case "perk_shield": return ru ? "Щит +25%" : "Shield +25%";
+            case "perk_armor": return ru ? "Броня +20%" : "Armor +20%";
+            case "perk_hull": return ru ? "Корпус +18%" : "Hull +18%";
             case "perk_speed": return ru ? "Скорость +20%" : "Speed +20%";
             case "perk_repair": return ru ? "Ремонт +30%" : "Repair +30%";
             default: return key;

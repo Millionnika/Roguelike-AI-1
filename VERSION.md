@@ -1,1 +1,1 @@
-v0.6.35-spacecombat-postcombat-portal-open
+v0.6.36-spacecombat-progression-curve
