@@ -135,7 +135,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         logMessage?.Invoke(module.Name + (module.Active ? Localize("log_module_on") : Localize("log_module_off")), "info");
     }
 
-    public bool SetModuleActive(ModuleType type, bool active)
+    internal bool SetModuleActive(ModuleType type, bool active)
     {
         for (int i = 0; i < modules.Count; i++)
         {
