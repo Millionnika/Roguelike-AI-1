@@ -152,6 +152,7 @@ public partial class SpaceCombatSceneController
         autoApproachCommandActive = false;
         postCombatCompletionPending = false;
         postCombatCompletionTimer = -1f;
+        postCombatPortalOpen = false;
         ShowGameOverPanel(false);
         combatLogPresenter?.Clear();
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
@@ -385,6 +386,17 @@ public partial class SpaceCombatSceneController
         {
             postCombatCompletionPending = false;
             postCombatCompletionTimer = -1f;
+            postCombatPortalOpen = false;
+            return;
+        }
+
+        if (postCombatPortalOpen)
+        {
+            if (gateHintText != null && gateHintText.transform.parent != null && gateTransform != null && gateTransform.gameObject.activeSelf)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                gateHintText.text = "Локация очищена. Подлетите к порталу для перехода.";
+            }
             return;
         }
 
@@ -413,32 +425,26 @@ public partial class SpaceCombatSceneController
 
         postCombatCompletionPending = false;
         postCombatCompletionTimer = -1f;
+        postCombatPortalOpen = true;
+        homePortalTransitionTriggered = false;
+        homePortalCountdownTimer = -1f;
 
-        int aliveCombatObjects = requiresCombatResolution
-            ? enemies.Count + (requiresBaseObjective ? aliveEnemyBaseCount : 0)
-            : 0;
-
-        LocationNodeType completedNodeType = LocationNodeType.Combat;
-        if (currentEncounter != null)
+        if (gateTransform != null)
         {
-            completedNodeType = currentEncounter.nodeType;
+            if (player != null && player.Transform != null)
+            {
+                Vector3 portalOffset = new Vector3(0f, Mathf.Max(6f, homePortalSpawnRadius * 0.45f), 0f);
+                gateTransform.position = player.Transform.position + portalOffset;
+                gateTransform.position = new Vector3(gateTransform.position.x, gateTransform.position.y, 0f);
+            }
+
+            gateTransform.gameObject.SetActive(true);
         }
 
-        float hullPercent = player != null ? player.HullPercent : 0f;
-        float damageTaken = Mathf.Clamp01(encounterStartHullPercent - hullPercent);
-        EncounterCompletionContext context = new EncounterCompletionContext(
-            completedNodeType,
-            hullPercent,
-            damageTaken,
-            timelineSpawnController != null ? timelineSpawnController.GameTimer : 0f,
-            0,
-            completionReady,
-            aliveCombatObjects);
-
-        encounterFlowController.TryCompleteCombatEncounter(context);
-        if (completionReady && aliveCombatObjects <= 0)
+        if (gateHintText != null && gateHintText.transform.parent != null)
         {
-            sectorObjectiveController?.CleanupObjective();
+            gateHintText.transform.parent.gameObject.SetActive(true);
+            gateHintText.text = "Локация очищена. Подлетите к порталу для перехода.";
         }
     }
 
@@ -850,6 +856,7 @@ public partial class SpaceCombatSceneController
             0,
             true,
             0);
+        postCombatPortalOpen = false;
         homePortalTransitionTriggered = true;
         homePortalCountdownTimer = -1f;
         encounterFlowController.TryCompleteCombatEncounter(context);
@@ -1138,7 +1145,8 @@ public partial class SpaceCombatSceneController
 
     private void UpdateTimelineSpawner(float deltaTime)
     {
-        if (IsHomeSectorActive())
+        bool portalAvailable = postCombatPortalOpen || IsHomeSectorActive();
+        if (portalAvailable)
         {
             if (gateHintText != null && gateTransform != null && gateTransform.gameObject.activeSelf && player != null && player.Transform != null)
             {
@@ -1155,7 +1163,9 @@ public partial class SpaceCombatSceneController
                 if (!canUse)
                 {
                     homePortalCountdownTimer = -1f;
-                    gateHintText.text = "Домашний сектор: подлетите к порталу";
+                    gateHintText.text = postCombatPortalOpen
+                        ? "Локация очищена: подлетите к порталу"
+                        : "Домашний сектор: подлетите к порталу";
                     UpdateHomePortalWorldCountdown(-1);
                     return;
                 }
@@ -1170,7 +1180,9 @@ public partial class SpaceCombatSceneController
                 }
 
                 int secondsLeft = Mathf.Max(0, Mathf.CeilToInt(homePortalCountdownTimer));
-                gateHintText.text = "Переход через портал: " + secondsLeft;
+                gateHintText.text = postCombatPortalOpen
+                    ? "Переход через портал: " + secondsLeft
+                    : "Переход через портал: " + secondsLeft;
                 UpdateHomePortalWorldCountdown(secondsLeft);
                 if (homePortalCountdownTimer <= 0f)
                 {
