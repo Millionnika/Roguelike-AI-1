@@ -1,1 +1,1 @@
-v0.6.28-spacecombat-sector-spawning-split
+v0.6.29-spacecombat-runtime-loop-split

@@ -166,6 +166,10 @@
 - Секторный спавн/cleanup вынесен в `SpaceCombatSceneController_SectorSpawning.cs`: `SpawnEnemyFromTimeline`, `SpawnSectorBases`, `SpawnHomePortal`, `SpawnAlliedRepairBase`, cleanup и reset секторного состояния теперь отдельно; основной файл уменьшен до 2174 строк.
 - Новая рабочая опорная версия: `v0.6.28-spacecombat-sector-spawning-split`.
 - Следующий приоритет: после проверки импорта продолжать с `Update`/input или `StartRun`/reset, не трогая уже вынесенные partial-части.
+- Runtime-цикл и ввод вынесены в `SpaceCombatSceneController_RuntimeLoop.cs`: `Update`, input-handling, target assist, HUD, pause/continue, reward/perk input, travel and visuals теперь отдельно от основного bootstrap-класса.
+- Основной `SpaceCombatSceneController.cs` после этого шага уменьшен до 934 строк; в нём остался только базовый bootstrap и `LogMessage`, дубли RuntimeLoop удалены.
+- Текущая рабочая опорная версия: `v0.6.29-spacecombat-runtime-loop-split`.
+- Следующий приоритет: проверить, что partial-склейка чистая в Unity после refresh, и затем продолжать следующий независимый блок разрезания.
 - После завершения декомпозиции `SpaceCombatSceneController` запланировано переработать прогрессию игрока: кривая уровней, более заметные level-up бонусы, рост живучести без ощущения бессмертия.
 - После прогрессии запланирован магазин на союзных базах: сначала модули брони и энергии, затем оружие и корабли.
 - Новую систему прогрессии и магазина не внедрять до окончания оптимизации/дробления `SpaceCombatSceneController`, чтобы не разрастать связанный код в одном месте.
