@@ -1,1 +1,1 @@
-v0.6.27-spacecombat-ensure-setup-split
+v0.6.28-spacecombat-sector-spawning-split
