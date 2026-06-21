@@ -1,1 +1,1 @@
-v0.6.30-spacecombat-bootstrap-tail-split
+v0.6.30-spacecombat-bootstrap-tail-split.fix

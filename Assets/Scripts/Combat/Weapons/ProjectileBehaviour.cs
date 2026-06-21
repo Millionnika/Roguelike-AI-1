@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class ProjectileBehaviour : MonoBehaviour
 {
     private const string WeaponDebugPrefix = "[WeaponDebug]";
+    private const bool EnableWeaponDebugLogs = false;
     private const string RuntimeTrailName = "ProjectileTrailInstance";
     private Rigidbody2D body;
     private Collider2D projectileCollider;
@@ -124,8 +125,11 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         float visualOffset = weaponData != null ? weaponData.projectileRotationOffset : 0f;
         transform.rotation = Quaternion.FromToRotation(Vector3.up, direction) * Quaternion.Euler(0f, 0f, visualOffset);
         MoveProjectile(direction * speed, 0f);
-        Debug.Log(
-            $"{WeaponDebugPrefix} Projectile init: projectile={name} owner={(ownerObject != null ? ownerObject.name : "None")} team={ownerFaction} damage={damage:0.##}");
+        if (EnableWeaponDebugLogs)
+        {
+            Debug.Log(
+                $"{WeaponDebugPrefix} Projectile init: projectile={name} owner={(ownerObject != null ? ownerObject.name : "None")} team={ownerFaction} damage={damage:0.##}");
+        }
     }
 
     public void ForceDespawn()
@@ -323,31 +327,34 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             return;
         }
 
-        Debug.Log($"{WeaponDebugPrefix} Projectile hit candidate: {other.name}");
+        if (EnableWeaponDebugLogs)
+        {
+            Debug.Log($"{WeaponDebugPrefix} Projectile hit candidate: {other.name}");
+        }
 
         if (IsOwnerCollider(other))
         {
-            Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: owner collider.");
+            if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: owner collider.");
             return;
         }
 
         TeamMember targetTeamMember = ResolveTeamMember(other);
         if (targetTeamMember == null)
         {
-            Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: no TeamMember.");
+            if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: no TeamMember.");
             return;
         }
 
         IDamageable damageable = ResolveDamageable(other);
         if (damageable == null)
         {
-            Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: no IDamageable.");
+            if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: no IDamageable.");
             return;
         }
 
         if (ownerFaction != CombatFaction.Neutral && targetTeamMember.Faction == ownerFaction)
         {
-            Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: same team {ownerFaction}.");
+            if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: same team {ownerFaction}.");
             return;
         }
 
@@ -369,7 +376,10 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             SpawnMissileExplosionVfx(hitPoint);
         }
         SpawnImpactVfx(hitPoint);
-        Debug.Log($"{WeaponDebugPrefix} Projectile damage applied to {other.name}: {damage:0.##}");
+        if (EnableWeaponDebugLogs)
+        {
+            Debug.Log($"{WeaponDebugPrefix} Projectile damage applied to {other.name}: {damage:0.##}");
+        }
         Despawn();
     }
 
@@ -449,7 +459,10 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             };
 
             splashDamageable.TakeDamage(splashInfo);
-            Debug.Log($"{WeaponDebugPrefix} Missile splash damage applied to {splashCollider.name}: {splashDamage:0.##}");
+            if (EnableWeaponDebugLogs)
+            {
+                Debug.Log($"{WeaponDebugPrefix} Missile splash damage applied to {splashCollider.name}: {splashDamage:0.##}");
+            }
         }
     }
 
