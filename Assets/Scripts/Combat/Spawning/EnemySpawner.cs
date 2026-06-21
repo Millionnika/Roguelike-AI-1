@@ -129,8 +129,9 @@ public sealed class EnemySpawner : MonoBehaviour
             WarnNoCompatibleWeapons(shipData, enemyWeapon);
         }
 
+        const float EnemyDamageCurveMultiplier = 0.7f;
         float enemyDamage = enemyWeapon != null
-            ? Mathf.Max(1f, enemyWeapon.damage * Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale)
+            ? Mathf.Max(1f, enemyWeapon.damage * Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale * EnemyDamageCurveMultiplier)
             : Mathf.Max(6f, 10f * sanitizedLevelScale);
 
         float weaponCooldown = enemyWeapon != null
@@ -189,7 +190,7 @@ public sealed class EnemySpawner : MonoBehaviour
             Armor = armorValue,
             MaxHull = hullValue,
             Hull = hullValue,
-            WeaponDamageMultiplier = Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale,
+            WeaponDamageMultiplier = Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale * EnemyDamageCurveMultiplier,
             Prefab = enemyPrefab,
             SourceShipData = shipData,
             BaseBodyColor = bodyRenderer != null ? bodyRenderer.color : Color.white,

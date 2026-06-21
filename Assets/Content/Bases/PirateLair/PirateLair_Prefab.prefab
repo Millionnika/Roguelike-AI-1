@@ -452,7 +452,7 @@ MonoBehaviour:
   continuousSpawnCount: 3
   continuousSpawnIntervalSeconds: 5.1000004
   continuousSpawnStartDelay: 2
-  enemyShipData: {fileID: 11400000, guid: 52dd8629756d26e4f9781f98ff26100d, type: 2}
+  enemyShipData: {fileID: 11400000, guid: 0e4a0e9f7559d1040a0cfe42b5c60a4c, type: 2}
   enemyPrefab: {fileID: 0}
   baseWeaponData: {fileID: 11400000, guid: 7246d980d378def40b28e3734ac895f3, type: 2}
   spawnPoints:

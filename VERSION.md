@@ -1,1 +1,1 @@
-v0.6.22-pirate-base-weapon-visual-fix
+v0.6.23-enemy-ship-balance
