@@ -884,6 +884,10 @@ public partial class SpaceCombatSceneController
         {
             lastOverviewClickTime = Time.unscaledTime;
             lastOverviewClickPosition = screenPosition;
+            if (engageAutoApproach)
+            {
+                ApplyOverviewAutoApproach();
+            }
         }
 
         return selected;
@@ -923,6 +927,20 @@ public partial class SpaceCombatSceneController
         }
 
         return Vector2.Distance(lastWorldClickPosition, screenPosition) <= WorldDoubleClickMaxDistance;
+    }
+
+    private void ApplyOverviewAutoApproach()
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null || targetingController == null)
+        {
+            return;
+        }
+
+        UpdatePlayerTargetAssist(
+            0f,
+            Vector2.zero,
+            new PointerInputState(false, Vector2.zero, false));
     }
 
     private bool IsGameplayHudBlocked(Vector2 screenPosition)

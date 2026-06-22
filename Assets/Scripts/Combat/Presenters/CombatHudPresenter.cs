@@ -234,7 +234,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 if (row.Kind == OverviewRowKind.Portal)
                 {
                     return row.TargetTransform != null &&
-                           targetingController.TrySelectFromOverview(row.TargetTransform, row.DisplayName, engageAutoApproach);
+                           targetingController.TrySelectFromOverview(row.TargetTransform, row.DisplayName, engageAutoApproach, false);
                 }
 
                 return baseLair != null && baseLair.IsAlive && targetingController.TrySelectFromOverview(baseLair, engageAutoApproach);
