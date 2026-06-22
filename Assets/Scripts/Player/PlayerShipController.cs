@@ -13,6 +13,8 @@ public sealed class PlayerShipController : MonoBehaviour
     private Sprite shieldFallbackSprite;
     private Action<ShipEquipmentState> equipmentChanged;
     private Action<string, string> combatLogMessage;
+    private float appliedCapacitorBonus;
+    private float appliedCapacitorRechargeRateBonus;
 
     public PlayerShip Player => player;
     public ShipEquipmentState EquipmentState => equipmentState;
@@ -72,6 +74,9 @@ public sealed class PlayerShipController : MonoBehaviour
             return;
         }
 
+        appliedCapacitorBonus = 0f;
+        appliedCapacitorRechargeRateBonus = 0f;
+
         player.Speed = Mathf.Max(0.1f, ship.maxSpeed);
         player.Acceleration = Mathf.Max(0.1f, ship.acceleration);
         player.Drag = Mathf.Max(0f, ship.drag);
@@ -93,6 +98,7 @@ public sealed class PlayerShipController : MonoBehaviour
 
         ApplyShipVisualFromPrefab(ship);
         ConfigureEquipment(ship);
+        ResetEnergyDistribution();
         ConfigurePlayerDamageReceiver();
 
         if (resetProgress)
@@ -130,6 +136,71 @@ public sealed class PlayerShipController : MonoBehaviour
     public float GetHullPercent()
     {
         return player != null ? player.HullPercent : 0f;
+    }
+
+    public void SetEnergyDistribution(float weaponShare, float shieldShare, float engineShare)
+    {
+        if (equipmentState != null)
+        {
+            equipmentState.SetEnergyDistribution(weaponShare, shieldShare, engineShare);
+        }
+
+        if (player != null)
+        {
+            player.SetEnergyDistribution(weaponShare, shieldShare, engineShare);
+        }
+
+        equipmentChanged?.Invoke(equipmentState);
+    }
+
+    public void ResetEnergyDistribution()
+    {
+        SetEnergyDistribution(1f, 1f, 1f);
+    }
+
+    public void AddOwnedModule(ModuleDataSO module)
+    {
+        if (module == null || equipmentState == null)
+        {
+            return;
+        }
+
+        equipmentState.OwnedModules.Add(module);
+        equipmentChanged?.Invoke(equipmentState);
+    }
+
+    public void RefreshInstalledModuleBonuses()
+    {
+        if (player == null || equipmentState == null)
+        {
+            return;
+        }
+
+        float nextCapacitorBonus = 0f;
+        float nextRechargeBonus = 0f;
+        for (int i = 0; i < equipmentState.InstalledModules.Count; i++)
+        {
+            ModuleDataSO module = equipmentState.InstalledModules[i];
+            if (module == null)
+            {
+                continue;
+            }
+
+            nextCapacitorBonus += Mathf.Max(0f, module.capacitorFlatBonus);
+            nextRechargeBonus += Mathf.Max(0f, module.capacitorRechargeRateBonus);
+        }
+
+        float bonusDelta = nextCapacitorBonus - appliedCapacitorBonus;
+        float newMaxCapacitor = Mathf.Max(1f, player.MaxCapacitor + bonusDelta);
+        float newCapacitor = Mathf.Clamp(player.Capacitor + bonusDelta, 0f, newMaxCapacitor);
+        player.MaxCapacitor = newMaxCapacitor;
+        player.Capacitor = newCapacitor;
+
+        float rechargeDelta = nextRechargeBonus - appliedCapacitorRechargeRateBonus;
+        player.CapacitorRechargeRate = Mathf.Max(0.1f, player.CapacitorRechargeRate + rechargeDelta);
+
+        appliedCapacitorBonus = nextCapacitorBonus;
+        appliedCapacitorRechargeRateBonus = nextRechargeBonus;
     }
 
     private void ConfigureEquipment(ShipDataSO ship)
@@ -176,6 +247,19 @@ public sealed class PlayerShipController : MonoBehaviour
                 ? ship.startingModules[i]
                 : null;
             equipmentState.InstalledModules[i] = moduleData;
+        }
+
+        equipmentState.OwnedModules.Clear();
+        if (ship.startingModules != null)
+        {
+            for (int i = 0; i < ship.startingModules.Count; i++)
+            {
+                ModuleDataSO moduleData = ship.startingModules[i];
+                if (moduleData != null)
+                {
+                    equipmentState.OwnedModules.Add(moduleData);
+                }
+            }
         }
 
         equipmentChanged?.Invoke(equipmentState);

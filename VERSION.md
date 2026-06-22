@@ -1,1 +1,1 @@
-v0.6.50-equipment-menu-reformat.fix
+v0.6.57-reactor-loot-missile-balance.fix

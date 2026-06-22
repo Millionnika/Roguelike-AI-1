@@ -161,6 +161,12 @@ public partial class SpaceCombatSceneController
             encounterFlowController.StartRun();
         }
 
+        if (resetRunState)
+        {
+            SetAutoPilotEnabled(false);
+            firstEnemyModuleDropGranted = false;
+        }
+
         ShowStartMenu(false);
         if (encounterFlowController != null)
         {
@@ -172,6 +178,7 @@ public partial class SpaceCombatSceneController
         gamePaused = false;
         pauseSettingsOpened = false;
         pendingConfirmAction = ConfirmAction.None;
+        suppressPointerMovementUntilRelease = false;
         confirmationDialogPresenter?.Hide();
         EnsurePlayerProgressionController();
         playerProgressionController?.ResetRunState();
@@ -227,6 +234,13 @@ public partial class SpaceCombatSceneController
         encounterStartHullPercent = player != null ? player.HullPercent : 1f;
         LogMessage(Localize("log_launch") + availableShips[selectedShipIndex].displayName);
         LogMessage(Localize("log_sector_scan"));
+
+        if (autoPilotEnabled && player != null && player.Transform != null)
+        {
+            playerModuleController?.EnableAutopilotCombatModules();
+            autoPilotRetargetDelayTimer = 0f;
+            UpdateAutoPilotTarget(player);
+        }
     }
 
     private void ResumeRun()
@@ -305,11 +319,14 @@ public partial class SpaceCombatSceneController
     private void HandleRewardChoiceInput()
     {
         Vector2 pointerPosition;
-        if (TryGetPrimaryPointerDown(out pointerPosition) &&
-            encounterFlowController != null &&
-            encounterFlowController.TryHandleRewardChoicePointer(pointerPosition))
+        if (TryGetPrimaryPointerDown(out pointerPosition))
         {
-            return;
+            ConsumeUiPointerDown();
+            if (encounterFlowController != null &&
+                encounterFlowController.TryHandleRewardChoicePointer(pointerPosition))
+            {
+                return;
+            }
         }
 
         Keyboard keyboard = Keyboard.current;
@@ -335,11 +352,14 @@ public partial class SpaceCombatSceneController
     private void HandleNonCombatInput()
     {
         Vector2 pointerPosition;
-        if (TryGetPrimaryPointerDown(out pointerPosition) &&
-            encounterFlowController != null &&
-            encounterFlowController.TryHandleNonCombatPointer(pointerPosition))
+        if (TryGetPrimaryPointerDown(out pointerPosition))
         {
-            return;
+            ConsumeUiPointerDown();
+            if (encounterFlowController != null &&
+                encounterFlowController.TryHandleNonCombatPointer(pointerPosition))
+            {
+                return;
+            }
         }
 
         Keyboard keyboard = Keyboard.current;
@@ -486,11 +506,14 @@ public partial class SpaceCombatSceneController
     private void HandleEncounterChoiceInput()
     {
         Vector2 pointerPosition;
-        if (TryGetPrimaryPointerDown(out pointerPosition) &&
-            encounterFlowController != null &&
-            encounterFlowController.TryHandleChoicePointer(pointerPosition))
+        if (TryGetPrimaryPointerDown(out pointerPosition))
         {
-            return;
+            ConsumeUiPointerDown();
+            if (encounterFlowController != null &&
+                encounterFlowController.TryHandleChoicePointer(pointerPosition))
+            {
+                return;
+            }
         }
 
         Keyboard keyboard = Keyboard.current;
@@ -622,21 +645,30 @@ public partial class SpaceCombatSceneController
         {
             if (pauseMenuPresenter != null && pauseMenuPresenter.IsHudButtonClicked(pointerPosition))
             {
+                ConsumeUiPointerDown();
                 SetPaused(true);
                 return;
             }
 
             if (playerModuleController != null && playerModuleController.TryToggleModuleFromHud(pointerPosition))
             {
+                ConsumeUiPointerDown();
                 return;
             }
 
             if (TrySelectTargetFromOverview(pointerPosition))
             {
+                ConsumeUiPointerDown();
                 return;
             }
 
-            if (!IsGameplayHudBlocked(pointerPosition) && TrySelectTargetFromWorld(pointerPosition))
+            if (IsGameplayHudBlocked(pointerPosition))
+            {
+                ConsumeUiPointerDown();
+                return;
+            }
+
+            if (TrySelectTargetFromWorld(pointerPosition))
             {
                 suppressPointerMovementUntilRelease = true;
                 return;
@@ -1165,17 +1197,19 @@ public partial class SpaceCombatSceneController
 
     private void UpdatePlayer(float deltaTime)
     {
-        player.UpdateCapacitor(deltaTime);
-        player.UpdatePassiveRecovery(deltaTime);
-        player.HitFlashTimer = Mathf.Max(0f, player.HitFlashTimer - deltaTime * 3.6f);
-        player.ThrusterPulse += deltaTime * (2.4f + player.Velocity.magnitude * 0.4f);
         if (!player.IsAlive())
         {
             gameOver = true;
             ShowGameOverPanel(true);
             LogMessage(Localize("log_hull_breach"), "critical");
             statusText.text = Localize("status_gameover");
+            return;
         }
+
+        player.UpdateCapacitor(deltaTime);
+        player.UpdatePassiveRecovery(deltaTime);
+        player.HitFlashTimer = Mathf.Max(0f, player.HitFlashTimer - deltaTime * 3.6f);
+        player.ThrusterPulse += deltaTime * (2.4f + player.Velocity.magnitude * 0.4f);
     }
 
     private void UpdateCombat(float deltaTime)
@@ -1230,7 +1264,25 @@ public partial class SpaceCombatSceneController
 
     private void UpdatePerkSelectionInput()
     {
+        Vector2 pointerPosition;
+        if (TryGetPrimaryPointerDown(out pointerPosition) && IsPointerOverAnyUi(pointerPosition))
+        {
+            ConsumeUiPointerDown();
+        }
+
         playerProgressionController?.TickPerkSelectionInput();
+    }
+
+    private void ConsumeUiPointerDown()
+    {
+        suppressPointerMovementUntilRelease = true;
+        movementService?.ResetState();
+
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer != null)
+        {
+            activePlayer.MoveCommandActive = false;
+        }
     }
 
     private void SpawnScrapPickup(Vector3 position, EnemyShip enemy)
@@ -1260,6 +1312,51 @@ public partial class SpaceCombatSceneController
             resources,
             player != null ? player.Transform : null,
             (collectedAmount, total) => LogMessage("Scrap +" + collectedAmount + " (всего: " + total + ")", "warning"));
+        TrySpawnGuaranteedModulePickup(position);
+    }
+
+    private void TrySpawnGuaranteedModulePickup(Vector3 position)
+    {
+        if (firstEnemyModuleDropGranted)
+        {
+            return;
+        }
+
+        ModuleDataSO module = guaranteedFirstKillModuleDrop;
+        if (module == null)
+        {
+            module = Resources.Load<ModuleDataSO>("Modules/Reactor");
+            guaranteedFirstKillModuleDrop = module;
+        }
+
+        if (module == null || worldRoot == null)
+        {
+            return;
+        }
+
+        firstEnemyModuleDropGranted = true;
+
+        GameObject pickupObject = new GameObject("ModulePickup_Reactor");
+        pickupObject.transform.SetParent(worldRoot, true);
+        pickupObject.transform.position = new Vector3(position.x + 0.45f, position.y - 0.2f, 0f);
+
+        SpriteRenderer renderer = pickupObject.AddComponent<SpriteRenderer>();
+        renderer.sprite = module.icon != null ? module.icon : circleSprite;
+        renderer.color = module.icon != null ? Color.white : new Color(0.38f, 0.92f, 1f, 0.95f);
+        renderer.sortingOrder = 19;
+
+        ModulePickupBehaviour pickup = pickupObject.AddComponent<ModulePickupBehaviour>();
+        pickup.Initialize(
+            module,
+            player != null ? player.Transform : null,
+            collectedModule =>
+            {
+                AddModuleToInventory(collectedModule);
+                string moduleName = collectedModule != null && !string.IsNullOrWhiteSpace(collectedModule.displayName)
+                    ? collectedModule.displayName
+                    : "Module";
+                LogMessage("Модуль получен: " + moduleName, "info");
+            });
     }
 
     private void UpdateTimelineSpawner(float deltaTime)

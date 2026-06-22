@@ -238,6 +238,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private void NotifyEquipmentStateChanged()
     {
         ShipEquipmentState state = CurrentEquipmentState;
+        playerShipController?.RefreshInstalledModuleBonuses();
         targetingController?.SetEquipmentState(state);
         EquipmentStateChanged?.Invoke(state);
         RefreshEquipmentUi();

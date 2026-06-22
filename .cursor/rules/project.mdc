@@ -184,6 +184,33 @@
 - Сетка инвентаря и оружейные слоты оставлены квадратными, чтобы их можно было редактировать вручную в сцене без `Empty`.
 - Текущая опорная версия после рефактора раскладки: `v0.6.50-equipment-menu-reformat.fix`.
 - Следующий приоритет: при необходимости подцепить иконки текущего стокового оружия в 3 оружейных слота и затем уже только тонко настроить spacing.
+- Сломанные варианты `EquipmentMenu*` удалены из `GameScene`: в `InspectorUI` оставлен один чистый сценовый `EquipmentMenu`, выключенный по умолчанию, чтобы панель не перекрывала игру.
+- `ModuleInventoryPanelController` теперь привязывается к сценовой иерархии `Panel/ShipFrame/WeaponsFrame/ModulesFrame/StatsFrame/InventoryFrame`, заполняет оружейные слоты из `InstalledWeapons`, модули из `InstalledModules`, инвентарь минимум на 30 квадратных ячеек и убирает текст `Empty` у пустых слотов.
+- В сценовой иерархии заранее созданы редактируемые ячейки: 3 `WeaponSlot`, 3 `ModuleSlot` и 30 `InventorySlot` с дочерними `Icon`/`Label`, чтобы панель можно было править руками без runtime-генерации пустых квадратов.
+- Открытие/закрытие меню работает через существующие `LOADOUT`, `I`, `Esc` и кнопку `CloseButton`; при открытии бой ставится на паузу, при закрытии `Time.timeScale` возвращается в `1`.
+- Исправлен поиск `Canvas` для случая, когда `ModuleInventoryPanelController` добавляется на `SpaceCombatSceneController`, а `InspectorUI` лежит рядом в иерархии: теперь есть fallback на родительский или любой Canvas в сцене.
+- Текущая опорная версия после чистой пересборки меню: `v0.6.51-equipment-menu-clean.fix`.
+- Следующий приоритет: проверить меню в Play Mode визуально и при необходимости только тонко поправить размеры/spacing уже в сценовой иерархии.
+- Исправлена смерть игрока при `Hull = 0`: `UpdatePlayer()` теперь проверяет `IsAlive()` до пассивного восстановления и сразу переводит бой в `GameOver`, а `PlayerStats.UpdatePassiveRecovery()` больше не регенерирует мёртвый корабль.
+- Причина бага была в порядке кадра: урон наносился в `UpdateCombat()` после `UpdatePlayer()`, а на следующем кадре реген корпуса успевал поднять `Hull` выше нуля до проверки смерти.
+- Текущая опорная версия после фикса смерти игрока: `v0.6.52-player-death-fix`.
+- Следующий приоритет: коротко проверить в Play Mode, что при пробитии корпуса игрок сразу уходит в `Game Over` и больше не “воскресает” регеном.
+- Исправлен респавн-цикл автопилота: `StartRun()` теперь сбрасывает хвост `suppressPointerMovementUntilRelease`, а если автопилот был включён, после подготовки нового корабля заново включает боевые модули, снимает retarget delay и сразу выбирает новую цель уже после спавна сектора.
+- Исправлен leak кликов по модальным UI: `RewardChoice`, `EncounterChoice`, `NonCombat`, `PerkSelection` и `GameOver` теперь помечают pointer как consumed через `suppressPointerMovementUntilRelease`, а `IsPointerOverAnyUi()` блокирует не только `Selectable`, но и любой `Graphic` с `raycastTarget`, включая dimmer/background модальных панелей.
+- Текущая опорная версия после фикса автопилота и UI-ввода: `v0.6.53-autopilot-ui-input-fix`.
+- Следующий приоритет: проверить в Play Mode два сценария подряд: `смерть -> Retry -> AUTO ON`, и `клик по perk/reward button` без ложного move-command после отпускания кнопки мыши.
+- Снят регресс прошлого фикса: общий `IsGameplayHudBlocked()` больше не перехватывает `PauseButton` раньше `pauseMenuPresenter.IsHudButtonClicked(...)`, поэтому внутриигровое pause-меню снова открывается кликом по кнопке.
+- Полный `Retry`/новый run теперь принудительно стартует с `AUTO OFF` через `SetAutoPilotEnabled(false)` внутри `StartRun(resetRunState: true)`, чтобы автопилот не залипал после смерти и не отнимал ручное управление у нового корабля.
+- Текущая опорная версия после rollback-fix автопилота и паузы: `v0.6.54-autopilot-pause-regression-fix`.
+- Следующий приоритет: вручную проверить три сценария подряд: `PauseButton`, `AUTO OFF после Retry`, `ручное управление новым кораблём без самопроизвольного автоподхода`.
+- Восстановлено управление мышью по космосу: из `IsPointerOverAnyUi()` убрана слишком широкая блокировка по любому `Graphic.raycastTarget`, потому что она считала мышь “над UI” почти всегда и ломала world-click/move.
+- Модальные выборы продолжают блокировать клик отдельными early-return ветками (`RewardChoice`, `EncounterChoice`, `NonCombat`, `PerkSelection`, `GameOver`), поэтому возврат узкой проверки не открывает обратно старый leak целиком.
+- Текущая опорная версия после возврата мышиного world-input: `v0.6.55-mouse-input-restore.fix`.
+- Следующий приоритет: руками проверить четыре сценария подряд: `клик по космосу`, `клик по perk/reward`, `PauseButton`, `Retry -> AUTO OFF`.
+- Восстановлена сама панель паузы: в сцене `GameScene` снова создан `InspectorUI/PauseMenu` с `Dimmer`, `Panel` и кнопками `pause_resume`, `pause_settings`, `pause_menu`, `pause_exit`; `PauseButton` больше не уводит игру в паузу “в пустоту”.
+- Для authored HUD добавлен защитный fallback: если `PauseButton` есть, а `PauseMenu` в сцене отсутствует, `PauseMenuPresenter` теперь может достроить runtime-меню без дубликатов благодаря `HasMenu`.
+- Текущая опорная версия после восстановления pause menu: `v0.6.56-pause-menu-restore.fix`.
+- Следующий приоритет: вручную проверить сценарий `PauseButton -> меню паузы открывается -> Continue закрывает меню и снимает паузу`.
 - Выделены хвостовые UI/sprite helper-методы в `SpaceCombatSceneController_VisualHelpers.cs`; основной `SpaceCombatSceneController.cs` уменьшен до 3440 строк и снова компилируется без ошибок.
 - Текущая рабочая опорная версия: `v0.6.20-spacecombat-visual-helpers-split`.
 - Следующий приоритет: дробить только небольшие независимые блоки, избегая крупного bootstrap-split.
@@ -260,3 +287,10 @@
 - После завершения декомпозиции `SpaceCombatSceneController` запланировано переработать прогрессию игрока: кривая уровней, более заметные level-up бонусы, рост живучести без ощущения бессмертия.
 - После прогрессии запланирован магазин на союзных базах: сначала модули брони и энергии, затем оружие и корабли.
 - Новую систему прогрессии и магазина не внедрять до окончания оптимизации/дробления `SpaceCombatSceneController`, чтобы не разрастать связанный код в одном месте.
+- Рабочая версия после восстановления паузы и управления сохранена как база: `v0.6.56-pause-menu-restore.fix`.
+- Ракета игрока `Assets/Content/Weapons/Missile/Missile.asset` усилена мягко: базовый урон поднят с `28` до `32`, без изменения ракет пиратских баз.
+- Добавлен тестовый loot-модуль `Reactor`: `Assets/Resources/Modules/Reactor.asset` с иконкой в `Assets/Content/Modules/Reactor/`, бонусом `+250` к энергии и `+0.45` к скорости регенерации энергии.
+- `ModuleDataSO` получил runtime-бонусы `capacitorFlatBonus` и `capacitorRechargeRateBonus`; `PlayerShipController.RefreshInstalledModuleBonuses()` накладывает/снимает их дельтой при изменении экипировки.
+- Для теста первый убитый враг нового забега гарантированно спавнит `ModulePickup_Reactor`; pickup добавляет модуль в inventory через `AddModuleToInventory`, потом модуль можно установить через меню снаряжения.
+- Текущая рабочая опорная версия: `v0.6.57-reactor-loot-missile-balance.fix`.
+- Следующий приоритет: вручную проверить в Play Mode сценарий `убить первого врага -> подобрать Reactor -> открыть EquipmentMenu -> установить модуль -> увидеть рост MaxCapacitor/regen`, затем заменить гарантированный дроп на шанс/таблицу.
