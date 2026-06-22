@@ -1,26 +1,37 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
 public sealed class ModuleInventoryPanelController : MonoBehaviour
 {
+    private const int MinInventorySlots = 30;
+
     [Header("Связь со сценой")]
     [SerializeField] private SpaceCombatSceneController sceneController;
 
-    private readonly List<ModuleSlotView> installedSlots = new List<ModuleSlotView>();
-    private readonly List<ModuleSlotView> inventorySlots = new List<ModuleSlotView>();
+    private readonly List<EquipmentSlotView> weaponSlots = new List<EquipmentSlotView>();
+    private readonly List<EquipmentSlotView> moduleSlots = new List<EquipmentSlotView>();
+    private readonly List<EquipmentSlotView> inventorySlots = new List<EquipmentSlotView>();
 
     private RectTransform rootRect;
+    private RectTransform weaponsContainer;
+    private RectTransform modulesContainer;
+    private RectTransform inventoryContainer;
     private Image shipPortraitImage;
     private TMP_Text shipNameText;
     private TMP_Text shipRoleText;
     private TMP_Text statsText;
-    private TMP_Text energyText;
     private TMP_Text hintText;
-    private RectTransform installedContainer;
-    private RectTransform inventoryContainer;
+    private RectTransform tooltipRect;
+    private Image tooltipBackground;
+    private Image tooltipIcon;
+    private TMP_Text tooltipTitleText;
+    private TMP_Text tooltipRarityText;
+    private TMP_Text tooltipStatsText;
+    private Button closeButton;
     private bool subscribed;
 
     private void OnEnable()
@@ -49,22 +60,29 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
 
         sceneController.EquipmentStateChanged += Refresh;
         subscribed = true;
-        EnsureRuntimeUi();
+        EnsureUi();
         SetVisible(false);
         Refresh(sceneController.CurrentEquipmentState);
     }
 
     public void SetVisible(bool visible)
     {
+        EnsureUi();
+        if (!visible)
+        {
+            HideTooltip();
+        }
+
         if (rootRect != null)
         {
             rootRect.gameObject.SetActive(visible);
         }
 
         Time.timeScale = visible ? 0f : 1f;
-        if (sceneController != null)
+        sceneController?.SetEquipmentMenuOpenState(visible);
+        if (visible)
         {
-            sceneController.SetEquipmentMenuOpenState(visible);
+            Refresh(sceneController != null ? sceneController.CurrentEquipmentState : null);
         }
     }
 
@@ -80,63 +98,69 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
 
     public void Refresh(ShipEquipmentState state)
     {
-        if (sceneController == null)
-        {
-            return;
-        }
-
-        EnsureRuntimeUi();
+        EnsureUi();
         if (rootRect == null)
         {
             return;
         }
 
+        HideTooltip();
+
         ShipDataSO ship = state != null ? state.ShipData : null;
-        UpdateShipHeader(ship);
-        UpdateStats(ship);
-        UpdateEnergyInfo(state);
+        RefreshShip(ship);
+        RefreshStats(ship);
 
-        int moduleSlotCount = ship != null ? Mathf.Max(0, ship.moduleSlotCount) : 0;
-        int inventoryDisplayCount = Mathf.Max(12, Mathf.Max(state != null ? state.OwnedModules.Count : 0, moduleSlotCount * 2));
+        int weaponCount = Mathf.Max(ship != null ? ship.weaponSlotCount : 0, state != null ? state.InstalledWeapons.Count : 0);
+        int moduleCount = Mathf.Max(ship != null ? ship.moduleSlotCount : 0, state != null ? state.InstalledModules.Count : 0);
+        int inventoryCount = Mathf.Max(MinInventorySlots, state != null ? state.OwnedModules.Count : 0);
 
-        RefreshSection(installedSlots, installedContainer, moduleSlotCount, true);
-        RefreshSection(inventorySlots, inventoryContainer, inventoryDisplayCount, false);
+        EnsureSlots(weaponSlots, weaponsContainer, weaponCount, "WeaponSlot");
+        EnsureSlots(moduleSlots, modulesContainer, moduleCount, "ModuleSlot");
+        EnsureSlots(inventorySlots, inventoryContainer, inventoryCount, "InventorySlot");
 
-        for (int i = 0; i < installedSlots.Count; i++)
+        for (int i = 0; i < weaponSlots.Count; i++)
+        {
+            WeaponDataSO weapon = state != null && i < state.InstalledWeapons.Count ? state.InstalledWeapons[i] : null;
+            weaponSlots[i].Bind(weapon != null, weapon != null ? weapon.icon : null, weapon != null ? weapon.name : string.Empty, false, null, null, null);
+        }
+
+        for (int i = 0; i < moduleSlots.Count; i++)
         {
             int slotIndex = i;
             ModuleDataSO module = state != null && i < state.InstalledModules.Count ? state.InstalledModules[i] : null;
-            installedSlots[i].Bind(
-                module,
-                module != null ? module.displayName : "Empty",
-                module != null ? module.category.ToString() : "Slot",
-                module != null ? "Remove" : "Empty",
+            EquipmentSlotView view = moduleSlots[i];
+            view.Bind(
+                module != null,
+                module != null ? module.icon : null,
+                module != null ? module.displayName : string.Empty,
                 module != null,
                 module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryUnequipModule(slotIndex)) : null,
-                module != null ? module.icon : null);
+                module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
+                module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null);
         }
 
         for (int i = 0; i < inventorySlots.Count; i++)
         {
             int ownedIndex = i;
             ModuleDataSO module = state != null && i < state.OwnedModules.Count ? state.OwnedModules[i] : null;
-            inventorySlots[i].Bind(
-                module,
-                module != null ? module.displayName : "Empty",
-                module != null ? module.category.ToString() : string.Empty,
-                module != null ? "Equip" : "Empty",
+            EquipmentSlotView view = inventorySlots[i];
+            view.Bind(
+                module != null,
+                module != null ? module.icon : null,
+                module != null ? module.displayName : string.Empty,
                 module != null,
                 module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryEquipOwnedModule(ownedIndex)) : null,
-                module != null ? module.icon : null);
+                module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
+                module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null);
         }
 
         if (hintText != null)
         {
-            hintText.text = "ЛКМ по модулю: экипировать или снять. I - закрыть меню.";
+            hintText.text = "I / Esc - закрыть. ЛКМ по модулю: установить или снять.";
         }
     }
 
-    private void EnsureRuntimeUi()
+    private void EnsureUi()
     {
         if (rootRect != null)
         {
@@ -155,93 +179,11 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
             return;
         }
 
-        GameObject rootGo = new GameObject("EquipmentMenu", typeof(RectTransform));
-        rootGo.transform.SetParent(canvas.transform, false);
-        rootRect = rootGo.GetComponent<RectTransform>();
-        Stretch(rootRect);
-
-        Image dim = CreateImage("Dimmer", rootRect, new Color(0f, 0f, 0f, 0.7f));
-        Stretch(dim.rectTransform);
-
-        Image panel = CreateImage("Panel", rootRect, new Color(0.04f, 0.08f, 0.12f, 0.98f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(1080f, 640f);
-        panelRect.anchoredPosition = Vector2.zero;
-        AddOutline(panel.gameObject, new Color(0.18f, 0.42f, 0.58f, 1f));
-
-        TMP_Text title = CreateText("Title", panel.transform, "МЕНЮ СНАРЯЖЕНИЯ", 28, FontStyle.Bold, new Color(0.85f, 0.95f, 1f));
-        title.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -16f), new Vector2(-24f, -54f));
-
-        Button closeButton = CreateButton(panel.transform, "CloseButton", "Закрыть", new Vector2(136f, 38f));
-        SetAnchoredRect(closeButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-156f, -16f), new Vector2(-20f, -54f));
-        closeButton.onClick.AddListener(() => SetVisible(false));
-
-        RectTransform shipFrame = CreateFrame(panel.transform, "ShipFrame", new Color(0.09f, 0.08f, 0.02f, 0.98f), new Color(0.95f, 0.9f, 0.15f, 1f));
-        SetAnchoredRect(shipFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -72f), new Vector2(210f, -200f));
-
-        shipPortraitImage = CreateImage("ShipPortrait", shipFrame, new Color(0.12f, 0.15f, 0.18f, 1f));
-        RectTransform portraitRect = shipPortraitImage.rectTransform;
-        portraitRect.anchorMin = new Vector2(0f, 1f);
-        portraitRect.anchorMax = new Vector2(1f, 1f);
-        portraitRect.pivot = new Vector2(0.5f, 1f);
-        portraitRect.sizeDelta = new Vector2(0f, 84f);
-        portraitRect.anchoredPosition = new Vector2(0f, -4f);
-        AddOutline(shipPortraitImage.gameObject, new Color(0.95f, 0.9f, 0.15f, 1f));
-
-        shipNameText = CreateText("ShipName", shipFrame, "КОРАБЛЬ", 18, FontStyle.Bold, Color.white);
-        shipNameText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(shipNameText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.35f), new Vector2(8f, 6f), new Vector2(-8f, -6f));
-
-        shipRoleText = CreateText("ShipRole", shipFrame, "Роль", 13, FontStyle.Normal, new Color(0.84f, 0.9f, 0.95f));
-        shipRoleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(shipRoleText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.18f), new Vector2(8f, 34f), new Vector2(-8f, -34f));
-
-        RectTransform modulesFrame = CreateFrame(panel.transform, "ModulesFrame", new Color(0.05f, 0.18f, 0.26f, 0.98f), new Color(0.08f, 0.62f, 0.92f, 1f));
-        SetAnchoredRect(modulesFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(226f, -72f), new Vector2(480f, -200f));
-        TMP_Text modulesLabel = CreateText("ModulesLabel", modulesFrame, "МОДУЛИ", 18, FontStyle.Bold, new Color(0.7f, 0.92f, 1f));
-        modulesLabel.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(modulesLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -6f), new Vector2(-8f, -28f));
-        installedContainer = CreateContentArea(modulesFrame, new Vector2(16f, 52f), new Vector2(-16f, -12f), 2, 116f, false);
-
-        RectTransform statsFrame = CreateFrame(panel.transform, "StatsFrame", new Color(0.11f, 0.11f, 0.12f, 0.98f), new Color(0.5f, 0.5f, 0.5f, 1f));
-        SetAnchoredRect(statsFrame, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(18f, 24f), new Vector2(360f, -214f));
-        TMP_Text statsLabel = CreateText("StatsLabel", statsFrame, "ХАРАКТЕРИСТИКИ", 18, FontStyle.Bold, new Color(0.88f, 0.9f, 0.95f));
-        statsLabel.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(statsLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -8f), new Vector2(-10f, -30f));
-        statsText = CreateText("StatsText", statsFrame, string.Empty, 15, FontStyle.Normal, new Color(0.84f, 0.88f, 0.92f));
-        statsText.alignment = TextAlignmentOptions.TopLeft;
-        statsText.textWrappingMode = TextWrappingModes.Normal;
-        SetAnchoredRect(statsText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(12f, 12f), new Vector2(-12f, -46f));
-
-        energyText = CreateText("Energy", statsFrame, string.Empty, 14, FontStyle.Bold, new Color(0.76f, 0.9f, 1f));
-        energyText.alignment = TextAlignmentOptions.BottomLeft;
-        SetAnchoredRect(energyText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(12f, 8f), new Vector2(-12f, 28f));
-
-        RectTransform inventoryFrame = CreateFrame(panel.transform, "InventoryFrame", new Color(0.12f, 0.06f, 0.08f, 0.98f), new Color(1f, 0.18f, 0.2f, 1f));
-        SetAnchoredRect(inventoryFrame, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(496f, -72f), new Vector2(-18f, -24f));
-        TMP_Text inventoryLabel = CreateText("InventoryLabel", inventoryFrame, "ИНВЕНТАРЬ", 18, FontStyle.Bold, new Color(1f, 0.75f, 0.75f));
-        inventoryLabel.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(inventoryLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -6f), new Vector2(-8f, -28f));
-        inventoryContainer = CreateContentArea(inventoryFrame, new Vector2(16f, 52f), new Vector2(-16f, -16f), 3, 180f, true);
-
-        hintText = CreateText("Hint", panel.transform, "ЛКМ по модулю: экипировать/снять. I - закрыть меню.", 13, FontStyle.Normal, new Color(0.7f, 0.82f, 0.92f));
-        hintText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(hintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(24f, 8f), new Vector2(-24f, 30f));
-
-        rootRect.gameObject.SetActive(false);
+        BuildFallbackUi(canvas.transform);
     }
 
     private bool BindAuthoredUi(Transform root)
     {
-        if (root == null)
-        {
-            return false;
-        }
-
         rootRect = root as RectTransform;
         if (rootRect == null)
         {
@@ -254,30 +196,104 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
             return false;
         }
 
+        weaponsContainer = FindRect(panel, "WeaponsFrame/Content");
+        modulesContainer = FindRect(panel, "ModulesFrame/Content");
+        inventoryContainer = FindRect(panel, "InventoryFrame/Content");
         shipPortraitImage = FindImage(panel, "ShipFrame/ShipPortrait");
         shipNameText = FindText(panel, "ShipFrame/ShipName");
         shipRoleText = FindText(panel, "ShipFrame/ShipRole");
         statsText = FindText(panel, "StatsFrame/StatsText");
-        energyText = FindText(panel, "StatsFrame/Energy");
         hintText = FindText(panel, "Hint");
-        installedContainer = FindRect(panel, "ModulesFrame/Content");
-        inventoryContainer = FindRect(panel, "InventoryFrame/Content");
+        closeButton = FindButton(panel, "CloseButton");
 
-        if (shipPortraitImage == null || shipNameText == null || shipRoleText == null || statsText == null || installedContainer == null || inventoryContainer == null)
+        if (weaponsContainer == null || modulesContainer == null || inventoryContainer == null)
         {
             return false;
         }
 
-        if (panel.Find("Title") != null)
+        if (closeButton != null)
         {
-            panel.Find("Title").gameObject.SetActive(true);
+            closeButton.onClick.RemoveAllListeners();
+            closeButton.onClick.AddListener(() => SetVisible(false));
         }
 
+        EnsureTooltip(panel);
         return true;
     }
 
-    private void UpdateShipHeader(ShipDataSO ship)
+    private void BuildFallbackUi(Transform parent)
     {
+        GameObject root = new GameObject("EquipmentMenu", typeof(RectTransform));
+        root.transform.SetParent(parent, false);
+        rootRect = root.GetComponent<RectTransform>();
+        Stretch(rootRect);
+
+        Image panel = CreateImage("Panel", rootRect, new Color(0.05f, 0.09f, 0.13f, 0.98f));
+        RectTransform panelRect = panel.rectTransform;
+        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = new Vector2(980f, 560f);
+        panelRect.anchoredPosition = Vector2.zero;
+        AddOutline(panel.gameObject, new Color(0.18f, 0.42f, 0.58f, 1f));
+
+        TMP_Text title = CreateText("Title", panel.transform, "МЕНЮ СНАРЯЖЕНИЯ", 24, FontStyle.Bold, Color.white);
+        title.alignment = TextAlignmentOptions.Center;
+        SetRect(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -10f), new Vector2(-24f, -38f));
+
+        closeButton = CreateButton(panel.transform, "CloseButton", "Закрыть", new Vector2(110f, 30f));
+        SetRect(closeButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-124f, -12f), new Vector2(-14f, -42f));
+        closeButton.onClick.AddListener(() => SetVisible(false));
+
+        RectTransform shipFrame = CreateFrame(panel.transform, "ShipFrame", new Color(0.08f, 0.08f, 0.02f, 0.98f), new Color(0.95f, 0.9f, 0.15f, 1f));
+        SetRect(shipFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -50f), new Vector2(168f, -164f));
+        shipPortraitImage = CreateImage("ShipPortrait", shipFrame, new Color(0.12f, 0.15f, 0.18f, 1f));
+        SetRect(shipPortraitImage.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -8f), new Vector2(-8f, -58f));
+        shipNameText = CreateText("ShipName", shipFrame, string.Empty, 16, FontStyle.Bold, Color.white);
+        shipNameText.alignment = TextAlignmentOptions.Center;
+        SetRect(shipNameText.rectTransform, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -62f));
+        shipRoleText = CreateText("ShipRole", shipFrame, string.Empty, 12, FontStyle.Normal, new Color(0.8f, 0.9f, 1f));
+        shipRoleText.alignment = TextAlignmentOptions.Center;
+        SetRect(shipRoleText.rectTransform, Vector2.zero, Vector2.one, new Vector2(8f, 30f), new Vector2(-8f, -84f));
+
+        RectTransform weaponsFrame = CreateFrame(panel.transform, "WeaponsFrame", new Color(0.05f, 0.18f, 0.26f, 0.98f), new Color(0.08f, 0.62f, 0.92f, 1f));
+        SetRect(weaponsFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(182f, -50f), new Vector2(492f, -164f));
+        CreateFrameLabel(weaponsFrame, "ОРУЖИЕ");
+        weaponsContainer = CreateGridContent(weaponsFrame, "Content", 3, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
+
+        RectTransform modulesFrame = CreateFrame(panel.transform, "ModulesFrame", new Color(0.05f, 0.15f, 0.21f, 0.98f), new Color(0.16f, 0.48f, 0.66f, 1f));
+        SetRect(modulesFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(182f, -176f), new Vector2(492f, -290f));
+        CreateFrameLabel(modulesFrame, "МОДУЛИ");
+        modulesContainer = CreateGridContent(modulesFrame, "Content", 3, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
+
+        RectTransform statsFrame = CreateFrame(panel.transform, "StatsFrame", new Color(0.11f, 0.11f, 0.12f, 0.98f), new Color(0.5f, 0.5f, 0.5f, 1f));
+        SetRect(statsFrame, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(18f, 18f), new Vector2(168f, -176f));
+        CreateFrameLabel(statsFrame, "ХАРАКТЕРИСТИКИ");
+        statsText = CreateText("StatsText", statsFrame, string.Empty, 13, FontStyle.Normal, Color.white);
+        statsText.alignment = TextAlignmentOptions.TopLeft;
+        statsText.textWrappingMode = TextWrappingModes.Normal;
+        SetRect(statsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(10f, 12f), new Vector2(-10f, -38f));
+
+        RectTransform inventoryFrame = CreateFrame(panel.transform, "InventoryFrame", new Color(0.12f, 0.06f, 0.08f, 0.98f), new Color(1f, 0.18f, 0.2f, 1f));
+        SetRect(inventoryFrame, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(512f, -50f), new Vector2(-18f, -290f));
+        CreateFrameLabel(inventoryFrame, "ИНВЕНТАРЬ");
+        inventoryContainer = CreateGridContent(inventoryFrame, "Content", 8, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
+
+        hintText = CreateText("Hint", panel.transform, string.Empty, 12, FontStyle.Normal, new Color(0.7f, 0.82f, 0.92f));
+        hintText.alignment = TextAlignmentOptions.Center;
+        SetRect(hintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(24f, 8f), new Vector2(-24f, 28f));
+
+        EnsureTooltip(panel.transform);
+    }
+
+    private void RefreshShip(ShipDataSO ship)
+    {
+        if (shipPortraitImage != null)
+        {
+            shipPortraitImage.sprite = ship != null ? ship.shipIcon : null;
+            shipPortraitImage.color = ship != null && ship.shipIcon != null ? Color.white : new Color(0.12f, 0.15f, 0.18f, 1f);
+        }
+
         if (shipNameText != null)
         {
             shipNameText.text = ship != null && !string.IsNullOrWhiteSpace(ship.displayName) ? ship.displayName : "КОРАБЛЬ";
@@ -287,16 +303,9 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         {
             shipRoleText.text = ship != null ? (string.IsNullOrWhiteSpace(ship.roleRu) ? ship.role : ship.roleRu) : string.Empty;
         }
-
-        if (shipPortraitImage != null)
-        {
-            shipPortraitImage.sprite = ship != null ? ship.shipIcon : null;
-            shipPortraitImage.color = ship != null && ship.shipIcon != null ? Color.white : new Color(0.12f, 0.15f, 0.18f, 1f);
-            shipPortraitImage.type = ship != null && ship.shipIcon != null ? Image.Type.Simple : Image.Type.Filled;
-        }
     }
 
-    private void UpdateStats(ShipDataSO ship)
+    private void RefreshStats(ShipDataSO ship)
     {
         if (statsText == null)
         {
@@ -305,7 +314,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
 
         if (ship == null)
         {
-            statsText.text = "Статистика корабля появится после выбора корпуса.";
+            statsText.text = string.Empty;
             return;
         }
 
@@ -316,89 +325,311 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
             "Щит: " + Mathf.RoundToInt(ship.maxShield) + "\n" +
             "Броня: " + Mathf.RoundToInt(ship.maxArmor) + "\n" +
             "Корпус: " + Mathf.RoundToInt(ship.maxHull) + "\n" +
-            "Ячейки оружия: " + Mathf.Max(0, ship.weaponSlotCount) + "\n" +
-            "Ячейки модулей: " + Mathf.Max(0, ship.moduleSlotCount);
+            "Оружие: " + Mathf.Max(0, ship.weaponSlotCount) + "\n" +
+            "Модули: " + Mathf.Max(0, ship.moduleSlotCount);
     }
 
-    private void UpdateEnergyInfo(ShipEquipmentState state)
-    {
-        if (energyText == null || state == null)
-        {
-            return;
-        }
-
-        energyText.text = "Энергия: орудия " + Mathf.RoundToInt(state.WeaponEnergyShare * 100f) + "%  щит " +
-                          Mathf.RoundToInt(state.ShieldEnergyShare * 100f) + "%  двигатель " +
-                          Mathf.RoundToInt(state.EngineEnergyShare * 100f) + "%";
-    }
-
-    private void RefreshSection(List<ModuleSlotView> slots, RectTransform container, int targetCount, bool installedSection)
+    private void EnsureSlots(List<EquipmentSlotView> slots, RectTransform container, int targetCount, string prefix)
     {
         if (container == null)
         {
             return;
         }
 
-        RemoveMissing(slots);
-
-        while (slots.Count > targetCount)
-        {
-            int lastIndex = slots.Count - 1;
-            if (slots[lastIndex] != null)
-            {
-                Destroy(slots[lastIndex].gameObject);
-            }
-
-            slots.RemoveAt(lastIndex);
-        }
-
         while (slots.Count < targetCount)
         {
-            ModuleSlotView view = CreateSlot(container, installedSection ? "InstalledModuleSlot_" : "InventoryModuleSlot_", slots.Count);
-            slots.Add(view);
+            int index = slots.Count;
+            Transform existing = index < container.childCount ? container.GetChild(index) : null;
+            slots.Add(CreateOrBindSlot(container, existing, prefix + "_" + (index + 1)));
         }
     }
 
-    private ModuleSlotView CreateSlot(Transform parent, string prefix, int index)
+    private EquipmentSlotView CreateOrBindSlot(RectTransform parent, Transform existing, string name)
     {
-        GameObject root = new GameObject(prefix + (index + 1), typeof(RectTransform), typeof(Image), typeof(Button));
-        root.transform.SetParent(parent, false);
+        GameObject slotObject;
+        if (existing != null)
+        {
+            slotObject = existing.gameObject;
+        }
+        else
+        {
+            slotObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            slotObject.transform.SetParent(parent, false);
+            slotObject.GetComponent<RectTransform>().sizeDelta = new Vector2(42f, 42f);
+        }
 
-        RectTransform rect = root.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(0f, 78f);
+        slotObject.name = name;
+        Image background = slotObject.GetComponent<Image>();
+        if (background == null)
+        {
+            background = slotObject.AddComponent<Image>();
+        }
 
-        Image background = root.GetComponent<Image>();
-        background.color = new Color(0.05f, 0.1f, 0.14f, 0.94f);
-        AddOutline(root, new Color(0.22f, 0.4f, 0.54f, 1f));
+        Button button = slotObject.GetComponent<Button>();
+        if (button == null)
+        {
+            button = slotObject.AddComponent<Button>();
+        }
 
-        Image icon = CreateImage("Icon", root.transform, Color.white);
-        RectTransform iconRect = icon.rectTransform;
-        iconRect.anchorMin = new Vector2(0f, 0.5f);
-        iconRect.anchorMax = new Vector2(0f, 0.5f);
-        iconRect.pivot = new Vector2(0f, 0.5f);
-        iconRect.sizeDelta = new Vector2(52f, 52f);
-        iconRect.anchoredPosition = new Vector2(12f, 0f);
+        Image icon = FindImage(slotObject.transform, "Icon");
+        if (icon == null)
+        {
+            icon = CreateImage("Icon", slotObject.transform, Color.white);
+            SetRect(icon.rectTransform, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+        }
 
-        TMP_Text title = CreateText("Title", root.transform, string.Empty, 15, FontStyle.Bold, Color.white);
-        title.alignment = TextAlignmentOptions.MidlineLeft;
-        SetAnchoredRect(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(74f, -6f), new Vector2(-92f, 0f));
+        TMP_Text label = FindText(slotObject.transform, "Label");
+        if (label == null)
+        {
+            label = CreateText("Label", slotObject.transform, string.Empty, 9, FontStyle.Bold, Color.white);
+            label.alignment = TextAlignmentOptions.Center;
+            SetRect(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-2f, -2f));
+        }
 
-        TMP_Text subtitle = CreateText("Subtitle", root.transform, string.Empty, 12, FontStyle.Normal, new Color(0.7f, 0.84f, 0.95f));
-        subtitle.alignment = TextAlignmentOptions.MidlineLeft;
-        SetAnchoredRect(subtitle.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(74f, 0f), new Vector2(-92f, -8f));
+        if (slotObject.GetComponent<Outline>() == null)
+        {
+            AddOutline(slotObject, new Color(0.15f, 0.45f, 0.65f, 1f));
+        }
 
-        TMP_Text action = CreateText("Action", root.transform, string.Empty, 13, FontStyle.Bold, new Color(0.9f, 0.97f, 1f));
-        action.alignment = TextAlignmentOptions.MidlineRight;
-        SetAnchoredRect(action.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-84f, -8f), new Vector2(-12f, -8f));
+        EventTrigger eventTrigger = slotObject.GetComponent<EventTrigger>();
+        if (eventTrigger == null)
+        {
+            eventTrigger = slotObject.AddComponent<EventTrigger>();
+        }
 
-        return new ModuleSlotView(root.GetComponent<RectTransform>(), background, icon, title, subtitle, action, root.GetComponent<Button>());
+        return new EquipmentSlotView(slotObject.GetComponent<RectTransform>(), background, icon, label, button, eventTrigger);
     }
 
-    private RectTransform CreateContentArea(Transform parent, Vector2 offsetMin, Vector2 offsetMax, int columns, float cellWidth, bool stretchHeight)
+    private void EnsureTooltip(Transform parent)
     {
-        GameObject content = new GameObject("Content", typeof(RectTransform), typeof(GridLayoutGroup));
-        content.transform.SetParent(parent, false);
+        if (tooltipRect != null || parent == null)
+        {
+            return;
+        }
 
+        Transform existing = parent.Find("Tooltip");
+        if (existing != null)
+        {
+            tooltipRect = existing as RectTransform;
+            tooltipBackground = existing.GetComponent<Image>();
+        }
+        else
+        {
+            GameObject tooltipObject = new GameObject("Tooltip", typeof(RectTransform), typeof(Image));
+            tooltipObject.transform.SetParent(parent, false);
+            tooltipRect = tooltipObject.GetComponent<RectTransform>();
+            tooltipBackground = tooltipObject.GetComponent<Image>();
+            tooltipRect.anchorMin = new Vector2(0f, 1f);
+            tooltipRect.anchorMax = new Vector2(0f, 1f);
+            tooltipRect.pivot = new Vector2(0f, 1f);
+            tooltipRect.sizeDelta = new Vector2(280f, 150f);
+            tooltipRect.anchoredPosition = new Vector2(520f, -72f);
+            AddOutline(tooltipObject, new Color(0.25f, 0.58f, 0.82f, 1f));
+        }
+
+        if (tooltipBackground == null)
+        {
+            tooltipBackground = tooltipRect.gameObject.AddComponent<Image>();
+        }
+
+        tooltipBackground.color = new Color(0.03f, 0.06f, 0.08f, 0.98f);
+        tooltipBackground.raycastTarget = false;
+
+        tooltipIcon = FindImage(tooltipRect, "Icon");
+        if (tooltipIcon == null)
+        {
+            tooltipIcon = CreateImage("Icon", tooltipRect, new Color(0.08f, 0.14f, 0.18f, 1f));
+            SetRect(tooltipIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -12f), new Vector2(72f, -72f));
+            AddOutline(tooltipIcon.gameObject, new Color(0.25f, 0.58f, 0.82f, 1f));
+        }
+
+        tooltipTitleText = FindText(tooltipRect, "Title");
+        if (tooltipTitleText == null)
+        {
+            tooltipTitleText = CreateText("Title", tooltipRect, string.Empty, 16, FontStyle.Bold, Color.white);
+            tooltipTitleText.alignment = TextAlignmentOptions.TopLeft;
+            SetRect(tooltipTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -12f), new Vector2(-12f, -36f));
+        }
+
+        tooltipRarityText = FindText(tooltipRect, "Rarity");
+        if (tooltipRarityText == null)
+        {
+            tooltipRarityText = CreateText("Rarity", tooltipRect, string.Empty, 12, FontStyle.Bold, Color.white);
+            tooltipRarityText.alignment = TextAlignmentOptions.TopLeft;
+            SetRect(tooltipRarityText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -38f), new Vector2(-12f, -62f));
+        }
+
+        tooltipStatsText = FindText(tooltipRect, "Bonuses");
+        if (tooltipStatsText == null)
+        {
+            tooltipStatsText = CreateText("Bonuses", tooltipRect, string.Empty, 12, FontStyle.Normal, new Color(0.82f, 0.92f, 1f));
+            tooltipStatsText.alignment = TextAlignmentOptions.TopLeft;
+            tooltipStatsText.textWrappingMode = TextWrappingModes.Normal;
+            tooltipStatsText.overflowMode = TextOverflowModes.Overflow;
+            SetRect(tooltipStatsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 12f), new Vector2(-12f, -82f));
+        }
+
+        tooltipRect.gameObject.SetActive(false);
+    }
+
+    private void ShowModuleTooltip(ModuleDataSO module, RectTransform sourceRect)
+    {
+        if (module == null)
+        {
+            HideTooltip();
+            return;
+        }
+
+        EnsureTooltip(rootRect != null ? rootRect : transform);
+        if (tooltipRect == null)
+        {
+            return;
+        }
+
+        Color rarityColor = GetRarityColor(module.rarity);
+        tooltipRect.gameObject.SetActive(true);
+        tooltipRect.SetAsLastSibling();
+
+        Outline outline = tooltipRect.GetComponent<Outline>();
+        if (outline != null)
+        {
+            outline.effectColor = rarityColor;
+        }
+
+        if (tooltipIcon != null)
+        {
+            tooltipIcon.sprite = module.icon;
+            tooltipIcon.color = module.icon != null ? Color.white : new Color(0.08f, 0.14f, 0.18f, 1f);
+            tooltipIcon.enabled = true;
+        }
+
+        if (tooltipTitleText != null)
+        {
+            tooltipTitleText.text = string.IsNullOrWhiteSpace(module.displayName) ? module.name : module.displayName;
+            tooltipTitleText.color = rarityColor;
+        }
+
+        if (tooltipRarityText != null)
+        {
+            tooltipRarityText.text = GetRarityLabel(module.rarity);
+            tooltipRarityText.color = rarityColor;
+        }
+
+        if (tooltipStatsText != null)
+        {
+            tooltipStatsText.text = BuildModuleBonusText(module);
+        }
+
+        PositionTooltip(sourceRect);
+    }
+
+    private void HideTooltip()
+    {
+        if (tooltipRect != null)
+        {
+            tooltipRect.gameObject.SetActive(false);
+        }
+    }
+
+    private void PositionTooltip(RectTransform sourceRect)
+    {
+        if (tooltipRect == null || sourceRect == null)
+        {
+            return;
+        }
+
+        RectTransform parentRect = tooltipRect.parent as RectTransform;
+        if (parentRect == null)
+        {
+            return;
+        }
+
+        Canvas canvas = parentRect.GetComponentInParent<Canvas>();
+        Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        Vector3[] corners = new Vector3[4];
+        sourceRect.GetWorldCorners(corners);
+        Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, screenPoint, camera, out Vector2 localPoint))
+        {
+            return;
+        }
+
+        Rect parentBounds = parentRect.rect;
+        Vector2 topLeft = new Vector2(parentBounds.xMin, parentBounds.yMax);
+        Vector2 anchoredPosition = localPoint - topLeft + new Vector2(16f, -8f);
+        Vector2 size = tooltipRect.sizeDelta;
+        float maxX = Mathf.Max(8f, parentBounds.width - size.x - 8f);
+        float minY = Mathf.Min(-8f, -parentBounds.height + size.y + 8f);
+        anchoredPosition.x = Mathf.Clamp(anchoredPosition.x, 8f, maxX);
+        anchoredPosition.y = Mathf.Clamp(anchoredPosition.y, minY, -8f);
+        tooltipRect.anchoredPosition = anchoredPosition;
+    }
+
+    private static string BuildModuleBonusText(ModuleDataSO module)
+    {
+        if (module == null)
+        {
+            return string.Empty;
+        }
+
+        System.Text.StringBuilder builder = new System.Text.StringBuilder(96);
+        builder.AppendLine("Бонусы:");
+        bool hasBonus = false;
+        if (module.capacitorFlatBonus > 0f)
+        {
+            builder.Append("+").Append(module.capacitorFlatBonus.ToString("0")).AppendLine(" к запасу энергии");
+            hasBonus = true;
+        }
+
+        if (module.capacitorRechargeRateBonus > 0f)
+        {
+            builder.Append("+").Append(module.capacitorRechargeRateBonus.ToString("0.##")).AppendLine(" к регенерации энергии");
+            hasBonus = true;
+        }
+
+        if (!hasBonus)
+        {
+            builder.Append("Нет активных бонусов");
+        }
+
+        return builder.ToString();
+    }
+
+    private static string GetRarityLabel(ModuleRarity rarity)
+    {
+        switch (rarity)
+        {
+            case ModuleRarity.Uncommon: return "Необычный (лучше базового)";
+            case ModuleRarity.Rare: return "Редкий (сильный)";
+            case ModuleRarity.Epic: return "Эпический (очень сильный)";
+            case ModuleRarity.Prototype: return "Прототип (особый)";
+            default: return "Обычный (базовый)";
+        }
+    }
+
+    private static Color GetRarityColor(ModuleRarity rarity)
+    {
+        switch (rarity)
+        {
+            case ModuleRarity.Uncommon: return new Color(0.32f, 0.95f, 0.48f, 1f);
+            case ModuleRarity.Rare: return new Color(0.28f, 0.62f, 1f, 1f);
+            case ModuleRarity.Epic: return new Color(0.72f, 0.36f, 1f, 1f);
+            case ModuleRarity.Prototype: return new Color(1f, 0.78f, 0.18f, 1f);
+            default: return new Color(0.76f, 0.82f, 0.86f, 1f);
+        }
+    }
+
+    private void CreateFrameLabel(RectTransform parent, string text)
+    {
+        TMP_Text label = CreateText("Label", parent, text, 14, FontStyle.Bold, Color.white);
+        label.alignment = TextAlignmentOptions.Center;
+        SetRect(label.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -6f), new Vector2(-8f, -28f));
+    }
+
+    private RectTransform CreateGridContent(Transform parent, string name, int columns, float cellSize, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        GameObject content = new GameObject(name, typeof(RectTransform), typeof(GridLayoutGroup));
+        content.transform.SetParent(parent, false);
         RectTransform rect = content.GetComponent<RectTransform>();
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
@@ -406,33 +637,26 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         rect.offsetMax = offsetMax;
 
         GridLayoutGroup grid = content.GetComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(cellWidth, 78f);
-        grid.spacing = new Vector2(8f, 8f);
-        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+        grid.cellSize = new Vector2(cellSize, cellSize);
+        grid.spacing = new Vector2(6f, 6f);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = Mathf.Max(1, columns);
+        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
         grid.childAlignment = TextAnchor.UpperLeft;
         grid.padding = new RectOffset(0, 0, 0, 0);
-
-        ContentSizeFitter fitter = content.AddComponent<ContentSizeFitter>();
-        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-        fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
-
         return rect;
     }
 
     private Canvas GetCanvas()
     {
-        if (sceneController != null)
+        Canvas canvas = sceneController != null ? sceneController.GetComponentInChildren<Canvas>(true) : null;
+        if (canvas != null)
         {
-            Canvas canvas = sceneController.GetComponentInChildren<Canvas>(true);
-            if (canvas != null)
-            {
-                return canvas;
-            }
+            return canvas;
         }
 
-        return FindAnyObjectByType<Canvas>(FindObjectsInactive.Include);
+        canvas = GetComponentInParent<Canvas>(true);
+        return canvas != null ? canvas : FindAnyObjectByType<Canvas>(FindObjectsInactive.Include);
     }
 
     private void Unsubscribe()
@@ -443,17 +667,6 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         }
 
         subscribed = false;
-    }
-
-    private void RemoveMissing(List<ModuleSlotView> slots)
-    {
-        for (int i = slots.Count - 1; i >= 0; i--)
-        {
-            if (slots[i] == null)
-            {
-                slots.RemoveAt(i);
-            }
-        }
     }
 
     private static Image CreateImage(string name, Transform parent, Color color)
@@ -474,7 +687,6 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         text.fontSize = size;
         text.fontStyle = fontStyle == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal;
         text.color = color;
-        text.alignment = TextAlignmentOptions.MidlineLeft;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Ellipsis;
         text.raycastTarget = false;
@@ -491,15 +703,17 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         Image image = go.GetComponent<Image>();
         image.color = new Color(0.08f, 0.16f, 0.22f, 0.98f);
 
-        TMP_Text text = CreateText("Label", go.transform, label, 16, FontStyle.Bold, Color.white);
+        TMP_Text text = CreateText("Label", go.transform, label, 14, FontStyle.Bold, Color.white);
         text.alignment = TextAlignmentOptions.Center;
-        RectTransform textRect = text.rectTransform;
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = Vector2.zero;
-        textRect.offsetMax = Vector2.zero;
-
+        Stretch(text.rectTransform);
         return go.GetComponent<Button>();
+    }
+
+    private static RectTransform CreateFrame(Transform parent, string name, Color fillColor, Color outlineColor)
+    {
+        Image frame = CreateImage(name, parent, fillColor);
+        AddOutline(frame.gameObject, outlineColor);
+        return frame.rectTransform;
     }
 
     private static Image FindImage(Transform root, string path)
@@ -514,18 +728,16 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         return found != null ? found.GetComponent<TMP_Text>() : null;
     }
 
+    private static Button FindButton(Transform root, string path)
+    {
+        Transform found = root != null ? root.Find(path) : null;
+        return found != null ? found.GetComponent<Button>() : null;
+    }
+
     private static RectTransform FindRect(Transform root, string path)
     {
         Transform found = root != null ? root.Find(path) : null;
         return found != null ? found as RectTransform : null;
-    }
-
-    private static RectTransform CreateFrame(Transform parent, string name, Color fillColor, Color outlineColor)
-    {
-        Image frame = CreateImage(name, parent, fillColor);
-        RectTransform rect = frame.rectTransform;
-        AddOutline(frame.gameObject, outlineColor);
-        return rect;
     }
 
     private static void AddOutline(GameObject target, Color color)
@@ -535,7 +747,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         outline.effectDistance = new Vector2(1f, -1f);
     }
 
-    private static void SetAnchoredRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    private static void SetRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
     {
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
@@ -551,67 +763,98 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         rect.offsetMax = Vector2.zero;
     }
 
-    private sealed class ModuleSlotView
+    private sealed class EquipmentSlotView
     {
-        public readonly RectTransform Rect;
-        public readonly Image Background;
-        public readonly Image Icon;
-        public readonly TMP_Text Title;
-        public readonly TMP_Text Subtitle;
-        public readonly TMP_Text ActionLabel;
-        public readonly Button Button;
+        private readonly RectTransform rectTransform;
+        private readonly Image background;
+        private readonly Image icon;
+        private readonly TMP_Text label;
+        private readonly Button button;
+        private readonly EventTrigger eventTrigger;
 
-        public ModuleSlotView(RectTransform rect, Image background, Image icon, TMP_Text title, TMP_Text subtitle, TMP_Text actionLabel, Button button)
+        public RectTransform RectTransform => rectTransform;
+
+        public EquipmentSlotView(RectTransform rectTransform, Image background, Image icon, TMP_Text label, Button button, EventTrigger eventTrigger)
         {
-            Rect = rect;
-            Background = background;
-            Icon = icon;
-            Title = title;
-            Subtitle = subtitle;
-            ActionLabel = actionLabel;
-            Button = button;
+            this.rectTransform = rectTransform;
+            this.background = background;
+            this.icon = icon;
+            this.label = label;
+            this.button = button;
+            this.eventTrigger = eventTrigger;
         }
 
-        public GameObject gameObject => Rect != null ? Rect.gameObject : null;
-
-        public void Bind(ModuleDataSO module, string title, string subtitle, string actionLabel, bool interactable, UnityEngine.Events.UnityAction onClick, Sprite icon)
+        public void Bind(
+            bool hasItem,
+            Sprite itemIcon,
+            string fallbackLabel,
+            bool interactable,
+            UnityEngine.Events.UnityAction onClick,
+            UnityEngine.Events.UnityAction onPointerEnter,
+            UnityEngine.Events.UnityAction onPointerExit)
         {
-            if (Background != null)
+            if (background != null)
             {
-                Background.color = module != null ? new Color(0.08f, 0.16f, 0.22f, 0.98f) : new Color(0.05f, 0.1f, 0.14f, 0.72f);
+                background.color = hasItem
+                    ? new Color(0.12f, 0.22f, 0.30f, 1f)
+                    : new Color(0.07f, 0.12f, 0.16f, 1f);
             }
 
-            if (Icon != null)
+            if (icon != null)
             {
-                Icon.sprite = icon;
-                Icon.enabled = module != null && icon != null;
-                Icon.color = module != null ? Color.white : new Color(1f, 1f, 1f, 0.18f);
+                icon.sprite = itemIcon;
+                icon.enabled = hasItem && itemIcon != null;
+                icon.color = Color.white;
             }
 
-            if (Title != null)
+            if (label != null)
             {
-                Title.text = title;
+                label.text = hasItem && itemIcon == null ? Shorten(fallbackLabel) : string.Empty;
             }
 
-            if (Subtitle != null)
+            if (button != null)
             {
-                Subtitle.text = subtitle;
-            }
-
-            if (ActionLabel != null)
-            {
-                ActionLabel.text = actionLabel;
-            }
-
-            if (Button != null)
-            {
-                Button.interactable = interactable;
-                Button.onClick.RemoveAllListeners();
+                button.onClick.RemoveAllListeners();
+                button.interactable = interactable;
                 if (onClick != null)
                 {
-                    Button.onClick.AddListener(onClick);
+                    button.onClick.AddListener(onClick);
                 }
             }
+
+            if (eventTrigger != null)
+            {
+                eventTrigger.triggers.Clear();
+                if (onPointerEnter != null)
+                {
+                    AddTrigger(eventTrigger, EventTriggerType.PointerEnter, onPointerEnter);
+                }
+
+                if (onPointerExit != null)
+                {
+                    AddTrigger(eventTrigger, EventTriggerType.PointerExit, onPointerExit);
+                }
+            }
+        }
+
+        private static void AddTrigger(EventTrigger trigger, EventTriggerType type, UnityEngine.Events.UnityAction action)
+        {
+            EventTrigger.Entry entry = new EventTrigger.Entry
+            {
+                eventID = type
+            };
+            entry.callback.AddListener(_ => action());
+            trigger.triggers.Add(entry);
+        }
+
+        private static string Shorten(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return string.Empty;
+            }
+
+            return value.Length <= 4 ? value : value.Substring(0, 4).ToUpperInvariant();
         }
     }
 }

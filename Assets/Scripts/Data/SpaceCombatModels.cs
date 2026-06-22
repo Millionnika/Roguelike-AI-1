@@ -12,6 +12,23 @@ internal enum ModuleType
     Afterburner
 }
 
+public enum ModuleCategory
+{
+    Weapon,
+    Defense,
+    Engine,
+    Utility
+}
+
+public enum ModuleRarity
+{
+    Common,
+    Uncommon,
+    Rare,
+    Epic,
+    Prototype
+}
+
 internal enum EnemyCombatPhase
 {
     Attack,
@@ -111,9 +128,13 @@ public sealed class ShipEquipmentState
     public ShipDataSO ShipData;
     public readonly List<WeaponDataSO> InstalledWeapons = new List<WeaponDataSO>();
     public readonly List<ModuleDataSO> InstalledModules = new List<ModuleDataSO>();
+    public readonly List<ModuleDataSO> OwnedModules = new List<ModuleDataSO>();
     public readonly List<Transform> WeaponMuzzles = new List<Transform>();
     public readonly List<WeaponInstance> RuntimeWeapons = new List<WeaponInstance>();
     public readonly List<float> WeaponTimers = new List<float>();
+    public float WeaponEnergyShare = 0.34f;
+    public float ShieldEnergyShare = 0.33f;
+    public float EngineEnergyShare = 0.33f;
 
     public void ConfigureSlots(int weaponSlotCount, int moduleSlotCount)
     {
@@ -125,6 +146,29 @@ public sealed class ShipEquipmentState
         Resize(RuntimeWeapons, sanitizedWeaponSlots);
         Resize(WeaponTimers, sanitizedWeaponSlots);
         Resize(InstalledModules, sanitizedModuleSlots);
+    }
+
+    public void SetEnergyDistribution(float weaponShare, float shieldShare, float engineShare)
+    {
+        float weapon = Mathf.Max(0f, weaponShare);
+        float shield = Mathf.Max(0f, shieldShare);
+        float engine = Mathf.Max(0f, engineShare);
+        float total = weapon + shield + engine;
+
+        if (total <= 0.0001f)
+        {
+            weapon = shield = engine = 1f;
+            total = 3f;
+        }
+
+        WeaponEnergyShare = weapon / total;
+        ShieldEnergyShare = shield / total;
+        EngineEnergyShare = engine / total;
+    }
+
+    public void ResetEnergyDistribution()
+    {
+        SetEnergyDistribution(1f, 1f, 1f);
     }
 
     private static void Resize<T>(List<T> list, int targetCount)

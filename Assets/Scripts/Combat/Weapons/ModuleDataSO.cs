@@ -12,6 +12,9 @@ public sealed class ModuleDataSO : ScriptableObject
     [Tooltip("Категория модуля для инвентаря и будущих фильтров магазина.")]
     public ModuleCategory category = ModuleCategory.Utility;
 
+    [Tooltip("Редкость модуля для цвета рамки и описания в UI.")]
+    public ModuleRarity rarity = ModuleRarity.Common;
+
     [Tooltip("Базовая стоимость модуля для магазина.")]
     [Min(0)] public int scrapCost = 10;
 

@@ -1,1 +1,1 @@
-v0.6.57-reactor-loot-missile-balance.fix
+v0.6.58-module-inventory-tooltip.fix

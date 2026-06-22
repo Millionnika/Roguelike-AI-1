@@ -250,18 +250,6 @@ public sealed class PlayerShipController : MonoBehaviour
         }
 
         equipmentState.OwnedModules.Clear();
-        if (ship.startingModules != null)
-        {
-            for (int i = 0; i < ship.startingModules.Count; i++)
-            {
-                ModuleDataSO moduleData = ship.startingModules[i];
-                if (moduleData != null)
-                {
-                    equipmentState.OwnedModules.Add(moduleData);
-                }
-            }
-        }
-
         equipmentChanged?.Invoke(equipmentState);
     }
 

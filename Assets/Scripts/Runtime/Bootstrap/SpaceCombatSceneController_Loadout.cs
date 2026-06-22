@@ -76,7 +76,14 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
+        ModuleDataSO replacedModule = state.InstalledModules[slotIndex];
+        state.OwnedModules.RemoveAt(ownedIndex);
         state.InstalledModules[slotIndex] = module;
+        if (replacedModule != null)
+        {
+            state.OwnedModules.Add(replacedModule);
+        }
+
         NotifyEquipmentStateChanged();
         return true;
     }
@@ -89,12 +96,14 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
-        if (state.InstalledModules[slotIndex] == null)
+        ModuleDataSO module = state.InstalledModules[slotIndex];
+        if (module == null)
         {
             return false;
         }
 
         state.InstalledModules[slotIndex] = null;
+        state.OwnedModules.Add(module);
         NotifyEquipmentStateChanged();
         return true;
     }

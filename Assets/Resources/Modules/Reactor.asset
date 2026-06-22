@@ -225,6 +225,7 @@ MonoBehaviour:
   displayName: Reactor
   icon: {fileID: -3287826937294148423}
   category: 3
+  rarity: 1
   scrapCost: 25
   dropWeight: 1
   droppable: 1
