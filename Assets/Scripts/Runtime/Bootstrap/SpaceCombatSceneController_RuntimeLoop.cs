@@ -744,6 +744,7 @@ public partial class SpaceCombatSceneController
                     activePlayer.MoveCommandActive = true;
                     activePlayer.MoveCommandTarget = standoffPoint;
                     autoApproachCommandActive = true;
+                    movementService?.ResetState();
                 }
                 else
                 {
@@ -763,6 +764,7 @@ public partial class SpaceCombatSceneController
                 activePlayer.MoveCommandActive = true;
                 activePlayer.MoveCommandTarget = standoffPoint;
                 autoApproachCommandActive = true;
+                movementService?.ResetState();
             }
             else
             {
@@ -967,6 +969,7 @@ public partial class SpaceCombatSceneController
         activePlayer.MoveCommandTarget = standoffPoint;
         activePlayer.MoveCommandActive = true;
         autoApproachCommandActive = true;
+        movementService?.ResetState();
 
         Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
         float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed);
