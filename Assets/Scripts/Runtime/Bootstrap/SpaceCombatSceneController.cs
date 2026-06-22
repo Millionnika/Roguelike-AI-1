@@ -72,6 +72,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private NonCombatEncounterPresenter nonCombatEncounterPresenter;
     [Tooltip("Presenter РїР°РЅРµР»Рё РІС‹Р±РѕСЂР° РЅР°РіСЂР°РґС‹ РїРѕСЃР»Рµ Р·Р°РІРµСЂС€РµРЅРёСЏ Р»РѕРєР°С†РёРё.")]
     [SerializeField] private RewardChoicePresenter rewardChoicePresenter;
+    [Tooltip("Inspector: equipment menu controller")]
+    [SerializeField] private ModuleInventoryPanelController moduleInventoryPanelController;
     [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ РїСЂРёРјРµРЅРµРЅРёСЏ РЅР°РіСЂР°Рґ MVP Рё Scrap.")]
     [SerializeField] private RunRewardController runRewardController;
     [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ С†РµР»РµР№ СЃРµРєС‚РѕСЂР°: СЃР±РѕСЂ РєРѕРЅС‚РµР№РЅРµСЂРѕРІ, СѓРґРµСЂР¶Р°РЅРёРµ Р·РѕРЅС‹ Рё СЃРєР°РЅРёСЂРѕРІР°РЅРёРµ Р°РЅРѕРјР°Р»РёРё.")]
@@ -238,6 +240,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private float postCombatCompletionTimer = -1f;
     private bool postCombatCompletionPending;
     private bool postCombatPortalOpen;
+    private bool equipmentMenuOpen;
     [SerializeField, Min(0.5f)] private float postCombatCompletionDelay = 6f;
     private float lastOverviewClickTime = -999f;
     private Vector2 lastOverviewClickPosition;

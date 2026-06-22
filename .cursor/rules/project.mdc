@@ -150,6 +150,9 @@
 - Текущий статус MCP: связь рабочая через активный Unity-инстанс, лишний автозапуск из project settings не нужен.
 - После диагностики выяснилось, что `ProjectSettings/McpUnitySettings.json` был привязан к старому порту `8090`; он переведён на `8081`, а `AutoStartServer` включён, чтобы мост поднимался вместе с Unity Editor.
 - Текущая задача MCP-инфраструктуры: подтвердить, что Unity снова регистрирует инстанс и `mcpforunity://instances` перестаёт возвращать `instance_count: 0`.
+- Добавлено отдельное меню снаряжения для модулей корабля: `ModuleInventoryPanelController` строит runtime overlay, показывает `Installed` и `Inventory`, позволяет экипировать и снимать модули, а `SpaceCombatSceneController` получил API для работы с инвентарём модулей.
+- Меню снаряжения открывается кнопкой `LOADOUT` и горячей клавишей `I`; при открытии бой ставится на паузу через `Time.timeScale = 0`.
+- Текущая опорная версия после добавления меню: `v0.6.43-equipment-menu`.
 - Выделены хвостовые UI/sprite helper-методы в `SpaceCombatSceneController_VisualHelpers.cs`; основной `SpaceCombatSceneController.cs` уменьшен до 3440 строк и снова компилируется без ошибок.
 - Текущая рабочая опорная версия: `v0.6.20-spacecombat-visual-helpers-split`.
 - Следующий приоритет: дробить только небольшие независимые блоки, избегая крупного bootstrap-split.

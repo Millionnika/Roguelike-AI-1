@@ -1,1 +1,1 @@
-v0.6.42-mcp-bridge-fix
+v0.6.43-equipment-menu

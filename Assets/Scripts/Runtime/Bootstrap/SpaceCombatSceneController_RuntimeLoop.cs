@@ -64,8 +64,22 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        if (moduleInventoryPanelController != null && moduleInventoryPanelController.IsVisible())
+        {
+            HandleEquipmentMenuInput();
+            UpdateHud();
+            return;
+        }
+
         float deltaTime = Time.deltaTime;
         Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
+        {
+            ToggleEquipmentMenu();
+            UpdateHud();
+            return;
+        }
+
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
             SetPaused(true);
@@ -107,6 +121,21 @@ public partial class SpaceCombatSceneController
         }
 
         startMenuPresenter?.TickInput();
+    }
+
+    private void HandleEquipmentMenuInput()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
+        {
+            ToggleEquipmentMenu();
+            return;
+        }
+
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            ToggleEquipmentMenu();
+        }
     }
 
     private void RefreshEquipmentUi()
@@ -237,6 +266,7 @@ public partial class SpaceCombatSceneController
             IsNonCombatPanelVisible() ||
             IsEncounterChoicePanelVisible() ||
             IsSectorMapPanelVisible() ||
+            IsEquipmentMenuVisible() ||
             IsLevelUpPending();
 
         Time.timeScale = freezeGameplay ? 0f : 1f;
@@ -260,6 +290,11 @@ public partial class SpaceCombatSceneController
     private bool IsSectorWarpInProgress()
     {
         return encounterFlowController != null && encounterFlowController.IsSectorWarpInProgress;
+    }
+
+    private bool IsEquipmentMenuVisible()
+    {
+        return moduleInventoryPanelController != null && moduleInventoryPanelController.IsVisible();
     }
 
     private bool IsRewardChoicePanelVisible()

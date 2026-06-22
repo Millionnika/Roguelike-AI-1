@@ -94,6 +94,7 @@ public partial class SpaceCombatSceneController
             EnsurePauseMenuPresenter();
             pauseMenuPresenter.Bind(uiRoot);
             BindAutoPilotButton(uiRoot);
+            CreateEquipmentMenuButton(uiRoot);
             EnsurePerkSelectionPresenter();
             perkSelectionPresenter.Bind(uiRoot);
             EnsureGameOverPresenter();
@@ -138,6 +139,7 @@ public partial class SpaceCombatSceneController
         EnsurePauseMenuPresenter();
         pauseMenuPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
         BindAutoPilotButton(uiRoot);
+        CreateEquipmentMenuButton(uiRoot);
         CreateStatusLabel(uiRoot);
         EnsurePerkSelectionPresenter();
         perkSelectionPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
@@ -437,6 +439,43 @@ public partial class SpaceCombatSceneController
         rect.sizeDelta = new Vector2(700f, 28f);
         rect.anchoredPosition = new Vector2(-150f, -10f);
         statusText.gameObject.SetActive(false);
+    }
+
+    private void CreateEquipmentMenuButton(Transform parent)
+    {
+        Transform existing = parent.Find("EquipmentMenuButton");
+        if (existing != null)
+        {
+            Button existingButton = existing.GetComponent<Button>();
+            if (existingButton == null)
+            {
+                existingButton = existing.gameObject.AddComponent<Button>();
+            }
+
+            existingButton.onClick.RemoveAllListeners();
+            existingButton.onClick.AddListener(ToggleEquipmentMenu);
+            if (existing.Find("Label") is Transform labelTransform)
+            {
+                TMP_Text label = labelTransform.GetComponent<TMP_Text>();
+                if (label != null)
+                {
+                    label.text = "LOADOUT";
+                }
+            }
+
+            return;
+        }
+
+        UiButtonView button = CreateMenuButton(parent, "EquipmentMenuButton", new Vector2(1f, 1f), new Vector2(-122f, -64f), new Vector2(110f, 40f));
+        if (button.Label != null)
+        {
+            button.Label.text = "LOADOUT";
+            button.Label.fontSize = 16f;
+        }
+
+        Button buttonComponent = button.Rect.GetComponent<Button>();
+        buttonComponent.onClick.RemoveAllListeners();
+        buttonComponent.onClick.AddListener(ToggleEquipmentMenu);
     }
 
     private void EnsureEncounterChoiceUi()

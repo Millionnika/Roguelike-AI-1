@@ -78,6 +78,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         EnsureSectorObjectiveController();
         EnsurePlayerShipController();
         EnsurePlayerModuleController();
+        EnsureModuleInventoryPanelController();
         EnsurePlayerProgressionController();
         EnsureEnemySpawner();
         EnsureTargetingController();

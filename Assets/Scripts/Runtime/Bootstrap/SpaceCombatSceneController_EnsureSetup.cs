@@ -445,6 +445,26 @@ public partial class SpaceCombatSceneController
         }
     }
 
+    private void EnsureModuleInventoryPanelController()
+    {
+        if (moduleInventoryPanelController == null)
+        {
+            moduleInventoryPanelController = GetComponent<ModuleInventoryPanelController>();
+        }
+
+        if (moduleInventoryPanelController == null)
+        {
+            moduleInventoryPanelController = FindAnyObjectByType<ModuleInventoryPanelController>(FindObjectsInactive.Include);
+        }
+
+        if (moduleInventoryPanelController == null)
+        {
+            moduleInventoryPanelController = gameObject.AddComponent<ModuleInventoryPanelController>();
+        }
+
+        moduleInventoryPanelController.Bind(this);
+    }
+
     private void EnsureCombatHudPresenter()
     {
         if (combatHudPresenter == null)
