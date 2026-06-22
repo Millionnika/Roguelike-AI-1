@@ -149,6 +149,11 @@ namespace SpaceFrontier.Player
             Stats.UpdateCapacitor(deltaTime);
         }
 
+        public void UpdatePassiveRecovery(float deltaTime)
+        {
+            Stats.UpdatePassiveRecovery(deltaTime);
+        }
+
         public bool ConsumeCapacitor(float amount)
         {
             return Stats.ConsumeCapacitor(amount);

@@ -715,9 +715,9 @@ public partial class SpaceCombatSceneController
         float targetRadius = ResolveTargetRadius(targetTransform);
         float combatStandoffMultiplier = Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f);
         float combatStandoff = Mathf.Max(weaponRange * combatStandoffMultiplier, weaponRange + targetRadius * 0.45f);
-        float navigationStandoff = Mathf.Max(0.75f, targetRadius + 0.6f);
+        float navigationStandoff = Mathf.Clamp(targetRadius * 0.18f + 1.0f, 1.0f, 2.2f);
         float desiredStandoff = combatTarget ? combatStandoff : navigationStandoff;
-        float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.35f;
+        float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.3f;
         bool tooFar = distance > desiredStandoff + standoffTolerance;
         bool canAutoApproachNow = timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
 
@@ -1082,6 +1082,7 @@ public partial class SpaceCombatSceneController
     private void UpdatePlayer(float deltaTime)
     {
         player.UpdateCapacitor(deltaTime);
+        player.UpdatePassiveRecovery(deltaTime);
         player.HitFlashTimer = Mathf.Max(0f, player.HitFlashTimer - deltaTime * 3.6f);
         player.ThrusterPulse += deltaTime * (2.4f + player.Velocity.magnitude * 0.4f);
         if (!player.IsAlive())

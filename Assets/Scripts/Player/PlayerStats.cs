@@ -23,6 +23,9 @@ namespace SpaceFrontier.Player
         public float DamageMultiplier = 1f;
         public float SpeedMultiplier = 1f;
         public float RepairMultiplier = 1f;
+        public float ShieldRegenPerSecond = 6f;
+        public float ArmorRegenPerSecond = 4f;
+        public float HullRegenPerSecond = 2f;
 
         public float CapacitorPercent => MaxCapacitor <= 0f ? 0f : Capacitor / MaxCapacitor;
         public float ShieldPercent => MaxShield <= 0f ? 0f : Shield / MaxShield;
@@ -40,6 +43,30 @@ namespace SpaceFrontier.Player
             float rechargeCurve = Mathf.Max(0.25f, 3.2f * percent * (1f - percent));
             float maxRechargePerSecond = (MaxCapacitor / CapacitorRechargeTime) * 2.55f * Mathf.Max(0.1f, CapacitorRechargeRate);
             Capacitor = Mathf.Min(MaxCapacitor, Capacitor + maxRechargePerSecond * rechargeCurve * deltaTime);
+        }
+
+        public void UpdatePassiveRecovery(float deltaTime)
+        {
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            float repairScale = Mathf.Max(0.1f, RepairMultiplier);
+            if (Shield < MaxShield)
+            {
+                Shield = Mathf.Min(MaxShield, Shield + ShieldRegenPerSecond * repairScale * deltaTime);
+            }
+
+            if (Armor < MaxArmor)
+            {
+                Armor = Mathf.Min(MaxArmor, Armor + ArmorRegenPerSecond * repairScale * deltaTime);
+            }
+
+            if (Hull < MaxHull)
+            {
+                Hull = Mathf.Min(MaxHull, Hull + HullRegenPerSecond * repairScale * deltaTime);
+            }
         }
 
         public bool ConsumeCapacitor(float amount)
