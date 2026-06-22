@@ -39,6 +39,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         if (autoPilotEnabled)
         {
             autoApproachCommandActive = false;
+            movementService?.ResetState();
             playerModuleController?.EnableAutopilotCombatModules();
             targetingController?.ClearManualAutoApproachRequest();
             if (currentPlayer != null)

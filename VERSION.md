@@ -1,1 +1,1 @@
-v0.6.36-spacecombat-progression-curve
+v0.6.37-spacecombat-progression-curve.fix

@@ -114,8 +114,6 @@ public sealed class PlayerProgressionController : MonoBehaviour
         player.ExperienceToNext = CalculateExperienceToNext(player.Level);
 
         ApplyCoreGrowth(player.Level);
-        player.Shield = player.MaxShield;
-        player.Armor = player.MaxArmor;
         player.Hull = player.MaxHull;
 
         levelUpPending = true;

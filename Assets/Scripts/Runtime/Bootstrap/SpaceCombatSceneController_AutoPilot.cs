@@ -49,9 +49,19 @@ public partial class SpaceCombatSceneController
         {
             autoApproachCommandActive = false;
             targetingController?.ClearManualAutoApproachRequest();
+            movementService?.ResetState();
+
+            PlayerShip activePlayer = ResolveActivePlayer();
+            if (activePlayer != null)
+            {
+                activePlayer.MoveCommandActive = false;
+                activePlayer.MoveCommandTarget = activePlayer.Transform != null ? activePlayer.Transform.position : Vector3.zero;
+                activePlayer.Velocity = Vector2.zero;
+            }
         }
         else
         {
+            movementService?.ResetState();
             playerModuleController?.EnableAutopilotCombatModules();
             PlayerShip activePlayer = ResolveActivePlayer();
             if (activePlayer != null)

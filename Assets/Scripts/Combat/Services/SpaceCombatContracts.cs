@@ -25,6 +25,7 @@ internal interface IInputService
 internal interface IMovementService
 {
     void UpdateMovement(SpaceFrontier.Player.PlayerShip player, MovementUpdateContext context, float deltaTime);
+    void ResetState();
 }
 
 internal interface IPoolService

@@ -130,6 +130,16 @@ internal sealed class PlayerMovementService : IMovementService
         }
     }
 
+    public void ResetState()
+    {
+        velocitySmoothRef = Vector2.zero;
+        wasPointerPressed = false;
+        pointerPressDuration = 0f;
+        pointerPressWorld = Vector3.zero;
+        holdModeActive = false;
+        holdWorldTarget = Vector3.zero;
+    }
+
     private void HandlePointerMode(PlayerShip player, MovementUpdateContext context, float deltaTime)
     {
         bool pointerPressed = context.PointerState.HasPointer && context.PointerState.PrimaryPressed;
