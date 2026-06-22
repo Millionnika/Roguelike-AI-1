@@ -109,11 +109,6 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        if (targetingController.HasManualTargetSelection && !targetingController.TargetAllowsWeaponFire)
-        {
-            targetingController.ClearTarget();
-        }
-
         if (IsLiveHostileTargetSelected())
         {
             return;

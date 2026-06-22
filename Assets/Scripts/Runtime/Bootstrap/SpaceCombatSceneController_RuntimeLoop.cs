@@ -721,7 +721,7 @@ public partial class SpaceCombatSceneController
         float targetRadius = ResolveTargetRadius(targetTransform);
         float combatStandoffMultiplier = Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f);
         float combatStandoff = Mathf.Max(weaponRange * combatStandoffMultiplier, weaponRange + targetRadius * 0.45f);
-        float navigationStandoff = Mathf.Clamp(targetRadius * 0.02f + 0.18f, 0.18f, 0.45f);
+        float navigationStandoff = Mathf.Clamp(targetRadius * 0.05f + 0.45f, 0.5f, 1.25f);
         float desiredStandoff = combatTarget ? combatStandoff : navigationStandoff;
         float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.3f;
         bool tooFar = distance > desiredStandoff + standoffTolerance;
@@ -744,7 +744,6 @@ public partial class SpaceCombatSceneController
                     activePlayer.MoveCommandActive = true;
                     activePlayer.MoveCommandTarget = standoffPoint;
                     autoApproachCommandActive = true;
-                    movementService?.ResetState();
                 }
                 else
                 {
@@ -764,7 +763,6 @@ public partial class SpaceCombatSceneController
                 activePlayer.MoveCommandActive = true;
                 activePlayer.MoveCommandTarget = standoffPoint;
                 autoApproachCommandActive = true;
-                movementService?.ResetState();
             }
             else
             {
@@ -958,7 +956,7 @@ public partial class SpaceCombatSceneController
         }
 
         float targetRadius = ResolveTargetRadius(targetTransform);
-        float navigationStandoff = Mathf.Clamp(targetRadius * 0.02f + 0.18f, 0.18f, 0.45f);
+        float navigationStandoff = Mathf.Clamp(targetRadius * 0.05f + 0.45f, 0.5f, 1.25f);
         float desiredStandoff = combatTarget
             ? Mathf.Max(GetPrimaryWeaponRange() * Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f), GetPrimaryWeaponRange() + targetRadius * 0.45f)
             : navigationStandoff;
@@ -969,7 +967,6 @@ public partial class SpaceCombatSceneController
         activePlayer.MoveCommandTarget = standoffPoint;
         activePlayer.MoveCommandActive = true;
         autoApproachCommandActive = true;
-        movementService?.ResetState();
 
         Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
         float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed);
