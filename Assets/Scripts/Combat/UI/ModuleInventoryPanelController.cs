@@ -149,6 +149,12 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
             return;
         }
 
+        Transform authoredRoot = canvas.transform.Find("EquipmentMenu");
+        if (authoredRoot != null && BindAuthoredUi(authoredRoot))
+        {
+            return;
+        }
+
         GameObject rootGo = new GameObject("EquipmentMenu", typeof(RectTransform));
         rootGo.transform.SetParent(canvas.transform, false);
         rootRect = rootGo.GetComponent<RectTransform>();
@@ -227,6 +233,47 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         SetAnchoredRect(hintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(24f, 8f), new Vector2(-24f, 30f));
 
         rootRect.gameObject.SetActive(false);
+    }
+
+    private bool BindAuthoredUi(Transform root)
+    {
+        if (root == null)
+        {
+            return false;
+        }
+
+        rootRect = root as RectTransform;
+        if (rootRect == null)
+        {
+            return false;
+        }
+
+        Transform panel = root.Find("Panel");
+        if (panel == null)
+        {
+            return false;
+        }
+
+        shipPortraitImage = FindImage(panel, "ShipFrame/ShipPortrait");
+        shipNameText = FindText(panel, "ShipFrame/ShipName");
+        shipRoleText = FindText(panel, "ShipFrame/ShipRole");
+        statsText = FindText(panel, "StatsFrame/StatsText");
+        energyText = FindText(panel, "StatsFrame/Energy");
+        hintText = FindText(panel, "Hint");
+        installedContainer = FindRect(panel, "ModulesFrame/Content");
+        inventoryContainer = FindRect(panel, "InventoryFrame/Content");
+
+        if (shipPortraitImage == null || shipNameText == null || shipRoleText == null || statsText == null || installedContainer == null || inventoryContainer == null)
+        {
+            return false;
+        }
+
+        if (panel.Find("Title") != null)
+        {
+            panel.Find("Title").gameObject.SetActive(true);
+        }
+
+        return true;
     }
 
     private void UpdateShipHeader(ShipDataSO ship)
@@ -453,6 +500,24 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         textRect.offsetMax = Vector2.zero;
 
         return go.GetComponent<Button>();
+    }
+
+    private static Image FindImage(Transform root, string path)
+    {
+        Transform found = root != null ? root.Find(path) : null;
+        return found != null ? found.GetComponent<Image>() : null;
+    }
+
+    private static TMP_Text FindText(Transform root, string path)
+    {
+        Transform found = root != null ? root.Find(path) : null;
+        return found != null ? found.GetComponent<TMP_Text>() : null;
+    }
+
+    private static RectTransform FindRect(Transform root, string path)
+    {
+        Transform found = root != null ? root.Find(path) : null;
+        return found != null ? found as RectTransform : null;
     }
 
     private static RectTransform CreateFrame(Transform parent, string name, Color fillColor, Color outlineColor)
