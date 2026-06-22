@@ -15,12 +15,12 @@ public sealed class PlayerProgressionController : MonoBehaviour
     [SerializeField, Range(1.05f, 1.5f)] private float experienceGrowthFactor = 1.22f;
     [SerializeField, Min(0f)] private float experienceLevelBonus = 12f;
 
-    [SerializeField, Min(0f)] private float shieldGrowthFlat = 20f;
-    [SerializeField, Min(0f)] private float shieldGrowthPercent = 0.08f;
-    [SerializeField, Min(0f)] private float armorGrowthFlat = 16f;
-    [SerializeField, Min(0f)] private float armorGrowthPercent = 0.06f;
-    [SerializeField, Min(0f)] private float hullGrowthFlat = 12f;
-    [SerializeField, Min(0f)] private float hullGrowthPercent = 0.05f;
+    [SerializeField, Min(0f)] private float shieldGrowthFlat = 24f;
+    [SerializeField, Min(0f)] private float shieldGrowthPercent = 0.1f;
+    [SerializeField, Min(0f)] private float armorGrowthFlat = 20f;
+    [SerializeField, Min(0f)] private float armorGrowthPercent = 0.08f;
+    [SerializeField, Min(0f)] private float hullGrowthFlat = 10f;
+    [SerializeField, Min(0f)] private float hullGrowthPercent = 0.045f;
 
     [SerializeField, Min(0f)] private float damageBonusBase = 0.12f;
     [SerializeField, Min(0f)] private float damageBonusPerLevel = 0.01f;
