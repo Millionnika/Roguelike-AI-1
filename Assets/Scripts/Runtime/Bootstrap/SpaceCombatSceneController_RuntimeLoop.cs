@@ -959,7 +959,23 @@ public partial class SpaceCombatSceneController
             position = screenPosition
         };
         eventSystem.RaycastAll(eventData, UiRaycastResults);
-        return UiRaycastResults.Count > 0;
+
+        for (int i = 0; i < UiRaycastResults.Count; i++)
+        {
+            GameObject hitObject = UiRaycastResults[i].gameObject;
+            if (hitObject == null)
+            {
+                continue;
+            }
+
+            Selectable selectable = hitObject.GetComponentInParent<Selectable>();
+            if (selectable != null && selectable.interactable)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void UpdateVirtualJoystick()
