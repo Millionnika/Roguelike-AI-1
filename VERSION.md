@@ -1,1 +1,1 @@
-v0.6.47-equipment-menu-scene-authored.fix
+v0.6.48-equipment-menu-weapons-slots.fix
