@@ -1,1 +1,1 @@
-v0.6.59-progression-inventory-upgrade.fix
+v0.6.65-pirate-base-weapon-pivot.fix

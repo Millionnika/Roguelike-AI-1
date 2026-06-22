@@ -304,3 +304,22 @@
 - `PerkSelectionPresenter` поддерживает 4 опции и клавишу `4`; если сценовый `PerkPanel` старый, четвёртая кнопка создаётся автоматически, а в `GameScene` добавлен редактируемый `PerkOption_3`.
 - В `EquipmentMenu` добавлена редактируемая ячейка `TrashSlot`; drag/drop на неё уничтожает модули из инвентаря, установленные модули и установленное оружие.
 - Текущая рабочая опорная версия: `v0.6.59-progression-inventory-upgrade.fix`.
+- Спавн кораблей у вражеских баз замедлен в 2 раза на уровне `EnemyBaseLair`, включая damage-trigger и continuous cycles.
+- Timeline-враги теперь считаются свободными патрулями сектора: максимум 5 живых patrol-врагов, они кружат вокруг точки появления и переходят в атаку только при входе игрока в aggro-radius.
+- Подкрепления, созданные базами через external spawn, не получают patrol-состояние и продолжают сразу атаковать игрока.
+- Для вражеского `E1_ShipData` скорость атаки снижена в 2 раза через runtime-множитель `WeaponInstance.CooldownMultiplier`, без изменения общего asset оружия.
+- Текущая рабочая опорная версия: `v0.6.60-sector-patrol-spawn-balance.fix`.
+- Backlog идей, которые нужно сохранить: союзные базы с меню дока/ремонтом/магазином/продажей мусора; сканер сектора; редкости врагов; фракции и репутация; события сектора; set-бонусы модулей; улучшение оружия/rare affixes; мини-боссы и финальная база/станция как цель забега.
+- Исправлен сдвиг оружия баз: `BaseDefenseBattery` больше не поворачивает авторские `WeaponMount` по умолчанию, чтобы оружие оставалось на закреплённых вручную местах; при необходимости поворот можно включить флагом `rotateWeaponMountsToTarget`.
+- Текущая рабочая опорная версия: `v0.6.61-base-weapon-anchor.fix`.
+- Схема оружия баз уточнена до безопасного варианта: `WeaponMount`, `Muzzle` и `WeaponVisualInstance` остаются на авторских позициях, а `BaseDefenseBattery` меняет только rotation у `Muzzle` и visual.
+- `rotateWeaponsToTarget` включён по умолчанию: оружие баз поворачивается к игроку, но позиция закреплённых объектов не меняется и runtime-иерархия не перестраивается.
+- Текущая рабочая опорная версия: `v0.6.63-base-weapon-fixed-rotation.fix`.
+- Исправлена ориентация визуала пиратского оружия: `BaseDefenseBattery` теперь сохраняет локальный visual rotation offset префаба и применяет `muzzle.rotation * offset`, поэтому `Minigan505_WeaponVisual` с `localRotation z=90` больше не смотрит вправо от цели.
+- Проверка на `PirateLair_Prefab`: `offsetAngle=90`, `muzzleAngleToTarget=0`, `muzzleMove=0`, `visualMove=0`.
+- Текущая рабочая опорная версия: `v0.6.64-base-weapon-visual-offset.fix`.
+- Причина оставшегося рассинхрона пиратских орудий найдена сравнением с рейдерской базой: `RailgunWeaponVisual` у рейдеров имеет чистый root-pivot и повёрнутый child `Body`, а пиратский `Minigan505_WeaponVisual` держал поворот на корне.
+- Для пиратской базы создан отдельный визуал `Assets/Content/Bases/Weapons/Base_Pirate_Minigan_WeaponVisual.prefab`: root rotation `0`, child `Body` rotation `90`, как у рейдерского подхода.
+- `Base_Pirate_Missile_360.asset` теперь ссылается на новый base-only visual prefab, а в `PirateLair_Prefab` заменены 4 `WeaponVisualInstance` под `WeaponMount_*`; общий `Minigan505_WeaponVisual` не трогался.
+- Проверка: `visualRootRotZ=0`, `bodyRotZ=90`, `weaponVisual=Assets/Content/Bases/Weapons/Base_Pirate_Minigan_WeaponVisual.prefab`, `mounts=4`, `visuals=4`, `cleanPivotWithBody=4`.
+- Текущая рабочая опорная версия: `v0.6.65-pirate-base-weapon-pivot.fix`.
