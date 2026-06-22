@@ -4,6 +4,11 @@ namespace SpaceFrontier.Player
 {
     public sealed class PlayerStats
     {
+        private const float DefaultEnergyShare = 1f / 3f;
+        private const float EnergyMultiplierPerShare = 1.25f;
+        private const float EnergyMultiplierMin = 0.75f;
+        private const float EnergyMultiplierMax = 1.5f;
+
         public float MaxShield = 400f;
         public float Shield = 400f;
         public float MaxArmor = 300f;
@@ -20,17 +25,94 @@ namespace SpaceFrontier.Player
         public int Experience;
         public int ExperienceToNext = 100;
 
-        public float DamageMultiplier = 1f;
-        public float SpeedMultiplier = 1f;
-        public float RepairMultiplier = 1f;
-        public float ShieldRegenPerSecond = 12f;
-        public float ArmorRegenPerSecond = 8f;
-        public float HullRegenPerSecond = 3.5f;
+        public float BonusWeaponDamage;
+        public float BonusWeaponRange;
+        public float BonusPickupRange;
+        public float BonusMissileExplosionRadius;
+        public int ExtraProjectileCount;
+
+        private float baseDamageMultiplier = 1f;
+        private float baseSpeedMultiplier = 1f;
+        private float baseRepairMultiplier = 1f;
+        private float baseShieldRegenPerSecond = 12f;
+        private float baseArmorRegenPerSecond = 8f;
+        private float baseHullRegenPerSecond = 3.5f;
+
+        private float weaponEnergyMultiplier = 1f;
+        private float shieldEnergyMultiplier = 1f;
+        private float engineEnergyMultiplier = 1f;
+
+        public float WeaponEnergyShare { get; private set; } = DefaultEnergyShare;
+        public float ShieldEnergyShare { get; private set; } = DefaultEnergyShare;
+        public float EngineEnergyShare { get; private set; } = DefaultEnergyShare;
+
+        public float DamageMultiplier
+        {
+            get => baseDamageMultiplier * weaponEnergyMultiplier;
+            set => baseDamageMultiplier = value / Mathf.Max(0.01f, weaponEnergyMultiplier);
+        }
+
+        public float SpeedMultiplier
+        {
+            get => baseSpeedMultiplier * engineEnergyMultiplier;
+            set => baseSpeedMultiplier = value / Mathf.Max(0.01f, engineEnergyMultiplier);
+        }
+
+        public float RepairMultiplier
+        {
+            get => baseRepairMultiplier * shieldEnergyMultiplier;
+            set => baseRepairMultiplier = value / Mathf.Max(0.01f, shieldEnergyMultiplier);
+        }
+
+        public float ShieldRegenPerSecond
+        {
+            get => baseShieldRegenPerSecond * shieldEnergyMultiplier;
+            set => baseShieldRegenPerSecond = value / Mathf.Max(0.01f, shieldEnergyMultiplier);
+        }
+
+        public float ArmorRegenPerSecond
+        {
+            get => baseArmorRegenPerSecond * shieldEnergyMultiplier;
+            set => baseArmorRegenPerSecond = value / Mathf.Max(0.01f, shieldEnergyMultiplier);
+        }
+
+        public float HullRegenPerSecond
+        {
+            get => baseHullRegenPerSecond;
+            set => baseHullRegenPerSecond = Mathf.Max(0f, value);
+        }
 
         public float CapacitorPercent => MaxCapacitor <= 0f ? 0f : Capacitor / MaxCapacitor;
         public float ShieldPercent => MaxShield <= 0f ? 0f : Shield / MaxShield;
         public float ArmorPercent => MaxArmor <= 0f ? 0f : Armor / MaxArmor;
         public float HullPercent => MaxHull <= 0f ? 0f : Hull / MaxHull;
+
+        public void ResetEnergyDistribution()
+        {
+            SetEnergyDistribution(DefaultEnergyShare, DefaultEnergyShare, DefaultEnergyShare);
+        }
+
+        public void SetEnergyDistribution(float weaponShare, float shieldShare, float engineShare)
+        {
+            float weapon = Mathf.Max(0f, weaponShare);
+            float shield = Mathf.Max(0f, shieldShare);
+            float engine = Mathf.Max(0f, engineShare);
+            float total = weapon + shield + engine;
+
+            if (total <= 0.0001f)
+            {
+                weapon = shield = engine = DefaultEnergyShare;
+                total = 1f;
+            }
+
+            WeaponEnergyShare = weapon / total;
+            ShieldEnergyShare = shield / total;
+            EngineEnergyShare = engine / total;
+
+            weaponEnergyMultiplier = CalculateEnergyMultiplier(WeaponEnergyShare);
+            shieldEnergyMultiplier = CalculateEnergyMultiplier(ShieldEnergyShare);
+            engineEnergyMultiplier = CalculateEnergyMultiplier(EngineEnergyShare);
+        }
 
         public void UpdateCapacitor(float deltaTime)
         {
@@ -48,6 +130,12 @@ namespace SpaceFrontier.Player
         public void UpdatePassiveRecovery(float deltaTime)
         {
             if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            // Мёртвый корабль не должен самовосстанавливаться регеном.
+            if (Hull <= 0f)
             {
                 return;
             }
@@ -98,6 +186,13 @@ namespace SpaceFrontier.Player
         public void AddExperience(int amount)
         {
             Experience += amount;
+        }
+
+        private static float CalculateEnergyMultiplier(float share)
+        {
+            float centeredShare = share - DefaultEnergyShare;
+            float multiplier = 1f + centeredShare * EnergyMultiplierPerShare;
+            return Mathf.Clamp(multiplier, EnergyMultiplierMin, EnergyMultiplierMax);
         }
     }
 }

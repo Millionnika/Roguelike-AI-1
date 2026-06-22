@@ -108,6 +108,75 @@ public partial class SpaceCombatSceneController
         return true;
     }
 
+    public bool TryDestroyOwnedModule(int ownedIndex)
+    {
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null || ownedIndex < 0 || ownedIndex >= state.OwnedModules.Count)
+        {
+            return false;
+        }
+
+        if (state.OwnedModules[ownedIndex] == null)
+        {
+            return false;
+        }
+
+        state.OwnedModules.RemoveAt(ownedIndex);
+        NotifyEquipmentStateChanged();
+        return true;
+    }
+
+    public bool TryDestroyInstalledWeapon(int slotIndex)
+    {
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null || slotIndex < 0 || slotIndex >= state.InstalledWeapons.Count)
+        {
+            return false;
+        }
+
+        if (playerShipController != null)
+        {
+            return playerShipController.DestroyInstalledWeapon(slotIndex);
+        }
+
+        if (state.InstalledWeapons[slotIndex] == null)
+        {
+            return false;
+        }
+
+        state.InstalledWeapons[slotIndex] = null;
+        if (slotIndex < state.RuntimeWeapons.Count)
+        {
+            state.RuntimeWeapons[slotIndex] = null;
+        }
+
+        if (slotIndex < state.WeaponTimers.Count)
+        {
+            state.WeaponTimers[slotIndex] = 0f;
+        }
+
+        NotifyEquipmentStateChanged();
+        return true;
+    }
+
+    public bool TryDestroyInstalledModule(int slotIndex)
+    {
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null || slotIndex < 0 || slotIndex >= state.InstalledModules.Count)
+        {
+            return false;
+        }
+
+        if (state.InstalledModules[slotIndex] == null)
+        {
+            return false;
+        }
+
+        state.InstalledModules[slotIndex] = null;
+        NotifyEquipmentStateChanged();
+        return true;
+    }
+
     public bool HasEquipmentMenu()
     {
         return moduleInventoryPanelController != null;

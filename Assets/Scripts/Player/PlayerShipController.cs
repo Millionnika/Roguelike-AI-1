@@ -94,6 +94,11 @@ public sealed class PlayerShipController : MonoBehaviour
         player.Capacitor = player.MaxCapacitor;
         player.CapacitorRechargeTime = Mathf.Max(1f, ship.capacitorRechargeTime);
         player.CapacitorRechargeRate = Mathf.Max(0.1f, ship.capacitorRechargeRate);
+        player.BonusWeaponDamage = 0f;
+        player.BonusWeaponRange = 0f;
+        player.BonusPickupRange = 0f;
+        player.BonusMissileExplosionRadius = 0f;
+        player.ExtraProjectileCount = 0;
         PrepareForNextEncounter();
 
         ApplyShipVisualFromPrefab(ship);
@@ -167,6 +172,38 @@ public sealed class PlayerShipController : MonoBehaviour
 
         equipmentState.OwnedModules.Add(module);
         equipmentChanged?.Invoke(equipmentState);
+    }
+
+    public bool DestroyInstalledWeapon(int slotIndex)
+    {
+        if (equipmentState == null || slotIndex < 0 || slotIndex >= equipmentState.InstalledWeapons.Count)
+        {
+            return false;
+        }
+
+        if (equipmentState.InstalledWeapons[slotIndex] == null)
+        {
+            return false;
+        }
+
+        equipmentState.InstalledWeapons[slotIndex] = null;
+        if (slotIndex < equipmentState.RuntimeWeapons.Count)
+        {
+            equipmentState.RuntimeWeapons[slotIndex] = null;
+        }
+
+        if (slotIndex < equipmentState.WeaponTimers.Count)
+        {
+            equipmentState.WeaponTimers[slotIndex] = 0f;
+        }
+
+        if (slotIndex < equipmentState.WeaponMuzzles.Count)
+        {
+            AttachWeaponVisual(null, equipmentState.WeaponMuzzles[slotIndex]);
+        }
+
+        equipmentChanged?.Invoke(equipmentState);
+        return true;
     }
 
     public void RefreshInstalledModuleBonuses()

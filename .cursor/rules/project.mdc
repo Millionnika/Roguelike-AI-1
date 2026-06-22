@@ -299,3 +299,8 @@
 - `ModuleDataSO` получил `ModuleRarity`; `Reactor` помечен как `Uncommon`, а `ModuleInventoryPanelController` показывает editable tooltip с иконкой, названием, редкостью и бонусами при наведении на модуль.
 - В сцене `GameScene` добавлен редактируемый объект `InspectorUI/EquipmentMenu/Panel/Tooltip`; runtime-код только заполняет его данными и позиционирует рядом со слотом.
 - Текущая рабочая опорная версия: `v0.6.58-module-inventory-tooltip.fix`.
+- Level-up переделан на 4 варианта выбора вместо 3: варианты берутся из пула заметных flat-бонусов к урону, щиту, броне, корпусу, энергии, регенерации, дальности оружия, дальности сбора, double-shot, AoE ракет и скорости.
+- `PlayerStats` получил накопительные combat-бонусы: flat weapon damage, weapon range, pickup range, missile explosion radius и extra projectile count; `CombatService`, `WeaponInstance`, `ProjectileBehaviour` и pickup-скрипты реально применяют эти бонусы в бою.
+- `PerkSelectionPresenter` поддерживает 4 опции и клавишу `4`; если сценовый `PerkPanel` старый, четвёртая кнопка создаётся автоматически, а в `GameScene` добавлен редактируемый `PerkOption_3`.
+- В `EquipmentMenu` добавлена редактируемая ячейка `TrashSlot`; drag/drop на неё уничтожает модули из инвентаря, установленные модули и установленное оружие.
+- Текущая рабочая опорная версия: `v0.6.59-progression-inventory-upgrade.fix`.

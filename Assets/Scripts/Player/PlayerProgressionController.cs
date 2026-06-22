@@ -6,6 +6,19 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerProgressionController : MonoBehaviour
 {
+    private const int LevelUpChoiceCount = 4;
+    private const float FlatDamageBonus = 10f;
+    private const float FlatDurabilityBonus = 250f;
+    private const float FlatCapacitorBonus = 500f;
+    private const float ShieldRegenBonus = 8f;
+    private const float ArmorRegenBonus = 6f;
+    private const float HullRegenBonus = 3f;
+    private const float CapacitorRegenBonus = 0.6f;
+    private const float WeaponRangeBonus = 1.5f;
+    private const float PickupRangeBonus = 1.5f;
+    private const float MissileExplosionRadiusBonus = 1.2f;
+    private const float SpeedBonus = 1f;
+
     [Header("Прогресс игрока")]
     [Tooltip("Если включено, сейчас ожидается выбор улучшения и gameplay должен быть поставлен на паузу.")]
     [SerializeField] private bool levelUpPending;
@@ -21,21 +34,6 @@ public sealed class PlayerProgressionController : MonoBehaviour
     [SerializeField, Min(0f)] private float armorGrowthPercent = 0.06f;
     [SerializeField, Min(0f)] private float hullGrowthFlat = 12f;
     [SerializeField, Min(0f)] private float hullGrowthPercent = 0.05f;
-
-    [SerializeField, Min(0f)] private float damageBonusBase = 0.12f;
-    [SerializeField, Min(0f)] private float damageBonusPerLevel = 0.01f;
-    [SerializeField, Min(1f)] private float shieldPerkMultiplierBase = 1.18f;
-    [SerializeField, Min(0f)] private float shieldPerkMultiplierPerLevel = 0.004f;
-    [SerializeField, Min(1f)] private float armorPerkMultiplierBase = 1.16f;
-    [SerializeField, Min(0f)] private float armorPerkMultiplierPerLevel = 0.004f;
-    [SerializeField, Min(1f)] private float hullPerkMultiplierBase = 1.14f;
-    [SerializeField, Min(0f)] private float hullPerkMultiplierPerLevel = 0.003f;
-    [SerializeField, Min(1f)] private float capacitorPerkMultiplierBase = 1.15f;
-    [SerializeField, Min(0f)] private float capacitorPerkMultiplierPerLevel = 0.004f;
-    [SerializeField, Min(0f)] private float speedBonusBase = 0.5f;
-    [SerializeField, Min(0f)] private float speedBonusPerLevel = 0.04f;
-    [SerializeField, Min(0f)] private float repairBonusBase = 0.2f;
-    [SerializeField, Min(0f)] private float repairBonusPerLevel = 0.015f;
 
     private readonly List<PerkChoice> activePerks = new List<PerkChoice>();
 
@@ -118,10 +116,7 @@ public sealed class PlayerProgressionController : MonoBehaviour
 
         levelUpPending = true;
         activePerks.Clear();
-
-        activePerks.Add(CreateDamagePerk(player.Level));
-        activePerks.Add(CreateDefensePerk(player.Level));
-        activePerks.Add(CreateUtilityPerk(player.Level));
+        AddRandomLevelUpChoices();
 
         perkSelectionPresenter?.Show(activePerks);
         logMessage?.Invoke(Localize("log_levelup"), "warning");
@@ -161,104 +156,178 @@ public sealed class PlayerProgressionController : MonoBehaviour
         player.MaxHull = Mathf.Round(player.MaxHull + hullGain);
     }
 
-    private PerkChoice CreateDamagePerk(int level)
+    private void AddRandomLevelUpChoices()
     {
-        float value = damageBonusBase + Mathf.Max(0, level - 1) * damageBonusPerLevel;
+        List<PerkChoice> pool = new List<PerkChoice>
+        {
+            CreateFlatDamagePerk(),
+            CreateShieldPerk(),
+            CreateArmorPerk(),
+            CreateHullPerk(),
+            CreateCapacitorPerk(),
+            CreateShieldRegenPerk(),
+            CreateArmorRegenPerk(),
+            CreateHullRegenPerk(),
+            CreateCapacitorRegenPerk(),
+            CreateWeaponRangePerk(),
+            CreatePickupRangePerk(),
+            CreateMissileExplosionPerk(),
+            CreateSpeedPerk()
+        };
+
+        if (player.ExtraProjectileCount <= 0)
+        {
+            pool.Add(CreateDoubleShotPerk());
+        }
+
+        while (activePerks.Count < LevelUpChoiceCount && pool.Count > 0)
+        {
+            int index = UnityEngine.Random.Range(0, pool.Count);
+            activePerks.Add(pool[index]);
+            pool.RemoveAt(index);
+        }
+    }
+
+    private PerkChoice CreateFlatDamagePerk()
+    {
         return new PerkChoice
         {
-            Label = Localize("perk_damage"),
-            Apply = () => player.DamageMultiplier += value
+            Label = Localize("perk_flat_damage"),
+            Apply = () => player.BonusWeaponDamage += FlatDamageBonus
         };
     }
 
-    private PerkChoice CreateDefensePerk(int level)
+    private PerkChoice CreateShieldPerk()
     {
-        int choice = UnityEngine.Random.Range(0, 3);
-        float levelIndex = Mathf.Max(0, level - 1);
-
-        switch (choice)
+        return new PerkChoice
         {
-            case 0:
+            Label = Localize("perk_flat_shield"),
+            Apply = () =>
             {
-                float multiplier = shieldPerkMultiplierBase + levelIndex * shieldPerkMultiplierPerLevel;
-                return new PerkChoice
-                {
-                    Label = Localize("perk_shield"),
-                    Apply = () =>
-                    {
-                        player.MaxShield = Mathf.Round(player.MaxShield * multiplier);
-                        player.Shield = player.MaxShield;
-                    }
-                };
+                player.MaxShield += FlatDurabilityBonus;
+                player.Shield = Mathf.Min(player.MaxShield, player.Shield + FlatDurabilityBonus);
             }
-            case 1:
-            {
-                float multiplier = armorPerkMultiplierBase + levelIndex * armorPerkMultiplierPerLevel;
-                return new PerkChoice
-                {
-                    Label = Localize("perk_armor"),
-                    Apply = () =>
-                    {
-                        player.MaxArmor = Mathf.Round(player.MaxArmor * multiplier);
-                        player.Armor = player.MaxArmor;
-                    }
-                };
-            }
-            default:
-            {
-                float multiplier = hullPerkMultiplierBase + levelIndex * hullPerkMultiplierPerLevel;
-                return new PerkChoice
-                {
-                    Label = Localize("perk_hull"),
-                    Apply = () =>
-                    {
-                        player.MaxHull = Mathf.Round(player.MaxHull * multiplier);
-                        player.Hull = player.MaxHull;
-                    }
-                };
-            }
-        }
+        };
     }
 
-    private PerkChoice CreateUtilityPerk(int level)
+    private PerkChoice CreateArmorPerk()
     {
-        int choice = UnityEngine.Random.Range(0, 3);
-        float levelIndex = Mathf.Max(0, level - 1);
-
-        switch (choice)
+        return new PerkChoice
         {
-            case 0:
+            Label = Localize("perk_flat_armor"),
+            Apply = () =>
             {
-                float multiplier = capacitorPerkMultiplierBase + levelIndex * capacitorPerkMultiplierPerLevel;
-                return new PerkChoice
-                {
-                    Label = Localize("perk_capacitor"),
-                    Apply = () =>
-                    {
-                        player.MaxCapacitor = Mathf.Round(player.MaxCapacitor * multiplier);
-                        player.Capacitor = player.MaxCapacitor;
-                    }
-                };
+                player.MaxArmor += FlatDurabilityBonus;
+                player.Armor = Mathf.Min(player.MaxArmor, player.Armor + FlatDurabilityBonus);
             }
-            case 1:
+        };
+    }
+
+    private PerkChoice CreateHullPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_flat_hull"),
+            Apply = () =>
             {
-                float bonus = speedBonusBase + levelIndex * speedBonusPerLevel;
-                return new PerkChoice
-                {
-                    Label = Localize("perk_speed"),
-                    Apply = () => player.Speed += bonus
-                };
+                player.MaxHull += FlatDurabilityBonus;
+                player.Hull = Mathf.Min(player.MaxHull, player.Hull + FlatDurabilityBonus);
             }
-            default:
+        };
+    }
+
+    private PerkChoice CreateCapacitorPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_flat_capacitor"),
+            Apply = () =>
             {
-                float bonus = repairBonusBase + levelIndex * repairBonusPerLevel;
-                return new PerkChoice
-                {
-                    Label = Localize("perk_repair"),
-                    Apply = () => player.RepairMultiplier += bonus
-                };
+                player.MaxCapacitor += FlatCapacitorBonus;
+                player.Capacitor = Mathf.Min(player.MaxCapacitor, player.Capacitor + FlatCapacitorBonus);
             }
-        }
+        };
+    }
+
+    private PerkChoice CreateShieldRegenPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_regen_shield"),
+            Apply = () => player.ShieldRegenPerSecond += ShieldRegenBonus
+        };
+    }
+
+    private PerkChoice CreateArmorRegenPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_regen_armor"),
+            Apply = () => player.ArmorRegenPerSecond += ArmorRegenBonus
+        };
+    }
+
+    private PerkChoice CreateHullRegenPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_regen_hull"),
+            Apply = () => player.HullRegenPerSecond += HullRegenBonus
+        };
+    }
+
+    private PerkChoice CreateCapacitorRegenPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_regen_capacitor"),
+            Apply = () => player.CapacitorRechargeRate += CapacitorRegenBonus
+        };
+    }
+
+    private PerkChoice CreateWeaponRangePerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_weapon_range"),
+            Apply = () => player.BonusWeaponRange += WeaponRangeBonus
+        };
+    }
+
+    private PerkChoice CreatePickupRangePerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_pickup_range"),
+            Apply = () => player.BonusPickupRange += PickupRangeBonus
+        };
+    }
+
+    private PerkChoice CreateDoubleShotPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_double_shot"),
+            Apply = () => player.ExtraProjectileCount = Mathf.Max(player.ExtraProjectileCount, 1)
+        };
+    }
+
+    private PerkChoice CreateMissileExplosionPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_missile_explosion"),
+            Apply = () => player.BonusMissileExplosionRadius += MissileExplosionRadiusBonus
+        };
+    }
+
+    private PerkChoice CreateSpeedPerk()
+    {
+        return new PerkChoice
+        {
+            Label = Localize("perk_flat_speed"),
+            Apply = () => player.Speed += SpeedBonus
+        };
     }
 
     private string Localize(string key)

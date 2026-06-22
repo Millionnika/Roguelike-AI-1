@@ -14,14 +14,16 @@ public sealed class ModulePickupBehaviour : MonoBehaviour
     private Transform playerTransform;
     private Action<ModuleDataSO> collectedCallback;
     private float magnetDelayTimer;
+    private float activeMagnetRadius;
     private bool collected;
 
-    public void Initialize(ModuleDataSO module, Transform player, Action<ModuleDataSO> onCollected)
+    public void Initialize(ModuleDataSO module, Transform player, Action<ModuleDataSO> onCollected, float pickupRangeBonus = 0f)
     {
         moduleData = module;
         playerTransform = player;
         collectedCallback = onCollected;
         magnetDelayTimer = Mathf.Max(0f, magnetDelay);
+        activeMagnetRadius = Mathf.Max(0f, magnetRadius + Mathf.Max(0f, pickupRangeBonus));
         collected = false;
     }
 
@@ -33,6 +35,7 @@ public sealed class ModulePickupBehaviour : MonoBehaviour
     private void Awake()
     {
         EnsurePhysicsSetup();
+        activeMagnetRadius = Mathf.Max(0f, magnetRadius);
     }
 
     private void Update()
@@ -54,7 +57,7 @@ public sealed class ModulePickupBehaviour : MonoBehaviour
         }
 
         Vector3 toPlayer = playerTransform.position - transform.position;
-        if (toPlayer.sqrMagnitude > magnetRadius * magnetRadius)
+        if (toPlayer.sqrMagnitude > activeMagnetRadius * activeMagnetRadius)
         {
             return;
         }

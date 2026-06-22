@@ -43,23 +43,32 @@ public sealed class WeaponInstance
     {
         get
         {
-            if (Data == null)
-            {
-                return 0f;
-            }
-
-            if (Data.maxRange > 0f)
-            {
-                return Data.maxRange;
-            }
-
-            if (Data.projectileMaxDistance > 0f)
-            {
-                return Data.projectileMaxDistance;
-            }
-
-            return 6f;
+            return GetEffectiveMaxRange(0f);
         }
+    }
+
+    public float GetEffectiveMaxRange(float bonusRange)
+    {
+        if (Data == null)
+        {
+            return 0f;
+        }
+
+        float range;
+        if (Data.maxRange > 0f)
+        {
+            range = Data.maxRange;
+        }
+        else if (Data.projectileMaxDistance > 0f)
+        {
+            range = Data.projectileMaxDistance;
+        }
+        else
+        {
+            range = 6f;
+        }
+
+        return Mathf.Max(0f, range + Mathf.Max(0f, bonusRange));
     }
 
     public void Tick(float deltaTime)
@@ -74,6 +83,11 @@ public sealed class WeaponInstance
 
     public bool CanFireAt(Vector3 targetWorldPosition, float targetRadius)
     {
+        return CanFireAt(targetWorldPosition, targetRadius, 0f);
+    }
+
+    public bool CanFireAt(Vector3 targetWorldPosition, float targetRadius, float bonusRange)
+    {
         if (Data == null || OwnerTransform == null || CooldownRemaining > 0f)
         {
             return false;
@@ -86,7 +100,7 @@ public sealed class WeaponInstance
             return true;
         }
 
-        float range = EffectiveMaxRange;
+        float range = GetEffectiveMaxRange(bonusRange);
         float reach = Mathf.Max(0f, range + Mathf.Max(0f, targetRadius));
         if (reach > 0f && toTarget.sqrMagnitude > reach * reach)
         {

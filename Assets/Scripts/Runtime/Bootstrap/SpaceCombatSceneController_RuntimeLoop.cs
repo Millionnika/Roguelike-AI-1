@@ -1311,7 +1311,8 @@ public partial class SpaceCombatSceneController
             amount,
             resources,
             player != null ? player.Transform : null,
-            (collectedAmount, total) => LogMessage("Scrap +" + collectedAmount + " (всего: " + total + ")", "warning"));
+            (collectedAmount, total) => LogMessage("Scrap +" + collectedAmount + " (всего: " + total + ")", "warning"),
+            player != null ? player.BonusPickupRange : 0f);
         TrySpawnGuaranteedModulePickup(position);
     }
 
@@ -1356,7 +1357,8 @@ public partial class SpaceCombatSceneController
                     ? collectedModule.displayName
                     : "Module";
                 LogMessage("Модуль получен: " + moduleName, "info");
-            });
+            },
+            player != null ? player.BonusPickupRange : 0f);
     }
 
     private void UpdateTimelineSpawner(float deltaTime)

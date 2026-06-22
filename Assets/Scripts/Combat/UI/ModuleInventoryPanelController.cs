@@ -31,8 +31,14 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
     private TMP_Text tooltipTitleText;
     private TMP_Text tooltipRarityText;
     private TMP_Text tooltipStatsText;
+    private RectTransform trashSlotRect;
+    private Image trashSlotImage;
+    private TMP_Text trashSlotLabel;
     private Button closeButton;
     private bool subscribed;
+    private int draggedWeaponSlotIndex = -1;
+    private int draggedOwnedModuleIndex = -1;
+    private int draggedInstalledModuleIndex = -1;
 
     private void OnEnable()
     {
@@ -71,6 +77,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         if (!visible)
         {
             HideTooltip();
+            ResetDragState();
         }
 
         if (rootRect != null)
@@ -105,6 +112,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         }
 
         HideTooltip();
+        ResetDragState();
 
         ShipDataSO ship = state != null ? state.ShipData : null;
         RefreshShip(ship);
@@ -120,8 +128,18 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
 
         for (int i = 0; i < weaponSlots.Count; i++)
         {
+            int weaponSlotIndex = i;
             WeaponDataSO weapon = state != null && i < state.InstalledWeapons.Count ? state.InstalledWeapons[i] : null;
-            weaponSlots[i].Bind(weapon != null, weapon != null ? weapon.icon : null, weapon != null ? weapon.name : string.Empty, false, null, null, null);
+            weaponSlots[i].Bind(
+                weapon != null,
+                weapon != null ? weapon.icon : null,
+                weapon != null ? weapon.name : string.Empty,
+                false,
+                null,
+                null,
+                null,
+                weapon != null ? (UnityEngine.Events.UnityAction)(() => BeginDragWeapon(weaponSlotIndex)) : null,
+                weapon != null ? (UnityEngine.Events.UnityAction)EndDragModule : null);
         }
 
         for (int i = 0; i < moduleSlots.Count; i++)
@@ -136,7 +154,9 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 module != null,
                 module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryUnequipModule(slotIndex)) : null,
                 module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
-                module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null);
+                module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
+                module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragInstalledModule(slotIndex)) : null,
+                module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null);
         }
 
         for (int i = 0; i < inventorySlots.Count; i++)
@@ -151,12 +171,14 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 module != null,
                 module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryEquipOwnedModule(ownedIndex)) : null,
                 module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
-                module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null);
+                module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
+                module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragOwnedModule(ownedIndex)) : null,
+                module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null);
         }
 
         if (hintText != null)
         {
-            hintText.text = "I / Esc - закрыть. ЛКМ по модулю: установить или снять.";
+            hintText.text = "I / Esc - закрыть. ЛКМ по модулю: установить или снять. Перетащите модуль в мусорку, чтобы уничтожить.";
         }
     }
 
@@ -217,6 +239,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
             closeButton.onClick.AddListener(() => SetVisible(false));
         }
 
+        EnsureTrashSlot(panel);
         EnsureTooltip(panel);
         return true;
     }
@@ -283,6 +306,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         hintText.alignment = TextAlignmentOptions.Center;
         SetRect(hintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(24f, 8f), new Vector2(-24f, 28f));
 
+        EnsureTrashSlot(panel.transform);
         EnsureTooltip(panel.transform);
     }
 
@@ -398,6 +422,143 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         }
 
         return new EquipmentSlotView(slotObject.GetComponent<RectTransform>(), background, icon, label, button, eventTrigger);
+    }
+
+    private void EnsureTrashSlot(Transform panel)
+    {
+        if (trashSlotRect != null || panel == null)
+        {
+            return;
+        }
+
+        Transform existing = panel.Find("TrashSlot");
+        if (existing != null)
+        {
+            trashSlotRect = existing as RectTransform;
+            trashSlotImage = existing.GetComponent<Image>();
+            trashSlotLabel = FindText(existing, "Label");
+        }
+        else
+        {
+            GameObject trashObject = new GameObject("TrashSlot", typeof(RectTransform), typeof(Image));
+            trashObject.transform.SetParent(panel, false);
+            trashSlotRect = trashObject.GetComponent<RectTransform>();
+            trashSlotRect.anchorMin = new Vector2(1f, 0f);
+            trashSlotRect.anchorMax = new Vector2(1f, 0f);
+            trashSlotRect.pivot = new Vector2(1f, 0f);
+            trashSlotRect.sizeDelta = new Vector2(96f, 42f);
+            trashSlotRect.anchoredPosition = new Vector2(-18f, 52f);
+            trashSlotImage = trashObject.GetComponent<Image>();
+            AddOutline(trashObject, new Color(0.95f, 0.28f, 0.22f, 1f));
+
+            trashSlotLabel = CreateText("Label", trashObject.transform, "МУСОР", 12, FontStyle.Bold, new Color(1f, 0.84f, 0.78f));
+            trashSlotLabel.alignment = TextAlignmentOptions.Center;
+            Stretch(trashSlotLabel.rectTransform);
+        }
+
+        if (trashSlotImage == null)
+        {
+            trashSlotImage = trashSlotRect.gameObject.AddComponent<Image>();
+        }
+
+        trashSlotImage.color = new Color(0.22f, 0.06f, 0.05f, 0.96f);
+        trashSlotImage.raycastTarget = true;
+
+        if (trashSlotLabel == null)
+        {
+            trashSlotLabel = CreateText("Label", trashSlotRect, "МУСОР", 12, FontStyle.Bold, new Color(1f, 0.84f, 0.78f));
+            trashSlotLabel.alignment = TextAlignmentOptions.Center;
+            Stretch(trashSlotLabel.rectTransform);
+        }
+
+        EventTrigger trigger = trashSlotRect.GetComponent<EventTrigger>();
+        if (trigger == null)
+        {
+            trigger = trashSlotRect.gameObject.AddComponent<EventTrigger>();
+        }
+
+        trigger.triggers.Clear();
+        AddEventTrigger(trigger, EventTriggerType.PointerEnter, () => SetTrashHighlight(true));
+        AddEventTrigger(trigger, EventTriggerType.PointerExit, () => SetTrashHighlight(false));
+        AddEventTrigger(trigger, EventTriggerType.Drop, TryTrashDraggedModule);
+    }
+
+    private void BeginDragOwnedModule(int ownedIndex)
+    {
+        draggedWeaponSlotIndex = -1;
+        draggedOwnedModuleIndex = ownedIndex;
+        draggedInstalledModuleIndex = -1;
+        HideTooltip();
+        SetTrashHighlight(true);
+    }
+
+    private void BeginDragInstalledModule(int slotIndex)
+    {
+        draggedWeaponSlotIndex = -1;
+        draggedInstalledModuleIndex = slotIndex;
+        draggedOwnedModuleIndex = -1;
+        HideTooltip();
+        SetTrashHighlight(true);
+    }
+
+    private void BeginDragWeapon(int slotIndex)
+    {
+        draggedWeaponSlotIndex = slotIndex;
+        draggedOwnedModuleIndex = -1;
+        draggedInstalledModuleIndex = -1;
+        HideTooltip();
+        SetTrashHighlight(true);
+    }
+
+    private void EndDragModule()
+    {
+        SetTrashHighlight(false);
+    }
+
+    private void TryTrashDraggedModule()
+    {
+        bool destroyed = false;
+        if (draggedWeaponSlotIndex >= 0)
+        {
+            destroyed = sceneController != null && sceneController.TryDestroyInstalledWeapon(draggedWeaponSlotIndex);
+        }
+        else if (draggedOwnedModuleIndex >= 0)
+        {
+            destroyed = sceneController != null && sceneController.TryDestroyOwnedModule(draggedOwnedModuleIndex);
+        }
+        else if (draggedInstalledModuleIndex >= 0)
+        {
+            destroyed = sceneController != null && sceneController.TryDestroyInstalledModule(draggedInstalledModuleIndex);
+        }
+
+        ResetDragState();
+        if (destroyed)
+        {
+            Refresh(sceneController != null ? sceneController.CurrentEquipmentState : null);
+        }
+    }
+
+    private void ResetDragState()
+    {
+        draggedWeaponSlotIndex = -1;
+        draggedOwnedModuleIndex = -1;
+        draggedInstalledModuleIndex = -1;
+        SetTrashHighlight(false);
+    }
+
+    private void SetTrashHighlight(bool highlighted)
+    {
+        if (trashSlotImage != null)
+        {
+            trashSlotImage.color = highlighted
+                ? new Color(0.55f, 0.09f, 0.07f, 1f)
+                : new Color(0.22f, 0.06f, 0.05f, 0.96f);
+        }
+
+        if (trashSlotLabel != null)
+        {
+            trashSlotLabel.text = highlighted ? "УДАЛИТЬ" : "МУСОР";
+        }
     }
 
     private void EnsureTooltip(Transform parent)
@@ -747,6 +908,21 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         outline.effectDistance = new Vector2(1f, -1f);
     }
 
+    private static void AddEventTrigger(EventTrigger trigger, EventTriggerType type, UnityEngine.Events.UnityAction action)
+    {
+        if (trigger == null || action == null)
+        {
+            return;
+        }
+
+        EventTrigger.Entry entry = new EventTrigger.Entry
+        {
+            eventID = type
+        };
+        entry.callback.AddListener(_ => action());
+        trigger.triggers.Add(entry);
+    }
+
     private static void SetRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
     {
         rect.anchorMin = anchorMin;
@@ -791,7 +967,9 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
             bool interactable,
             UnityEngine.Events.UnityAction onClick,
             UnityEngine.Events.UnityAction onPointerEnter,
-            UnityEngine.Events.UnityAction onPointerExit)
+            UnityEngine.Events.UnityAction onPointerExit,
+            UnityEngine.Events.UnityAction onBeginDrag,
+            UnityEngine.Events.UnityAction onEndDrag)
         {
             if (background != null)
             {
@@ -827,24 +1005,25 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 eventTrigger.triggers.Clear();
                 if (onPointerEnter != null)
                 {
-                    AddTrigger(eventTrigger, EventTriggerType.PointerEnter, onPointerEnter);
+                    AddEventTrigger(eventTrigger, EventTriggerType.PointerEnter, onPointerEnter);
                 }
 
                 if (onPointerExit != null)
                 {
-                    AddTrigger(eventTrigger, EventTriggerType.PointerExit, onPointerExit);
+                    AddEventTrigger(eventTrigger, EventTriggerType.PointerExit, onPointerExit);
+                }
+
+                if (onBeginDrag != null)
+                {
+                    AddEventTrigger(eventTrigger, EventTriggerType.BeginDrag, onBeginDrag);
+                    AddEventTrigger(eventTrigger, EventTriggerType.Drag, () => { });
+                }
+
+                if (onEndDrag != null)
+                {
+                    AddEventTrigger(eventTrigger, EventTriggerType.EndDrag, onEndDrag);
                 }
             }
-        }
-
-        private static void AddTrigger(EventTrigger trigger, EventTriggerType type, UnityEngine.Events.UnityAction action)
-        {
-            EventTrigger.Entry entry = new EventTrigger.Entry
-            {
-                eventID = type
-            };
-            entry.callback.AddListener(_ => action());
-            trigger.triggers.Add(entry);
         }
 
         private static string Shorten(string value)

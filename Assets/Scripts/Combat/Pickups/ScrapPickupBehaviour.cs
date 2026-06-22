@@ -19,15 +19,17 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
     private Transform playerTransform;
     private Action<int, int> collectedCallback;
     private float magnetDelayTimer;
+    private float activeMagnetRadius;
     private bool collected;
 
-    public void Initialize(int scrapAmount, RunResources resources, Transform player, Action<int, int> onCollected = null)
+    public void Initialize(int scrapAmount, RunResources resources, Transform player, Action<int, int> onCollected = null, float pickupRangeBonus = 0f)
     {
         amount = Mathf.Max(1, scrapAmount);
         runResources = resources;
         playerTransform = player;
         collectedCallback = onCollected;
         magnetDelayTimer = Mathf.Max(0f, magnetDelay);
+        activeMagnetRadius = Mathf.Max(0f, magnetRadius + Mathf.Max(0f, pickupRangeBonus));
         collected = false;
     }
 
@@ -39,6 +41,7 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
     private void Awake()
     {
         EnsurePhysicsSetup();
+        activeMagnetRadius = Mathf.Max(0f, magnetRadius);
     }
 
     private void Update()
@@ -61,7 +64,7 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
 
         Vector3 toPlayer = playerTransform.position - transform.position;
         float sqrDistance = toPlayer.sqrMagnitude;
-        if (sqrDistance > magnetRadius * magnetRadius)
+        if (sqrDistance > activeMagnetRadius * activeMagnetRadius)
         {
             return;
         }

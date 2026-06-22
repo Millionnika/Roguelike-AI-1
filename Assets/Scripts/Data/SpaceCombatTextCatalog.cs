@@ -34,7 +34,7 @@ internal sealed class SpaceCombatLocalizationService : ILocalizationService
             case "warp_active": return ru ? "Варп-гейт активен. Подлетите и нажмите [G]." : "Warp gate active. Move to the ring and press [G].";
             case "status_menu": return ru ? "Меню: 1-3 выбор корабля  Enter запуск" : "Menu: 1-3 choose ship  Enter start";
             case "status_gameover": return ru ? "ИГРА ОКОНЧЕНА" : "GAME OVER";
-            case "status_levelup": return ru ? "НОВЫЙ УРОВЕНЬ: выберите 1-3" : "LEVEL UP: choose 1-3";
+            case "status_levelup": return ru ? "НОВЫЙ УРОВЕНЬ: выберите 1-4" : "LEVEL UP: choose 1-4";
             case "status_play_desktop": return ru ? "WASD или ЛКМ движение  ЛКМ по списку выбирает цель  1-4 модули  G варп" : "WASD or LMB move  LMB on list selects target  1-4 modules  G warp";
             case "status_play_mobile": return ru ? "Джойстик слева  тап по космосу автополёт  тап по списку выбирает цель" : "Left joystick  tap space to autopilot  tap list to target";
             case "main_title": return ru ? "КОСМИЧЕСКИЙ РУБЕЖ" : "SPACE FRONTIER";
@@ -66,7 +66,7 @@ internal sealed class SpaceCombatLocalizationService : ILocalizationService
             case "lang_eng": return "ENG";
             case "joystick_hint": return ru ? "Джойстик" : "Joystick";
             case "perk_title": return ru ? "НОВЫЙ УРОВЕНЬ" : "LEVEL UP";
-            case "perk_pick": return ru ? "Нажмите 1, 2 или 3 для выбора." : "Press 1, 2 or 3 to choose.";
+            case "perk_pick": return ru ? "Нажмите 1, 2, 3 или 4 для выбора." : "Press 1, 2, 3 or 4 to choose.";
             case "log_docked": return ru ? "Корабль в ангаре. Системы в режиме ожидания." : "Docked and awaiting launch.";
             case "log_choose_hull": return ru ? "Выберите корпус и начните операцию." : "Choose a hull and begin operation.";
             case "log_launch": return ru ? "Старт подтверждён: " : "Launch confirmed: ";
@@ -96,6 +96,20 @@ internal sealed class SpaceCombatLocalizationService : ILocalizationService
             case "perk_hull": return ru ? "Корпус +18%" : "Hull +18%";
             case "perk_speed": return ru ? "Скорость +20%" : "Speed +20%";
             case "perk_repair": return ru ? "Ремонт +30%" : "Repair +30%";
+            case "perk_flat_damage": return ru ? "Урон оружия +10" : "Weapon damage +10";
+            case "perk_flat_shield": return ru ? "Щит +250" : "Shield +250";
+            case "perk_flat_armor": return ru ? "Броня +250" : "Armor +250";
+            case "perk_flat_hull": return ru ? "Корпус +250" : "Hull +250";
+            case "perk_flat_capacitor": return ru ? "Объём энергии +500" : "Capacitor capacity +500";
+            case "perk_regen_shield": return ru ? "Регенерация щита +8/с" : "Shield regeneration +8/s";
+            case "perk_regen_armor": return ru ? "Регенерация брони +6/с" : "Armor regeneration +6/s";
+            case "perk_regen_hull": return ru ? "Регенерация корпуса +3/с" : "Hull regeneration +3/s";
+            case "perk_regen_capacitor": return ru ? "Регенерация энергии +0.6" : "Capacitor regeneration +0.6";
+            case "perk_weapon_range": return ru ? "Дальность поражения +1.5" : "Weapon range +1.5";
+            case "perk_pickup_range": return ru ? "Дальность сбора +1.5" : "Pickup range +1.5";
+            case "perk_double_shot": return ru ? "Двойной выстрел" : "Double shot";
+            case "perk_missile_explosion": return ru ? "Площадь взрыва ракет +1.2" : "Missile explosion radius +1.2";
+            case "perk_flat_speed": return ru ? "Скорость перемещения +1" : "Movement speed +1";
             default: return key;
         }
     }

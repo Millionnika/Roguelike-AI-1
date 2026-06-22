@@ -687,8 +687,9 @@ internal sealed class CombatService : ICombatService
 
             Vector3 targetPosition = context.PlayerTargetPosition;
             float targetRadius = Mathf.Max(0f, context.PlayerTargetRadius);
+            float weaponRangeBonus = Mathf.Max(0f, context.Player != null ? context.Player.BonusWeaponRange : 0f);
             AimWeaponAt(weapon, targetPosition, deltaTime);
-            if (!weapon.CanFireAt(targetPosition, targetRadius))
+            if (!weapon.CanFireAt(targetPosition, targetRadius, weaponRangeBonus))
             {
                 continue;
             }
@@ -708,9 +709,12 @@ internal sealed class CombatService : ICombatService
             }
 
             Vector2 shotDirection = weapon.ApplySpread(weapon.GetForwardDirection());
+            float flatDamageBonus = Mathf.Max(0f, context.Player != null ? context.Player.BonusWeaponDamage : 0f);
             float shotDamage = weapon.Data != null
-                ? Mathf.Max(1f, weapon.Data.damage * context.Player.DamageMultiplier)
-                : Mathf.Max(1f, weaponControlModule.Damage * context.Player.DamageMultiplier);
+                ? Mathf.Max(1f, weapon.Data.damage * context.Player.DamageMultiplier + flatDamageBonus)
+                : Mathf.Max(1f, weaponControlModule.Damage * context.Player.DamageMultiplier + flatDamageBonus);
+            int extraProjectileCount = Mathf.Clamp(context.Player != null ? context.Player.ExtraProjectileCount : 0, 0, 1);
+            float missileExplosionRadiusBonus = Mathf.Max(0f, context.Player != null ? context.Player.BonusMissileExplosionRadius : 0f);
 
             bool fired = ExecuteWeaponFire(
                 context,
@@ -718,7 +722,10 @@ internal sealed class CombatService : ICombatService
                 shotDirection,
                 shotDamage,
                 targetPosition,
-                null);
+                null,
+                weaponRangeBonus,
+                extraProjectileCount,
+                missileExplosionRadiusBonus);
 
             if (!fired)
             {
@@ -770,7 +777,10 @@ internal sealed class CombatService : ICombatService
         Vector2 shotDirection,
         float shotDamage,
         Vector3 fallbackTargetPosition,
-        string sourceEnemyId)
+        string sourceEnemyId,
+        float bonusRange = 0f,
+        int extraProjectileCount = 0,
+        float missileExplosionRadiusBonus = 0f)
     {
         if (weapon == null || weapon.Data == null)
         {
@@ -780,7 +790,8 @@ internal sealed class CombatService : ICombatService
         CombatFaction ownerFaction = ResolveOwnerFaction(weapon);
         FireMode mode = weapon.Data.fireMode;
         bool useProjectile = mode == FireMode.Projectile || mode == FireMode.Missile;
-        bool fired;
+        int totalShots = Mathf.Clamp(1 + Mathf.Max(0, extraProjectileCount), 1, 2);
+        bool firedAny = false;
 
         if (EnableWeaponDebugLogs)
         {
@@ -788,21 +799,25 @@ internal sealed class CombatService : ICombatService
                 $"{WeaponDebugPrefix} Fire request: owner={(weapon.OwnerObject != null ? weapon.OwnerObject.name : "None")} team={ownerFaction} weapon={weapon.Data.name} mode={mode}");
         }
 
-        if (useProjectile)
+        for (int shotIndex = 0; shotIndex < totalShots; shotIndex++)
         {
-            fired = SpawnProjectile(context, weapon, ownerFaction, shotDirection, shotDamage, fallbackTargetPosition);
-        }
-        else
-        {
-            fired = FireHitscan(context, weapon, ownerFaction, shotDirection, shotDamage, fallbackTargetPosition, sourceEnemyId);
+            Vector2 effectiveDirection = ApplyMultiShotOffset(shotDirection, shotIndex, totalShots);
+            bool fired = useProjectile
+                ? SpawnProjectile(context, weapon, ownerFaction, effectiveDirection, shotDamage, fallbackTargetPosition, bonusRange, missileExplosionRadiusBonus)
+                : FireHitscan(context, weapon, ownerFaction, effectiveDirection, shotDamage, fallbackTargetPosition, sourceEnemyId, bonusRange);
+
+            if (fired)
+            {
+                firedAny = true;
+            }
         }
 
-        if (fired)
+        if (firedAny)
         {
             context.PlayWeaponShot?.Invoke(weapon.Data, weapon.GetMuzzlePosition(), ownerFaction);
         }
 
-        return fired;
+        return firedAny;
     }
 
     private bool SpawnProjectile(
@@ -811,7 +826,9 @@ internal sealed class CombatService : ICombatService
         CombatFaction ownerFaction,
         Vector2 shotDirection,
         float shotDamage,
-        Vector3 fallbackTargetPosition)
+        Vector3 fallbackTargetPosition,
+        float bonusRange,
+        float missileExplosionRadiusBonus)
     {
         if (context.PoolService == null || context.ProjectileRoot == null)
         {
@@ -858,7 +875,8 @@ internal sealed class CombatService : ICombatService
             behaviour = projectileObject.AddComponent<ProjectileBehaviour>();
         }
 
-        float maxDistance = weapon.Data.projectileMaxDistance > 0f ? weapon.Data.projectileMaxDistance : weapon.EffectiveMaxRange;
+        float baseMaxDistance = weapon.Data.projectileMaxDistance > 0f ? weapon.Data.projectileMaxDistance : weapon.GetEffectiveMaxRange(0f);
+        float maxDistance = Mathf.Max(0f, baseMaxDistance + Mathf.Max(0f, bonusRange));
         float lifetime = weapon.Data.projectileLifetime;
         if (lifetime <= 0f && maxDistance > 0f && weapon.Data.projectileSpeed > 0f)
         {
@@ -883,7 +901,8 @@ internal sealed class CombatService : ICombatService
             sourceProjectileTrailPrefab: weapon.Data.projectileTrailPrefab,
             sourceProjectileTrailScale: weapon.Data.projectileTrailScale,
             sourceDetachTrailOnDespawn: weapon.Data.detachTrailOnDespawn,
-            sourceDetachedTrailLifetime: weapon.Data.detachedTrailLifetime);
+            sourceDetachedTrailLifetime: weapon.Data.detachedTrailLifetime,
+            sourceMissileExplosionRadiusBonus: missileExplosionRadiusBonus);
 
         CombatLayerUtility.ApplyProjectileLayer(projectileObject, ownerFaction);
         if (EnableWeaponDebugLogs)
@@ -966,6 +985,18 @@ internal sealed class CombatService : ICombatService
         return projectileTrailMaterial;
     }
 
+    private static Vector2 ApplyMultiShotOffset(Vector2 direction, int shotIndex, int totalShots)
+    {
+        if (totalShots <= 1)
+        {
+            return direction;
+        }
+
+        float normalizedIndex = shotIndex - (totalShots - 1) * 0.5f;
+        float angleOffset = normalizedIndex * 8f;
+        return (Quaternion.Euler(0f, 0f, angleOffset) * direction).normalized;
+    }
+
     private bool FireHitscan(
         CombatUpdateContext context,
         WeaponInstance weapon,
@@ -973,13 +1004,14 @@ internal sealed class CombatService : ICombatService
         Vector2 shotDirection,
         float shotDamage,
         Vector3 fallbackTargetPosition,
-        string sourceEnemyId)
+        string sourceEnemyId,
+        float bonusRange = 0f)
     {
         Vector3 origin3 = weapon.GetMuzzlePosition();
         origin3.z = 0f;
         Vector2 origin = origin3;
 
-        float range = weapon.EffectiveMaxRange;
+        float range = weapon.GetEffectiveMaxRange(bonusRange);
         if (range <= 0f)
         {
             range = 100f;

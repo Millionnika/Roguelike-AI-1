@@ -105,6 +105,58 @@ namespace SpaceFrontier.Player
             set => Stats.CapacitorRechargeRate = value;
         }
 
+        public float ShieldRegenPerSecond
+        {
+            get => Stats.ShieldRegenPerSecond;
+            set => Stats.ShieldRegenPerSecond = value;
+        }
+
+        public float ArmorRegenPerSecond
+        {
+            get => Stats.ArmorRegenPerSecond;
+            set => Stats.ArmorRegenPerSecond = value;
+        }
+
+        public float HullRegenPerSecond
+        {
+            get => Stats.HullRegenPerSecond;
+            set => Stats.HullRegenPerSecond = value;
+        }
+
+        public float WeaponEnergyShare => Stats.WeaponEnergyShare;
+        public float ShieldEnergyShare => Stats.ShieldEnergyShare;
+        public float EngineEnergyShare => Stats.EngineEnergyShare;
+
+        public float BonusWeaponDamage
+        {
+            get => Stats.BonusWeaponDamage;
+            set => Stats.BonusWeaponDamage = Mathf.Max(0f, value);
+        }
+
+        public float BonusWeaponRange
+        {
+            get => Stats.BonusWeaponRange;
+            set => Stats.BonusWeaponRange = Mathf.Max(0f, value);
+        }
+
+        public float BonusPickupRange
+        {
+            get => Stats.BonusPickupRange;
+            set => Stats.BonusPickupRange = Mathf.Max(0f, value);
+        }
+
+        public float BonusMissileExplosionRadius
+        {
+            get => Stats.BonusMissileExplosionRadius;
+            set => Stats.BonusMissileExplosionRadius = Mathf.Max(0f, value);
+        }
+
+        public int ExtraProjectileCount
+        {
+            get => Stats.ExtraProjectileCount;
+            set => Stats.ExtraProjectileCount = Mathf.Max(0, value);
+        }
+
         public int Level
         {
             get => Stats.Level;
@@ -152,6 +204,16 @@ namespace SpaceFrontier.Player
         public void UpdatePassiveRecovery(float deltaTime)
         {
             Stats.UpdatePassiveRecovery(deltaTime);
+        }
+
+        public void SetEnergyDistribution(float weaponShare, float shieldShare, float engineShare)
+        {
+            Stats.SetEnergyDistribution(weaponShare, shieldShare, engineShare);
+        }
+
+        public void ResetEnergyDistribution()
+        {
+            Stats.ResetEnergyDistribution();
         }
 
         public bool ConsumeCapacitor(float amount)

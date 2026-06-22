@@ -8,7 +8,7 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class PerkSelectionPresenter : MonoBehaviour
 {
-    private const int MaxOptions = 3;
+    private const int MaxOptions = 4;
 
     [Header("Выбор улучшения")]
     [Tooltip("Корневой объект панели выбора улучшения. Если не назначен, presenter создаст runtime-панель.")]
@@ -43,6 +43,11 @@ public sealed class PerkSelectionPresenter : MonoBehaviour
         for (int i = 0; i < optionTexts.Length; i++)
         {
             Transform option = content != null ? content.Find("PerkOption_" + i) : null;
+            if (option == null && content != null)
+            {
+                option = CreateAuthoredOption(content, i);
+            }
+
             optionRects[i] = option != null ? option.GetComponent<RectTransform>() : null;
             optionTexts[i] = FindText(option, "Label");
             EnsureButton(option);
@@ -78,7 +83,7 @@ public sealed class PerkSelectionPresenter : MonoBehaviour
         panelRect.anchorMin = new Vector2(0.5f, 0.5f);
         panelRect.anchorMax = new Vector2(0.5f, 0.5f);
         panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(560f, 250f);
+        panelRect.sizeDelta = new Vector2(560f, 310f);
         uiFactory.AddOutline(panel.gameObject, new Color(0.32f, 0.64f, 0.8f, 1f));
 
         titleText = uiFactory.CreateText("Title", panel.transform, uiFont, Localize("perk_title"), 28, FontStyle.Bold, new Color(1f, 0.87f, 0.38f));
@@ -172,6 +177,7 @@ public sealed class PerkSelectionPresenter : MonoBehaviour
             if (keyboard.digit1Key.wasPressedThisFrame) Select(0);
             if (keyboard.digit2Key.wasPressedThisFrame) Select(1);
             if (keyboard.digit3Key.wasPressedThisFrame) Select(2);
+            if (keyboard.digit4Key.wasPressedThisFrame) Select(3);
         }
 
         Vector2 pointerPosition;
@@ -236,6 +242,45 @@ public sealed class PerkSelectionPresenter : MonoBehaviour
         {
             buttonObject.AddComponent<UIButtonScaleAnimator>();
         }
+    }
+
+    private static Transform CreateAuthoredOption(Transform parent, int index)
+    {
+        GameObject optionObject = new GameObject("PerkOption_" + index, typeof(RectTransform), typeof(Image), typeof(Button));
+        optionObject.transform.SetParent(parent, false);
+
+        RectTransform optionRect = optionObject.GetComponent<RectTransform>();
+        optionRect.anchorMin = new Vector2(0f, 1f);
+        optionRect.anchorMax = new Vector2(1f, 1f);
+        optionRect.pivot = new Vector2(0.5f, 1f);
+        optionRect.sizeDelta = new Vector2(-48f, 42f);
+        optionRect.anchoredPosition = new Vector2(0f, -72f - index * 50f);
+
+        Image optionImage = optionObject.GetComponent<Image>();
+        optionImage.color = new Color(0.08f, 0.16f, 0.22f, 0.96f);
+
+        Outline outline = optionObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.22f, 0.42f, 0.58f, 1f);
+        outline.effectDistance = new Vector2(1f, -1f);
+
+        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        labelObject.transform.SetParent(optionObject.transform, false);
+        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+
+        TMP_Text label = labelObject.GetComponent<TMP_Text>();
+        label.text = string.Empty;
+        label.fontSize = 17;
+        label.fontStyle = FontStyles.Bold;
+        label.color = Color.white;
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+
+        EnsureButtonScaleAnimator(optionObject);
+        return optionObject.transform;
     }
 
     private static bool TryGetPrimaryPointerDown(out Vector2 screenPosition)

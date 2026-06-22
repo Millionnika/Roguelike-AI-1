@@ -70,7 +70,8 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         GameObject sourceProjectileTrailPrefab,
         float sourceProjectileTrailScale,
         bool sourceDetachTrailOnDespawn,
-        float sourceDetachedTrailLifetime)
+        float sourceDetachedTrailLifetime,
+        float sourceMissileExplosionRadiusBonus = 0f)
     {
         poolService = runtimePoolService;
         prefabKey = sourcePrefab;
@@ -114,7 +115,9 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         missileAimPauseSpeedMultiplier = weaponData != null ? Mathf.Max(0f, weaponData.missileAimPauseSpeedMultiplier) : 0.05f;
         missileBoostSpeedMultiplier = weaponData != null ? Mathf.Max(0.1f, weaponData.missileBoostSpeedMultiplier) : 2.8f;
         missileBoostAcceleration = weaponData != null ? Mathf.Max(0f, weaponData.missileBoostAcceleration) : 42f;
-        missileExplosionRadius = weaponData != null ? Mathf.Max(0f, weaponData.missileExplosionRadius) : 0f;
+        missileExplosionRadius = weaponData != null
+            ? Mathf.Max(0f, weaponData.missileExplosionRadius + Mathf.Max(0f, sourceMissileExplosionRadiusBonus))
+            : 0f;
         missileExplosionEdgeDamageMultiplier = weaponData != null ? Mathf.Clamp01(weaponData.missileExplosionEdgeDamageMultiplier) : 0.5f;
         missileSpeedCurrent = isMissile ? speed * missileLaunchSpeedMultiplier : speed;
         if (isMissile)
