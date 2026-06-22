@@ -1,1 +1,1 @@
-v0.6.43-equipment-menu
+v0.6.44-equipment-menu-layout

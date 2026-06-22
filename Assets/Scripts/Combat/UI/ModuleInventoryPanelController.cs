@@ -18,12 +18,15 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
     private RectTransform rootRect;
     private RectTransform installedContainer;
     private RectTransform inventoryContainer;
+    private RectTransform shipLabelContainer;
+    private RectTransform statsContainer;
     private TMP_Text titleText;
+    private TMP_Text shipLabelText;
+    private TMP_Text statsText;
     private TMP_Text descriptionText;
     private TMP_Text energyText;
     private Button closeButton;
     private bool subscribed;
-    private bool suppressEnergyCallbacks;
 
     private void OnEnable()
     {
@@ -106,26 +109,50 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 module != null ? module.category.ToString() : "Slot",
                 module != null ? "Remove" : "Empty",
                 module != null,
-                module != null
-                    ? (UnityEngine.Events.UnityAction)(() => sceneController.TryUnequipModule(slotIndex))
-                    : null,
+                module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryUnequipModule(slotIndex)) : null,
                 module != null ? module.icon : null);
         }
 
         for (int i = 0; i < inventorySlots.Count; i++)
         {
-            ModuleDataSO module = state != null && i < state.OwnedModules.Count ? state.OwnedModules[i] : null;
             int ownedIndex = i;
+            ModuleDataSO module = state != null && i < state.OwnedModules.Count ? state.OwnedModules[i] : null;
             inventorySlots[i].Bind(
                 module,
                 module != null ? module.displayName : "Empty",
                 module != null ? module.category.ToString() : string.Empty,
                 module != null ? "Equip" : "Empty",
                 module != null,
-                module != null
-                    ? (UnityEngine.Events.UnityAction)(() => sceneController.TryEquipOwnedModule(ownedIndex))
-                    : null,
+                module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryEquipOwnedModule(ownedIndex)) : null,
                 module != null ? module.icon : null);
+        }
+
+        if (shipLabelText != null)
+        {
+            ShipDataSO ship = state != null ? state.ShipData : null;
+            shipLabelText.text = ship != null
+                ? string.IsNullOrWhiteSpace(ship.displayName) ? ship.name : ship.displayName
+                : "КОРАБЛЬ";
+        }
+
+        if (statsText != null)
+        {
+            ShipDataSO ship = state != null ? state.ShipData : null;
+            if (ship != null)
+            {
+                statsText.text =
+                    "Слоты оружия: " + ship.weaponSlotCount + "\n" +
+                    "Слоты модулей: " + ship.moduleSlotCount + "\n" +
+                    "Скорость: " + ship.maxSpeed + "\n" +
+                    "Ускорение: " + ship.acceleration + "\n" +
+                    "Щит: " + ship.maxShield + "\n" +
+                    "Броня: " + ship.maxArmor + "\n" +
+                    "Корпус: " + ship.maxHull;
+            }
+            else
+            {
+                statsText.text = "Статы корабля появятся после выбора корпуса.";
+            }
         }
 
         if (descriptionText != null)
@@ -164,59 +191,90 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         panelRect.anchorMin = new Vector2(0.5f, 0.5f);
         panelRect.anchorMax = new Vector2(0.5f, 0.5f);
         panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(980f, 620f);
+        panelRect.sizeDelta = new Vector2(920f, 540f);
         panelRect.anchoredPosition = Vector2.zero;
         AddOutline(panel.gameObject, new Color(0.2f, 0.42f, 0.58f, 1f));
 
         titleText = CreateText("Title", panel.transform, "МЕНЮ СНАРЯЖЕНИЯ", 26, FontStyle.Bold, new Color(0.82f, 0.94f, 1f));
         titleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -18f), new Vector2(-24f, -56f));
+        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -16f), new Vector2(-24f, -48f));
 
-        descriptionText = CreateText("Description", panel.transform, string.Empty, 16, FontStyle.Normal, new Color(0.72f, 0.84f, 0.95f));
-        descriptionText.alignment = TextAlignmentOptions.Center;
-        descriptionText.textWrappingMode = TextWrappingModes.Normal;
-        SetAnchoredRect(descriptionText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -58f), new Vector2(-24f, -116f));
-
-        energyText = CreateText("Energy", panel.transform, string.Empty, 16, FontStyle.Bold, new Color(0.74f, 0.9f, 1f));
-        energyText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(energyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -100f), new Vector2(-24f, -136f));
-
-        closeButton = CreateButton(panel.transform, "CloseButton", "Закрыть", new Vector2(130f, 38f));
-        SetAnchoredRect(closeButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-150f, -18f), new Vector2(-18f, -58f));
+        closeButton = CreateButton(panel.transform, "CloseButton", "Закрыть", new Vector2(120f, 34f));
+        SetAnchoredRect(closeButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-138f, -16f), new Vector2(-18f, -50f));
         closeButton.onClick.AddListener(() => SetVisible(false));
 
-        TMP_Text installedLabel = CreateText("InstalledLabel", panel.transform, "Установлено", 18, FontStyle.Bold, new Color(0.82f, 0.94f, 1f));
-        SetAnchoredRect(installedLabel.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(24f, -140f), new Vector2(-24f, -164f));
+        shipLabelContainer = CreateFrame(panel.transform, "ShipLabelFrame", new Color(0.08f, 0.08f, 0.02f, 0.96f), new Color(0.95f, 0.9f, 0.15f, 1f), new Vector2(120f, 92f));
+        SetAnchoredRect(shipLabelContainer, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -66f), new Vector2(138f, -158f));
+        shipLabelText = CreateText("ShipLabel", shipLabelContainer, "КОРАБЛЬ", 18, FontStyle.Bold, new Color(1f, 0.95f, 0.4f));
+        shipLabelText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(shipLabelText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 10f), new Vector2(-10f, -10f));
 
-        TMP_Text inventoryLabel = CreateText("InventoryLabel", panel.transform, "Инвентарь", 18, FontStyle.Bold, new Color(0.82f, 0.94f, 1f));
-        SetAnchoredRect(inventoryLabel.rectTransform, new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(24f, -140f), new Vector2(-24f, -164f));
+        RectTransform modulesFrame = CreateFrame(panel.transform, "ModulesFrame", new Color(0.05f, 0.18f, 0.26f, 0.96f), new Color(0.08f, 0.62f, 0.92f, 1f), new Vector2(182f, 92f));
+        SetAnchoredRect(modulesFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(150f, -66f), new Vector2(332f, -158f));
+        TMP_Text modulesTitle = CreateText("ModulesLabel", modulesFrame, "МОДУЛИ", 18, FontStyle.Bold, new Color(0.66f, 0.92f, 1f));
+        modulesTitle.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(modulesTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -4f), new Vector2(-10f, -26f));
 
-        installedContainer = new GameObject("InstalledContainer", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
-        installedContainer.SetParent(panel.transform, false);
-        ConfigureColumn(installedContainer, new Vector2(24f, 24f), new Vector2(0.5f, 1f), new Vector2(0f, -170f), new Vector2(-16f, -86f));
+        statsContainer = CreateFrame(panel.transform, "StatsFrame", new Color(0.11f, 0.11f, 0.12f, 0.96f), new Color(0.5f, 0.5f, 0.5f, 1f), new Vector2(314f, 322f));
+        SetAnchoredRect(statsContainer, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -174f), new Vector2(332f, -496f));
+        TMP_Text statsLabel = CreateText("StatsLabel", statsContainer, "ХАРАКТЕРИСТИКИ", 18, FontStyle.Bold, new Color(0.88f, 0.9f, 0.95f));
+        statsLabel.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(statsLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -8f), new Vector2(-10f, -30f));
+        statsText = CreateText("StatsText", statsContainer, string.Empty, 15, FontStyle.Normal, new Color(0.84f, 0.88f, 0.92f));
+        statsText.alignment = TextAlignmentOptions.TopLeft;
+        statsText.textWrappingMode = TextWrappingModes.Normal;
+        SetAnchoredRect(statsText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(12f, 12f), new Vector2(-12f, -42f));
 
-        inventoryContainer = new GameObject("InventoryContainer", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
-        inventoryContainer.SetParent(panel.transform, false);
-        ConfigureColumn(inventoryContainer, new Vector2(16f, 24f), new Vector2(1f, 1f), new Vector2(-24f, -170f), new Vector2(0f, -86f));
+        descriptionText = CreateText("Description", panel.transform, string.Empty, 15, FontStyle.Normal, new Color(0.72f, 0.84f, 0.95f));
+        descriptionText.alignment = TextAlignmentOptions.Center;
+        descriptionText.textWrappingMode = TextWrappingModes.Normal;
+        SetAnchoredRect(descriptionText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -66f), new Vector2(-18f, -132f));
+
+        energyText = CreateText("Energy", panel.transform, string.Empty, 15, FontStyle.Bold, new Color(0.74f, 0.9f, 1f));
+        energyText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(energyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -132f), new Vector2(-18f, -154f));
+
+        installedContainer = CreateFrame(panel.transform, "InstalledContainer", new Color(0.08f, 0.18f, 0.28f, 0.96f), new Color(0.18f, 0.58f, 0.92f, 1f), new Vector2(182f, 154f));
+        SetAnchoredRect(installedContainer, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(150f, -174f), new Vector2(332f, -328f));
+        TMP_Text installedLabel = CreateText("InstalledLabel", installedContainer, "УСТАНОВЛЕНО", 16, FontStyle.Bold, new Color(0.74f, 0.88f, 1f));
+        installedLabel.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(installedLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -6f), new Vector2(-8f, -26f));
+
+        inventoryContainer = CreateFrame(panel.transform, "InventoryContainer", new Color(0.12f, 0.06f, 0.08f, 0.96f), new Color(1f, 0.15f, 0.2f, 1f), new Vector2(532f, 356f));
+        SetAnchoredRect(inventoryContainer, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(348f, -66f), new Vector2(-18f, -166f));
+        TMP_Text inventoryLabel = CreateText("InventoryLabel", inventoryContainer, "ИНВЕНТАРЬ", 16, FontStyle.Bold, new Color(1f, 0.72f, 0.72f));
+        inventoryLabel.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(inventoryLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -6f), new Vector2(-8f, -26f));
+
+        AddColumnLayout(installedContainer);
+        AddColumnLayout(inventoryContainer);
 
         rootRect.gameObject.SetActive(false);
     }
 
-    private void ConfigureColumn(RectTransform rect, Vector2 leftOffset, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    private static void AddColumnLayout(RectTransform rect)
     {
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = anchorMax;
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.offsetMin = offsetMin;
-        rect.offsetMax = offsetMax;
-
         VerticalLayoutGroup layout = rect.GetComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(0, 0, 0, 0);
+        if (layout == null)
+        {
+            layout = rect.gameObject.AddComponent<VerticalLayoutGroup>();
+        }
+
+        layout.padding = new RectOffset(8, 8, 30, 8);
         layout.spacing = 8f;
         layout.childControlWidth = true;
         layout.childControlHeight = false;
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = false;
+    }
+
+    private RectTransform CreateFrame(Transform parent, string name, Color fillColor, Color outlineColor, Vector2 size)
+    {
+        Image frame = CreateImage(name, parent, fillColor);
+        RectTransform rect = frame.rectTransform;
+        rect.sizeDelta = size;
+        AddOutline(frame.gameObject, outlineColor);
+        return rect;
     }
 
     private void RefreshSection(List<ModuleSlotView> slots, RectTransform container, int targetCount, bool installedSection)
@@ -247,7 +305,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         root.transform.SetParent(parent, false);
 
         RectTransform rect = root.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(0f, 78f);
+        rect.sizeDelta = new Vector2(0f, 74f);
 
         Image background = root.GetComponent<Image>();
         background.color = new Color(0.05f, 0.1f, 0.14f, 0.92f);
@@ -258,25 +316,22 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         iconRect.anchorMin = new Vector2(0f, 0.5f);
         iconRect.anchorMax = new Vector2(0f, 0.5f);
         iconRect.pivot = new Vector2(0f, 0.5f);
-        iconRect.sizeDelta = new Vector2(56f, 56f);
-        iconRect.anchoredPosition = new Vector2(14f, 0f);
+        iconRect.sizeDelta = new Vector2(50f, 50f);
+        iconRect.anchoredPosition = new Vector2(12f, 0f);
 
         TMP_Text title = CreateText("Title", root.transform, string.Empty, 16, FontStyle.Bold, Color.white);
         title.alignment = TextAlignmentOptions.MidlineLeft;
-        SetAnchoredRect(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(84f, -8f), new Vector2(-120f, 0f));
+        SetAnchoredRect(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(74f, -6f), new Vector2(-108f, 0f));
 
         TMP_Text subtitle = CreateText("Subtitle", root.transform, string.Empty, 12, FontStyle.Normal, new Color(0.7f, 0.84f, 0.95f));
         subtitle.alignment = TextAlignmentOptions.MidlineLeft;
-        SetAnchoredRect(subtitle.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(84f, 0f), new Vector2(-120f, -8f));
+        SetAnchoredRect(subtitle.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(74f, 0f), new Vector2(-108f, -8f));
 
         TMP_Text action = CreateText("Action", root.transform, string.Empty, 14, FontStyle.Bold, new Color(0.9f, 0.97f, 1f));
         action.alignment = TextAlignmentOptions.MidlineRight;
-        SetAnchoredRect(action.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-110f, -8f), new Vector2(-14f, -8f));
+        SetAnchoredRect(action.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-96f, -8f), new Vector2(-12f, -8f));
 
-        Button button = root.GetComponent<Button>();
-        button.transition = Selectable.Transition.ColorTint;
-
-        return new ModuleSlotView(root.GetComponent<RectTransform>(), background, icon, title, subtitle, action, button);
+        return new ModuleSlotView(root.GetComponent<RectTransform>(), background, icon, title, subtitle, action, root.GetComponent<Button>());
     }
 
     private void UpdateEnergyInfo(ShipEquipmentState state)
