@@ -111,7 +111,7 @@ public partial class SpaceCombatSceneController
 
         if (targetingController.HasManualTargetSelection && !targetingController.TargetAllowsWeaponFire)
         {
-            return;
+            targetingController.ClearTarget();
         }
 
         if (IsLiveHostileTargetSelected())
