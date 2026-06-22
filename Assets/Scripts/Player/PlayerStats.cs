@@ -23,9 +23,9 @@ namespace SpaceFrontier.Player
         public float DamageMultiplier = 1f;
         public float SpeedMultiplier = 1f;
         public float RepairMultiplier = 1f;
-        public float ShieldRegenPerSecond = 6f;
-        public float ArmorRegenPerSecond = 4f;
-        public float HullRegenPerSecond = 2f;
+        public float ShieldRegenPerSecond = 12f;
+        public float ArmorRegenPerSecond = 8f;
+        public float HullRegenPerSecond = 3.5f;
 
         public float CapacitorPercent => MaxCapacitor <= 0f ? 0f : Capacitor / MaxCapacitor;
         public float ShieldPercent => MaxShield <= 0f ? 0f : Shield / MaxShield;

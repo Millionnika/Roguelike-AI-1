@@ -104,6 +104,11 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        if (autoPilotRetargetDelayTimer > 0f)
+        {
+            return;
+        }
+
         if (IsLiveHostileTargetSelected())
         {
             return;

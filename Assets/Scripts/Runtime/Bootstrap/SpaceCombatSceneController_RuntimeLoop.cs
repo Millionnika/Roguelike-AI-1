@@ -488,6 +488,7 @@ public partial class SpaceCombatSceneController
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
         activeAlliedBases.Clear();
         ResetSectorRuntimeState();
+        autoPilotRetargetDelayTimer = autoPilotEnabled ? 0.9f : 0f;
         postCombatCompletionPending = false;
         postCombatCompletionTimer = -1f;
         sectorObjectiveController?.CleanupObjective();
@@ -646,6 +647,11 @@ public partial class SpaceCombatSceneController
 
         bool hasWeaponEnvelope = TryGetPrimaryWeaponEnvelope(out float weaponRange, out float weaponArcAngle);
 
+        if (autoPilotRetargetDelayTimer > 0f)
+        {
+            autoPilotRetargetDelayTimer = Mathf.Max(0f, autoPilotRetargetDelayTimer - deltaTime);
+        }
+
         if (autoPilotEnabled)
         {
             UpdateAutoPilotTarget(activePlayer);
@@ -715,7 +721,7 @@ public partial class SpaceCombatSceneController
         float targetRadius = ResolveTargetRadius(targetTransform);
         float combatStandoffMultiplier = Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f);
         float combatStandoff = Mathf.Max(weaponRange * combatStandoffMultiplier, weaponRange + targetRadius * 0.45f);
-        float navigationStandoff = Mathf.Clamp(targetRadius * 0.18f + 1.0f, 1.0f, 2.2f);
+        float navigationStandoff = Mathf.Clamp(targetRadius * 0.05f + 0.45f, 0.5f, 1.25f);
         float desiredStandoff = combatTarget ? combatStandoff : navigationStandoff;
         float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.3f;
         bool tooFar = distance > desiredStandoff + standoffTolerance;
@@ -937,10 +943,53 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        UpdatePlayerTargetAssist(
-            0f,
-            Vector2.zero,
-            new PointerInputState(false, Vector2.zero, false));
+        if (!targetingController.TryGetCurrentTargetTransform(out Transform targetTransform) || targetTransform == null)
+        {
+            return;
+        }
+
+        bool combatTarget = targetingController.TargetEnemy != null || targetingController.TargetBase != null;
+        Vector2 toTarget = (Vector2)(targetTransform.position - activePlayer.Transform.position);
+        if (toTarget.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        float targetRadius = ResolveTargetRadius(targetTransform);
+        float navigationStandoff = Mathf.Clamp(targetRadius * 0.05f + 0.45f, 0.5f, 1.25f);
+        float desiredStandoff = combatTarget
+            ? Mathf.Max(GetPrimaryWeaponRange() * Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f), GetPrimaryWeaponRange() + targetRadius * 0.45f)
+            : navigationStandoff;
+
+        Vector2 dirToTarget = toTarget.normalized;
+        Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+        standoffPoint.z = activePlayer.Transform.position.z;
+        activePlayer.MoveCommandTarget = standoffPoint;
+        activePlayer.MoveCommandActive = true;
+        autoApproachCommandActive = true;
+
+        Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
+        float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed);
+        activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
+    }
+
+    private float GetPrimaryWeaponRange()
+    {
+        if (playerModuleController == null || playerModuleController.Modules == null)
+        {
+            return 0f;
+        }
+
+        for (int i = 0; i < playerModuleController.Modules.Count; i++)
+        {
+            ModuleState module = playerModuleController.Modules[i];
+            if (module != null && module.Type == ModuleType.Weapon)
+            {
+                return Mathf.Max(0.1f, module.OptimalRange + module.FalloffRange);
+            }
+        }
+
+        return 0f;
     }
 
     private bool IsGameplayHudBlocked(Vector2 screenPosition)
