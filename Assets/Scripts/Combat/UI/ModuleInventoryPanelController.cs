@@ -96,8 +96,11 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         UpdateStats(ship);
         UpdateEnergyInfo(state);
 
-        RefreshSection(installedSlots, installedContainer, state != null ? state.InstalledModules.Count : 0, true);
-        RefreshSection(inventorySlots, inventoryContainer, state != null ? state.OwnedModules.Count : 0, false);
+        int moduleSlotCount = ship != null ? Mathf.Max(0, ship.moduleSlotCount) : 0;
+        int inventoryDisplayCount = Mathf.Max(12, Mathf.Max(state != null ? state.OwnedModules.Count : 0, moduleSlotCount * 2));
+
+        RefreshSection(installedSlots, installedContainer, moduleSlotCount, true);
+        RefreshSection(inventorySlots, inventoryContainer, inventoryDisplayCount, false);
 
         for (int i = 0; i < installedSlots.Count; i++)
         {
@@ -366,7 +369,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
 
         ContentSizeFitter fitter = content.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-        fitter.verticalFit = stretchHeight ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
 
         return rect;
     }
