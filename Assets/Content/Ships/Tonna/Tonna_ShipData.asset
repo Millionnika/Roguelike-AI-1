@@ -20,6 +20,7 @@ MonoBehaviour:
   descriptionRu: "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0447\u0435\u0440\u0435\u0437
     Ship Factory."
   shipClass: 0
+  allowedWeaponMode: 1
   maxSpeed: 6.5
   acceleration: 11
   rotationSpeed: 8.5
@@ -42,6 +43,10 @@ MonoBehaviour:
   capacitorRechargeTime: 92
   capacitorRechargeRate: 1.2
   scoreReward: 40
+  scrapDropAmount: 0
+  projectileDodgeChance: 0.2
+  projectileDodgeCapacitorCost: 60
+  projectileDodgeCooldown: 0.7
   weaponSlotCount: 2
   moduleSlotCount: 4
   damageMultiplier: 1

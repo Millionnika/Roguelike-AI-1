@@ -1,6 +1,15 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.81-dodge-energy-green-boss.fix`.
+- Уклонение/стрейф игрока теперь настраивается через `ShipDataSO`: шанс, стоимость энергии и cooldown; `ShipDamageReceiver` списывает capacitor перед успешным dodge.
+- В `ShipDataSO` добавлено ограничение `allowedWeaponMode`, а `PlayerShipController` и `EnemySpawner` не ставят оружие неподходящего типа: ракетные корпуса используют ракеты, beam-корпуса beam и т.д.
+- `WeaponDataSO` получил `rarity`; слоты и tooltip оружия/модулей теперь окрашиваются по редкости, tooltip оружия показывает редкость + fire mode.
+- Исправлена runtime-разметка tooltip предметов: `Icon`, `Title`, `Rarity` больше не получают отрицательную высоту, поэтому название/иконка/редкость модулей снова видимы.
+- Добавлены зелёные weapon assets: `Minigan505_Green_WeaponData`, `Missile_Green`, `l_Laser_Green_WeaponData`.
+- Добавлен финальный boss encounter: `Boss_Prefab` на основе Aegis, `Boss_ShipData`, `BossWaveTimeline`, `Encounter_Boss`; `EncounterPool` содержит boss, а `4RunMapConfig` уже форсит boss на последней локации.
+- Проверка: изменённые скрипты валидируются без diagnostics; Unity refresh/compile прошёл без C# ошибок, в консоли остался только старый MCP WebSocket exception.
+
 - Версия: `v0.6.80-dodge-patrol-drone-tooltip.fix`.
 - Dodge игрока больше не возвращает `VisualRoot` в центр после рывка: смещается сам корабль, а визуальный offset отключен.
 - Направление dodge теперь чередует стороны и считается перпендикулярно траектории снаряда, чтобы уклонение работало влево/вправо, а не всегда вправо.

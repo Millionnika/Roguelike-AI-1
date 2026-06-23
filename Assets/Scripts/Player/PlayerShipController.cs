@@ -366,7 +366,7 @@ public sealed class PlayerShipController : MonoBehaviour
             WeaponDataSO configuredWeapon = ship.startingWeapons != null && i < ship.startingWeapons.Count
                 ? ship.startingWeapons[i]
                 : null;
-            if (configuredWeapon != null && !CanShipUseWeapon(ship.shipClass, configuredWeapon))
+            if (configuredWeapon != null && !CanShipUseWeapon(ship, configuredWeapon))
             {
                 Debug.LogWarning(
                     "PlayerShipController: оружие '" + configuredWeapon.name + "' в корабле '" + ship.displayName +
@@ -419,10 +419,12 @@ public sealed class PlayerShipController : MonoBehaviour
             WritePlayerDurability);
         receiver.ConfigurePlayerProjectileDodge(
             playerProjectileDodgeEnabled,
-            playerProjectileDodgeChance,
+            equipmentState != null && equipmentState.ShipData != null ? equipmentState.ShipData.projectileDodgeChance : playerProjectileDodgeChance,
             playerMissileDodgeMinDamageMultiplier,
             playerMissileDodgeMaxDamageMultiplier,
-            playerProjectileDodgeCooldown);
+            equipmentState != null && equipmentState.ShipData != null ? equipmentState.ShipData.projectileDodgeCooldown : playerProjectileDodgeCooldown,
+            equipmentState != null && equipmentState.ShipData != null ? equipmentState.ShipData.projectileDodgeCapacitorCost : 0f,
+            player.ConsumeCapacitor);
         receiver.DamageApplied += OnPlayerDamageApplied;
 
         TeamMember teamMember = player.Transform.GetComponent<TeamMember>();
@@ -748,14 +750,27 @@ public sealed class PlayerShipController : MonoBehaviour
         return muzzleTransform;
     }
 
-    private static bool CanShipUseWeapon(ShipClass shipClass, WeaponDataSO weaponData)
+    private static bool CanShipUseWeapon(ShipDataSO shipData, WeaponDataSO weaponData)
     {
-        if (weaponData == null)
+        if (shipData == null || weaponData == null)
         {
             return false;
         }
 
-        return GetShipClassRank(shipClass) >= GetShipClassRank(weaponData.requiredClass);
+        return GetShipClassRank(shipData.shipClass) >= GetShipClassRank(weaponData.requiredClass) &&
+               IsWeaponModeAllowed(shipData.allowedWeaponMode, weaponData.fireMode);
+    }
+
+    private static bool IsWeaponModeAllowed(ShipWeaponModeRestriction restriction, FireMode fireMode)
+    {
+        switch (restriction)
+        {
+            case ShipWeaponModeRestriction.Projectile: return fireMode == FireMode.Projectile;
+            case ShipWeaponModeRestriction.Hitscan: return fireMode == FireMode.Hitscan;
+            case ShipWeaponModeRestriction.Beam: return fireMode == FireMode.Beam;
+            case ShipWeaponModeRestriction.Missile: return fireMode == FireMode.Missile;
+            default: return true;
+        }
     }
 
     private static int GetShipClassRank(ShipClass shipClass)

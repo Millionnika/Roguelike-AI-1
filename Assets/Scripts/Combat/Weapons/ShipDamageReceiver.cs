@@ -10,9 +10,11 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.2f;
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.6f;
     [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.45f;
+    [SerializeField, Min(0f)] private float playerProjectileDodgeCapacitorCost = 45f;
     private CombatFaction faction = CombatFaction.Neutral;
     private Func<ShipDurabilityState> readState;
     private Action<ShipDurabilityState> writeState;
+    private Func<float, bool> consumeDodgeCapacitor;
     private Action onDestroyed;
     private bool isDestroyed;
     private float nextPlayerProjectileDodgeTime;
@@ -48,13 +50,17 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
         float chance,
         float missileMinDamageMultiplier,
         float missileMaxDamageMultiplier,
-        float cooldown)
+        float cooldown,
+        float capacitorCost,
+        Func<float, bool> capacitorConsumer)
     {
         playerProjectileDodgeEnabled = enabled;
         playerProjectileDodgeChance = Mathf.Clamp01(chance);
         playerMissileDodgeMinDamageMultiplier = Mathf.Clamp01(Mathf.Min(missileMinDamageMultiplier, missileMaxDamageMultiplier));
         playerMissileDodgeMaxDamageMultiplier = Mathf.Clamp01(Mathf.Max(missileMinDamageMultiplier, missileMaxDamageMultiplier));
         playerProjectileDodgeCooldown = Mathf.Max(0f, cooldown);
+        playerProjectileDodgeCapacitorCost = Mathf.Max(0f, capacitorCost);
+        consumeDodgeCapacitor = capacitorConsumer;
     }
 
     public void TakeDamage(DamageInfo info)
@@ -117,6 +123,11 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
         FireMode fireMode = info.WeaponData.fireMode;
         if (fireMode == FireMode.Missile)
         {
+            if (!TryConsumeDodgeCapacitor())
+            {
+                return false;
+            }
+
             float multiplier = UnityEngine.Random.Range(
                 playerMissileDodgeMinDamageMultiplier,
                 playerMissileDodgeMaxDamageMultiplier);
@@ -131,9 +142,24 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
             return false;
         }
 
+        if (!TryConsumeDodgeCapacitor())
+        {
+            return false;
+        }
+
         info.Amount = 0f;
         info.WasDodged = true;
         nextPlayerProjectileDodgeTime = Time.time + playerProjectileDodgeCooldown;
         return true;
+    }
+
+    private bool TryConsumeDodgeCapacitor()
+    {
+        if (playerProjectileDodgeCapacitorCost <= 0f)
+        {
+            return true;
+        }
+
+        return consumeDodgeCapacitor == null || consumeDodgeCapacitor(playerProjectileDodgeCapacitorCost);
     }
 }

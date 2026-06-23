@@ -1,1 +1,1 @@
-v0.6.80-dodge-patrol-drone-tooltip.fix
+v0.6.81-dodge-energy-green-boss.fix

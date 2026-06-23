@@ -6,6 +6,8 @@ public sealed class WeaponDataSO : ScriptableObject
     [Header("Основное")]
     [Tooltip("Режим стрельбы оружия: снаряд, hitscan, beam или ракета.")]
     public FireMode fireMode = FireMode.Projectile;
+    [Tooltip("Редкость оружия для цвета рамки, tooltip и будущих таблиц лута.")]
+    public ModuleRarity rarity = ModuleRarity.Common;
     [Tooltip("Профиль распределения урона по слоям защиты. Если не задан, применяется каскад Shield -> Armor -> Hull.")]
     public DamageDistributionProfileSO damageProfile;
     [Tooltip("Базовый урон за один выстрел до модификаторов корабля.")]

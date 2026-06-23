@@ -16,6 +16,15 @@ public enum ShipAbilityType
     RepairAura = 2
 }
 
+public enum ShipWeaponModeRestriction
+{
+    Any = 0,
+    Projectile = 1,
+    Hitscan = 2,
+    Beam = 3,
+    Missile = 4
+}
+
 [CreateAssetMenu(menuName = "Roguelike/Ship Data", fileName = "ShipData")]
 public sealed class ShipDataSO : ScriptableObject
 {
@@ -32,6 +41,8 @@ public sealed class ShipDataSO : ScriptableObject
     [TextArea(2, 5)] public string descriptionRu = "Создано через Ship Factory.";
     [Tooltip("Ограничение по классу корабля для совместимости вооружения.")]
     public ShipClass shipClass = ShipClass.Medium;
+    [Tooltip("Ограничение типа оружия для корпуса. Any = можно ставить любой тип.")]
+    public ShipWeaponModeRestriction allowedWeaponMode = ShipWeaponModeRestriction.Any;
 
     [Header("Movement")]
     [Tooltip("Максимальная скорость.")]
@@ -84,6 +95,14 @@ public sealed class ShipDataSO : ScriptableObject
     [Min(0)] public int scoreReward = 40;
     [Tooltip("Количество Scrap, которое выпадет из этого корабля при уничтожении. Если 0, используется случайное значение 1-3.")]
     [Min(0)] public int scrapDropAmount = 0;
+
+    [Header("Dodge / Strafe")]
+    [Tooltip("Шанс уклонения от вражеского снаряда для этого корпуса.")]
+    [Range(0f, 1f)] public float projectileDodgeChance = 0.5f;
+    [Tooltip("Стоимость одного успешного уклонения в энергии.")]
+    [Min(0f)] public float projectileDodgeCapacitorCost = 45f;
+    [Tooltip("Минимальная пауза между уклонениями.")]
+    [Min(0f)] public float projectileDodgeCooldown = 0.45f;
 
     [Header("Loadout")]
     [Tooltip("Количество слотов оружия.")]
@@ -149,6 +168,9 @@ public sealed class ShipDataSO : ScriptableObject
         startingModules ??= new List<ModuleDataSO>();
         lootModules ??= new List<ModuleDataSO>();
         capacitorRechargeRate = Mathf.Max(0.1f, capacitorRechargeRate);
+        projectileDodgeChance = Mathf.Clamp01(projectileDodgeChance);
+        projectileDodgeCapacitorCost = Mathf.Max(0f, projectileDodgeCapacitorCost);
+        projectileDodgeCooldown = Mathf.Max(0f, projectileDodgeCooldown);
         engineIdleEmissionRate = Mathf.Max(0f, engineIdleEmissionRate);
         engineMovingEmissionRate = Mathf.Max(0f, engineMovingEmissionRate);
         engineAfterburnerEmissionMultiplier = Mathf.Max(1f, engineAfterburnerEmissionMultiplier);

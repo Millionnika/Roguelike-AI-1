@@ -361,7 +361,7 @@ public sealed class EnemySpawner : MonoBehaviour
         for (int i = 0; i < shipData.startingWeapons.Count; i++)
         {
             WeaponDataSO slotWeapon = shipData.startingWeapons[i];
-            if (slotWeapon == null || !CanShipUseWeapon(shipData.shipClass, slotWeapon))
+            if (slotWeapon == null || !CanShipUseWeapon(shipData, slotWeapon))
             {
                 continue;
             }
@@ -573,14 +573,27 @@ public sealed class EnemySpawner : MonoBehaviour
         return null;
     }
 
-    private static bool CanShipUseWeapon(ShipClass shipClass, WeaponDataSO weaponData)
+    private static bool CanShipUseWeapon(ShipDataSO shipData, WeaponDataSO weaponData)
     {
-        if (weaponData == null)
+        if (shipData == null || weaponData == null)
         {
             return false;
         }
 
-        return GetShipClassRank(shipClass) >= GetShipClassRank(weaponData.requiredClass);
+        return GetShipClassRank(shipData.shipClass) >= GetShipClassRank(weaponData.requiredClass) &&
+               IsWeaponModeAllowed(shipData.allowedWeaponMode, weaponData.fireMode);
+    }
+
+    private static bool IsWeaponModeAllowed(ShipWeaponModeRestriction restriction, FireMode fireMode)
+    {
+        switch (restriction)
+        {
+            case ShipWeaponModeRestriction.Projectile: return fireMode == FireMode.Projectile;
+            case ShipWeaponModeRestriction.Hitscan: return fireMode == FireMode.Hitscan;
+            case ShipWeaponModeRestriction.Beam: return fireMode == FireMode.Beam;
+            case ShipWeaponModeRestriction.Missile: return fireMode == FireMode.Missile;
+            default: return true;
+        }
     }
 
     private static int GetShipClassRank(ShipClass shipClass)

@@ -156,7 +156,8 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 weapon != null ? (UnityEngine.Events.UnityAction)(() => BeginDragWeapon(weaponSlotIndex)) : null,
                 weapon != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
                 weapon != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
-                () => TryDropOnWeaponSlot(weaponSlotIndex));
+                () => TryDropOnWeaponSlot(weaponSlotIndex),
+                weapon != null ? GetRarityColor(weapon.rarity) : (Color?)null);
         }
 
         for (int i = 0; i < moduleSlots.Count; i++)
@@ -175,7 +176,8 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragInstalledModule(slotIndex)) : null,
                 module != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
                 module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
-                () => TryDropOnModuleSlot(slotIndex));
+                () => TryDropOnModuleSlot(slotIndex),
+                module != null ? GetRarityColor(module.rarity) : (Color?)null);
         }
 
         for (int i = 0; i < inventorySlots.Count; i++)
@@ -194,7 +196,8 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragOwnedModule(ownedIndex)) : null,
                 module != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
                 module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
-                () => TryDropOnInventorySlot(ownedIndex));
+                () => TryDropOnInventorySlot(ownedIndex),
+                module != null ? GetRarityColor(module.rarity) : (Color?)null);
         }
 
         if (hintText != null)
@@ -884,7 +887,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
         {
             tooltipIcon.gameObject.SetActive(true);
             tooltipIcon.raycastTarget = false;
-            SetRect(tooltipIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -12f), new Vector2(72f, -72f));
+            SetRect(tooltipIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -72f), new Vector2(72f, -12f));
         }
 
         if (tooltipTitleText != null)
@@ -893,7 +896,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             tooltipTitleText.raycastTarget = false;
             tooltipTitleText.textWrappingMode = TextWrappingModes.NoWrap;
             tooltipTitleText.overflowMode = TextOverflowModes.Ellipsis;
-            SetRect(tooltipTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -12f), new Vector2(-12f, -36f));
+            SetRect(tooltipTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -36f), new Vector2(-12f, -12f));
         }
 
         if (tooltipRarityText != null)
@@ -902,7 +905,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             tooltipRarityText.raycastTarget = false;
             tooltipRarityText.textWrappingMode = TextWrappingModes.NoWrap;
             tooltipRarityText.overflowMode = TextOverflowModes.Ellipsis;
-            SetRect(tooltipRarityText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -38f), new Vector2(-12f, -62f));
+            SetRect(tooltipRarityText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -62f), new Vector2(-12f, -38f));
         }
 
         if (tooltipStatsText != null)
@@ -980,7 +983,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             return;
         }
 
-        Color weaponColor = new Color(0.42f, 0.82f, 1f, 1f);
+        Color weaponColor = GetRarityColor(weapon.rarity);
         tooltipRect.gameObject.SetActive(true);
         tooltipRect.SetAsLastSibling();
 
@@ -1005,7 +1008,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
 
         if (tooltipRarityText != null)
         {
-            tooltipRarityText.text = "Оружие (" + GetWeaponFireModeLabel(weapon.fireMode) + ")";
+            tooltipRarityText.text = GetRarityLabel(weapon.rarity) + " / " + GetWeaponFireModeLabel(weapon.fireMode);
             tooltipRarityText.color = weaponColor;
         }
 
@@ -1362,13 +1365,17 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
             UnityEngine.Events.UnityAction onBeginDrag,
             UnityEngine.Events.UnityAction<BaseEventData> onDrag,
             UnityEngine.Events.UnityAction onEndDrag,
-            UnityEngine.Events.UnityAction onDrop)
+            UnityEngine.Events.UnityAction onDrop,
+            Color? rarityTint = null)
         {
             if (background != null)
             {
-                background.color = hasItem
+                Color baseColor = hasItem
                     ? new Color(0.12f, 0.22f, 0.30f, 1f)
                     : new Color(0.07f, 0.12f, 0.16f, 1f);
+                background.color = hasItem && rarityTint.HasValue
+                    ? Color.Lerp(baseColor, rarityTint.Value, 0.32f)
+                    : baseColor;
             }
 
             if (icon != null)
