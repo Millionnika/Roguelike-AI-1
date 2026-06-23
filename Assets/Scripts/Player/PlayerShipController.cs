@@ -411,6 +411,7 @@ public sealed class PlayerShipController : MonoBehaviour
             if (player != null)
             {
                 player.ThrusterPulse = Mathf.Max(player.ThrusterPulse, 0.65f);
+                TriggerDodgeVisual(info.Direction);
             }
 
             combatLogMessage?.Invoke("Уклонение", "info");
@@ -425,6 +426,7 @@ public sealed class PlayerShipController : MonoBehaviour
         if (info.WasDodged && player != null)
         {
             player.ThrusterPulse = Mathf.Max(player.ThrusterPulse, 0.45f);
+            TriggerDodgeVisual(info.Direction);
         }
 
         if (player != null && player.ShieldVisual != null)
@@ -439,6 +441,25 @@ public sealed class PlayerShipController : MonoBehaviour
             string prefix = info.WasDodged ? "Уклонение: " : string.Empty;
             combatLogMessage(prefix + sourceName + " " + totalDamage, "hit");
         }
+    }
+
+    private void TriggerDodgeVisual(Vector2 incomingDirection)
+    {
+        if (player == null)
+        {
+            return;
+        }
+
+        Vector2 direction = incomingDirection.sqrMagnitude > 0.0001f ? incomingDirection.normalized : Vector2.up;
+        Vector2 perpendicular = new Vector2(-direction.y, direction.x);
+        if (UnityEngine.Random.value < 0.5f)
+        {
+            perpendicular = -perpendicular;
+        }
+
+        player.DodgeVisualDirection = perpendicular;
+        player.DodgeVisualDuration = 0.34f;
+        player.DodgeVisualTimer = player.DodgeVisualDuration;
     }
 
     private static string ResolveDamageSourceName(GameObject sourceObject)
@@ -496,6 +517,9 @@ public sealed class PlayerShipController : MonoBehaviour
         player.ThrusterRenderer = thruster;
         player.BaseBodyLocalRotation = body != null ? body.transform.localRotation : Quaternion.identity;
         player.BaseVisualRootLocalRotation = player.VisualRoot != null ? player.VisualRoot.localRotation : Quaternion.identity;
+        player.BaseVisualRootLocalPosition = player.VisualRoot != null ? player.VisualRoot.localPosition : Vector3.zero;
+        player.DodgeVisualTimer = 0f;
+        player.DodgeVisualDirection = Vector2.right;
         player.ThrusterEffect = EnsureThrusterEffect(playerVisualInstance);
         if (player.ThrusterEffect != null)
         {

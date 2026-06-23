@@ -394,3 +394,10 @@
 - Изменены файлы: `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Combat/Services/DamageContracts.cs`, `Assets/Scripts/Combat/Weapons/ShipDamageReceiver.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
 - Проверка: изменённые скрипты валидируются без C# ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
 - Текущая рабочая опорная версия: `v0.6.76-range-visual-dodge-aura-balance.fix`.
+- Повороты игрока сглажены: движение теперь использует `Quaternion.RotateTowards` с ограниченной скоростью вместо frame-rate-зависимого `Lerp`, а автопилот/auto-aim снижены с резких коэффициентов до мягкого разворота.
+- `RepairAura` ещё сильнее снижена по энергии: capacitor восстановление теперь `1%` за срабатывание, чтобы Reactor-модули оставались полезными.
+- Уклонение игрока стало визуальным: при `DamageInfo.WasDodged` `PlayerVisual` получает короткий боковой dodge-offset и плавно возвращается, не меняя реальную позицию, маршрут или автопилот.
+- Visual dodge сбрасывается при пересоздании корабля, чтобы новый визуал не наследовал старый импульс.
+- Изменены файлы: `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Player/PlayerMovementService.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Проверка: изменённые скрипты валидируются без C# ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
+- Текущая рабочая опорная версия: `v0.6.77-smooth-turn-dodge-visual-aura-energy.fix`.

@@ -25,12 +25,16 @@ namespace SpaceFrontier.Player
         public ShipThrusterEffect ThrusterEffect { get; set; }
         public Quaternion BaseBodyLocalRotation { get; set; } = Quaternion.identity;
         public Quaternion BaseVisualRootLocalRotation { get; set; } = Quaternion.identity;
+        public Vector3 BaseVisualRootLocalPosition { get; set; } = Vector3.zero;
         public ShipDamageReceiver DamageReceiver { get; set; }
         public TeamMember TeamMember { get; set; }
         public Color BaseBodyColor { get; set; } = Color.white;
         public Color BaseAuraColor { get; set; } = Color.white;
         public float HitFlashTimer { get; set; }
         public float ThrusterPulse { get; set; }
+        public float DodgeVisualTimer { get; set; }
+        public float DodgeVisualDuration { get; set; } = 0.34f;
+        public Vector2 DodgeVisualDirection { get; set; } = Vector2.right;
 
         public float DamageMultiplier
         {

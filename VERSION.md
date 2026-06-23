@@ -1,1 +1,1 @@
-v0.6.76-range-visual-dodge-aura-balance.fix
+v0.6.77-smooth-turn-dodge-visual-aura-energy.fix

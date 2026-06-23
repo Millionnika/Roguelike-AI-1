@@ -6,7 +6,7 @@ public partial class SpaceCombatSceneController
     private const float RepairAuraShieldFraction = 0.025f;
     private const float RepairAuraArmorFraction = 0.018f;
     private const float RepairAuraHullFraction = 0.012f;
-    private const float RepairAuraCapacitorFraction = 0.04f;
+    private const float RepairAuraCapacitorFraction = 0.01f;
 
     private bool TryActivateShipAbility(ModuleState module)
     {

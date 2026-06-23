@@ -791,7 +791,7 @@ public partial class SpaceCombatSceneController
         if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow)
         {
             Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
-            float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * (autoPilotEnabled && combatTarget ? 1.65f : 1f);
+            float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * (autoPilotEnabled && combatTarget ? 0.85f : 0.75f);
             activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookRotation, turnSpeed * deltaTime);
         }
 
@@ -1128,7 +1128,7 @@ public partial class SpaceCombatSceneController
         autoApproachCommandActive = true;
 
         Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
-        float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed);
+        float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * 0.75f;
         activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
     }
 
@@ -1627,6 +1627,21 @@ public partial class SpaceCombatSceneController
             float speed01 = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
             float playerSway = Mathf.Sin(Time.time * 3.2f) * 2.4f * speed01;
             player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(0f, 0f, playerSway);
+
+            Vector3 dodgeOffset = Vector3.zero;
+            if (player.DodgeVisualTimer > 0f)
+            {
+                float duration = Mathf.Max(0.01f, player.DodgeVisualDuration);
+                player.DodgeVisualTimer = Mathf.Max(0f, player.DodgeVisualTimer - Time.deltaTime);
+                float normalized = Mathf.Clamp01(player.DodgeVisualTimer / duration);
+                float pulse = Mathf.Sin(normalized * Mathf.PI);
+                Vector2 dodgeDirection = player.DodgeVisualDirection.sqrMagnitude > 0.0001f
+                    ? player.DodgeVisualDirection.normalized
+                    : Vector2.right;
+                dodgeOffset = new Vector3(dodgeDirection.x, dodgeDirection.y, 0f) * (0.42f * pulse);
+            }
+
+            player.VisualRoot.localPosition = player.BaseVisualRootLocalPosition + dodgeOffset;
         }
 
         if (player != null && player.ThrusterRenderer != null)
