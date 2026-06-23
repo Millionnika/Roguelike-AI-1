@@ -3,7 +3,8 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class SectorScanPulseVfx : MonoBehaviour
 {
-    private const int SegmentCount = 96;
+    private const int SegmentCount = 64;
+    private static Material sharedLineMaterial;
 
     private LineRenderer lineRenderer;
     private Color startColor;
@@ -35,7 +36,7 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
         lineRenderer.endColor = startColor;
         lineRenderer.sortingOrder = sortingOrder;
         lineRenderer.numCapVertices = 4;
-        lineRenderer.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+        lineRenderer.sharedMaterial = GetSharedLineMaterial();
 
         WriteCircle(startRadius);
     }
@@ -75,11 +76,16 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
+    private static Material GetSharedLineMaterial()
     {
-        if (lineRenderer != null && lineRenderer.sharedMaterial != null)
+        if (sharedLineMaterial == null)
         {
-            Destroy(lineRenderer.sharedMaterial);
+            sharedLineMaterial = new Material(Shader.Find("Sprites/Default"))
+            {
+                name = "SectorScanPulseVfx_LineMaterial"
+            };
         }
+
+        return sharedLineMaterial;
     }
 }

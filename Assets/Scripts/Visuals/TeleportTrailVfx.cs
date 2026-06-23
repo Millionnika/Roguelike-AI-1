@@ -3,6 +3,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class TeleportTrailVfx : MonoBehaviour
 {
+    private static Material sharedLineMaterial;
     private LineRenderer lineRenderer;
     private Color startColor = Color.cyan;
     private float lifetime = 0.24f;
@@ -32,8 +33,7 @@ public sealed class TeleportTrailVfx : MonoBehaviour
         lineRenderer.numCapVertices = 6;
         lineRenderer.numCornerVertices = 2;
 
-        Material material = new Material(Shader.Find("Sprites/Default"));
-        lineRenderer.sharedMaterial = material;
+        lineRenderer.sharedMaterial = GetSharedLineMaterial();
     }
 
     private void Update()
@@ -58,11 +58,16 @@ public sealed class TeleportTrailVfx : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
+    private static Material GetSharedLineMaterial()
     {
-        if (lineRenderer != null && lineRenderer.sharedMaterial != null)
+        if (sharedLineMaterial == null)
         {
-            Destroy(lineRenderer.sharedMaterial);
+            sharedLineMaterial = new Material(Shader.Find("Sprites/Default"))
+            {
+                name = "TeleportTrailVfx_LineMaterial"
+            };
         }
+
+        return sharedLineMaterial;
     }
 }

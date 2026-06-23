@@ -8,11 +8,15 @@ public partial class SpaceCombatSceneController
     [Header("Autopilot")]
     [SerializeField] private bool autoPilotEnabled;
     [SerializeField, Min(0f)] private float autoPilotSectorAnalysisDelay = 1.4f;
+    [SerializeField, Min(0f)] private float autoPilotPostAnalysisHoldDelay = 1f;
 
     private Button autoPilotButton;
     private TMP_Text autoPilotButtonLabel;
     private float autoPilotAnalysisTimer;
+    private float autoPilotPostAnalysisHoldTimer;
     private bool autoPilotAnalysisLogged;
+    private Vector3 autoPilotLastPosition;
+    private float autoPilotStuckTimer;
 
     internal void BindAutoPilotButton(Transform uiRoot)
     {
@@ -51,7 +55,9 @@ public partial class SpaceCombatSceneController
         if (!autoPilotEnabled)
         {
             autoPilotAnalysisTimer = 0f;
+            autoPilotPostAnalysisHoldTimer = 0f;
             autoPilotAnalysisLogged = false;
+            autoPilotStuckTimer = 0f;
             autoApproachCommandActive = false;
             targetingController?.ClearManualAutoApproachRequest();
             movementService?.ResetState();
@@ -60,6 +66,7 @@ public partial class SpaceCombatSceneController
             if (activePlayer != null)
             {
                 activePlayer.SuppressMovementRotation = false;
+                activePlayer.AutopilotMoveSpeedMultiplier = 1f;
                 activePlayer.MoveCommandActive = false;
                 activePlayer.MoveCommandTarget = activePlayer.Transform != null ? activePlayer.Transform.position : Vector3.zero;
                 activePlayer.Velocity = Vector2.zero;
@@ -91,7 +98,11 @@ public partial class SpaceCombatSceneController
     {
         if (autoPilotButtonLabel != null)
         {
-            autoPilotButtonLabel.text = autoPilotEnabled && autoPilotAnalysisTimer > 0f ? "SCAN..." : autoPilotEnabled ? "AUTO ON" : "AUTO OFF";
+            autoPilotButtonLabel.text = autoPilotEnabled && autoPilotAnalysisTimer > 0f
+                ? "SCAN..."
+                : autoPilotEnabled && autoPilotPostAnalysisHoldTimer > 0f
+                    ? "READY..."
+                    : autoPilotEnabled ? "AUTO ON" : "AUTO OFF";
         }
 
         Image image = autoPilotButton != null ? autoPilotButton.GetComponent<Image>() : null;
@@ -115,7 +126,7 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        if (autoPilotAnalysisTimer > 0f)
+        if (autoPilotAnalysisTimer > 0f || autoPilotPostAnalysisHoldTimer > 0f)
         {
             return;
         }
@@ -235,12 +246,14 @@ public partial class SpaceCombatSceneController
         if (!autoPilotEnabled)
         {
             autoPilotAnalysisTimer = 0f;
+            autoPilotPostAnalysisHoldTimer = 0f;
             autoPilotAnalysisLogged = false;
             RefreshAutoPilotButton();
             return;
         }
 
         autoPilotAnalysisTimer = Mathf.Max(0f, autoPilotSectorAnalysisDelay);
+        autoPilotPostAnalysisHoldTimer = 0f;
         autoPilotAnalysisLogged = false;
         SpawnAutoPilotScanPulse(autoPilotAnalysisTimer);
         RefreshAutoPilotButton();
@@ -248,8 +261,22 @@ public partial class SpaceCombatSceneController
 
     private void TickAutoPilotSectorAnalysis(float deltaTime)
     {
-        if (!autoPilotEnabled || autoPilotAnalysisTimer <= 0f)
+        if (!autoPilotEnabled)
         {
+            return;
+        }
+
+        if (autoPilotAnalysisTimer <= 0f)
+        {
+            if (autoPilotPostAnalysisHoldTimer > 0f)
+            {
+                autoPilotPostAnalysisHoldTimer = Mathf.Max(0f, autoPilotPostAnalysisHoldTimer - Mathf.Max(0f, deltaTime));
+                if (autoPilotPostAnalysisHoldTimer <= 0f)
+                {
+                    RefreshAutoPilotButton();
+                }
+            }
+
             return;
         }
 
@@ -262,10 +289,14 @@ public partial class SpaceCombatSceneController
         autoPilotAnalysisTimer = Mathf.Max(0f, autoPilotAnalysisTimer - Mathf.Max(0f, deltaTime));
         if (autoPilotAnalysisTimer <= 0f)
         {
+            autoPilotPostAnalysisHoldTimer = Mathf.Max(0f, autoPilotPostAnalysisHoldDelay);
             LogMessage("Автопилот: цели найдены", "info");
         }
 
-        RefreshAutoPilotButton();
+        if (autoPilotAnalysisTimer <= 0f)
+        {
+            RefreshAutoPilotButton();
+        }
     }
 
     private void SpawnAutoPilotScanPulse(float duration)
@@ -286,5 +317,36 @@ public partial class SpaceCombatSceneController
             SectorPatrolAggroRadius,
             0.08f,
             41);
+    }
+
+    private void TickAutoPilotStuckGuard(PlayerShip activePlayer, float deltaTime, bool combatTarget, bool inRange)
+    {
+        if (!autoPilotEnabled || activePlayer == null || activePlayer.Transform == null || !combatTarget || !activePlayer.MoveCommandActive)
+        {
+            autoPilotStuckTimer = 0f;
+            autoPilotLastPosition = activePlayer != null && activePlayer.Transform != null ? activePlayer.Transform.position : Vector3.zero;
+            return;
+        }
+
+        float moved = Vector3.Distance(activePlayer.Transform.position, autoPilotLastPosition);
+        autoPilotLastPosition = activePlayer.Transform.position;
+        if (moved > 0.035f)
+        {
+            autoPilotStuckTimer = 0f;
+            return;
+        }
+
+        autoPilotStuckTimer += Mathf.Max(0f, deltaTime);
+        if (autoPilotStuckTimer < 1.15f)
+        {
+            return;
+        }
+
+        // Если корабль упёрся в базу/коллизию, не держим мёртвую точку маршрута.
+        activePlayer.MoveCommandActive = false;
+        activePlayer.AutopilotMoveSpeedMultiplier = inRange ? 1f : 0.82f;
+        autoApproachCommandActive = false;
+        autoPilotRetargetDelayTimer = 0.15f;
+        autoPilotStuckTimer = 0f;
     }
 }

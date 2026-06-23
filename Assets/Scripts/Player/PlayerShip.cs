@@ -13,6 +13,7 @@ namespace SpaceFrontier.Player
         public bool MoveCommandActive;
         public Vector3 MoveCommandTarget;
         public bool SuppressMovementRotation;
+        public float AutopilotMoveSpeedMultiplier = 1f;
 
         public PlayerStats Stats { get; } = new PlayerStats();
 

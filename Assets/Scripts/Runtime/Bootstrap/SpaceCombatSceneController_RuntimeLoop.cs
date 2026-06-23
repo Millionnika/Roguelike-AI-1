@@ -735,6 +735,7 @@ public partial class SpaceCombatSceneController
         if (!targetingController.TryGetCurrentTargetTransform(out Transform targetTransform) || targetTransform == null)
         {
             activePlayer.SuppressMovementRotation = false;
+            activePlayer.AutopilotMoveSpeedMultiplier = 1f;
             if (autoApproachCommandActive && activePlayer.MoveCommandActive)
             {
                 activePlayer.MoveCommandActive = false;
@@ -754,6 +755,7 @@ public partial class SpaceCombatSceneController
         if (combatTarget && !hasWeaponEnvelope)
         {
             activePlayer.SuppressMovementRotation = false;
+            activePlayer.AutopilotMoveSpeedMultiplier = 1f;
             return;
         }
 
@@ -770,6 +772,7 @@ public partial class SpaceCombatSceneController
         if (manualMoveNow)
         {
             activePlayer.SuppressMovementRotation = false;
+            activePlayer.AutopilotMoveSpeedMultiplier = 1f;
             if (autoApproachCommandActive)
             {
                 autoApproachCommandActive = false;
@@ -801,6 +804,14 @@ public partial class SpaceCombatSceneController
         bool tooFar = distance > desiredStandoff + standoffTolerance;
         bool tooClose = combatTarget && distance < desiredStandoff - standoffTolerance;
         bool canAutoApproachNow = timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
+        if (autoPilotEnabled && combatTarget && !manualMoveNow)
+        {
+            activePlayer.AutopilotMoveSpeedMultiplier = tooClose ? 0.58f : tooFar ? 0.82f : 0.42f;
+        }
+        else
+        {
+            activePlayer.AutopilotMoveSpeedMultiplier = 1f;
+        }
 
         bool shouldAutoApproachManualTarget = targetingController.ManualAutoApproachRequested;
 
@@ -872,6 +883,20 @@ public partial class SpaceCombatSceneController
             activePlayer.MoveCommandTarget = standoffPoint;
             autoApproachCommandActive = true;
         }
+        else if (autoPilotEnabled &&
+                 combatTarget &&
+                 !manualMoveNow &&
+                 canAutoApproachNow &&
+                 inRange)
+        {
+            Vector2 dirToTarget = toTarget.normalized;
+            Vector3 maneuverPoint = BuildAutopilotManeuverPoint(activePlayer, dirToTarget, weaponRange);
+            activePlayer.MoveCommandActive = true;
+            activePlayer.MoveCommandTarget = maneuverPoint;
+            autoApproachCommandActive = true;
+        }
+
+        TickAutoPilotStuckGuard(activePlayer, deltaTime, combatTarget, inRange);
     }
 
     private static Vector3 BuildShortRetreatPoint(PlayerShip activePlayer, Vector2 dirToTarget, float distanceError, float weaponRange)
@@ -887,6 +912,23 @@ public partial class SpaceCombatSceneController
             1.1f,
             Mathf.Max(2.2f, weaponRange * 0.32f));
         Vector3 point = activePlayer.Transform.position - (Vector3)(dirToTarget.normalized * retreatStep);
+        point.z = activePlayer.Transform.position.z;
+        return point;
+    }
+
+    private static Vector3 BuildAutopilotManeuverPoint(PlayerShip activePlayer, Vector2 dirToTarget, float weaponRange)
+    {
+        if (activePlayer == null || activePlayer.Transform == null || dirToTarget.sqrMagnitude <= 0.0001f)
+        {
+            return Vector3.zero;
+        }
+
+        // Небольшой боковой манёвр делает полёт менее роботизированным, но не выводит корабль из дуги огня.
+        Vector2 normalized = dirToTarget.normalized;
+        Vector2 tangent = new Vector2(-normalized.y, normalized.x);
+        float side = Mathf.Sin(Time.time * 0.72f) >= 0f ? 1f : -1f;
+        float step = Mathf.Clamp(weaponRange * 0.16f, 0.65f, 1.8f);
+        Vector3 point = activePlayer.Transform.position + (Vector3)(tangent * side * step);
         point.z = activePlayer.Transform.position.z;
         return point;
     }

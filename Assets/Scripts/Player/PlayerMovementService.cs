@@ -108,7 +108,9 @@ internal sealed class PlayerMovementService : IMovementService
         float desiredSpeed = 0f;
         if (desiredDirection.sqrMagnitude > 0.001f)
         {
-            desiredSpeed = player.Speed * player.SpeedMultiplier;
+            desiredSpeed = player.Speed *
+                           player.SpeedMultiplier *
+                           Mathf.Clamp(player.AutopilotMoveSpeedMultiplier, 0.15f, 1.25f);
         }
 
         Vector2 desiredVelocity = desiredDirection * desiredSpeed;

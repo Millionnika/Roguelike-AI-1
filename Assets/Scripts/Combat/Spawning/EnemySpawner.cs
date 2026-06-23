@@ -157,8 +157,8 @@ public sealed class EnemySpawner : MonoBehaviour
         float reengageDistance = Mathf.Max(retreatDistance + 0.2f, preferredDistance + distanceTolerance);
 
         bool droneFlight = IsDroneShip(shipData);
-        float strafeJitterAmplitude = droneFlight ? 0f : Mathf.Max(0.22f, shipData.enemyStrafeJitterAmplitude);
-        float strafeJitterFrequency = droneFlight ? 0.1f : Mathf.Max(1.8f, shipData.enemyStrafeJitterFrequency);
+        float strafeJitterAmplitude = droneFlight ? 0f : Mathf.Max(0.42f, shipData.enemyStrafeJitterAmplitude);
+        float strafeJitterFrequency = droneFlight ? 0.1f : Mathf.Max(1.25f, shipData.enemyStrafeJitterFrequency);
 
         EnemyShip enemy = new EnemyShip
         {
