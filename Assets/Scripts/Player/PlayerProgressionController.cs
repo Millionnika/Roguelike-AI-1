@@ -14,8 +14,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
     private const float ArmorRegenBonus = 6f;
     private const float HullRegenBonus = 3f;
     private const float CapacitorRegenBonus = 0.6f;
-    private const float WeaponRangeBonus = 1.5f;
-    private const float PickupRangeBonus = 1.5f;
+    private const float WeaponRangeBonus = 4f;
+    private const float PickupRangeBonus = 5f;
     private const float MissileExplosionRadiusBonus = 1.2f;
     private const float SpeedBonus = 1f;
 

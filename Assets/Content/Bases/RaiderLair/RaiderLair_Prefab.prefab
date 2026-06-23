@@ -819,11 +819,11 @@ MonoBehaviour:
   experienceReward: 480
   spawnTriggerDamagePercent: 10
   spawnMode: 1
-  spawnEnemyCount: 4
-  spawnIntervalSeconds: 1
+  spawnEnemyCount: 6
+  spawnIntervalSeconds: 0.85
   continuousSpawnEnabled: 1
-  continuousSpawnCount: 2
-  continuousSpawnIntervalSeconds: 6
+  continuousSpawnCount: 3
+  continuousSpawnIntervalSeconds: 5.1000004
   continuousSpawnStartDelay: 2
   enemyShipData: {fileID: 11400000, guid: e60ce807f58b26c4fb9f0961afd65ebe, type: 2}
   enemyPrefab: {fileID: 0}

@@ -56,6 +56,14 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
+  lootModules: []
+  moduleDropChance: 0.18
+  shipAbility: 2
+  shipAbilityDisplayName: Aura
+  shipAbilityCooldown: 3
+  shipAbilityCapacitorCost: 0
+  shipAbilityRangeFactor: 1
+  shipAbilitySafetyOffset: 0
   engineVfxPrefab: {fileID: 0}
   engineIdleEmissionRate: 2
   engineMovingEmissionRate: 60

@@ -12,7 +12,8 @@ public enum EnemyBehaviorPreset
 public enum ShipAbilityType
 {
     None = 0,
-    TeleportBehindTarget = 1
+    TeleportBehindTarget = 1,
+    RepairAura = 2
 }
 
 [CreateAssetMenu(menuName = "Roguelike/Ship Data", fileName = "ShipData")]

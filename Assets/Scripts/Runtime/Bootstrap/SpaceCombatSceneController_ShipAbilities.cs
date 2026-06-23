@@ -3,6 +3,11 @@ using UnityEngine;
 
 public partial class SpaceCombatSceneController
 {
+    private const float RepairAuraShieldFraction = 0.08f;
+    private const float RepairAuraArmorFraction = 0.07f;
+    private const float RepairAuraHullFraction = 0.05f;
+    private const float RepairAuraCapacitorFraction = 0.12f;
+
     private bool TryActivateShipAbility(ModuleState module)
     {
         if (module == null || module.ShipAbility == ShipAbilityType.None)
@@ -14,9 +19,72 @@ public partial class SpaceCombatSceneController
         {
             case ShipAbilityType.TeleportBehindTarget:
                 return TryActivateTeleportBehindTarget(module);
+            case ShipAbilityType.RepairAura:
+                return TryActivateRepairAura(module);
             default:
                 return false;
         }
+    }
+
+    private bool TryActivateRepairAura(ModuleState module)
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null)
+        {
+            return false;
+        }
+
+        float capacitorCost = Mathf.Max(0f, module != null ? module.CapPerShot : 0f);
+        if (capacitorCost > 0f && !activePlayer.ConsumeCapacitor(capacitorCost))
+        {
+            LogMessage("Недостаточно энергии для ауры Aegis", "warning");
+            return false;
+        }
+
+        float radius = ResolveRepairAuraRadius();
+        float shieldAmount = Mathf.Max(1f, activePlayer.MaxShield * RepairAuraShieldFraction);
+        float armorAmount = Mathf.Max(1f, activePlayer.MaxArmor * RepairAuraArmorFraction);
+        float hullAmount = Mathf.Max(1f, activePlayer.MaxHull * RepairAuraHullFraction);
+        float capacitorAmount = Mathf.Max(1f, activePlayer.MaxCapacitor * RepairAuraCapacitorFraction);
+
+        activePlayer.Shield = Mathf.Min(activePlayer.MaxShield, activePlayer.Shield + shieldAmount);
+        activePlayer.Armor = Mathf.Min(activePlayer.MaxArmor, activePlayer.Armor + armorAmount);
+        activePlayer.Hull = Mathf.Min(activePlayer.MaxHull, activePlayer.Hull + hullAmount);
+        activePlayer.Capacitor = Mathf.Min(activePlayer.MaxCapacitor, activePlayer.Capacitor + capacitorAmount);
+        activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.12f);
+
+        SpawnRepairAuraPulse(activePlayer.Transform.position, radius);
+        LogMessage("Aegis: ремонтная аура", "info");
+        return true;
+    }
+
+    private float ResolveRepairAuraRadius()
+    {
+        if (!TryGetPrimaryWeaponEnvelope(out float weaponRange, out _))
+        {
+            weaponRange = 6f;
+        }
+
+        return Mathf.Max(2f, weaponRange);
+    }
+
+    private void SpawnRepairAuraPulse(Vector3 position, float radius)
+    {
+        if (worldRoot == null)
+        {
+            return;
+        }
+
+        GameObject pulseObject = new GameObject("RepairAuraPulseVfx");
+        pulseObject.transform.SetParent(worldRoot, true);
+        SectorScanPulseVfx pulse = pulseObject.AddComponent<SectorScanPulseVfx>();
+        pulse.Initialize(
+            position,
+            new Color(0.18f, 1f, 0.42f, 0.72f),
+            0.72f,
+            Mathf.Max(2f, radius),
+            0.08f,
+            44);
     }
 
     private bool TryActivateTeleportBehindTarget(ModuleState module)

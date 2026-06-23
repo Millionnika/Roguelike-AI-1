@@ -105,8 +105,8 @@ internal sealed class SpaceCombatLocalizationService : ILocalizationService
             case "perk_regen_armor": return ru ? "Регенерация брони +6/с" : "Armor regeneration +6/s";
             case "perk_regen_hull": return ru ? "Регенерация корпуса +3/с" : "Hull regeneration +3/s";
             case "perk_regen_capacitor": return ru ? "Регенерация энергии +0.6" : "Capacitor regeneration +0.6";
-            case "perk_weapon_range": return ru ? "Дальность поражения +1.5" : "Weapon range +1.5";
-            case "perk_pickup_range": return ru ? "Дальность сбора +1.5" : "Pickup range +1.5";
+            case "perk_weapon_range": return ru ? "Дальность поражения +4" : "Weapon range +4";
+            case "perk_pickup_range": return ru ? "Дальность сбора +5" : "Pickup range +5";
             case "perk_double_shot": return ru ? "Двойной выстрел" : "Double shot";
             case "perk_missile_explosion": return ru ? "Площадь взрыва ракет +1.2" : "Missile explosion radius +1.2";
             case "perk_flat_speed": return ru ? "Скорость перемещения +1" : "Movement speed +1";

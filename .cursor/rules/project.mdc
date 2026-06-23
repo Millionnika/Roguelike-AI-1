@@ -378,3 +378,11 @@
 - Изменены файлы: `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
 - Проверка: изменённые скрипты валидируются без ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
 - Текущая рабочая опорная версия: `v0.6.74-weapon-mount-sway-fix.fix`.
+- RaiderLair усилен по спавну до уровня PirateLair: trigger spawn `6`, interval `0.85`, continuous spawn `3`, continuous interval `5.1`.
+- Бонусы level-up стали заметнее: `WeaponRangeBonus` поднят с `+1.5` до `+4`, `PickupRangeBonus` с `+1.5` до `+5`, тексты выбора улучшений обновлены.
+- `TryGetPrimaryWeaponEnvelope()` теперь учитывает `player.BonusWeaponRange`, чтобы автопилот, дистанция удержания и способности видели увеличенную дальность, а не только сама стрельба.
+- Добавлена новая способность корабля `ShipAbilityType.RepairAura`: зелёная scan-like волна, cooldown 3 секунды, восстанавливает Aegis щиты/броню/корпус/энергию в радиусе текущей ракетной/оружейной дальности.
+- `Aegis_ShipData` получил `shipAbility=RepairAura`, `shipAbilityDisplayName=Aura`, `shipAbilityCooldown=3`, `shipAbilityCapacitorCost=0`.
+- Изменены файлы: `Assets/Scripts/Data/ShipDataSO.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Player/PlayerProgressionController.cs`, `Assets/Scripts/Data/SpaceCombatTextCatalog.cs`, `Assets/Content/Ships/Aegis/Aegis_ShipData.asset`, `Assets/Content/Bases/RaiderLair/RaiderLair_Prefab.prefab`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Проверка: изменённые скрипты валидируются без C# ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
+- Текущая рабочая опорная версия: `v0.6.75-aegis-aura-raider-range-fix.fix`.

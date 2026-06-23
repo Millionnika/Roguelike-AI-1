@@ -984,7 +984,8 @@ public partial class SpaceCombatSceneController
                 continue;
             }
 
-            float range = weapon.maxRange > 0f ? weapon.maxRange : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
+            float baseRange = weapon.maxRange > 0f ? weapon.maxRange : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
+            float range = baseRange + Mathf.Max(0f, player != null ? player.BonusWeaponRange : 0f);
             maxRange = Mathf.Max(maxRange, range);
             maxFiringAngle = Mathf.Max(maxFiringAngle, Mathf.Clamp(weapon.firingAngle, 0f, 360f));
             hasWeapon = true;
