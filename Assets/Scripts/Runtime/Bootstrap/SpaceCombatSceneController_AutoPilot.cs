@@ -9,6 +9,7 @@ public partial class SpaceCombatSceneController
     [SerializeField] private bool autoPilotEnabled;
     [SerializeField, Min(0f)] private float autoPilotSectorAnalysisDelay = 1.4f;
     [SerializeField, Min(0f)] private float autoPilotPostAnalysisHoldDelay = 1f;
+    [SerializeField, Min(0f)] private float autoPilotPostClearPickupSearchRadius = 120f;
 
     private Button autoPilotButton;
     private TMP_Text autoPilotButtonLabel;
@@ -158,6 +159,11 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        if (TrySelectNearestPostCombatPickup(activePlayer))
+        {
+            return;
+        }
+
         Transform portal = ActivePortalTransform;
         if (portal != null && (!targetingController.TryGetCurrentTargetTransform(out Transform currentTarget) || currentTarget != portal))
         {
@@ -245,6 +251,71 @@ public partial class SpaceCombatSceneController
         }
 
         return bestEnemy != null || bestBase != null;
+    }
+
+    private bool TrySelectNearestPostCombatPickup(PlayerShip activePlayer)
+    {
+        if (activePlayer == null || activePlayer.Transform == null || targetingController == null)
+        {
+            return false;
+        }
+
+        Transform bestPickup = FindNearestPickup(activePlayer.Transform.position);
+        if (bestPickup == null)
+        {
+            return false;
+        }
+
+        if (targetingController.TryGetCurrentTargetTransform(out Transform currentTarget) && currentTarget == bestPickup)
+        {
+            return true;
+        }
+
+        string label = string.IsNullOrWhiteSpace(bestPickup.name) ? "Loot" : bestPickup.name;
+        return targetingController.TrySelectFromOverview(bestPickup, label, true, false);
+    }
+
+    private Transform FindNearestPickup(Vector3 playerPosition)
+    {
+        float radius = Mathf.Max(0f, autoPilotPostClearPickupSearchRadius);
+        float bestDistanceSqr = radius > 0f ? radius * radius : float.MaxValue;
+        Transform bestPickup = null;
+
+        ScrapPickupBehaviour[] scrapPickups = Object.FindObjectsByType<ScrapPickupBehaviour>(FindObjectsSortMode.None);
+        for (int i = 0; i < scrapPickups.Length; i++)
+        {
+            Transform pickupTransform = scrapPickups[i] != null ? scrapPickups[i].transform : null;
+            if (pickupTransform == null || !pickupTransform.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            float distanceSqr = ((Vector2)pickupTransform.position - (Vector2)playerPosition).sqrMagnitude;
+            if (distanceSqr < bestDistanceSqr)
+            {
+                bestDistanceSqr = distanceSqr;
+                bestPickup = pickupTransform;
+            }
+        }
+
+        ModulePickupBehaviour[] modulePickups = Object.FindObjectsByType<ModulePickupBehaviour>(FindObjectsSortMode.None);
+        for (int i = 0; i < modulePickups.Length; i++)
+        {
+            Transform pickupTransform = modulePickups[i] != null ? modulePickups[i].transform : null;
+            if (pickupTransform == null || !pickupTransform.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            float distanceSqr = ((Vector2)pickupTransform.position - (Vector2)playerPosition).sqrMagnitude;
+            if (distanceSqr < bestDistanceSqr)
+            {
+                bestDistanceSqr = distanceSqr;
+                bestPickup = pickupTransform;
+            }
+        }
+
+        return bestPickup;
     }
 
     private bool TrySwitchFromBaseToCloserEnemy(PlayerShip activePlayer)

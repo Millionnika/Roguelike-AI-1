@@ -67,6 +67,10 @@ internal sealed class EnemyShip
     public float StrafeJitterAmplitude = 0.22f;
     public float StrafeJitterFrequency = 1.35f;
     public float StrafeJitterPhase;
+    public bool IsKamikaze;
+    public float KamikazeImpactRadius;
+    public float KamikazeImpactDamage;
+    public float KamikazeApproachMultiplier = 1f;
     public float AttackCooldown;
     public float AttackTimer;
     public float Damage;

@@ -1,6 +1,13 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.82-kamikaze-loot-autopilot.fix`.
+- Дроны получили явный kamikaze-профиль в `EnemyShip`: флаг, радиус контакта, урон тарана и множитель скорости сближения.
+- `EnemySpawner` чаще назначает drone kamikaze-профиль и сильнее ускоряет его, чтобы дроны реально долетали до корабля.
+- `CombatService` для kamikaze-дронов отключает удержание дистанции: они летят прямо в игрока, при контакте наносят урон тараном и самоуничтожаются через обычный destroy flow.
+- Автопилот после зачистки сектора теперь сначала ищет ближайший `ScrapPickupBehaviour`/`ModulePickupBehaviour` в радиусе `autoPilotPostClearPickupSearchRadius`, летит к loot, и только потом выбирает портал.
+- Проверка: изменённые скрипты валидируются без diagnostics; Unity refresh/compile прошёл без C# ошибок, в консоли остался только старый MCP WebSocket exception.
+
 - Версия: `v0.6.81-dodge-energy-green-boss.fix`.
 - Уклонение/стрейф игрока теперь настраивается через `ShipDataSO`: шанс, стоимость энергии и cooldown; `ShipDamageReceiver` списывает capacitor перед успешным dodge.
 - В `ShipDataSO` добавлено ограничение `allowedWeaponMode`, а `PlayerShipController` и `EnemySpawner` не ставят оружие неподходящего типа: ракетные корпуса используют ракеты, beam-корпуса beam и т.д.

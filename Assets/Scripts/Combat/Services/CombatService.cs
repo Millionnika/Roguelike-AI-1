@@ -114,11 +114,24 @@ internal sealed class CombatService : ICombatService
                 continue;
             }
 
+            enemy.AttackFlashTimer = Mathf.Max(0f, enemy.AttackFlashTimer - deltaTime * 4f);
+            enemy.HitFlashTimer = Mathf.Max(0f, enemy.HitFlashTimer - deltaTime * 4f);
+
+            if (TryUpdateSectorPatrol(enemy, playerPosition, deltaTime))
+            {
+                continue;
+            }
+
             // РћР±РЅРѕРІР»СЏРµРј РїРѕР·РёС†РёСЋ Рё РїРѕР»СѓС‡Р°РµРј С„Р°РєС‚РёС‡РµСЃРєРѕРµ РїРµСЂРµРјРµС‰РµРЅРёРµ
             UpdateEnemyPosition(enemy, playerPosition, deltaTime, out Vector3 appliedDelta);
 
             // РџРµСЂРµС…РѕРґ РІ СЂРµР¶РёРј РѕР±Р»С‘С‚Р° С‚РѕР»СЊРєРѕ РµСЃР»Рё РІСЂР°Рі РЅР°С…РѕРґРёС‚СЃСЏ РЅР° Р¶РµР»Р°РµРјРѕР№ РґРёСЃС‚Р°РЅС†РёРё (РІ РїСЂРµРґРµР»Р°С… РґРѕРїСѓСЃРєР°)
             float distanceToPlayer = Vector3.Distance(enemy.Transform.position, playerPosition);
+            if (TryResolveKamikazeImpact(context, enemy, playerPosition, distanceToPlayer))
+            {
+                continue;
+            }
+
             float orbitDistance = Mathf.Max(0.1f, enemy.OrbitDistance);
             float tolerance = Mathf.Max(0.05f, enemy.HoldDistanceTolerance);
             bool isAtOptimalDistance = Mathf.Abs(distanceToPlayer - orbitDistance) <= tolerance;
@@ -179,8 +192,6 @@ internal sealed class CombatService : ICombatService
 
             Vector3 toPlayer = playerPosition - enemy.Transform.position;
             enemy.AttackTimer += deltaTime;
-            enemy.AttackFlashTimer = Mathf.Max(0f, enemy.AttackFlashTimer - deltaTime * 4f);
-            enemy.HitFlashTimer = Mathf.Max(0f, enemy.HitFlashTimer - deltaTime * 4f);
 
             bool canFire = enemy.CombatPhase == EnemyCombatPhase.Attack || UnityEngine.Random.value < 0.3f;
             bool fired = canFire && TryFireEnemyWeapons(context, enemy, playerPosition, deltaTime);
@@ -206,6 +217,71 @@ internal sealed class CombatService : ICombatService
         }
     }
 
+    private static bool TryUpdateSectorPatrol(EnemyShip enemy, Vector3 playerPosition, float deltaTime)
+    {
+        if (enemy == null || !enemy.PatrolUntilAggro || enemy.AggroTriggered)
+        {
+            return false;
+        }
+
+        if (enemy.Transform == null)
+        {
+            return true;
+        }
+
+        float aggroRadius = Mathf.Max(0.5f, enemy.PatrolAggroRadius);
+        Vector3 toPlayer = playerPosition - enemy.Transform.position;
+        if (toPlayer.sqrMagnitude <= aggroRadius * aggroRadius)
+        {
+            enemy.AggroTriggered = true;
+            enemy.CombatPhase = EnemyCombatPhase.Attack;
+            enemy.PhaseTimer = 0f;
+            enemy.Retreating = false;
+            return false;
+        }
+
+        UpdateEnemyPatrolPosition(enemy, deltaTime);
+        return true;
+    }
+
+    private static void UpdateEnemyPatrolPosition(EnemyShip enemy, float deltaTime)
+    {
+        if (enemy == null || enemy.Transform == null)
+        {
+            return;
+        }
+
+        float radius = Mathf.Max(0.5f, enemy.PatrolRadius);
+        float angularSpeed = Mathf.Abs(enemy.PatrolAngularSpeed) > 0.001f ? enemy.PatrolAngularSpeed : 0.45f;
+        enemy.PatrolAngle += angularSpeed * Mathf.Max(0f, deltaTime);
+
+        Vector3 targetPosition = enemy.PatrolCenter + new Vector3(
+            Mathf.Cos(enemy.PatrolAngle) * radius,
+            Mathf.Sin(enemy.PatrolAngle) * radius,
+            0f);
+        Vector3 toTarget = targetPosition - enemy.Transform.position;
+        float patrolSpeed = Mathf.Max(0.2f, enemy.DriftSpeed * 0.45f);
+        Vector3 moveDelta = Vector3.ClampMagnitude(toTarget, patrolSpeed * Mathf.Max(0f, deltaTime));
+
+        Vector3 beforePosition = enemy.Transform.position;
+        MoveEnemyWithBaseCollision(enemy, moveDelta);
+        Vector3 appliedDelta = enemy.Transform.position - beforePosition;
+        if (appliedDelta.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        Quaternion targetRotation = Quaternion.Euler(
+            0f,
+            0f,
+            Mathf.Atan2(appliedDelta.y, appliedDelta.x) * Mathf.Rad2Deg - 90f);
+        float turnSpeedDeg = Mathf.Max(1f, enemy.DistanceResponsiveness) * 260f;
+        enemy.Transform.rotation = Quaternion.RotateTowards(
+            enemy.Transform.rotation,
+            targetRotation,
+            turnSpeedDeg * Mathf.Max(0f, deltaTime));
+    }
+
     private static void UpdateEnemyPosition(EnemyShip enemy, Vector3 playerPosition, float deltaTime, out Vector3 appliedDelta)
     {
         appliedDelta = Vector3.zero;
@@ -223,6 +299,15 @@ internal sealed class CombatService : ICombatService
         }
 
         Vector3 radialDirection = awayFromPlayer / currentDistance;
+        if (enemy.IsKamikaze)
+        {
+            Vector3 chargeDirection = -radialDirection;
+            float chargeSpeed = enemy.DriftSpeed * Mathf.Max(1f, enemy.KamikazeApproachMultiplier);
+            Vector3 beforeCharge = enemy.Transform.position;
+            MoveEnemyWithBaseCollision(enemy, chargeDirection * chargeSpeed * Mathf.Max(0f, deltaTime));
+            appliedDelta = enemy.Transform.position - beforeCharge;
+            return;
+        }
 
         // Р•СЃР»Рё РІСЂР°Рі С‚РѕР»СЊРєРѕ С‡С‚Рѕ Р·Р°СЃРїР°РІРЅРµРЅ Рё РЅРµ РїРѕРІС‘СЂРЅСѓС‚, СЃСЂР°Р·Сѓ РѕСЂРёРµРЅС‚РёСЂСѓРµРј РµРіРѕ РЅР° РёРіСЂРѕРєР°
         if (enemy.Transform.rotation == Quaternion.identity)
@@ -376,6 +461,37 @@ internal sealed class CombatService : ICombatService
         MoveEnemyWithBaseCollision(enemy, moveDelta);
         // Р’С‹С‡РёСЃР»СЏРµРј С„Р°РєС‚РёС‡РµСЃРєРѕРµ РїРµСЂРµРјРµС‰РµРЅРёРµ
         appliedDelta = enemy.Transform.position - beforePos;
+    }
+
+    private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float distanceToPlayer)
+    {
+        if (context == null || context.Player == null || context.Player.Transform == null || enemy == null || !enemy.IsKamikaze)
+        {
+            return false;
+        }
+
+        float impactRadius = Mathf.Max(0.2f, enemy.KamikazeImpactRadius);
+        if (distanceToPlayer > impactRadius)
+        {
+            return false;
+        }
+
+        Vector3 direction = context.Player.Transform.position - enemy.Transform.position;
+        DamageInfo impactDamage = BuildDamageInfo(
+            amount: Mathf.Max(1f, enemy.KamikazeImpactDamage),
+            sourceFaction: CombatFaction.Enemy,
+            sourceObject: enemy.Transform != null ? enemy.Transform.gameObject : null,
+            weaponData: null,
+            hitPoint: context.Player.Transform.position,
+            direction: direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.up);
+
+        ApplyDamageToPlayer(context, impactDamage, enemy.Id);
+        enemy.Shield = 0f;
+        enemy.Armor = 0f;
+        enemy.Hull = 0f;
+        enemy.AttackFlashTimer = 1f;
+        context.LogMessage?.Invoke(enemy.Id + ": таран", "warning");
+        return true;
     }
 
     private static void MoveEnemyWithBaseCollision(EnemyShip enemy, Vector3 delta)
