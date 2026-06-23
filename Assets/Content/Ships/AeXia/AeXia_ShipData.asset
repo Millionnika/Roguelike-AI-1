@@ -60,7 +60,7 @@ MonoBehaviour:
   moduleDropChance: 0.18
   shipAbility: 1
   shipAbilityDisplayName: Teleport
-  shipAbilityCooldown: 14
+  shipAbilityCooldown: 5
   shipAbilityCapacitorCost: 120
   shipAbilityRangeFactor: 0.92
   shipAbilitySafetyOffset: 0.8

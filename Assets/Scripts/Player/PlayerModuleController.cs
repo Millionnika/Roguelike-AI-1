@@ -235,6 +235,24 @@ public sealed class PlayerModuleController : MonoBehaviour
         SetModuleActive(ModuleType.ArmorRep, true);
     }
 
+    internal bool TryActivateReadyShipAbility()
+    {
+        for (int i = 0; i < modules.Count; i++)
+        {
+            ModuleState module = modules[i];
+            if (module.Type != ModuleType.ShipAbility || module.CooldownRemaining > 0f)
+            {
+                continue;
+            }
+
+            int beforeCooldown = Mathf.RoundToInt(module.CooldownRemaining);
+            TryActivateShipAbility(module);
+            return module.CooldownRemaining > beforeCooldown;
+        }
+
+        return false;
+    }
+
     public void HandleHotkeys(Keyboard keyboard)
     {
         if (keyboard == null)
@@ -298,13 +316,17 @@ public sealed class PlayerModuleController : MonoBehaviour
             Image slotImage = slotTransform.GetComponent<Image>();
             TMP_Text slotKey = slotTransform.Find("Key") != null ? slotTransform.Find("Key").GetComponent<TMP_Text>() : null;
             TMP_Text slotTitle = slotTransform.Find("Label") != null ? slotTransform.Find("Label").GetComponent<TMP_Text>() : null;
+            Image cooldownOverlay = EnsureCooldownOverlay(slotTransform);
+            TMP_Text cooldownText = EnsureCooldownText(slotTransform);
 
             if (i < modules.Count)
             {
                 ModuleState module = modules[i];
                 module.SlotImage = slotImage;
+                module.CooldownOverlay = cooldownOverlay;
                 module.SlotKey = slotKey;
                 module.SlotTitle = slotTitle;
+                module.CooldownText = cooldownText;
                 if (module.SlotKey != null)
                 {
                     module.SlotKey.text = (module.KeyLabel ?? string.Empty).Trim('[', ']');
@@ -326,8 +348,69 @@ public sealed class PlayerModuleController : MonoBehaviour
                 if (slotKey != null) slotKey.text = string.Empty;
                 if (slotTitle != null) slotTitle.text = string.Empty;
                 if (slotImage != null) slotImage.color = new Color(0.05f, 0.1f, 0.14f, 0.45f);
+                if (cooldownOverlay != null) cooldownOverlay.gameObject.SetActive(false);
+                if (cooldownText != null) cooldownText.gameObject.SetActive(false);
             }
         }
+    }
+
+    private static Image EnsureCooldownOverlay(Transform slotTransform)
+    {
+        Transform existing = slotTransform != null ? slotTransform.Find("CooldownOverlay") : null;
+        Image overlay = existing != null ? existing.GetComponent<Image>() : null;
+        if (overlay == null && slotTransform != null)
+        {
+            GameObject overlayObject = new GameObject("CooldownOverlay", typeof(RectTransform), typeof(Image));
+            overlayObject.transform.SetParent(slotTransform, false);
+            RectTransform rect = overlayObject.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            overlay = overlayObject.GetComponent<Image>();
+            overlay.raycastTarget = false;
+            overlay.type = Image.Type.Filled;
+            overlay.fillMethod = Image.FillMethod.Radial360;
+            overlay.fillOrigin = 2;
+            overlay.fillClockwise = false;
+        }
+
+        if (overlay != null)
+        {
+            overlay.color = new Color(0f, 0f, 0f, 0.62f);
+            overlay.gameObject.SetActive(false);
+        }
+
+        return overlay;
+    }
+
+    private static TMP_Text EnsureCooldownText(Transform slotTransform)
+    {
+        Transform existing = slotTransform != null ? slotTransform.Find("CooldownText") : null;
+        TMP_Text text = existing != null ? existing.GetComponent<TMP_Text>() : null;
+        if (text == null && slotTransform != null)
+        {
+            GameObject textObject = new GameObject("CooldownText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            textObject.transform.SetParent(slotTransform, false);
+            RectTransform rect = textObject.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            text = textObject.GetComponent<TMP_Text>();
+            text.alignment = TextAlignmentOptions.Center;
+            text.fontStyle = FontStyles.Bold;
+            text.fontSize = 14f;
+            text.color = new Color(1f, 0.9f, 0.55f, 1f);
+            text.raycastTarget = false;
+        }
+
+        if (text != null)
+        {
+            text.gameObject.SetActive(false);
+        }
+
+        return text;
     }
 
     private string Localize(string key)

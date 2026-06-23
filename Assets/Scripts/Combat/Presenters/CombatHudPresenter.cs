@@ -205,9 +205,20 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         if (module.SlotTitle != null)
         {
-            module.SlotTitle.text = onCooldown
-                ? module.CooldownRemaining.ToString("0")
-                : module.Name;
+            module.SlotTitle.text = module.Name;
+        }
+
+        if (module.CooldownOverlay != null)
+        {
+            float duration = Mathf.Max(0.01f, module.CooldownDuration);
+            module.CooldownOverlay.gameObject.SetActive(onCooldown);
+            module.CooldownOverlay.fillAmount = Mathf.Clamp01(module.CooldownRemaining / duration);
+        }
+
+        if (module.CooldownText != null)
+        {
+            module.CooldownText.gameObject.SetActive(onCooldown);
+            module.CooldownText.text = onCooldown ? Mathf.CeilToInt(module.CooldownRemaining).ToString() : string.Empty;
         }
     }
 

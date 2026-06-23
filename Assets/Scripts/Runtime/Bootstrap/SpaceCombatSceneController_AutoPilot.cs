@@ -111,6 +111,7 @@ public partial class SpaceCombatSceneController
 
         if (IsLiveHostileTargetSelected())
         {
+            TryActivateAutoPilotShipAbility();
             return;
         }
 
@@ -125,6 +126,7 @@ public partial class SpaceCombatSceneController
                 targetingController.TrySelectFromOverview(baseLair, true);
             }
 
+            TryActivateAutoPilotShipAbility();
             return;
         }
 
@@ -134,6 +136,16 @@ public partial class SpaceCombatSceneController
             string portalLabel = string.IsNullOrWhiteSpace(portal.name) ? portal.gameObject.name : portal.name;
             targetingController.TrySelectFromOverview(portal, portalLabel, true, false);
         }
+    }
+
+    private void TryActivateAutoPilotShipAbility()
+    {
+        if (!autoPilotEnabled || playerModuleController == null || targetingController == null || !IsLiveHostileTargetSelected())
+        {
+            return;
+        }
+
+        playerModuleController.TryActivateReadyShipAbility();
     }
 
     private bool IsLiveHostileTargetSelected()

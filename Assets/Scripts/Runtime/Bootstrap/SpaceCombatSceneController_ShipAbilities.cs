@@ -65,7 +65,10 @@ public partial class SpaceCombatSceneController
             Mathf.Max(0f, shipData.shipAbilitySafetyOffset);
         Vector2 destination = targetPosition + backward * desiredDistance;
 
+        Vector3 originPosition = activePlayer.Transform.position;
+        SpawnTeleportPulse(originPosition, 0.38f, 2.8f);
         activePlayer.Transform.position = new Vector3(destination.x, destination.y, activePlayer.Transform.position.z);
+        SpawnTeleportPulse(activePlayer.Transform.position, 0.52f, 3.2f);
         Vector2 toTarget = targetPosition - destination;
         if (toTarget.sqrMagnitude > 0.0001f)
         {
@@ -79,6 +82,26 @@ public partial class SpaceCombatSceneController
         PulseTeleportVisual(activePlayer);
         LogMessage("AeXia: телепорт за цель", "info");
         return true;
+    }
+
+    private void SpawnTeleportPulse(Vector3 position, float startScale, float endScale)
+    {
+        if (worldRoot == null || circleSprite == null)
+        {
+            return;
+        }
+
+        GameObject pulseObject = new GameObject("TeleportPulseVfx");
+        pulseObject.transform.SetParent(worldRoot, true);
+        pulseObject.transform.position = new Vector3(position.x, position.y, 0f);
+        TeleportPulseVfx pulse = pulseObject.AddComponent<TeleportPulseVfx>();
+        pulse.Initialize(
+            circleSprite,
+            new Color(0.32f, 0.92f, 1f, 0.58f),
+            0.34f,
+            startScale,
+            endScale,
+            42);
     }
 
     private bool TryResolveShipAbilityTarget(out Transform targetTransform)

@@ -130,8 +130,10 @@ internal sealed class ModuleState
     public ShipAbilityType ShipAbility;
 
     public Image SlotImage;
+    public Image CooldownOverlay;
     public TMP_Text SlotTitle;
     public TMP_Text SlotKey;
+    public TMP_Text CooldownText;
 }
 
 public sealed class ShipEquipmentState

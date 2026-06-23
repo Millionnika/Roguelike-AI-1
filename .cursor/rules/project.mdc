@@ -337,3 +337,10 @@
 - `SpaceCombatSceneController_ShipAbilities.cs` реализует телепорт за текущую боевую цель или ближайшую живую цель; позиция выбирается за целью на `weapon range * factor + target radius + safety offset`, после прыжка корабль разворачивается к цели и сбрасывает движение.
 - Проверка через MCP: `shipAbility=TeleportBehindTarget; moduleSlotCount=3; hudModules=4; fourth=Teleport/ShipAbility/TeleportBehindTarget; cooldown=14; cap=120`; Unity console без compile errors, кроме старого MCP websocket шума.
 - Текущая рабочая опорная версия: `v0.6.67-weapon-tooltip-aexia-teleport.fix`.
+- Cooldown телепорта AeXia уменьшен до 5 секунд в `AeXia_ShipData.asset`; runtime-проверка: `assetCooldown=5`, `moduleCooldown=5`.
+- HUD-кнопки модулей получили runtime cooldown overlay: `CooldownOverlay` radial fill и `CooldownText` создаются автоматически в `PlayerModuleController.BindModuleSlots()`, без ручной правки сцены.
+- `CombatHudPresenter.UpdateModuleVisual()` теперь показывает затемнение/радиальную перезарядку и числовой таймер, не затирая название способности.
+- Добавлен `TeleportPulseVfx`: короткая анимация расширения/затухания в точке исчезновения и появления при телепорте.
+- Автопилот теперь использует ship ability по откату, но только когда выбрана живая вражеская цель/база; для портала и небоевых целей способность не прожимается.
+- Проверка: изменённые скрипты валидируются без ошибок; Unity console без compile errors, остаётся только старый шум `MCP WebSocket not initialised`.
+- Текущая рабочая опорная версия: `v0.6.68-aexia-teleport-cooldown-vfx.fix`.
