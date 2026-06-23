@@ -863,7 +863,56 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             SetRect(tooltipStatsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 12f), new Vector2(-12f, -82f));
         }
 
+        NormalizeTooltipLayout();
         tooltipRect.gameObject.SetActive(false);
+    }
+
+    private void NormalizeTooltipLayout()
+    {
+        if (tooltipRect == null)
+        {
+            return;
+        }
+
+        // Держим authored Tooltip редактируемым, но исправляем базовый layout, если сцена сохранила кривые RectTransform.
+        if (tooltipRect.sizeDelta.x < 260f || tooltipRect.sizeDelta.y < 150f)
+        {
+            tooltipRect.sizeDelta = new Vector2(300f, 172f);
+        }
+
+        if (tooltipIcon != null)
+        {
+            tooltipIcon.gameObject.SetActive(true);
+            tooltipIcon.raycastTarget = false;
+            SetRect(tooltipIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -12f), new Vector2(72f, -72f));
+        }
+
+        if (tooltipTitleText != null)
+        {
+            tooltipTitleText.gameObject.SetActive(true);
+            tooltipTitleText.raycastTarget = false;
+            tooltipTitleText.textWrappingMode = TextWrappingModes.NoWrap;
+            tooltipTitleText.overflowMode = TextOverflowModes.Ellipsis;
+            SetRect(tooltipTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -12f), new Vector2(-12f, -36f));
+        }
+
+        if (tooltipRarityText != null)
+        {
+            tooltipRarityText.gameObject.SetActive(true);
+            tooltipRarityText.raycastTarget = false;
+            tooltipRarityText.textWrappingMode = TextWrappingModes.NoWrap;
+            tooltipRarityText.overflowMode = TextOverflowModes.Ellipsis;
+            SetRect(tooltipRarityText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -38f), new Vector2(-12f, -62f));
+        }
+
+        if (tooltipStatsText != null)
+        {
+            tooltipStatsText.gameObject.SetActive(true);
+            tooltipStatsText.raycastTarget = false;
+            tooltipStatsText.textWrappingMode = TextWrappingModes.Normal;
+            tooltipStatsText.overflowMode = TextOverflowModes.Overflow;
+            SetRect(tooltipStatsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 12f), new Vector2(-12f, -82f));
+        }
     }
 
     private void ShowModuleTooltip(ModuleDataSO module, RectTransform sourceRect)

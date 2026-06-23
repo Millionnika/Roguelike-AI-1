@@ -52,7 +52,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5f8c8bc240106114da90bb5c8ceb5e29, type: 2}
   - {fileID: 11400000, guid: 5f8c8bc240106114da90bb5c8ceb5e29, type: 2}
   startingModules:
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 74aee544daf24737b18b4da4d4e7b8a1, type: 2}
   engineVfxPrefab: {fileID: 0}
   engineIdleEmissionRate: 0
   engineMovingEmissionRate: 18

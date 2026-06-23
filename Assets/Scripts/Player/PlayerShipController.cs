@@ -11,9 +11,9 @@ public sealed class PlayerShipController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.2f;
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.6f;
     [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.45f;
-    [SerializeField, Min(0.05f)] private float playerDodgeDuration = 0.72f;
-    [SerializeField, Min(0f)] private float playerDodgePhysicalDistance = 0.85f;
-    [SerializeField, Min(0f)] private float playerDodgeVisualDistance = 0.28f;
+    [SerializeField, Min(0.05f)] private float playerDodgeDuration = 0.86f;
+    [SerializeField, Min(0f)] private float playerDodgePhysicalDistance = 1.05f;
+    [SerializeField, Min(0f)] private float playerDodgeVisualDistance = 0.12f;
 
     private PlayerShip player;
     private ShipEquipmentState equipmentState;
@@ -523,20 +523,13 @@ public sealed class PlayerShipController : MonoBehaviour
 
         right.Normalize();
         Vector2 left = -right;
-        Vector2 dodgeDirection;
-        float rightDot = Vector2.Dot(right, incoming);
-        float leftDot = Vector2.Dot(left, incoming);
-        if (rightDot < -0.15f && leftDot >= rightDot)
+        Vector2 projectileNormal = new Vector2(-incoming.y, incoming.x);
+        Vector2 dodgeDirection = Vector2.Dot(projectileNormal, right) >= 0f ? right : left;
+        if (Mathf.Abs(Vector2.Dot(dodgeDirection, incoming)) > 0.25f)
         {
-            dodgeDirection = left;
-        }
-        else if (leftDot < -0.15f && rightDot >= leftDot)
-        {
-            dodgeDirection = right;
-        }
-        else
-        {
-            dodgeDirection = UnityEngine.Random.value < 0.5f ? left : right;
+            dodgeDirection = Mathf.Abs(Vector2.Dot(right, incoming)) <= Mathf.Abs(Vector2.Dot(left, incoming))
+                ? right
+                : left;
         }
 
         player.DodgeVisualDirection = dodgeDirection;

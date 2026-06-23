@@ -159,6 +159,18 @@ public sealed class EnemySpawner : MonoBehaviour
         bool droneFlight = IsDroneShip(shipData);
         float strafeJitterAmplitude = droneFlight ? 0f : Mathf.Max(0.42f, shipData.enemyStrafeJitterAmplitude);
         float strafeJitterFrequency = droneFlight ? 0.1f : Mathf.Max(1.25f, shipData.enemyStrafeJitterFrequency);
+        if (droneFlight)
+        {
+            bool kamikazeProfile = Random.value < 0.18f;
+            enemyMoveSpeed *= kamikazeProfile ? 1.65f : 1.38f;
+            weaponCooldown *= 0.82f;
+            preferredDistance = kamikazeProfile ? 0.85f : Mathf.Min(preferredDistance, 1.75f);
+            retreatDistance = kamikazeProfile ? 0.45f : Mathf.Min(retreatDistance, 0.9f);
+            reengageDistance = kamikazeProfile ? 1.05f : Mathf.Min(reengageDistance, 1.8f);
+            distanceTolerance = kamikazeProfile ? 0.18f : Mathf.Min(distanceTolerance, 0.25f);
+            strafeJitterAmplitude = 0f;
+            strafeJitterFrequency = 0.1f;
+        }
 
         EnemyShip enemy = new EnemyShip
         {
@@ -177,13 +189,13 @@ public sealed class EnemySpawner : MonoBehaviour
             RetreatDistance = retreatDistance,
             ReengageDistance = reengageDistance,
             DistanceResponsiveness = Random.Range(1.25f, 1.75f),
-            RetreatSpeedMultiplier = Random.Range(1.8f, 2.35f),
+            RetreatSpeedMultiplier = droneFlight ? Random.Range(0.55f, 0.9f) : Random.Range(1.8f, 2.35f),
             PrimaryWeaponRange = weaponRange,
             HoldDistanceTolerance = distanceTolerance,
             OutOfRangeApproachFactor = shipData.enemyOutOfRangeApproachFactor,
-            LowDurabilityRetreatThreshold = shipData.enemyLowDurabilityRetreatThreshold,
-            LowDurabilityRetreatDistanceBonus = shipData.enemyLowDurabilityRetreatDistanceBonus,
-            LowDurabilityRetreatSpeedMultiplier = shipData.enemyLowDurabilityRetreatSpeedMultiplier,
+            LowDurabilityRetreatThreshold = droneFlight ? 0f : shipData.enemyLowDurabilityRetreatThreshold,
+            LowDurabilityRetreatDistanceBonus = droneFlight ? 0f : shipData.enemyLowDurabilityRetreatDistanceBonus,
+            LowDurabilityRetreatSpeedMultiplier = droneFlight ? 1f : shipData.enemyLowDurabilityRetreatSpeedMultiplier,
             StrafeJitterAmplitude = strafeJitterAmplitude,
             StrafeJitterFrequency = strafeJitterFrequency,
             StrafeJitterPhase = Random.Range(0f, Mathf.PI * 2f),

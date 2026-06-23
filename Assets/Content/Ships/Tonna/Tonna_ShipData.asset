@@ -51,9 +51,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1975a3d482d3aff48af50378a74e1d57, type: 2}
   - {fileID: 11400000, guid: 1975a3d482d3aff48af50378a74e1d57, type: 2}
   startingModules:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 74aee544daf24737b18b4da4d4e7b8a1, type: 2}
+  - {fileID: 11400000, guid: 41ec947de381476a96e6a0a6d3a189cc, type: 2}
+  - {fileID: 11400000, guid: d2573b3041444910ba0051866a2be4af, type: 2}
   - {fileID: 0}
   accentColor: {r: 0.28, g: 0.6, b: 0.94, a: 1}
   auraColor: {r: 0.38, g: 0.76, b: 1, a: 0.72}

@@ -1661,6 +1661,7 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
 
         if (player != null && player.VisualRoot != null)
         {
+            bool sectorWarping = IsSectorWarpInProgress();
             if (player.Transform != null && player.DodgePhysicalTimer > 0f)
             {
                 float duration = Mathf.Max(0.01f, player.DodgePhysicalDuration);
@@ -1678,11 +1679,11 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
             }
 
             float speed01 = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
-            float playerSway = Mathf.Sin(Time.time * 3.2f) * 2.4f * speed01;
+            float playerSway = sectorWarping ? 0f : Mathf.Sin(Time.time * 3.2f) * 2.4f * speed01;
             player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(0f, 0f, playerSway);
 
             Vector3 dodgeOffset = Vector3.zero;
-            if (player.DodgeVisualTimer > 0f)
+            if (!sectorWarping && player.DodgeVisualTimer > 0f)
             {
                 float duration = Mathf.Max(0.01f, player.DodgeVisualDuration);
                 player.DodgeVisualTimer = Mathf.Max(0f, player.DodgeVisualTimer - Time.deltaTime);
@@ -1691,7 +1692,14 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
                 Vector2 dodgeDirection = player.DodgeVisualDirection.sqrMagnitude > 0.0001f
                     ? player.DodgeVisualDirection.normalized
                     : Vector2.right;
-                dodgeOffset = new Vector3(dodgeDirection.x, dodgeDirection.y, 0f) * (Mathf.Max(0f, player.DodgeVisualDistance) * pulse);
+                Vector3 worldOffset = new Vector3(dodgeDirection.x, dodgeDirection.y, 0f) * (Mathf.Max(0f, player.DodgeVisualDistance) * pulse);
+                dodgeOffset = player.Transform != null
+                    ? player.Transform.InverseTransformVector(worldOffset)
+                    : worldOffset;
+            }
+            else if (sectorWarping)
+            {
+                player.DodgeVisualTimer = 0f;
             }
 
             player.VisualRoot.localPosition = player.BaseVisualRootLocalPosition + dodgeOffset;

@@ -3,9 +3,9 @@ using UnityEngine;
 
 public partial class SpaceCombatSceneController
 {
-    private const int MaxSectorPatrolEnemies = 5;
-    private const int InitialSectorPatrolEnemies = 3;
-    private const float SectorPatrolAggroRadius = 13f;
+    private const int MaxSectorPatrolEnemies = 7;
+    private const int InitialSectorPatrolEnemies = 4;
+    private const float SectorPatrolAggroRadius = 15f;
     private const float SectorPatrolRadiusMin = 2.2f;
     private const float SectorPatrolRadiusMax = 4.4f;
 
