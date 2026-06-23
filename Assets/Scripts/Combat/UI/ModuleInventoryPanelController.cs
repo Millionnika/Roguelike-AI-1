@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -130,7 +131,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
 
         ShipDataSO ship = state != null ? state.ShipData : null;
         RefreshShip(ship);
-        RefreshStats(ship);
+        RefreshStats(state);
 
         int weaponCount = Mathf.Max(ship != null ? ship.weaponSlotCount : 0, state != null ? state.InstalledWeapons.Count : 0);
         int moduleCount = Mathf.Max(ship != null ? ship.moduleSlotCount : 0, state != null ? state.InstalledModules.Count : 0);
@@ -349,29 +350,72 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         }
     }
 
-    private void RefreshStats(ShipDataSO ship)
+private void RefreshStats(ShipEquipmentState state)
     {
         if (statsText == null)
         {
             return;
         }
 
+        ShipDataSO ship = state != null ? state.ShipData : null;
         if (ship == null)
         {
             statsText.text = string.Empty;
             return;
         }
 
+        float shieldBonus = SumModuleBonus(state, module => module.shieldFlatBonus);
+        float armorBonus = SumModuleBonus(state, module => module.armorFlatBonus);
+        float hullBonus = SumModuleBonus(state, module => module.hullFlatBonus);
+        float capacitorBonus = SumModuleBonus(state, module => module.capacitorFlatBonus);
+        float capacitorRegenBonus = SumModuleBonus(state, module => module.capacitorRechargeRateBonus);
+        float speedBonus = SumModuleBonus(state, module => module.speedFlatBonus);
+        float accelerationBonus = SumModuleBonus(state, module => module.accelerationFlatBonus);
+
         statsText.text =
-            "Скорость: " + ship.maxSpeed.ToString("0.0") + "\n" +
-            "Ускорение: " + ship.acceleration.ToString("0.0") + "\n" +
+            "Скорость: " + FormatStat(ship.maxSpeed, speedBonus, "0.0") + "\n" +
+            "Ускорение: " + FormatStat(ship.acceleration, accelerationBonus, "0.0") + "\n" +
             "Поворот: " + ship.rotationSpeed.ToString("0.0") + "\n" +
-            "Щит: " + Mathf.RoundToInt(ship.maxShield) + "\n" +
-            "Броня: " + Mathf.RoundToInt(ship.maxArmor) + "\n" +
-            "Корпус: " + Mathf.RoundToInt(ship.maxHull) + "\n" +
+            "Щит: " + FormatStat(ship.maxShield, shieldBonus, "0") + "\n" +
+            "Броня: " + FormatStat(ship.maxArmor, armorBonus, "0") + "\n" +
+            "Корпус: " + FormatStat(ship.maxHull, hullBonus, "0") + "\n" +
+            "Энергия: " + FormatStat(ship.capacitor, capacitorBonus, "0") + "\n" +
+            "Реген. эн.: " + FormatStat(ship.capacitorRechargeRate, capacitorRegenBonus, "0.##") + "\n" +
             "Оружие: " + Mathf.Max(0, ship.weaponSlotCount) + "\n" +
             "Модули: " + Mathf.Max(0, ship.moduleSlotCount);
     }
+
+private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO, float> selector)
+    {
+        if (state == null || state.InstalledModules == null || selector == null)
+        {
+            return 0f;
+        }
+
+        float total = 0f;
+        for (int i = 0; i < state.InstalledModules.Count; i++)
+        {
+            ModuleDataSO module = state.InstalledModules[i];
+            if (module != null)
+            {
+                total += Mathf.Max(0f, selector(module));
+            }
+        }
+
+        return total;
+    }
+
+    private static string FormatStat(float baseValue, float bonus, string format)
+    {
+        string text = baseValue.ToString(format);
+        if (bonus <= 0.0001f)
+        {
+            return text;
+        }
+
+        return text + " <color=#61ff8f>(+" + bonus.ToString(format) + ")</color>";
+    }
+
 
     private void EnsureSlots(List<EquipmentSlotView> slots, RectTransform container, int targetCount, string prefix)
     {
@@ -966,27 +1010,23 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         tooltipRect.anchoredPosition = anchoredPosition;
     }
 
-    private static string BuildModuleBonusText(ModuleDataSO module)
+private static string BuildModuleBonusText(ModuleDataSO module)
     {
         if (module == null)
         {
             return string.Empty;
         }
 
-        System.Text.StringBuilder builder = new System.Text.StringBuilder(96);
+        System.Text.StringBuilder builder = new System.Text.StringBuilder(160);
         builder.AppendLine("Бонусы:");
         bool hasBonus = false;
-        if (module.capacitorFlatBonus > 0f)
-        {
-            builder.Append("+").Append(module.capacitorFlatBonus.ToString("0")).AppendLine(" к запасу энергии");
-            hasBonus = true;
-        }
-
-        if (module.capacitorRechargeRateBonus > 0f)
-        {
-            builder.Append("+").Append(module.capacitorRechargeRateBonus.ToString("0.##")).AppendLine(" к регенерации энергии");
-            hasBonus = true;
-        }
+        AppendModuleBonus(builder, module.capacitorFlatBonus, "к запасу энергии", ref hasBonus, "0");
+        AppendModuleBonus(builder, module.capacitorRechargeRateBonus, "к регенерации энергии", ref hasBonus, "0.##");
+        AppendModuleBonus(builder, module.shieldFlatBonus, "к щитам", ref hasBonus, "0");
+        AppendModuleBonus(builder, module.armorFlatBonus, "к броне", ref hasBonus, "0");
+        AppendModuleBonus(builder, module.hullFlatBonus, "к корпусу", ref hasBonus, "0");
+        AppendModuleBonus(builder, module.speedFlatBonus, "к скорости", ref hasBonus, "0.##");
+        AppendModuleBonus(builder, module.accelerationFlatBonus, "к ускорению", ref hasBonus, "0.##");
 
         if (!hasBonus)
         {
@@ -995,6 +1035,18 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
 
         return builder.ToString();
     }
+
+private static void AppendModuleBonus(System.Text.StringBuilder builder, float value, string label, ref bool hasBonus, string format)
+    {
+        if (builder == null || value <= 0f)
+        {
+            return;
+        }
+
+        builder.Append("+").Append(value.ToString(format)).Append(" ").AppendLine(label);
+        hasBonus = true;
+    }
+
 
     private static string BuildWeaponStatsText(WeaponDataSO weapon)
     {

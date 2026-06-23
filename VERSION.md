@@ -1,1 +1,1 @@
-v0.6.77-smooth-turn-dodge-visual-aura-energy.fix
+v0.6.78-dodge-aura-modules.fix

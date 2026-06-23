@@ -1408,45 +1408,81 @@ public partial class SpaceCombatSceneController
         TrySpawnGuaranteedModulePickup(position);
     }
 
-    private void TrySpawnGuaranteedModulePickup(Vector3 position)
+private void TrySpawnGuaranteedModulePickup(Vector3 position)
     {
         if (firstEnemyModuleDropGranted)
         {
             return;
         }
 
-        ModuleDataSO module = guaranteedFirstKillModuleDrop;
-        if (module == null)
+        List<ModuleDataSO> drops = new List<ModuleDataSO>();
+        if (guaranteedFirstKillModuleDrops != null && guaranteedFirstKillModuleDrops.Count > 0)
         {
-            module = Resources.Load<ModuleDataSO>("Modules/Reactor");
-            guaranteedFirstKillModuleDrop = module;
+            for (int i = 0; i < guaranteedFirstKillModuleDrops.Count; i++)
+            {
+                if (guaranteedFirstKillModuleDrops[i] != null)
+                {
+                    drops.Add(guaranteedFirstKillModuleDrops[i]);
+                }
+            }
+        }
+        else
+        {
+            AddResourceModuleDrop(drops, guaranteedFirstKillModuleDrop, "Modules/Reactor");
+            AddResourceModuleDrop(drops, null, "Modules/Armor");
+            AddResourceModuleDrop(drops, null, "Modules/Engine");
         }
 
-        if (module == null || worldRoot == null)
+        if (drops.Count <= 0 || worldRoot == null)
         {
             return;
         }
 
         firstEnemyModuleDropGranted = true;
+        for (int i = 0; i < drops.Count; i++)
+        {
+            float angle = drops.Count <= 1 ? 0f : (Mathf.PI * 2f * i) / drops.Count;
+            Vector3 offset = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 0.55f;
+            SpawnModulePickup(drops[i], position + offset);
+        }
+    }
+
+private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO preferredModule, string resourcePath)
+    {
+        if (drops == null)
+        {
+            return;
+        }
+
+        ModuleDataSO module = preferredModule != null ? preferredModule : Resources.Load<ModuleDataSO>(resourcePath);
+        if (module != null && !drops.Contains(module))
+        {
+            drops.Add(module);
+        }
+    }
+
+    private void SpawnModulePickup(ModuleDataSO module, Vector3 position)
+    {
+        if (module == null || worldRoot == null)
+        {
+            return;
+        }
 
         GameObject pickupObject = guaranteedFirstKillModulePickupPrefab != null
             ? Instantiate(guaranteedFirstKillModulePickupPrefab)
-            : new GameObject("ModulePickup_Reactor");
+            : new GameObject("ModulePickup_" + module.name);
+        pickupObject.name = "ModulePickup_" + module.name;
         pickupObject.transform.SetParent(worldRoot, true);
-        pickupObject.transform.position = new Vector3(position.x + 0.45f, position.y - 0.2f, 0f);
+        pickupObject.transform.position = new Vector3(position.x, position.y, 0f);
 
         SpriteRenderer renderer = pickupObject.GetComponent<SpriteRenderer>();
         if (renderer == null)
         {
             renderer = pickupObject.AddComponent<SpriteRenderer>();
-            renderer.sortingOrder = 19;
         }
 
-        if (renderer.sprite == null)
-        {
-            renderer.sprite = module.icon != null ? module.icon : circleSprite;
-        }
-
+        renderer.sortingOrder = 19;
+        renderer.sprite = module.icon != null ? module.icon : circleSprite;
         renderer.color = module.icon != null ? Color.white : new Color(0.38f, 0.92f, 1f, 0.95f);
 
         ModulePickupBehaviour pickup = pickupObject.GetComponent<ModulePickupBehaviour>();
@@ -1468,6 +1504,7 @@ public partial class SpaceCombatSceneController
             },
             player != null ? player.BonusPickupRange : 0f);
     }
+
 
     private void UpdateTimelineSpawner(float deltaTime)
     {
@@ -1624,6 +1661,22 @@ public partial class SpaceCombatSceneController
 
         if (player != null && player.VisualRoot != null)
         {
+            if (player.Transform != null && player.DodgePhysicalTimer > 0f)
+            {
+                float duration = Mathf.Max(0.01f, player.DodgePhysicalDuration);
+                float previousElapsed = Mathf.Clamp01((duration - player.DodgePhysicalTimer) / duration);
+                player.DodgePhysicalTimer = Mathf.Max(0f, player.DodgePhysicalTimer - Time.deltaTime);
+                float currentElapsed = Mathf.Clamp01((duration - player.DodgePhysicalTimer) / duration);
+                float previousCurve = Mathf.SmoothStep(0f, 1f, previousElapsed);
+                float currentCurve = Mathf.SmoothStep(0f, 1f, currentElapsed);
+                float deltaDistance = Mathf.Max(0f, player.DodgePhysicalDistance) * (currentCurve - previousCurve);
+                Vector2 physicalDirection = player.DodgePhysicalDirection.sqrMagnitude > 0.0001f
+                    ? player.DodgePhysicalDirection.normalized
+                    : Vector2.right;
+                player.Transform.position += new Vector3(physicalDirection.x, physicalDirection.y, 0f) * deltaDistance;
+                player.DodgePhysicalAppliedDistance += deltaDistance;
+            }
+
             float speed01 = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
             float playerSway = Mathf.Sin(Time.time * 3.2f) * 2.4f * speed01;
             player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(0f, 0f, playerSway);
@@ -1638,7 +1691,7 @@ public partial class SpaceCombatSceneController
                 Vector2 dodgeDirection = player.DodgeVisualDirection.sqrMagnitude > 0.0001f
                     ? player.DodgeVisualDirection.normalized
                     : Vector2.right;
-                dodgeOffset = new Vector3(dodgeDirection.x, dodgeDirection.y, 0f) * (0.42f * pulse);
+                dodgeOffset = new Vector3(dodgeDirection.x, dodgeDirection.y, 0f) * (Mathf.Max(0f, player.DodgeVisualDistance) * pulse);
             }
 
             player.VisualRoot.localPosition = player.BaseVisualRootLocalPosition + dodgeOffset;

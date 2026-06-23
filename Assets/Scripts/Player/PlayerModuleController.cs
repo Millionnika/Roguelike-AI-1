@@ -146,6 +146,19 @@ public sealed class PlayerModuleController : MonoBehaviour
         ModuleState module = modules[index];
         if (module.Type == ModuleType.ShipAbility)
         {
+            if (IsToggleShipAbility(module))
+            {
+                module.Active = !module.Active;
+                updateModuleVisual?.Invoke(module);
+                logMessage?.Invoke(module.Name + (module.Active ? Localize("log_module_on") : Localize("log_module_off")), "info");
+                if (module.Active && module.CooldownRemaining <= 0f)
+                {
+                    TryActivateShipAbility(module);
+                }
+
+                return;
+            }
+
             TryActivateShipAbility(module);
             return;
         }
@@ -171,13 +184,16 @@ public sealed class PlayerModuleController : MonoBehaviour
         for (int i = 0; i < modules.Count; i++)
         {
             ModuleState module = modules[i];
-            if (module.CooldownRemaining <= 0f)
+            if (module.CooldownRemaining > 0f)
             {
-                continue;
+                module.CooldownRemaining = Mathf.Max(0f, module.CooldownRemaining - deltaTime);
+                updateModuleVisual?.Invoke(module);
             }
 
-            module.CooldownRemaining = Mathf.Max(0f, module.CooldownRemaining - deltaTime);
-            updateModuleVisual?.Invoke(module);
+            if (module.Active && IsToggleShipAbility(module) && module.CooldownRemaining <= 0f)
+            {
+                TryActivateShipAbility(module);
+            }
         }
     }
 
@@ -243,6 +259,13 @@ public sealed class PlayerModuleController : MonoBehaviour
             if (module.Type != ModuleType.ShipAbility || module.CooldownRemaining > 0f)
             {
                 continue;
+            }
+
+            if (IsToggleShipAbility(module) && !module.Active)
+            {
+                module.Active = true;
+                updateModuleVisual?.Invoke(module);
+                logMessage?.Invoke(module.Name + Localize("log_module_on"), "info");
             }
 
             int beforeCooldown = Mathf.RoundToInt(module.CooldownRemaining);
@@ -434,5 +457,10 @@ public sealed class PlayerModuleController : MonoBehaviour
         }
 
         return null;
+    }
+
+    private static bool IsToggleShipAbility(ModuleState module)
+    {
+        return module != null && module.ShipAbility == ShipAbilityType.RepairAura;
     }
 }

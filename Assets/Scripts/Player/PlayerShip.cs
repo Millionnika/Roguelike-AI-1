@@ -34,7 +34,13 @@ namespace SpaceFrontier.Player
         public float ThrusterPulse { get; set; }
         public float DodgeVisualTimer { get; set; }
         public float DodgeVisualDuration { get; set; } = 0.34f;
+        public float DodgeVisualDistance { get; set; } = 0.28f;
         public Vector2 DodgeVisualDirection { get; set; } = Vector2.right;
+        public float DodgePhysicalTimer { get; set; }
+        public float DodgePhysicalDuration { get; set; } = 0.72f;
+        public float DodgePhysicalDistance { get; set; } = 0.85f;
+        public float DodgePhysicalAppliedDistance { get; set; }
+        public Vector2 DodgePhysicalDirection { get; set; } = Vector2.right;
 
         public float DamageMultiplier
         {

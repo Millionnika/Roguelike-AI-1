@@ -29,4 +29,21 @@ public sealed class ModuleDataSO : ScriptableObject
 
     [Tooltip("Плоский бонус к скорости регенерации энергии корабля.")]
     [Min(0f)] public float capacitorRechargeRateBonus = 0f;
+
+    [Header("Durability Bonuses")]
+    [Tooltip("Дополнительный максимальный щит.")]
+    [Min(0f)] public float shieldFlatBonus = 0f;
+
+    [Tooltip("Дополнительная максимальная броня.")]
+    [Min(0f)] public float armorFlatBonus = 0f;
+
+    [Tooltip("Дополнительный максимальный корпус.")]
+    [Min(0f)] public float hullFlatBonus = 0f;
+
+    [Header("Mobility Bonuses")]
+    [Tooltip("Дополнительная скорость корабля.")]
+    [Min(0f)] public float speedFlatBonus = 0f;
+
+    [Tooltip("Дополнительное ускорение корабля.")]
+    [Min(0f)] public float accelerationFlatBonus = 0f;
 }

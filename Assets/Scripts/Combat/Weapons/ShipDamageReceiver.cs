@@ -4,14 +4,18 @@ using UnityEngine;
 public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
 {
     private const bool EnableWeaponDebugLogs = false;
-    private const float PlayerProjectileDodgeChance = 0.5f;
-    private const float PlayerMissileDodgeMinDamageMultiplier = 0.2f;
-    private const float PlayerMissileDodgeMaxDamageMultiplier = 0.6f;
+    [Header("Player Dodge")]
+    [SerializeField] private bool playerProjectileDodgeEnabled = true;
+    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.2f;
+    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.6f;
+    [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.45f;
     private CombatFaction faction = CombatFaction.Neutral;
     private Func<ShipDurabilityState> readState;
     private Action<ShipDurabilityState> writeState;
     private Action onDestroyed;
     private bool isDestroyed;
+    private float nextPlayerProjectileDodgeTime;
 
     public CombatFaction Faction => faction;
     public event Action<DamageInfo, DamageResolutionResult> DamageApplied;
@@ -27,6 +31,7 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
         writeState = stateWriter;
         onDestroyed = destroyedCallback;
         isDestroyed = false;
+        nextPlayerProjectileDodgeTime = 0f;
         DamageApplied = null;
 
         TeamMember teamMember = GetComponent<TeamMember>();
@@ -36,6 +41,20 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
         }
 
         teamMember.SetFaction(ownerFaction);
+    }
+
+    public void ConfigurePlayerProjectileDodge(
+        bool enabled,
+        float chance,
+        float missileMinDamageMultiplier,
+        float missileMaxDamageMultiplier,
+        float cooldown)
+    {
+        playerProjectileDodgeEnabled = enabled;
+        playerProjectileDodgeChance = Mathf.Clamp01(chance);
+        playerMissileDodgeMinDamageMultiplier = Mathf.Clamp01(Mathf.Min(missileMinDamageMultiplier, missileMaxDamageMultiplier));
+        playerMissileDodgeMaxDamageMultiplier = Mathf.Clamp01(Mathf.Max(missileMinDamageMultiplier, missileMaxDamageMultiplier));
+        playerProjectileDodgeCooldown = Mathf.Max(0f, cooldown);
     }
 
     public void TakeDamage(DamageInfo info)
@@ -86,9 +105,11 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
     private bool TryApplyPlayerProjectileDodge(ref DamageInfo info)
     {
         if (faction != CombatFaction.Player ||
+            !playerProjectileDodgeEnabled ||
             info.SourceFaction != CombatFaction.Enemy ||
             info.WeaponData == null ||
-            UnityEngine.Random.value > PlayerProjectileDodgeChance)
+            Time.time < nextPlayerProjectileDodgeTime ||
+            UnityEngine.Random.value > playerProjectileDodgeChance)
         {
             return false;
         }
@@ -97,10 +118,11 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
         if (fireMode == FireMode.Missile)
         {
             float multiplier = UnityEngine.Random.Range(
-                PlayerMissileDodgeMinDamageMultiplier,
-                PlayerMissileDodgeMaxDamageMultiplier);
+                playerMissileDodgeMinDamageMultiplier,
+                playerMissileDodgeMaxDamageMultiplier);
             info.Amount = Mathf.Max(0f, info.Amount * multiplier);
             info.WasDodged = true;
+            nextPlayerProjectileDodgeTime = Time.time + playerProjectileDodgeCooldown;
             return false;
         }
 
@@ -111,6 +133,7 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
 
         info.Amount = 0f;
         info.WasDodged = true;
+        nextPlayerProjectileDodgeTime = Time.time + playerProjectileDodgeCooldown;
         return true;
     }
 }

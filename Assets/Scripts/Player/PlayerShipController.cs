@@ -5,6 +5,16 @@ using UnityEngine;
 
 public sealed class PlayerShipController : MonoBehaviour
 {
+    [Header("Player Dodge")]
+    [SerializeField] private bool playerProjectileDodgeEnabled = true;
+    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.2f;
+    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.6f;
+    [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.45f;
+    [SerializeField, Min(0.05f)] private float playerDodgeDuration = 0.72f;
+    [SerializeField, Min(0f)] private float playerDodgePhysicalDistance = 0.85f;
+    [SerializeField, Min(0f)] private float playerDodgeVisualDistance = 0.28f;
+
     private PlayerShip player;
     private ShipEquipmentState equipmentState;
     private Transform weaponSlotsRoot;
@@ -15,6 +25,11 @@ public sealed class PlayerShipController : MonoBehaviour
     private Action<string, string> combatLogMessage;
     private float appliedCapacitorBonus;
     private float appliedCapacitorRechargeRateBonus;
+    private float appliedShieldBonus;
+    private float appliedArmorBonus;
+    private float appliedHullBonus;
+    private float appliedSpeedBonus;
+    private float appliedAccelerationBonus;
 
     public PlayerShip Player => player;
     public ShipEquipmentState EquipmentState => equipmentState;
@@ -76,6 +91,11 @@ public sealed class PlayerShipController : MonoBehaviour
 
         appliedCapacitorBonus = 0f;
         appliedCapacitorRechargeRateBonus = 0f;
+        appliedShieldBonus = 0f;
+        appliedArmorBonus = 0f;
+        appliedHullBonus = 0f;
+        appliedSpeedBonus = 0f;
+        appliedAccelerationBonus = 0f;
 
         player.Speed = Mathf.Max(0.1f, ship.maxSpeed);
         player.Acceleration = Mathf.Max(0.1f, ship.acceleration);
@@ -243,6 +263,11 @@ public sealed class PlayerShipController : MonoBehaviour
 
         float nextCapacitorBonus = 0f;
         float nextRechargeBonus = 0f;
+        float nextShieldBonus = 0f;
+        float nextArmorBonus = 0f;
+        float nextHullBonus = 0f;
+        float nextSpeedBonus = 0f;
+        float nextAccelerationBonus = 0f;
         for (int i = 0; i < equipmentState.InstalledModules.Count; i++)
         {
             ModuleDataSO module = equipmentState.InstalledModules[i];
@@ -253,7 +278,16 @@ public sealed class PlayerShipController : MonoBehaviour
 
             nextCapacitorBonus += Mathf.Max(0f, module.capacitorFlatBonus);
             nextRechargeBonus += Mathf.Max(0f, module.capacitorRechargeRateBonus);
+            nextShieldBonus += Mathf.Max(0f, module.shieldFlatBonus);
+            nextArmorBonus += Mathf.Max(0f, module.armorFlatBonus);
+            nextHullBonus += Mathf.Max(0f, module.hullFlatBonus);
+            nextSpeedBonus += Mathf.Max(0f, module.speedFlatBonus);
+            nextAccelerationBonus += Mathf.Max(0f, module.accelerationFlatBonus);
         }
+
+        ApplyMaxStatDelta(nextShieldBonus - appliedShieldBonus, value => player.MaxShield = value, () => player.MaxShield, value => player.Shield = value, () => player.Shield);
+        ApplyMaxStatDelta(nextArmorBonus - appliedArmorBonus, value => player.MaxArmor = value, () => player.MaxArmor, value => player.Armor = value, () => player.Armor);
+        ApplyMaxStatDelta(nextHullBonus - appliedHullBonus, value => player.MaxHull = value, () => player.MaxHull, value => player.Hull = value, () => player.Hull);
 
         float bonusDelta = nextCapacitorBonus - appliedCapacitorBonus;
         float newMaxCapacitor = Mathf.Max(1f, player.MaxCapacitor + bonusDelta);
@@ -263,9 +297,28 @@ public sealed class PlayerShipController : MonoBehaviour
 
         float rechargeDelta = nextRechargeBonus - appliedCapacitorRechargeRateBonus;
         player.CapacitorRechargeRate = Mathf.Max(0.1f, player.CapacitorRechargeRate + rechargeDelta);
+        player.Speed = Mathf.Max(0.1f, player.Speed + nextSpeedBonus - appliedSpeedBonus);
+        player.Acceleration = Mathf.Max(0.1f, player.Acceleration + nextAccelerationBonus - appliedAccelerationBonus);
 
+        appliedShieldBonus = nextShieldBonus;
+        appliedArmorBonus = nextArmorBonus;
+        appliedHullBonus = nextHullBonus;
         appliedCapacitorBonus = nextCapacitorBonus;
         appliedCapacitorRechargeRateBonus = nextRechargeBonus;
+        appliedSpeedBonus = nextSpeedBonus;
+        appliedAccelerationBonus = nextAccelerationBonus;
+    }
+
+    private static void ApplyMaxStatDelta(float delta, Action<float> setMax, Func<float> getMax, Action<float> setCurrent, Func<float> getCurrent)
+    {
+        if (Mathf.Abs(delta) <= 0.0001f)
+        {
+            return;
+        }
+
+        float newMax = Mathf.Max(1f, getMax() + delta);
+        setMax(newMax);
+        setCurrent(Mathf.Clamp(getCurrent() + delta, 0f, newMax));
     }
 
     private void RebuildRuntimeWeapon(int slotIndex)
@@ -363,6 +416,12 @@ public sealed class PlayerShipController : MonoBehaviour
             CombatFaction.Player,
             ReadPlayerDurability,
             WritePlayerDurability);
+        receiver.ConfigurePlayerProjectileDodge(
+            playerProjectileDodgeEnabled,
+            playerProjectileDodgeChance,
+            playerMissileDodgeMinDamageMultiplier,
+            playerMissileDodgeMaxDamageMultiplier,
+            playerProjectileDodgeCooldown);
         receiver.DamageApplied += OnPlayerDamageApplied;
 
         TeamMember teamMember = player.Transform.GetComponent<TeamMember>();
@@ -450,16 +509,45 @@ public sealed class PlayerShipController : MonoBehaviour
             return;
         }
 
-        Vector2 direction = incomingDirection.sqrMagnitude > 0.0001f ? incomingDirection.normalized : Vector2.up;
-        Vector2 perpendicular = new Vector2(-direction.y, direction.x);
-        if (UnityEngine.Random.value < 0.5f)
+        if (player.DodgePhysicalTimer > 0.05f || player.Transform == null)
         {
-            perpendicular = -perpendicular;
+            return;
         }
 
-        player.DodgeVisualDirection = perpendicular;
-        player.DodgeVisualDuration = 0.34f;
+        Vector2 incoming = incomingDirection.sqrMagnitude > 0.0001f ? incomingDirection.normalized : Vector2.up;
+        Vector2 right = player.Transform.right;
+        if (right.sqrMagnitude <= 0.0001f)
+        {
+            right = Vector2.right;
+        }
+
+        right.Normalize();
+        Vector2 left = -right;
+        Vector2 dodgeDirection;
+        float rightDot = Vector2.Dot(right, incoming);
+        float leftDot = Vector2.Dot(left, incoming);
+        if (rightDot < -0.15f && leftDot >= rightDot)
+        {
+            dodgeDirection = left;
+        }
+        else if (leftDot < -0.15f && rightDot >= leftDot)
+        {
+            dodgeDirection = right;
+        }
+        else
+        {
+            dodgeDirection = UnityEngine.Random.value < 0.5f ? left : right;
+        }
+
+        player.DodgeVisualDirection = dodgeDirection;
+        player.DodgeVisualDuration = playerDodgeDuration;
+        player.DodgeVisualDistance = playerDodgeVisualDistance;
         player.DodgeVisualTimer = player.DodgeVisualDuration;
+        player.DodgePhysicalDirection = dodgeDirection;
+        player.DodgePhysicalDuration = playerDodgeDuration;
+        player.DodgePhysicalDistance = playerDodgePhysicalDistance;
+        player.DodgePhysicalAppliedDistance = 0f;
+        player.DodgePhysicalTimer = player.DodgePhysicalDuration;
     }
 
     private static string ResolveDamageSourceName(GameObject sourceObject)
@@ -519,7 +607,10 @@ public sealed class PlayerShipController : MonoBehaviour
         player.BaseVisualRootLocalRotation = player.VisualRoot != null ? player.VisualRoot.localRotation : Quaternion.identity;
         player.BaseVisualRootLocalPosition = player.VisualRoot != null ? player.VisualRoot.localPosition : Vector3.zero;
         player.DodgeVisualTimer = 0f;
+        player.DodgePhysicalTimer = 0f;
+        player.DodgePhysicalAppliedDistance = 0f;
         player.DodgeVisualDirection = Vector2.right;
+        player.DodgePhysicalDirection = Vector2.right;
         player.ThrusterEffect = EnsureThrusterEffect(playerVisualInstance);
         if (player.ThrusterEffect != null)
         {
