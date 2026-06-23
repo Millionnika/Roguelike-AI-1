@@ -24,7 +24,7 @@ public static class EnemyBasePrefabBuilder
     private const string AlliedBodySpritePath = SharedDir + "/AlliedRepairBase_Body.png";
     private const string GlowSpritePath = SharedDir + "/Lair_Glow.png";
 
-    private const string E1ShipDataPath = "Assets/Content/Ships/E1/E1_ShipData.asset";
+    private const string RaiderShipDataPath = "Assets/Content/Ships/Dron_L1/Dron_L1_ShipData.asset";
     private const string PirateShipDataPath = "Assets/Content/Ships/E1/E1_ShipData.asset";
     private const string ShieldSpritePath = "Assets/Sprites/Shield.png";
     private const string SourceMissileWeaponPath = "Assets/Content/Weapons/Missile/Missile_WeaponData.asset";
@@ -101,7 +101,7 @@ public static class EnemyBasePrefabBuilder
         Sprite glowSprite = CreateSolidSprite(GlowSpritePath, new Color(0.35f, 0.85f, 0.95f, 1f), 192);
         Sprite shieldSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ShieldSpritePath);
 
-        ShipDataSO e1Ship = AssetDatabase.LoadAssetAtPath<ShipDataSO>(E1ShipDataPath);
+        ShipDataSO raiderShip = AssetDatabase.LoadAssetAtPath<ShipDataSO>(RaiderShipDataPath);
         ShipDataSO pirateShip = AssetDatabase.LoadAssetAtPath<ShipDataSO>(PirateShipDataPath);
 
         BuildBasePrefab(
@@ -110,7 +110,7 @@ public static class EnemyBasePrefabBuilder
             raiderBody,
             glowSprite,
             shieldSprite,
-            e1Ship,
+            raiderShip,
             maxShield: 1800f,
             maxArmor: 1400f,
             maxHull: 2600f,

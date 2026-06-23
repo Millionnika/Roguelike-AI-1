@@ -4,6 +4,8 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class EnemyBaseLair : MonoBehaviour
 {
+    private const float BaseShipSpawnIntervalMultiplier = 2f;
+
     private enum SpawnMode
     {
         Burst = 0,
@@ -72,6 +74,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
 
     public bool IsAlive => !destroyedHandled && durabilityState.Hull > 0.01f;
     public ShipDurabilityState CurrentDurability => durabilityState;
+    public ShipDataSO SpawnShipData => enemyShipData;
 
     private void Awake()
     {
@@ -250,7 +253,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
             yield break;
         }
 
-        float interval = Mathf.Max(0.01f, spawnIntervalSeconds);
+        float interval = Mathf.Max(0.01f, spawnIntervalSeconds * BaseShipSpawnIntervalMultiplier);
         for (int i = 0; i < count; i++)
         {
             SpawnOneEnemy(i);
@@ -324,7 +327,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
                 SpawnOneEnemy(i);
             }
 
-            float wait = Mathf.Max(0.25f, continuousSpawnIntervalSeconds);
+            float wait = Mathf.Max(0.25f, continuousSpawnIntervalSeconds * BaseShipSpawnIntervalMultiplier);
             yield return new WaitForSeconds(wait);
         }
 

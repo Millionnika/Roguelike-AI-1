@@ -7,9 +7,12 @@ public partial class SpaceCombatSceneController
 {
     [Header("Autopilot")]
     [SerializeField] private bool autoPilotEnabled;
+    [SerializeField, Min(0f)] private float autoPilotSectorAnalysisDelay = 1.4f;
 
     private Button autoPilotButton;
     private TMP_Text autoPilotButtonLabel;
+    private float autoPilotAnalysisTimer;
+    private bool autoPilotAnalysisLogged;
 
     internal void BindAutoPilotButton(Transform uiRoot)
     {
@@ -47,6 +50,8 @@ public partial class SpaceCombatSceneController
         autoPilotEnabled = enabled;
         if (!autoPilotEnabled)
         {
+            autoPilotAnalysisTimer = 0f;
+            autoPilotAnalysisLogged = false;
             autoApproachCommandActive = false;
             targetingController?.ClearManualAutoApproachRequest();
             movementService?.ResetState();
@@ -85,7 +90,7 @@ public partial class SpaceCombatSceneController
     {
         if (autoPilotButtonLabel != null)
         {
-            autoPilotButtonLabel.text = autoPilotEnabled ? "AUTO ON" : "AUTO OFF";
+            autoPilotButtonLabel.text = autoPilotEnabled && autoPilotAnalysisTimer > 0f ? "SCAN..." : autoPilotEnabled ? "AUTO ON" : "AUTO OFF";
         }
 
         Image image = autoPilotButton != null ? autoPilotButton.GetComponent<Image>() : null;
@@ -105,6 +110,11 @@ public partial class SpaceCombatSceneController
         }
 
         if (autoPilotRetargetDelayTimer > 0f)
+        {
+            return;
+        }
+
+        if (autoPilotAnalysisTimer > 0f)
         {
             return;
         }
@@ -217,5 +227,63 @@ public partial class SpaceCombatSceneController
         }
 
         return bestEnemy != null || bestBase != null;
+    }
+
+    private void BeginAutoPilotSectorAnalysis()
+    {
+        if (!autoPilotEnabled)
+        {
+            autoPilotAnalysisTimer = 0f;
+            autoPilotAnalysisLogged = false;
+            RefreshAutoPilotButton();
+            return;
+        }
+
+        autoPilotAnalysisTimer = Mathf.Max(0f, autoPilotSectorAnalysisDelay);
+        autoPilotAnalysisLogged = false;
+        SpawnAutoPilotScanPulse(autoPilotAnalysisTimer);
+        RefreshAutoPilotButton();
+    }
+
+    private void TickAutoPilotSectorAnalysis(float deltaTime)
+    {
+        if (!autoPilotEnabled || autoPilotAnalysisTimer <= 0f)
+        {
+            return;
+        }
+
+        if (!autoPilotAnalysisLogged)
+        {
+            autoPilotAnalysisLogged = true;
+            LogMessage("Автопилот: сканирование сектора...", "info");
+        }
+
+        autoPilotAnalysisTimer = Mathf.Max(0f, autoPilotAnalysisTimer - Mathf.Max(0f, deltaTime));
+        if (autoPilotAnalysisTimer <= 0f)
+        {
+            LogMessage("Автопилот: цели найдены", "info");
+        }
+
+        RefreshAutoPilotButton();
+    }
+
+    private void SpawnAutoPilotScanPulse(float duration)
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (worldRoot == null || activePlayer == null || activePlayer.Transform == null)
+        {
+            return;
+        }
+
+        GameObject scanObject = new GameObject("AutoPilotSectorScanVfx");
+        scanObject.transform.SetParent(worldRoot, true);
+        SectorScanPulseVfx scan = scanObject.AddComponent<SectorScanPulseVfx>();
+        scan.Initialize(
+            activePlayer.Transform.position,
+            new Color(0.25f, 0.85f, 1f, 0.46f),
+            Mathf.Max(0.35f, duration),
+            SectorPatrolAggroRadius,
+            0.08f,
+            41);
     }
 }

@@ -230,6 +230,7 @@ public partial class SpaceCombatSceneController
 
         TrySnapPlayerToCurrentSector();
         SpawnSectorBases();
+        BeginAutoPilotSectorAnalysis();
         BeginCurrentEncounterObjective();
         encounterStartHullPercent = player != null ? player.HullPercent : 1f;
         LogMessage(Localize("log_launch") + availableShips[selectedShipIndex].displayName);
@@ -238,8 +239,7 @@ public partial class SpaceCombatSceneController
         if (autoPilotEnabled && player != null && player.Transform != null)
         {
             playerModuleController?.EnableAutopilotCombatModules();
-            autoPilotRetargetDelayTimer = 0f;
-            UpdateAutoPilotTarget(player);
+            autoPilotRetargetDelayTimer = autoPilotAnalysisTimer;
         }
     }
 
@@ -715,6 +715,8 @@ public partial class SpaceCombatSceneController
 
         bool hasWeaponEnvelope = TryGetPrimaryWeaponEnvelope(out float weaponRange, out float weaponArcAngle);
 
+        TickAutoPilotSectorAnalysis(deltaTime);
+
         if (autoPilotRetargetDelayTimer > 0f)
         {
             autoPilotRetargetDelayTimer = Mathf.Max(0f, autoPilotRetargetDelayTimer - deltaTime);
@@ -793,6 +795,7 @@ public partial class SpaceCombatSceneController
         float desiredStandoff = combatTarget ? combatStandoff : navigationStandoff;
         float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.3f;
         bool tooFar = distance > desiredStandoff + standoffTolerance;
+        bool tooClose = combatTarget && distance < desiredStandoff - standoffTolerance;
         bool canAutoApproachNow = timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
 
         bool shouldAutoApproachManualTarget = targetingController.ManualAutoApproachRequested;
@@ -847,6 +850,19 @@ public partial class SpaceCombatSceneController
             {
                 targetingController.ClearManualAutoApproachRequest();
             }
+        }
+        else if (autoPilotEnabled &&
+                 combatTarget &&
+                 !manualMoveNow &&
+                 canAutoApproachNow &&
+                 (tooFar || tooClose))
+        {
+            Vector2 dirToTarget = toTarget.normalized;
+            Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+            standoffPoint.z = activePlayer.Transform.position.z;
+            activePlayer.MoveCommandActive = true;
+            activePlayer.MoveCommandTarget = standoffPoint;
+            autoApproachCommandActive = true;
         }
     }
 

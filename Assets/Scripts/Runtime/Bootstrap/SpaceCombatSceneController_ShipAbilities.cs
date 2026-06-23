@@ -66,9 +66,10 @@ public partial class SpaceCombatSceneController
         Vector2 destination = targetPosition + backward * desiredDistance;
 
         Vector3 originPosition = activePlayer.Transform.position;
-        SpawnTeleportPulse(originPosition, 0.38f, 2.8f);
+        SpawnTeleportPulse(originPosition, 0.55f, 4.2f);
         activePlayer.Transform.position = new Vector3(destination.x, destination.y, activePlayer.Transform.position.z);
-        SpawnTeleportPulse(activePlayer.Transform.position, 0.52f, 3.2f);
+        SpawnTeleportTrail(originPosition, activePlayer.Transform.position);
+        SpawnTeleportPulse(activePlayer.Transform.position, 0.72f, 4.8f);
         Vector2 toTarget = targetPosition - destination;
         if (toTarget.sqrMagnitude > 0.0001f)
         {
@@ -102,6 +103,25 @@ public partial class SpaceCombatSceneController
             startScale,
             endScale,
             42);
+    }
+
+    private void SpawnTeleportTrail(Vector3 from, Vector3 to)
+    {
+        if (worldRoot == null)
+        {
+            return;
+        }
+
+        GameObject trailObject = new GameObject("TeleportTrailVfx");
+        trailObject.transform.SetParent(worldRoot, true);
+        TeleportTrailVfx trail = trailObject.AddComponent<TeleportTrailVfx>();
+        trail.Initialize(
+            from,
+            to,
+            new Color(0.22f, 0.95f, 1f, 0.88f),
+            0.26f,
+            0.28f,
+            43);
     }
 
     private bool TryResolveShipAbilityTarget(out Transform targetTransform)

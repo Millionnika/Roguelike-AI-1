@@ -6,6 +6,8 @@ using Random = UnityEngine.Random;
 [DisallowMultipleComponent]
 public sealed class EnemySpawner : MonoBehaviour
 {
+    private const float E1EnemyAttackCooldownMultiplier = 2f;
+
     [Header("Настройка визуала врагов")]
     [Tooltip("Материал для визуала щита врага. Если не назначен, будет использован материал SpriteRenderer из префаба корабля.")]
     [SerializeField] private Material shieldHitMaterial;
@@ -137,6 +139,9 @@ public sealed class EnemySpawner : MonoBehaviour
         float weaponCooldown = enemyWeapon != null
             ? Mathf.Max(0.05f, enemyWeapon.cooldown > 0f ? enemyWeapon.cooldown : enemyWeapon.fireRate)
             : Random.Range(1.15f, 1.8f);
+        bool usesSlowerE1Attack = IsE1Ship(shipData);
+        float weaponCooldownMultiplier = usesSlowerE1Attack ? E1EnemyAttackCooldownMultiplier : 1f;
+        weaponCooldown *= weaponCooldownMultiplier;
         float weaponRange = enemyWeapon != null
             ? Mathf.Max(enemyWeapon.maxRange, enemyWeapon.projectileMaxDistance)
             : 5.2f;
@@ -150,6 +155,10 @@ public sealed class EnemySpawner : MonoBehaviour
         float distanceTolerance = Mathf.Max(0.05f, shipData.enemyDistanceTolerance);
         float retreatDistance = Mathf.Max(1.6f, preferredDistance - distanceTolerance * 1.35f);
         float reengageDistance = Mathf.Max(retreatDistance + 0.2f, preferredDistance + distanceTolerance);
+
+        bool droneFlight = IsDroneShip(shipData);
+        float strafeJitterAmplitude = droneFlight ? 0f : Mathf.Max(0.22f, shipData.enemyStrafeJitterAmplitude);
+        float strafeJitterFrequency = droneFlight ? 0.1f : Mathf.Max(1.8f, shipData.enemyStrafeJitterFrequency);
 
         EnemyShip enemy = new EnemyShip
         {
@@ -175,8 +184,8 @@ public sealed class EnemySpawner : MonoBehaviour
             LowDurabilityRetreatThreshold = shipData.enemyLowDurabilityRetreatThreshold,
             LowDurabilityRetreatDistanceBonus = shipData.enemyLowDurabilityRetreatDistanceBonus,
             LowDurabilityRetreatSpeedMultiplier = shipData.enemyLowDurabilityRetreatSpeedMultiplier,
-            StrafeJitterAmplitude = shipData.enemyStrafeJitterAmplitude,
-            StrafeJitterFrequency = shipData.enemyStrafeJitterFrequency,
+            StrafeJitterAmplitude = strafeJitterAmplitude,
+            StrafeJitterFrequency = strafeJitterFrequency,
             StrafeJitterPhase = Random.Range(0f, Mathf.PI * 2f),
             AttackCooldown = weaponCooldown,
             AttackTimer = Random.Range(0f, 0.7f),
@@ -256,6 +265,7 @@ public sealed class EnemySpawner : MonoBehaviour
                 FindWeaponMuzzle(enemyObject.transform, i),
                 CombatFaction.Enemy,
                 enemyObject);
+            instance.CooldownMultiplier = weaponCooldownMultiplier;
 
             if (instance.BeginFire())
             {
@@ -268,6 +278,37 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         return enemy;
+    }
+
+    private static bool IsE1Ship(ShipDataSO shipData)
+    {
+        if (shipData == null)
+        {
+            return false;
+        }
+
+        return string.Equals(shipData.displayName, "E1", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(shipData.name, "E1_ShipData", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(shipData.name, "E1", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDroneShip(ShipDataSO shipData)
+    {
+        if (shipData == null)
+        {
+            return false;
+        }
+
+        return ContainsIgnoreCase(shipData.displayName, "dron") ||
+               ContainsIgnoreCase(shipData.name, "dron") ||
+               ContainsIgnoreCase(shipData.displayName, "drone") ||
+               ContainsIgnoreCase(shipData.name, "drone");
+    }
+
+    private static bool ContainsIgnoreCase(string value, string fragment)
+    {
+        return !string.IsNullOrEmpty(value) &&
+               value.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private void WarnNoCompatibleWeapons(ShipDataSO shipData, WeaponDataSO fallbackWeapon)
