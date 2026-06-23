@@ -40,6 +40,7 @@ internal sealed class CombatService : ICombatService
 {
     private const string WeaponDebugPrefix = "[WeaponDebug]";
     private const bool EnableWeaponDebugLogs = false;
+    private const float MultiShotLateralSpacing = 0.32f;
     private const float EnemyBaseCollisionRadiusFallback = 0.38f;
     private const float MinAttackPhaseDuration = 1.4f;
     private const float MaxFlankingPhaseDuration = 3.2f;
@@ -801,10 +802,10 @@ internal sealed class CombatService : ICombatService
 
         for (int shotIndex = 0; shotIndex < totalShots; shotIndex++)
         {
-            Vector2 effectiveDirection = ApplyMultiShotOffset(shotDirection, shotIndex, totalShots);
+            Vector2 originOffset = GetMultiShotOriginOffset(shotDirection, shotIndex, totalShots);
             bool fired = useProjectile
-                ? SpawnProjectile(context, weapon, ownerFaction, effectiveDirection, shotDamage, fallbackTargetPosition, bonusRange, missileExplosionRadiusBonus)
-                : FireHitscan(context, weapon, ownerFaction, effectiveDirection, shotDamage, fallbackTargetPosition, sourceEnemyId, bonusRange);
+                ? SpawnProjectile(context, weapon, ownerFaction, shotDirection, originOffset, shotDamage, fallbackTargetPosition, bonusRange, missileExplosionRadiusBonus)
+                : FireHitscan(context, weapon, ownerFaction, shotDirection, originOffset, shotDamage, fallbackTargetPosition, sourceEnemyId, bonusRange);
 
             if (fired)
             {
@@ -825,6 +826,7 @@ internal sealed class CombatService : ICombatService
         WeaponInstance weapon,
         CombatFaction ownerFaction,
         Vector2 shotDirection,
+        Vector2 originOffset,
         float shotDamage,
         Vector3 fallbackTargetPosition,
         float bonusRange,
@@ -848,6 +850,8 @@ internal sealed class CombatService : ICombatService
         }
 
         Vector3 origin = weapon.GetMuzzlePosition();
+        origin.x += originOffset.x;
+        origin.y += originOffset.y;
         origin.z = 0f;
         projectileObject.transform.position = origin;
         projectileObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, shotDirection) *
@@ -985,16 +989,18 @@ internal sealed class CombatService : ICombatService
         return projectileTrailMaterial;
     }
 
-    private static Vector2 ApplyMultiShotOffset(Vector2 direction, int shotIndex, int totalShots)
+    private static Vector2 GetMultiShotOriginOffset(Vector2 direction, int shotIndex, int totalShots)
     {
         if (totalShots <= 1)
         {
-            return direction;
+            return Vector2.zero;
         }
 
+        // Двойной выстрел должен идти параллельно в цель, а не расходиться веером.
+        Vector2 normalizedDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
+        Vector2 perpendicular = new Vector2(-normalizedDirection.y, normalizedDirection.x);
         float normalizedIndex = shotIndex - (totalShots - 1) * 0.5f;
-        float angleOffset = normalizedIndex * 8f;
-        return (Quaternion.Euler(0f, 0f, angleOffset) * direction).normalized;
+        return perpendicular * (normalizedIndex * MultiShotLateralSpacing);
     }
 
     private bool FireHitscan(
@@ -1002,12 +1008,15 @@ internal sealed class CombatService : ICombatService
         WeaponInstance weapon,
         CombatFaction ownerFaction,
         Vector2 shotDirection,
+        Vector2 originOffset,
         float shotDamage,
         Vector3 fallbackTargetPosition,
         string sourceEnemyId,
         float bonusRange = 0f)
     {
         Vector3 origin3 = weapon.GetMuzzlePosition();
+        origin3.x += originOffset.x;
+        origin3.y += originOffset.y;
         origin3.z = 0f;
         Vector2 origin = origin3;
 

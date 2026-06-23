@@ -367,3 +367,8 @@
 - Автопилот теперь использует ship ability по откату, но только когда выбрана живая вражеская цель/база; для портала и небоевых целей способность не прожимается.
 - Проверка: изменённые скрипты валидируются без ошибок; Unity console без compile errors, остаётся только старый шум `MCP WebSocket not initialised`.
 - Текущая рабочая опорная версия: `v0.6.68-aexia-teleport-cooldown-vfx.fix`.
+- Исправлен двойной выстрел игрока: второй снаряд больше не поворачивается на угол и не уходит веером, а стартует параллельно из небольшой боковой позиции.
+- Этот же путь используется для `FireMode.Projectile`, `FireMode.Missile` и hitscan, поэтому ракеты Aegis тоже получают второй видимый снаряд без расхождения от цели.
+- Изменены файлы: `Assets/Scripts/Combat/Services/CombatService.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Проверка: `CombatService.cs` валидируется без diagnostics; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
+- Текущая рабочая опорная версия: `v0.6.73-double-shot-parallel.fix`.
