@@ -59,6 +59,7 @@ public partial class SpaceCombatSceneController
             PlayerShip activePlayer = ResolveActivePlayer();
             if (activePlayer != null)
             {
+                activePlayer.SuppressMovementRotation = false;
                 activePlayer.MoveCommandActive = false;
                 activePlayer.MoveCommandTarget = activePlayer.Transform != null ? activePlayer.Transform.position : Vector3.zero;
                 activePlayer.Velocity = Vector2.zero;

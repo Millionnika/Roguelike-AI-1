@@ -734,6 +734,7 @@ public partial class SpaceCombatSceneController
 
         if (!targetingController.TryGetCurrentTargetTransform(out Transform targetTransform) || targetTransform == null)
         {
+            activePlayer.SuppressMovementRotation = false;
             if (autoApproachCommandActive && activePlayer.MoveCommandActive)
             {
                 activePlayer.MoveCommandActive = false;
@@ -752,6 +753,7 @@ public partial class SpaceCombatSceneController
         bool combatTarget = targetingController.TargetEnemy != null || targetingController.TargetBase != null;
         if (combatTarget && !hasWeaponEnvelope)
         {
+            activePlayer.SuppressMovementRotation = false;
             return;
         }
 
@@ -767,6 +769,7 @@ public partial class SpaceCombatSceneController
                               !IsGameplayHudBlocked(pointerState.ScreenPosition));
         if (manualMoveNow)
         {
+            activePlayer.SuppressMovementRotation = false;
             if (autoApproachCommandActive)
             {
                 autoApproachCommandActive = false;
@@ -781,10 +784,11 @@ public partial class SpaceCombatSceneController
         bool forcePursuitTurn = targetingController.ManualAutoApproachRequested ||
                                 autoApproachCommandActive ||
                                 (autoPilotEnabled && combatTarget);
+        activePlayer.SuppressMovementRotation = autoPilotEnabled && combatTarget && !manualMoveNow;
         if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow)
         {
             Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
-            float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed);
+            float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * (autoPilotEnabled && combatTarget ? 1.65f : 1f);
             activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookRotation, turnSpeed * deltaTime);
         }
 
@@ -842,7 +846,9 @@ public partial class SpaceCombatSceneController
                 targetingController.ClearManualAutoApproachRequest();
             }
         }
-        else if (autoApproachCommandActive && (!tooFar || (combatTarget && inRange && inArc)))
+        else if (autoApproachCommandActive &&
+                 ((!combatTarget && !tooFar) ||
+                  (combatTarget && !tooFar && !tooClose && inRange && inArc)))
         {
             activePlayer.MoveCommandActive = false;
             autoApproachCommandActive = false;
@@ -858,12 +864,31 @@ public partial class SpaceCombatSceneController
                  (tooFar || tooClose))
         {
             Vector2 dirToTarget = toTarget.normalized;
-            Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+            Vector3 standoffPoint = tooClose
+                ? BuildShortRetreatPoint(activePlayer, dirToTarget, desiredStandoff - distance, weaponRange)
+                : targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
             standoffPoint.z = activePlayer.Transform.position.z;
             activePlayer.MoveCommandActive = true;
             activePlayer.MoveCommandTarget = standoffPoint;
             autoApproachCommandActive = true;
         }
+    }
+
+    private static Vector3 BuildShortRetreatPoint(PlayerShip activePlayer, Vector2 dirToTarget, float distanceError, float weaponRange)
+    {
+        if (activePlayer == null || activePlayer.Transform == null || dirToTarget.sqrMagnitude <= 0.0001f)
+        {
+            return Vector3.zero;
+        }
+
+        // Уходим коротким шагом: так автопилот не строит длинный маршрут назад и не застревает в oscillation.
+        float retreatStep = Mathf.Clamp(
+            Mathf.Max(0f, distanceError) + 0.75f,
+            1.1f,
+            Mathf.Max(2.2f, weaponRange * 0.32f));
+        Vector3 point = activePlayer.Transform.position - (Vector3)(dirToTarget.normalized * retreatStep);
+        point.z = activePlayer.Transform.position.z;
+        return point;
     }
 
     private static float ResolveTargetRadius(Transform targetTransform)

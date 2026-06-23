@@ -119,7 +119,8 @@ internal sealed class PlayerMovementService : IMovementService
         Vector3 movementDelta = (Vector3)(player.Velocity * deltaTime);
         MoveWithBaseCollision(player, movementDelta);
 
-        if (player.Velocity.sqrMagnitude > RotationVelocityThreshold * RotationVelocityThreshold)
+        if (!player.SuppressMovementRotation &&
+            player.Velocity.sqrMagnitude > RotationVelocityThreshold * RotationVelocityThreshold)
         {
             float angle = Mathf.Atan2(player.Velocity.y, player.Velocity.x) * Mathf.Rad2Deg - 90f;
             Quaternion targetRotation = Quaternion.Euler(0f, 0f, angle);

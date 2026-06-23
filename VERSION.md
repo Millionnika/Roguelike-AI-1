@@ -1,1 +1,1 @@
-v0.6.69-sector-autopilot-patrol-vfx.fix
+v0.6.70-autopilot-kiting-fix.fix

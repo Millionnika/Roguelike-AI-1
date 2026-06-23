@@ -12,6 +12,7 @@ namespace SpaceFrontier.Player
         public Vector2 Velocity;
         public bool MoveCommandActive;
         public Vector3 MoveCommandTarget;
+        public bool SuppressMovementRotation;
 
         public PlayerStats Stats { get; } = new PlayerStats();
 
