@@ -24,6 +24,7 @@ public struct DamageInfo
     public WeaponDataSO WeaponData;
     public Vector2 HitPoint;
     public Vector2 Direction;
+    public bool WasDodged;
 }
 
 public enum DamageLayerType

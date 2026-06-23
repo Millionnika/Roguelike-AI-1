@@ -1292,7 +1292,7 @@ public sealed class TargetingController : MonoBehaviour
                     forward = slotForward.sqrMagnitude > 0.0001f ? slotForward.normalized : (Vector2)player.Transform.up;
                 }
 
-                float range = runtimeWeapon.EffectiveMaxRange;
+                float range = runtimeWeapon.GetEffectiveMaxRange(player != null ? player.BonusWeaponRange : 0f);
                 float angle = Mathf.Clamp(runtimeWeapon.Data.firingAngle, 1f, 360f);
                 DrawArcRenderer(renderer, center, forward, Mathf.Max(0.1f, range), angle);
             }
@@ -1325,7 +1325,8 @@ public sealed class TargetingController : MonoBehaviour
                     forward = slotForward.sqrMagnitude > 0.0001f ? slotForward.normalized : (Vector2)player.Transform.up;
                 }
 
-                float range = weapon.maxRange > 0f ? weapon.maxRange : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
+                float baseRange = weapon.maxRange > 0f ? weapon.maxRange : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
+                float range = baseRange + Mathf.Max(0f, player != null ? player.BonusWeaponRange : 0f);
                 DrawArcRenderer(renderer, center, forward, Mathf.Max(0.1f, range), Mathf.Clamp(weapon.firingAngle, 1f, 360f));
             }
         }

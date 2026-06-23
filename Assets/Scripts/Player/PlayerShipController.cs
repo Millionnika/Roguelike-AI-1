@@ -403,9 +403,28 @@ public sealed class PlayerShipController : MonoBehaviour
 
     private void OnPlayerDamageApplied(DamageInfo info, DamageResolutionResult result)
     {
+        if (info.WasDodged &&
+            result.AppliedShieldDamage <= 0f &&
+            result.AppliedArmorDamage <= 0f &&
+            result.AppliedHullDamage <= 0f)
+        {
+            if (player != null)
+            {
+                player.ThrusterPulse = Mathf.Max(player.ThrusterPulse, 0.65f);
+            }
+
+            combatLogMessage?.Invoke("Уклонение", "info");
+            return;
+        }
+
         if (result.AppliedShieldDamage <= 0f && result.AppliedArmorDamage <= 0f && result.AppliedHullDamage <= 0f)
         {
             return;
+        }
+
+        if (info.WasDodged && player != null)
+        {
+            player.ThrusterPulse = Mathf.Max(player.ThrusterPulse, 0.45f);
         }
 
         if (player != null && player.ShieldVisual != null)
@@ -417,7 +436,8 @@ public sealed class PlayerShipController : MonoBehaviour
         {
             string sourceName = ResolveDamageSourceName(info.Source);
             int totalDamage = Mathf.RoundToInt(Mathf.Max(0f, result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage));
-            combatLogMessage(sourceName + " " + totalDamage, "hit");
+            string prefix = info.WasDodged ? "Уклонение: " : string.Empty;
+            combatLogMessage(prefix + sourceName + " " + totalDamage, "hit");
         }
     }
 

@@ -3,10 +3,10 @@ using UnityEngine;
 
 public partial class SpaceCombatSceneController
 {
-    private const float RepairAuraShieldFraction = 0.08f;
-    private const float RepairAuraArmorFraction = 0.07f;
-    private const float RepairAuraHullFraction = 0.05f;
-    private const float RepairAuraCapacitorFraction = 0.12f;
+    private const float RepairAuraShieldFraction = 0.025f;
+    private const float RepairAuraArmorFraction = 0.018f;
+    private const float RepairAuraHullFraction = 0.012f;
+    private const float RepairAuraCapacitorFraction = 0.04f;
 
     private bool TryActivateShipAbility(ModuleState module)
     {
@@ -60,12 +60,26 @@ public partial class SpaceCombatSceneController
 
     private float ResolveRepairAuraRadius()
     {
-        if (!TryGetPrimaryWeaponEnvelope(out float weaponRange, out _))
+        float weaponRange = 0f;
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state != null && state.InstalledWeapons != null)
         {
-            weaponRange = 6f;
+            for (int i = 0; i < state.InstalledWeapons.Count; i++)
+            {
+                WeaponDataSO weapon = state.InstalledWeapons[i];
+                if (weapon == null)
+                {
+                    continue;
+                }
+
+                float baseRange = weapon.maxRange > 0f
+                    ? weapon.maxRange
+                    : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
+                weaponRange = Mathf.Max(weaponRange, baseRange);
+            }
         }
 
-        return Mathf.Max(2f, weaponRange);
+        return Mathf.Max(2f, weaponRange > 0f ? weaponRange : 6f);
     }
 
     private void SpawnRepairAuraPulse(Vector3 position, float radius)

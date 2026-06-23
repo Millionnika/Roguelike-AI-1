@@ -4,6 +4,9 @@ using UnityEngine;
 public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
 {
     private const bool EnableWeaponDebugLogs = false;
+    private const float PlayerProjectileDodgeChance = 0.5f;
+    private const float PlayerMissileDodgeMinDamageMultiplier = 0.2f;
+    private const float PlayerMissileDodgeMaxDamageMultiplier = 0.6f;
     private CombatFaction faction = CombatFaction.Neutral;
     private Func<ShipDurabilityState> readState;
     private Action<ShipDurabilityState> writeState;
@@ -52,6 +55,12 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
             return;
         }
 
+        if (TryApplyPlayerProjectileDodge(ref info))
+        {
+            DamageApplied?.Invoke(info, new DamageResolutionResult { State = readState() });
+            return;
+        }
+
         ShipDurabilityState current = readState();
         DamageResolutionResult result = DamageService.ResolveDamage(current, info);
         writeState(result.State);
@@ -72,5 +81,36 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
             isDestroyed = true;
             onDestroyed?.Invoke();
         }
+    }
+
+    private bool TryApplyPlayerProjectileDodge(ref DamageInfo info)
+    {
+        if (faction != CombatFaction.Player ||
+            info.SourceFaction != CombatFaction.Enemy ||
+            info.WeaponData == null ||
+            UnityEngine.Random.value > PlayerProjectileDodgeChance)
+        {
+            return false;
+        }
+
+        FireMode fireMode = info.WeaponData.fireMode;
+        if (fireMode == FireMode.Missile)
+        {
+            float multiplier = UnityEngine.Random.Range(
+                PlayerMissileDodgeMinDamageMultiplier,
+                PlayerMissileDodgeMaxDamageMultiplier);
+            info.Amount = Mathf.Max(0f, info.Amount * multiplier);
+            info.WasDodged = true;
+            return false;
+        }
+
+        if (fireMode != FireMode.Projectile)
+        {
+            return false;
+        }
+
+        info.Amount = 0f;
+        info.WasDodged = true;
+        return true;
     }
 }
