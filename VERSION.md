@@ -1,1 +1,1 @@
-v0.6.65-pirate-base-weapon-pivot.fix
+v0.6.66-equipment-dragdrop-reactor-prefab.fix

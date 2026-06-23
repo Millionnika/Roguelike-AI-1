@@ -1337,16 +1337,32 @@ public partial class SpaceCombatSceneController
 
         firstEnemyModuleDropGranted = true;
 
-        GameObject pickupObject = new GameObject("ModulePickup_Reactor");
+        GameObject pickupObject = guaranteedFirstKillModulePickupPrefab != null
+            ? Instantiate(guaranteedFirstKillModulePickupPrefab)
+            : new GameObject("ModulePickup_Reactor");
         pickupObject.transform.SetParent(worldRoot, true);
         pickupObject.transform.position = new Vector3(position.x + 0.45f, position.y - 0.2f, 0f);
 
-        SpriteRenderer renderer = pickupObject.AddComponent<SpriteRenderer>();
-        renderer.sprite = module.icon != null ? module.icon : circleSprite;
-        renderer.color = module.icon != null ? Color.white : new Color(0.38f, 0.92f, 1f, 0.95f);
-        renderer.sortingOrder = 19;
+        SpriteRenderer renderer = pickupObject.GetComponent<SpriteRenderer>();
+        if (renderer == null)
+        {
+            renderer = pickupObject.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = 19;
+        }
 
-        ModulePickupBehaviour pickup = pickupObject.AddComponent<ModulePickupBehaviour>();
+        if (renderer.sprite == null)
+        {
+            renderer.sprite = module.icon != null ? module.icon : circleSprite;
+        }
+
+        renderer.color = module.icon != null ? Color.white : new Color(0.38f, 0.92f, 1f, 0.95f);
+
+        ModulePickupBehaviour pickup = pickupObject.GetComponent<ModulePickupBehaviour>();
+        if (pickup == null)
+        {
+            pickup = pickupObject.AddComponent<ModulePickupBehaviour>();
+        }
+
         pickup.Initialize(
             module,
             player != null ? player.Transform : null,

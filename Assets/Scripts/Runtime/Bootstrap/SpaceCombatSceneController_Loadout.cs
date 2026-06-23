@@ -1,3 +1,5 @@
+using UnityEngine;
+
 public partial class SpaceCombatSceneController
 {
     public void SetLoadoutEnergyDistribution(float weaponShare, float shieldShare, float engineShare)
@@ -104,6 +106,134 @@ public partial class SpaceCombatSceneController
 
         state.InstalledModules[slotIndex] = null;
         state.OwnedModules.Add(module);
+        NotifyEquipmentStateChanged();
+        return true;
+    }
+
+    public bool TryUnequipModuleToInventory(int slotIndex, int ownedIndex)
+    {
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null || slotIndex < 0 || slotIndex >= state.InstalledModules.Count)
+        {
+            return false;
+        }
+
+        ModuleDataSO module = state.InstalledModules[slotIndex];
+        if (module == null)
+        {
+            return false;
+        }
+
+        int insertIndex = Mathf.Clamp(ownedIndex, 0, state.OwnedModules.Count);
+        state.InstalledModules[slotIndex] = null;
+        state.OwnedModules.Insert(insertIndex, module);
+        NotifyEquipmentStateChanged();
+        return true;
+    }
+
+    public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
+    {
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null ||
+            fromSlotIndex < 0 ||
+            toSlotIndex < 0 ||
+            fromSlotIndex >= state.InstalledModules.Count ||
+            toSlotIndex >= state.InstalledModules.Count ||
+            fromSlotIndex == toSlotIndex)
+        {
+            return false;
+        }
+
+        ModuleDataSO fromModule = state.InstalledModules[fromSlotIndex];
+        ModuleDataSO toModule = state.InstalledModules[toSlotIndex];
+        if (fromModule == null && toModule == null)
+        {
+            return false;
+        }
+
+        state.InstalledModules[fromSlotIndex] = toModule;
+        state.InstalledModules[toSlotIndex] = fromModule;
+        NotifyEquipmentStateChanged();
+        return true;
+    }
+
+    public bool TryMoveOwnedModule(int fromOwnedIndex, int toOwnedIndex)
+    {
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null ||
+            fromOwnedIndex < 0 ||
+            fromOwnedIndex >= state.OwnedModules.Count ||
+            state.OwnedModules[fromOwnedIndex] == null)
+        {
+            return false;
+        }
+
+        int targetIndex = Mathf.Clamp(toOwnedIndex, 0, state.OwnedModules.Count - 1);
+        if (fromOwnedIndex == targetIndex)
+        {
+            return false;
+        }
+
+        ModuleDataSO module = state.OwnedModules[fromOwnedIndex];
+        state.OwnedModules.RemoveAt(fromOwnedIndex);
+        if (targetIndex > fromOwnedIndex)
+        {
+            targetIndex--;
+        }
+
+        targetIndex = Mathf.Clamp(targetIndex, 0, state.OwnedModules.Count);
+        state.OwnedModules.Insert(targetIndex, module);
+        NotifyEquipmentStateChanged();
+        return true;
+    }
+
+    public bool TrySwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
+    {
+        if (playerShipController != null)
+        {
+            return playerShipController.SwapInstalledWeapons(fromSlotIndex, toSlotIndex);
+        }
+
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null ||
+            fromSlotIndex < 0 ||
+            toSlotIndex < 0 ||
+            fromSlotIndex >= state.InstalledWeapons.Count ||
+            toSlotIndex >= state.InstalledWeapons.Count ||
+            fromSlotIndex == toSlotIndex)
+        {
+            return false;
+        }
+
+        WeaponDataSO fromWeapon = state.InstalledWeapons[fromSlotIndex];
+        WeaponDataSO toWeapon = state.InstalledWeapons[toSlotIndex];
+        if (fromWeapon == null && toWeapon == null)
+        {
+            return false;
+        }
+
+        state.InstalledWeapons[fromSlotIndex] = toWeapon;
+        state.InstalledWeapons[toSlotIndex] = fromWeapon;
+        if (fromSlotIndex < state.RuntimeWeapons.Count)
+        {
+            state.RuntimeWeapons[fromSlotIndex] = null;
+        }
+
+        if (toSlotIndex < state.RuntimeWeapons.Count)
+        {
+            state.RuntimeWeapons[toSlotIndex] = null;
+        }
+
+        if (fromSlotIndex < state.WeaponTimers.Count)
+        {
+            state.WeaponTimers[fromSlotIndex] = 0f;
+        }
+
+        if (toSlotIndex < state.WeaponTimers.Count)
+        {
+            state.WeaponTimers[toSlotIndex] = 0f;
+        }
+
         NotifyEquipmentStateChanged();
         return true;
     }

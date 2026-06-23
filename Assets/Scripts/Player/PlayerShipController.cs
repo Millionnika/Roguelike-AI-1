@@ -206,6 +206,34 @@ public sealed class PlayerShipController : MonoBehaviour
         return true;
     }
 
+    public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
+    {
+        if (equipmentState == null ||
+            fromSlotIndex < 0 ||
+            toSlotIndex < 0 ||
+            fromSlotIndex >= equipmentState.InstalledWeapons.Count ||
+            toSlotIndex >= equipmentState.InstalledWeapons.Count ||
+            fromSlotIndex == toSlotIndex)
+        {
+            return false;
+        }
+
+        WeaponDataSO fromWeapon = equipmentState.InstalledWeapons[fromSlotIndex];
+        WeaponDataSO toWeapon = equipmentState.InstalledWeapons[toSlotIndex];
+        if (fromWeapon == null && toWeapon == null)
+        {
+            return false;
+        }
+
+        equipmentState.InstalledWeapons[fromSlotIndex] = toWeapon;
+        equipmentState.InstalledWeapons[toSlotIndex] = fromWeapon;
+        RebuildRuntimeWeapon(fromSlotIndex);
+        RebuildRuntimeWeapon(toSlotIndex);
+        RefreshWeaponVisuals(equipmentState.InstalledWeapons, equipmentState.WeaponMuzzles);
+        equipmentChanged?.Invoke(equipmentState);
+        return true;
+    }
+
     public void RefreshInstalledModuleBonuses()
     {
         if (player == null || equipmentState == null)
@@ -238,6 +266,34 @@ public sealed class PlayerShipController : MonoBehaviour
 
         appliedCapacitorBonus = nextCapacitorBonus;
         appliedCapacitorRechargeRateBonus = nextRechargeBonus;
+    }
+
+    private void RebuildRuntimeWeapon(int slotIndex)
+    {
+        if (player == null ||
+            player.Transform == null ||
+            equipmentState == null ||
+            slotIndex < 0 ||
+            slotIndex >= equipmentState.RuntimeWeapons.Count)
+        {
+            return;
+        }
+
+        WeaponDataSO weapon = slotIndex < equipmentState.InstalledWeapons.Count
+            ? equipmentState.InstalledWeapons[slotIndex]
+            : null;
+        Transform muzzle = slotIndex < equipmentState.WeaponMuzzles.Count && equipmentState.WeaponMuzzles[slotIndex] != null
+            ? equipmentState.WeaponMuzzles[slotIndex]
+            : player.Transform;
+
+        equipmentState.RuntimeWeapons[slotIndex] = weapon != null
+            ? new WeaponInstance(weapon, player.Transform, muzzle, CombatFaction.Player, player.Transform.gameObject)
+            : null;
+
+        if (slotIndex < equipmentState.WeaponTimers.Count)
+        {
+            equipmentState.WeaponTimers[slotIndex] = 0f;
+        }
     }
 
     private void ConfigureEquipment(ShipDataSO ship)

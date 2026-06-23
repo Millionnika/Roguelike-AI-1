@@ -79,6 +79,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [Header("Test Loot")]
     [Tooltip("Тестовый модуль, который гарантированно падает с первого убитого врага нового забега.")]
     [SerializeField] private ModuleDataSO guaranteedFirstKillModuleDrop;
+    [Tooltip("Prefab pickup-object для тестового модуля. Позволяет менять внешний вид лута без изменения кода.")]
+    [SerializeField] private GameObject guaranteedFirstKillModulePickupPrefab;
     [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ С†РµР»РµР№ СЃРµРєС‚РѕСЂР°: СЃР±РѕСЂ РєРѕРЅС‚РµР№РЅРµСЂРѕРІ, СѓРґРµСЂР¶Р°РЅРёРµ Р·РѕРЅС‹ Рё СЃРєР°РЅРёСЂРѕРІР°РЅРёРµ Р°РЅРѕРјР°Р»РёРё.")]
     [SerializeField] private SectorObjectiveController sectorObjectiveController;
     [Tooltip("Inspector: shield hit material")]

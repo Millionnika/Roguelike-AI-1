@@ -323,3 +323,10 @@
 - `Base_Pirate_Missile_360.asset` теперь ссылается на новый base-only visual prefab, а в `PirateLair_Prefab` заменены 4 `WeaponVisualInstance` под `WeaponMount_*`; общий `Minigan505_WeaponVisual` не трогался.
 - Проверка: `visualRootRotZ=0`, `bodyRotZ=90`, `weaponVisual=Assets/Content/Bases/Weapons/Base_Pirate_Minigan_WeaponVisual.prefab`, `mounts=4`, `visuals=4`, `cleanPivotWithBody=4`.
 - Текущая рабочая опорная версия: `v0.6.65-pirate-base-weapon-pivot.fix`.
+- Reactor теперь имеет редактируемый prefab-объект лута `Assets/Content/Modules/Reactor/ModulePickup_Reactor.prefab`; `SpaceCombatSceneController` получил поле `guaranteedFirstKillModulePickupPrefab`, а тестовый first-kill drop использует prefab, если он назначен.
+- `GameScene` сохранена с назначенным `ModulePickup_Reactor.prefab` в `SpaceCombatSceneController`, fallback runtime-создания pickup оставлен для безопасности.
+- `ModuleInventoryPanelController` расширен до полноценного drag/drop: иконка предмета следует за курсором, weapon slots принимают только оружие, module slots принимают только модули, inventory slots принимают только модули, trash уничтожает текущий перетаскиваемый предмет.
+- Добавлены операции loadout: swap установленного оружия, swap установленных модулей, перенос установленного модуля обратно в inventory slot, reorder модулей внутри inventory.
+- `PlayerShipController.SwapInstalledWeapons(...)` пересобирает runtime weapons, сбрасывает таймеры и обновляет визуалы оружия на корабле.
+- Проверка: `ModuleInventoryPanelController`, `SpaceCombatSceneController_Loadout`, `PlayerShipController`, `SpaceCombatSceneController_RuntimeLoop` валидируются без ошибок; Unity console после проверки ошибок не показывает.
+- Текущая рабочая опорная версия: `v0.6.66-equipment-dragdrop-reactor-prefab.fix`.

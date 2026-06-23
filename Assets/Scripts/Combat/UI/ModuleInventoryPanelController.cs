@@ -39,6 +39,20 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
     private int draggedWeaponSlotIndex = -1;
     private int draggedOwnedModuleIndex = -1;
     private int draggedInstalledModuleIndex = -1;
+    private DraggedItemKind draggedItemKind = DraggedItemKind.None;
+    private Sprite draggedIcon;
+    private RectTransform dragGhostRect;
+    private Image dragGhostImage;
+    private Canvas dragCanvas;
+    private Camera dragCamera;
+
+    private enum DraggedItemKind
+    {
+        None,
+        Weapon,
+        OwnedModule,
+        InstalledModule
+    }
 
     private void OnEnable()
     {
@@ -139,7 +153,9 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 null,
                 null,
                 weapon != null ? (UnityEngine.Events.UnityAction)(() => BeginDragWeapon(weaponSlotIndex)) : null,
-                weapon != null ? (UnityEngine.Events.UnityAction)EndDragModule : null);
+                weapon != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
+                weapon != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
+                () => TryDropOnWeaponSlot(weaponSlotIndex));
         }
 
         for (int i = 0; i < moduleSlots.Count; i++)
@@ -156,7 +172,9 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
                 module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
                 module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragInstalledModule(slotIndex)) : null,
-                module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null);
+                module != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
+                module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
+                () => TryDropOnModuleSlot(slotIndex));
         }
 
         for (int i = 0; i < inventorySlots.Count; i++)
@@ -173,7 +191,9 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
                 module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
                 module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragOwnedModule(ownedIndex)) : null,
-                module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null);
+                module != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
+                module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
+                () => TryDropOnInventorySlot(ownedIndex));
         }
 
         if (hintText != null)
@@ -488,7 +508,11 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         draggedWeaponSlotIndex = -1;
         draggedOwnedModuleIndex = ownedIndex;
         draggedInstalledModuleIndex = -1;
+        draggedItemKind = DraggedItemKind.OwnedModule;
+        draggedIcon = GetOwnedModule(ownedIndex)?.icon;
         HideTooltip();
+        EnsureDragGhost();
+        ShowDragGhost(draggedIcon);
         SetTrashHighlight(true);
     }
 
@@ -497,7 +521,11 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         draggedWeaponSlotIndex = -1;
         draggedInstalledModuleIndex = slotIndex;
         draggedOwnedModuleIndex = -1;
+        draggedItemKind = DraggedItemKind.InstalledModule;
+        draggedIcon = GetInstalledModule(slotIndex)?.icon;
         HideTooltip();
+        EnsureDragGhost();
+        ShowDragGhost(draggedIcon);
         SetTrashHighlight(true);
     }
 
@@ -506,13 +534,71 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         draggedWeaponSlotIndex = slotIndex;
         draggedOwnedModuleIndex = -1;
         draggedInstalledModuleIndex = -1;
+        draggedItemKind = DraggedItemKind.Weapon;
+        draggedIcon = GetInstalledWeapon(slotIndex)?.icon;
         HideTooltip();
+        EnsureDragGhost();
+        ShowDragGhost(draggedIcon);
         SetTrashHighlight(true);
     }
 
     private void EndDragModule()
     {
+        HideDragGhost();
         SetTrashHighlight(false);
+    }
+
+    private void TryDropOnWeaponSlot(int slotIndex)
+    {
+        bool changed = draggedItemKind == DraggedItemKind.Weapon &&
+            sceneController != null &&
+            sceneController.TrySwapInstalledWeapons(draggedWeaponSlotIndex, slotIndex);
+        FinishDrop(changed);
+    }
+
+    private void TryDropOnModuleSlot(int slotIndex)
+    {
+        bool changed = false;
+        if (sceneController != null)
+        {
+            if (draggedItemKind == DraggedItemKind.OwnedModule)
+            {
+                changed = sceneController.TryEquipOwnedModule(draggedOwnedModuleIndex, slotIndex);
+            }
+            else if (draggedItemKind == DraggedItemKind.InstalledModule)
+            {
+                changed = sceneController.TrySwapInstalledModules(draggedInstalledModuleIndex, slotIndex);
+            }
+        }
+
+        FinishDrop(changed);
+    }
+
+    private void TryDropOnInventorySlot(int ownedIndex)
+    {
+        bool changed = false;
+        if (sceneController != null)
+        {
+            if (draggedItemKind == DraggedItemKind.OwnedModule)
+            {
+                changed = sceneController.TryMoveOwnedModule(draggedOwnedModuleIndex, ownedIndex);
+            }
+            else if (draggedItemKind == DraggedItemKind.InstalledModule)
+            {
+                changed = sceneController.TryUnequipModuleToInventory(draggedInstalledModuleIndex, ownedIndex);
+            }
+        }
+
+        FinishDrop(changed);
+    }
+
+    private void FinishDrop(bool changed)
+    {
+        ResetDragState();
+        if (changed)
+        {
+            Refresh(sceneController != null ? sceneController.CurrentEquipmentState : null);
+        }
     }
 
     private void TryTrashDraggedModule()
@@ -543,7 +629,110 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         draggedWeaponSlotIndex = -1;
         draggedOwnedModuleIndex = -1;
         draggedInstalledModuleIndex = -1;
+        draggedItemKind = DraggedItemKind.None;
+        draggedIcon = null;
+        HideDragGhost();
         SetTrashHighlight(false);
+    }
+
+    private WeaponDataSO GetInstalledWeapon(int slotIndex)
+    {
+        ShipEquipmentState state = sceneController != null ? sceneController.CurrentEquipmentState : null;
+        return state != null && slotIndex >= 0 && slotIndex < state.InstalledWeapons.Count
+            ? state.InstalledWeapons[slotIndex]
+            : null;
+    }
+
+    private ModuleDataSO GetInstalledModule(int slotIndex)
+    {
+        ShipEquipmentState state = sceneController != null ? sceneController.CurrentEquipmentState : null;
+        return state != null && slotIndex >= 0 && slotIndex < state.InstalledModules.Count
+            ? state.InstalledModules[slotIndex]
+            : null;
+    }
+
+    private ModuleDataSO GetOwnedModule(int ownedIndex)
+    {
+        ShipEquipmentState state = sceneController != null ? sceneController.CurrentEquipmentState : null;
+        return state != null && ownedIndex >= 0 && ownedIndex < state.OwnedModules.Count
+            ? state.OwnedModules[ownedIndex]
+            : null;
+    }
+
+    private void EnsureDragGhost()
+    {
+        if (dragGhostRect != null)
+        {
+            return;
+        }
+
+        RectTransform parent = rootRect != null ? rootRect : transform as RectTransform;
+        if (parent == null)
+        {
+            return;
+        }
+
+        dragCanvas = parent.GetComponentInParent<Canvas>();
+        dragCamera = dragCanvas != null && dragCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? dragCanvas.worldCamera : null;
+
+        GameObject ghostObject = new GameObject("DragGhost", typeof(RectTransform), typeof(Image));
+        ghostObject.transform.SetParent(parent, false);
+        dragGhostRect = ghostObject.GetComponent<RectTransform>();
+        dragGhostRect.sizeDelta = new Vector2(44f, 44f);
+        dragGhostRect.pivot = new Vector2(0.5f, 0.5f);
+        dragGhostImage = ghostObject.GetComponent<Image>();
+        dragGhostImage.raycastTarget = false;
+        dragGhostImage.color = new Color(1f, 1f, 1f, 0.88f);
+        AddOutline(ghostObject, new Color(0.42f, 0.82f, 1f, 0.95f));
+        ghostObject.SetActive(false);
+    }
+
+    private void ShowDragGhost(Sprite icon)
+    {
+        if (dragGhostRect == null || dragGhostImage == null)
+        {
+            return;
+        }
+
+        dragGhostImage.sprite = icon;
+        dragGhostImage.enabled = true;
+        dragGhostImage.color = icon != null ? new Color(1f, 1f, 1f, 0.88f) : new Color(0.22f, 0.48f, 0.66f, 0.76f);
+        dragGhostRect.gameObject.SetActive(true);
+        dragGhostRect.SetAsLastSibling();
+    }
+
+    private void HideDragGhost()
+    {
+        if (dragGhostRect != null)
+        {
+            dragGhostRect.gameObject.SetActive(false);
+        }
+    }
+
+    private void UpdateDragGhost(BaseEventData eventData)
+    {
+        if (dragGhostRect == null || !dragGhostRect.gameObject.activeSelf)
+        {
+            return;
+        }
+
+        PointerEventData pointerData = eventData as PointerEventData;
+        if (pointerData == null)
+        {
+            return;
+        }
+
+        RectTransform parentRect = dragGhostRect.parent as RectTransform;
+        if (parentRect == null)
+        {
+            return;
+        }
+
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, pointerData.position, dragCamera, out Vector2 localPoint))
+        {
+            dragGhostRect.anchoredPosition = localPoint;
+            dragGhostRect.SetAsLastSibling();
+        }
     }
 
     private void SetTrashHighlight(bool highlighted)
@@ -923,6 +1112,21 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         trigger.triggers.Add(entry);
     }
 
+    private static void AddEventTrigger(EventTrigger trigger, EventTriggerType type, UnityEngine.Events.UnityAction<BaseEventData> action)
+    {
+        if (trigger == null || action == null)
+        {
+            return;
+        }
+
+        EventTrigger.Entry entry = new EventTrigger.Entry
+        {
+            eventID = type
+        };
+        entry.callback.AddListener(action.Invoke);
+        trigger.triggers.Add(entry);
+    }
+
     private static void SetRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
     {
         rect.anchorMin = anchorMin;
@@ -969,7 +1173,9 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
             UnityEngine.Events.UnityAction onPointerEnter,
             UnityEngine.Events.UnityAction onPointerExit,
             UnityEngine.Events.UnityAction onBeginDrag,
-            UnityEngine.Events.UnityAction onEndDrag)
+            UnityEngine.Events.UnityAction<BaseEventData> onDrag,
+            UnityEngine.Events.UnityAction onEndDrag,
+            UnityEngine.Events.UnityAction onDrop)
         {
             if (background != null)
             {
@@ -1016,12 +1222,21 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 if (onBeginDrag != null)
                 {
                     AddEventTrigger(eventTrigger, EventTriggerType.BeginDrag, onBeginDrag);
-                    AddEventTrigger(eventTrigger, EventTriggerType.Drag, () => { });
+                }
+
+                if (onDrag != null)
+                {
+                    AddEventTrigger(eventTrigger, EventTriggerType.Drag, onDrag);
                 }
 
                 if (onEndDrag != null)
                 {
                     AddEventTrigger(eventTrigger, EventTriggerType.EndDrag, onEndDrag);
+                }
+
+                if (onDrop != null)
+                {
+                    AddEventTrigger(eventTrigger, EventTriggerType.Drop, onDrop);
                 }
             }
         }
