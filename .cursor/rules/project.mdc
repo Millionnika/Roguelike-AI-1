@@ -1,6 +1,13 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.88-raider-weapon-pose-fix.fix`.
+- Исправлена причина неправильного вращения орудий рейдерской базы: 4 одинаковых орудия `Base_Raider_Railgun_360` имели разные локальные `WeaponMount/Muzzle` offsets.
+- Настройка `WeaponSlot_3/WeaponMount_3` взята как эталон и сохранена в `Base_Raider_Railgun_360.asset` через `applySharedMountPose = true`.
+- В `RaiderLair_Prefab` все 4 орудия рейдерской базы нормализованы под общий pose: `mountLocalPosition=(0,-0.72,0)`, `muzzleLocalPosition=(0,1.27,0)`, `visualLocalPosition=(0,0,0)`.
+- Теперь следующие экземпляры этого типа оружия будут автоматически получать одинаковую посадку через `WeaponMountPoseUtility`.
+- Проверка: структура prefab прочитана через Unity MCP; Unity console содержит только старую ошибку/предупреждение `ShieldHit_SG` по 2D SRP Batcher, не связанную с weapon pose.
+
 - Версия: `v0.6.87-weapon-pose-presets.fix`.
 - В `WeaponDataSO` добавлен выключенный по умолчанию preset посадки оружия: `applySharedMountPose`, `mountLocalPosition`, `visualLocalPosition`, `visualLocalEulerAngles`, `visualLocalScale`, `muzzleLocalPosition`, `muzzleLocalEulerAngles`.
 - Добавлен `WeaponMountPoseUtility`, который применяет preset к `WeaponMount_N`, `WeaponVisualInstance` и `Muzzle` для игрока, врагов, runtime-визуалов и editor-builder баз.

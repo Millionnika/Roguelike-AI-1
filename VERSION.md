@@ -1,1 +1,1 @@
-v0.6.87-weapon-pose-presets.fix
+v0.6.88-raider-weapon-pose-fix.fix
