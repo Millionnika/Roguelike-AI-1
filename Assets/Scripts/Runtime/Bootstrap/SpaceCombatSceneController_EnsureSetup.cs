@@ -437,7 +437,7 @@ public partial class SpaceCombatSceneController
             playerModuleController = gameObject.AddComponent<PlayerModuleController>();
         }
 
-        playerModuleController.Initialize(Localize, LogMessage, UpdateModuleVisual, RefreshEquipmentUi);
+        playerModuleController.Initialize(Localize, LogMessage, UpdateModuleVisual, RefreshEquipmentUi, TryActivateShipAbility);
         playerModuleController.SetPlayer(player);
         if (modulePanelRect != null)
         {

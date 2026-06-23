@@ -1,0 +1,161 @@
+using SpaceFrontier.Player;
+using UnityEngine;
+
+public partial class SpaceCombatSceneController
+{
+    private bool TryActivateShipAbility(ModuleState module)
+    {
+        if (module == null || module.ShipAbility == ShipAbilityType.None)
+        {
+            return false;
+        }
+
+        switch (module.ShipAbility)
+        {
+            case ShipAbilityType.TeleportBehindTarget:
+                return TryActivateTeleportBehindTarget(module);
+            default:
+                return false;
+        }
+    }
+
+    private bool TryActivateTeleportBehindTarget(ModuleState module)
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        ShipDataSO shipData = CurrentEquipmentState != null ? CurrentEquipmentState.ShipData : null;
+        if (activePlayer == null || activePlayer.Transform == null || shipData == null)
+        {
+            return false;
+        }
+
+        if (!TryResolveShipAbilityTarget(out Transform targetTransform))
+        {
+            LogMessage("Нет цели для телепорта", "warning");
+            return false;
+        }
+
+        float capacitorCost = Mathf.Max(0f, module.CapPerShot);
+        if (capacitorCost > 0f && !activePlayer.ConsumeCapacitor(capacitorCost))
+        {
+            LogMessage("Недостаточно энергии для телепорта", "warning");
+            return false;
+        }
+
+        if (!TryGetPrimaryWeaponEnvelope(out float weaponRange, out _))
+        {
+            weaponRange = 6f;
+        }
+
+        float targetRadius = ResolveTargetRadius(targetTransform);
+        Vector2 targetPosition = targetTransform.position;
+        Vector2 backward = -(Vector2)targetTransform.up;
+        if (backward.sqrMagnitude <= 0.0001f)
+        {
+            backward = ((Vector2)activePlayer.Transform.position - targetPosition).normalized;
+        }
+
+        if (backward.sqrMagnitude <= 0.0001f)
+        {
+            backward = Vector2.up;
+        }
+
+        backward.Normalize();
+        float desiredDistance = targetRadius +
+            Mathf.Max(2f, weaponRange * Mathf.Clamp(shipData.shipAbilityRangeFactor, 0.5f, 1.1f)) +
+            Mathf.Max(0f, shipData.shipAbilitySafetyOffset);
+        Vector2 destination = targetPosition + backward * desiredDistance;
+
+        activePlayer.Transform.position = new Vector3(destination.x, destination.y, activePlayer.Transform.position.z);
+        Vector2 toTarget = targetPosition - destination;
+        if (toTarget.sqrMagnitude > 0.0001f)
+        {
+            activePlayer.Transform.up = toTarget.normalized;
+        }
+
+        activePlayer.Velocity = Vector2.zero;
+        activePlayer.MoveCommandActive = false;
+        autoApproachCommandActive = false;
+        targetingController?.ClearManualAutoApproachRequest();
+        PulseTeleportVisual(activePlayer);
+        LogMessage("AeXia: телепорт за цель", "info");
+        return true;
+    }
+
+    private bool TryResolveShipAbilityTarget(out Transform targetTransform)
+    {
+        targetTransform = null;
+        if (targetingController != null &&
+            targetingController.TargetAllowsWeaponFire &&
+            targetingController.TryGetCurrentTargetTransform(out Transform currentTarget) &&
+            currentTarget != null)
+        {
+            targetTransform = currentTarget;
+            return true;
+        }
+
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null)
+        {
+            return false;
+        }
+
+        Vector2 playerPosition = activePlayer.Transform.position;
+        float bestDistanceSqr = float.PositiveInfinity;
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy == null || !enemy.IsAlive() || enemy.Transform == null)
+            {
+                continue;
+            }
+
+            float distanceSqr = ((Vector2)enemy.Transform.position - playerPosition).sqrMagnitude;
+            if (distanceSqr >= bestDistanceSqr)
+            {
+                continue;
+            }
+
+            bestDistanceSqr = distanceSqr;
+            targetTransform = enemy.Transform;
+            targetingController?.TrySelectFromOverview(enemy, false);
+        }
+
+        if (targetTransform != null)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < activeEnemyBases.Count; i++)
+        {
+            EnemyBaseLair baseLair = activeEnemyBases[i];
+            if (baseLair == null || !baseLair.IsAlive)
+            {
+                continue;
+            }
+
+            float distanceSqr = ((Vector2)baseLair.transform.position - playerPosition).sqrMagnitude;
+            if (distanceSqr >= bestDistanceSqr)
+            {
+                continue;
+            }
+
+            bestDistanceSqr = distanceSqr;
+            targetTransform = baseLair.transform;
+            targetingController?.TrySelectFromOverview(baseLair, false);
+        }
+
+        return targetTransform != null;
+    }
+
+    private static void PulseTeleportVisual(PlayerShip activePlayer)
+    {
+        if (activePlayer == null)
+        {
+            return;
+        }
+
+        activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.18f);
+        activePlayer.ThrusterPulse = Mathf.Max(activePlayer.ThrusterPulse, 1f);
+    }
+}

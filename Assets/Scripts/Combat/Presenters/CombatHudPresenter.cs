@@ -196,9 +196,19 @@ public sealed class CombatHudPresenter : MonoBehaviour
             return;
         }
 
-        module.SlotImage.color = module.Active
-            ? new Color(0.12f, 0.31f, 0.42f, 0.98f)
-            : new Color(0.05f, 0.1f, 0.14f, 0.92f);
+        bool onCooldown = module.CooldownRemaining > 0f;
+        module.SlotImage.color = onCooldown
+            ? new Color(0.18f, 0.12f, 0.08f, 0.92f)
+            : module.Active
+                ? new Color(0.12f, 0.31f, 0.42f, 0.98f)
+                : new Color(0.05f, 0.1f, 0.14f, 0.92f);
+
+        if (module.SlotTitle != null)
+        {
+            module.SlotTitle.text = onCooldown
+                ? module.CooldownRemaining.ToString("0")
+                : module.Name;
+        }
     }
 
     public bool TrySelectTargetFromOverview(Vector2 screenPosition, TargetingController targetingController, bool engageAutoApproach)

@@ -9,6 +9,12 @@ public enum EnemyBehaviorPreset
     Cautious = 3
 }
 
+public enum ShipAbilityType
+{
+    None = 0,
+    TeleportBehindTarget = 1
+}
+
 [CreateAssetMenu(menuName = "Roguelike/Ship Data", fileName = "ShipData")]
 public sealed class ShipDataSO : ScriptableObject
 {
@@ -93,6 +99,22 @@ public sealed class ShipDataSO : ScriptableObject
     public List<WeaponDataSO> startingWeapons = new List<WeaponDataSO>();
     [Tooltip("Стартовые модули по слотам.")]
     public List<ModuleDataSO> startingModules = new List<ModuleDataSO>();
+    public List<ModuleDataSO> lootModules = new List<ModuleDataSO>();
+    [Range(0f, 1f)] public float moduleDropChance = 0.18f;
+
+    [Header("Ship Ability")]
+    [Tooltip("Уникальная активная способность корпуса. None = без отдельной кнопки способности.")]
+    public ShipAbilityType shipAbility = ShipAbilityType.None;
+    [Tooltip("Название способности для нижней HUD-кнопки.")]
+    public string shipAbilityDisplayName = "Ability";
+    [Tooltip("Перезарядка способности корабля в секундах.")]
+    [Min(0f)] public float shipAbilityCooldown = 14f;
+    [Tooltip("Расход энергии на активацию способности.")]
+    [Min(0f)] public float shipAbilityCapacitorCost = 120f;
+    [Tooltip("Для телепорта: доля максимальной дальности оружия, на которую корабль встаёт от цели.")]
+    [Range(0.5f, 1.1f)] public float shipAbilityRangeFactor = 0.92f;
+    [Tooltip("Дополнительный отступ от радиуса цели при телепорте.")]
+    [Min(0f)] public float shipAbilitySafetyOffset = 0.8f;
 
     [Header("Эффекты двигателя")]
     [Tooltip("Префаб эффекта двигателя для этого корабля. Создаётся на всех точках двигателя внутри объекта Thruster.")]
@@ -124,6 +146,7 @@ public sealed class ShipDataSO : ScriptableObject
         moduleSlotCount = Mathf.Max(0, moduleSlotCount);
         startingWeapons ??= new List<WeaponDataSO>();
         startingModules ??= new List<ModuleDataSO>();
+        lootModules ??= new List<ModuleDataSO>();
         capacitorRechargeRate = Mathf.Max(0.1f, capacitorRechargeRate);
         engineIdleEmissionRate = Mathf.Max(0f, engineIdleEmissionRate);
         engineMovingEmissionRate = Mathf.Max(0f, engineMovingEmissionRate);
@@ -144,6 +167,16 @@ public sealed class ShipDataSO : ScriptableObject
 
         Resize(startingWeapons, weaponSlotCount);
         Resize(startingModules, moduleSlotCount);
+        Resize(lootModules, lootModules.Count);
+
+        shipAbilityCooldown = Mathf.Max(0f, shipAbilityCooldown);
+        shipAbilityCapacitorCost = Mathf.Max(0f, shipAbilityCapacitorCost);
+        shipAbilityRangeFactor = Mathf.Clamp(shipAbilityRangeFactor, 0.5f, 1.1f);
+        shipAbilitySafetyOffset = Mathf.Max(0f, shipAbilitySafetyOffset);
+        if (string.IsNullOrWhiteSpace(shipAbilityDisplayName))
+        {
+            shipAbilityDisplayName = "Ability";
+        }
     }
 
     private void ApplyEnemyBehaviorPreset()

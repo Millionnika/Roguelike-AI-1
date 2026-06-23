@@ -56,6 +56,14 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
+  lootModules: []
+  moduleDropChance: 0.18
+  shipAbility: 1
+  shipAbilityDisplayName: Teleport
+  shipAbilityCooldown: 14
+  shipAbilityCapacitorCost: 120
+  shipAbilityRangeFactor: 0.92
+  shipAbilitySafetyOffset: 0.8
   engineVfxPrefab: {fileID: 2683546806237445005, guid: 7d49c672cd4a762428bbae0492527d89, type: 3}
   engineIdleEmissionRate: 1
   engineMovingEmissionRate: 18

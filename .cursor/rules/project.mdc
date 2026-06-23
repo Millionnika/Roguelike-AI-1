@@ -330,3 +330,10 @@
 - `PlayerShipController.SwapInstalledWeapons(...)` пересобирает runtime weapons, сбрасывает таймеры и обновляет визуалы оружия на корабле.
 - Проверка: `ModuleInventoryPanelController`, `SpaceCombatSceneController_Loadout`, `PlayerShipController`, `SpaceCombatSceneController_RuntimeLoop` валидируются без ошибок; Unity console после проверки ошибок не показывает.
 - Текущая рабочая опорная версия: `v0.6.66-equipment-dragdrop-reactor-prefab.fix`.
+- В `ModuleInventoryPanelController` добавлен tooltip для установленных оружий: иконка, название, fire mode, урон, cooldown, дальность, сектор, расход энергии и радиус взрыва для ракет.
+- Добавлена data-driven основа уникальных способностей кораблей: `ShipAbilityType` и поля `shipAbility`, `shipAbilityDisplayName`, `shipAbilityCooldown`, `shipAbilityCapacitorCost`, `shipAbilityRangeFactor`, `shipAbilitySafetyOffset` в `ShipDataSO`.
+- `PlayerModuleController` теперь добавляет четвёртую HUD-кнопку ship ability поверх обычных module slots, если у корабля задана способность; cooldown отображается числом на кнопке.
+- Для `AeXia_ShipData` включён `TeleportBehindTarget`: обычных module slots остаётся 3, но HUD создаёт 4 кнопки, где четвёртая `Teleport/ShipAbility/TeleportBehindTarget`.
+- `SpaceCombatSceneController_ShipAbilities.cs` реализует телепорт за текущую боевую цель или ближайшую живую цель; позиция выбирается за целью на `weapon range * factor + target radius + safety offset`, после прыжка корабль разворачивается к цели и сбрасывает движение.
+- Проверка через MCP: `shipAbility=TeleportBehindTarget; moduleSlotCount=3; hudModules=4; fourth=Teleport/ShipAbility/TeleportBehindTarget; cooldown=14; cap=120`; Unity console без compile errors, кроме старого MCP websocket шума.
+- Текущая рабочая опорная версия: `v0.6.67-weapon-tooltip-aexia-teleport.fix`.

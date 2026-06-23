@@ -150,8 +150,8 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
                 weapon != null ? weapon.name : string.Empty,
                 false,
                 null,
-                null,
-                null,
+                weapon != null ? (UnityEngine.Events.UnityAction)(() => ShowWeaponTooltip(weapon, weaponSlots[weaponSlotIndex].RectTransform)) : null,
+                weapon != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
                 weapon != null ? (UnityEngine.Events.UnityAction)(() => BeginDragWeapon(weaponSlotIndex)) : null,
                 weapon != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
                 weapon != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
@@ -873,6 +873,57 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         PositionTooltip(sourceRect);
     }
 
+    private void ShowWeaponTooltip(WeaponDataSO weapon, RectTransform sourceRect)
+    {
+        if (weapon == null)
+        {
+            HideTooltip();
+            return;
+        }
+
+        EnsureTooltip(rootRect != null ? rootRect : transform);
+        if (tooltipRect == null)
+        {
+            return;
+        }
+
+        Color weaponColor = new Color(0.42f, 0.82f, 1f, 1f);
+        tooltipRect.gameObject.SetActive(true);
+        tooltipRect.SetAsLastSibling();
+
+        Outline outline = tooltipRect.GetComponent<Outline>();
+        if (outline != null)
+        {
+            outline.effectColor = weaponColor;
+        }
+
+        if (tooltipIcon != null)
+        {
+            tooltipIcon.sprite = weapon.icon;
+            tooltipIcon.color = weapon.icon != null ? Color.white : new Color(0.08f, 0.14f, 0.18f, 1f);
+            tooltipIcon.enabled = true;
+        }
+
+        if (tooltipTitleText != null)
+        {
+            tooltipTitleText.text = string.IsNullOrWhiteSpace(weapon.name) ? "Weapon" : weapon.name;
+            tooltipTitleText.color = weaponColor;
+        }
+
+        if (tooltipRarityText != null)
+        {
+            tooltipRarityText.text = "Оружие (" + GetWeaponFireModeLabel(weapon.fireMode) + ")";
+            tooltipRarityText.color = weaponColor;
+        }
+
+        if (tooltipStatsText != null)
+        {
+            tooltipStatsText.text = BuildWeaponStatsText(weapon);
+        }
+
+        PositionTooltip(sourceRect);
+    }
+
     private void HideTooltip()
     {
         if (tooltipRect != null)
@@ -943,6 +994,41 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         }
 
         return builder.ToString();
+    }
+
+    private static string BuildWeaponStatsText(WeaponDataSO weapon)
+    {
+        if (weapon == null)
+        {
+            return string.Empty;
+        }
+
+        float cooldown = weapon.cooldown > 0f ? weapon.cooldown : weapon.fireRate;
+        float range = weapon.maxRange > 0f ? weapon.maxRange : weapon.projectileMaxDistance;
+        System.Text.StringBuilder builder = new System.Text.StringBuilder(128);
+        builder.AppendLine("Характеристики:");
+        builder.Append("Урон: ").Append(weapon.damage.ToString("0.#")).AppendLine();
+        builder.Append("Перезарядка: ").Append(cooldown.ToString("0.##")).AppendLine(" сек.");
+        builder.Append("Дальность: ").Append(range.ToString("0.#")).AppendLine();
+        builder.Append("Сектор: ").Append(weapon.firingAngle.ToString("0")).AppendLine("°");
+        builder.Append("Энергия/выстрел: ").Append(weapon.capacitorPerShot.ToString("0.#")).AppendLine();
+        if (weapon.fireMode == FireMode.Missile && weapon.missileExplosionRadius > 0f)
+        {
+            builder.Append("Радиус взрыва: ").Append(weapon.missileExplosionRadius.ToString("0.#")).AppendLine();
+        }
+
+        return builder.ToString();
+    }
+
+    private static string GetWeaponFireModeLabel(FireMode fireMode)
+    {
+        switch (fireMode)
+        {
+            case FireMode.Hitscan: return "hitscan";
+            case FireMode.Beam: return "beam";
+            case FireMode.Missile: return "ракета";
+            default: return "снаряд";
+        }
     }
 
     private static string GetRarityLabel(ModuleRarity rarity)

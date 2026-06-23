@@ -20,6 +20,7 @@ public sealed class PlayerModuleController : MonoBehaviour
     private Action<string, string> logMessage;
     private Action<ModuleState> updateModuleVisual;
     private Action refreshEquipmentUi;
+    private Func<ModuleState, bool> activateShipAbility;
 
     internal List<ModuleState> Modules => modules;
     internal IReadOnlyList<ModuleState> ReadOnlyModules => modules;
@@ -28,12 +29,14 @@ public sealed class PlayerModuleController : MonoBehaviour
         Func<string, string> localizeCallback,
         Action<string, string> logMessageCallback,
         Action<ModuleState> updateModuleVisualCallback,
-        Action refreshEquipmentUiCallback)
+        Action refreshEquipmentUiCallback,
+        Func<ModuleState, bool> activateShipAbilityCallback = null)
     {
         localize = localizeCallback;
         logMessage = logMessageCallback;
         updateModuleVisual = updateModuleVisualCallback;
         refreshEquipmentUi = refreshEquipmentUiCallback;
+        activateShipAbility = activateShipAbilityCallback;
     }
 
     public void SetPlayer(PlayerShip newPlayer)
@@ -44,7 +47,8 @@ public sealed class PlayerModuleController : MonoBehaviour
     public void CreateModules(int moduleSlotCount, ShipDataSO ship)
     {
         modules.Clear();
-        int supportedSlots = Mathf.Clamp(Mathf.Max(1, moduleSlotCount), 1, 4);
+        bool hasShipAbility = ship != null && ship.shipAbility != ShipAbilityType.None;
+        int supportedSlots = Mathf.Clamp(Mathf.Max(1, moduleSlotCount + (hasShipAbility ? 1 : 0)), 1, 4);
         WeaponDataSO primaryWeapon = GetPrimaryWeapon(ship);
         float capPerShot = primaryWeapon != null ? primaryWeapon.capacitorPerShot : 0f;
         float rateOfFire = primaryWeapon != null
@@ -91,14 +95,29 @@ public sealed class PlayerModuleController : MonoBehaviour
 
         if (supportedSlots > 3)
         {
-            modules.Add(new ModuleState
+            if (hasShipAbility)
             {
-                Name = "Afterburn",
-                KeyLabel = "4",
-                Type = ModuleType.Afterburner,
-                CapPerSecond = 5f,
-                SpeedBonus = 1.55f
-            });
+                modules.Add(new ModuleState
+                {
+                    Name = string.IsNullOrWhiteSpace(ship.shipAbilityDisplayName) ? "Ability" : ship.shipAbilityDisplayName,
+                    KeyLabel = "4",
+                    Type = ModuleType.ShipAbility,
+                    ShipAbility = ship.shipAbility,
+                    CapPerShot = Mathf.Max(0f, ship.shipAbilityCapacitorCost),
+                    CooldownDuration = Mathf.Max(0f, ship.shipAbilityCooldown)
+                });
+            }
+            else
+            {
+                modules.Add(new ModuleState
+                {
+                    Name = "Afterburn",
+                    KeyLabel = "4",
+                    Type = ModuleType.Afterburner,
+                    CapPerSecond = 5f,
+                    SpeedBonus = 1.55f
+                });
+            }
         }
 
         BindModuleSlots();
@@ -110,6 +129,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         {
             modules[i].Active = false;
             modules[i].WeaponTimer = 0f;
+            modules[i].CooldownRemaining = 0f;
             updateModuleVisual?.Invoke(modules[i]);
         }
 
@@ -124,6 +144,12 @@ public sealed class PlayerModuleController : MonoBehaviour
         }
 
         ModuleState module = modules[index];
+        if (module.Type == ModuleType.ShipAbility)
+        {
+            TryActivateShipAbility(module);
+            return;
+        }
+
         module.Active = !module.Active;
 
         if (module.Type == ModuleType.Afterburner && !module.Active && player != null)
@@ -133,6 +159,50 @@ public sealed class PlayerModuleController : MonoBehaviour
 
         updateModuleVisual?.Invoke(module);
         logMessage?.Invoke(module.Name + (module.Active ? Localize("log_module_on") : Localize("log_module_off")), "info");
+    }
+
+    public void TickCooldowns(float deltaTime)
+    {
+        if (deltaTime <= 0f)
+        {
+            return;
+        }
+
+        for (int i = 0; i < modules.Count; i++)
+        {
+            ModuleState module = modules[i];
+            if (module.CooldownRemaining <= 0f)
+            {
+                continue;
+            }
+
+            module.CooldownRemaining = Mathf.Max(0f, module.CooldownRemaining - deltaTime);
+            updateModuleVisual?.Invoke(module);
+        }
+    }
+
+    private void TryActivateShipAbility(ModuleState module)
+    {
+        if (module == null)
+        {
+            return;
+        }
+
+        if (module.CooldownRemaining > 0f)
+        {
+            logMessage?.Invoke(module.Name + " cooldown: " + module.CooldownRemaining.ToString("0.0") + "s", "warning");
+            return;
+        }
+
+        bool activated = activateShipAbility != null && activateShipAbility(module);
+        if (!activated)
+        {
+            return;
+        }
+
+        module.CooldownRemaining = Mathf.Max(0f, module.CooldownDuration);
+        updateModuleVisual?.Invoke(module);
+        logMessage?.Invoke(module.Name + " activated", "info");
     }
 
     internal bool SetModuleActive(ModuleType type, bool active)

@@ -9,7 +9,8 @@ internal enum ModuleType
     Weapon,
     ShieldRep,
     ArmorRep,
-    Afterburner
+    Afterburner,
+    ShipAbility
 }
 
 public enum ModuleCategory
@@ -74,6 +75,13 @@ internal sealed class EnemyShip
     public float HitFlashTimer;
     public float AttackFlashTimer;
     public bool Retreating;
+    public bool PatrolUntilAggro;
+    public bool AggroTriggered;
+    public Vector3 PatrolCenter;
+    public float PatrolRadius;
+    public float PatrolAngle;
+    public float PatrolAngularSpeed;
+    public float PatrolAggroRadius;
     public Color BaseBodyColor = Color.white;
     public Color BaseShieldColor = Color.white;
 
@@ -116,7 +124,10 @@ internal sealed class ModuleState
     public float FalloffRange;
     public float RepairPerSecond;
     public float SpeedBonus;
+    public float CooldownDuration;
+    public float CooldownRemaining;
     public WeaponDataSO WeaponData;
+    public ShipAbilityType ShipAbility;
 
     public Image SlotImage;
     public TMP_Text SlotTitle;
