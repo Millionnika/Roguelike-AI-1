@@ -15,7 +15,6 @@ public sealed class BaseDefenseBattery : MonoBehaviour
     [SerializeField, Min(0.01f)] private float tracerLifetime = 0.08f;
     [SerializeField] private int tracerSortingOrder = 120;
     [SerializeField] private bool forceRotateWeaponVisualToTarget = true;
-    [SerializeField] private bool lockWeaponVisualRootToMount = true;
 
     private readonly List<WeaponInstance> runtimeWeapons = new List<WeaponInstance>();
     private readonly List<Transform> runtimeAimMounts = new List<Transform>();
@@ -163,26 +162,8 @@ public sealed class BaseDefenseBattery : MonoBehaviour
             WeaponInstance instance = new WeaponInstance(weapon, transform, muzzle, faction, gameObject);
             runtimeWeapons.Add(instance);
             Transform aimMount = instance.GetAimMountTransform();
-            LockWeaponVisualRoot(aimMount);
             runtimeAimMounts.Add(aimMount);
         }
-    }
-
-    private void LockWeaponVisualRoot(Transform mount)
-    {
-        if (!lockWeaponVisualRootToMount || mount == null)
-        {
-            return;
-        }
-
-        Transform visual = mount.Find("WeaponVisualInstance");
-        if (visual == null)
-        {
-            return;
-        }
-
-        // Корень визуала должен сидеть в pivot. Иначе оружие визуально вращается по кругу вокруг mount.
-        visual.localPosition = Vector3.zero;
     }
 
     private Transform EnsureRuntimeMuzzle(int index)

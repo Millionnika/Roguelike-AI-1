@@ -1,6 +1,12 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.86-weapon-visual-offset-fix.fix`.
+- Снята runtime-блокировка `WeaponVisualInstance.localPosition = 0` в `BaseDefenseBattery`: теперь можно смещать визуал оружия относительно `WeaponMount_N`, чтобы pivot/ось вращения была сзади, а картинка и ствол стояли впереди.
+- Актуальный контракт настройки оружия базы: `WeaponSlot_N` задаёт грубую позицию socket на базе, `WeaponMount_N` задаёт фактическую ось вращения/pivot, `WeaponVisualInstance` можно смещать относительно mount для правильной посадки спрайта, `Muzzle` задаёт точку вылета снаряда.
+- `Debug_MountPoint` и `Debug_MuzzlePoint` остаются только ориентирами; двигать надо родительские `WeaponMount_N`/`Muzzle`, а не сами debug-объекты.
+- Проверка: Unity compile прошёл; Unity console errors = 0.
+
 - Версия: `v0.6.85-base-weapon-pivot-debug.fix`.
 - Исправлено наведение орудий баз: `CombatService` и `BaseDefenseBattery` теперь считают направление поворота от `WeaponMount`/pivot, а не от смещённого `Muzzle`; `Muzzle` остаётся только точкой вылета снаряда.
 - В `BaseDefenseBattery` добавлен `lockWeaponVisualRootToMount`: runtime принудительно держит `WeaponVisualInstance.localPosition = 0`, чтобы визуал оружия не кружился вокруг точки крепления из-за root-offset.
