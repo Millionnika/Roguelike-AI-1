@@ -5,6 +5,8 @@ using UnityEngine;
 
 public sealed class PlayerShipController : MonoBehaviour
 {
+    private const float RuntimeMuzzleForwardOffset = 0.32f;
+
     [Header("Player Dodge")]
     [SerializeField] private bool playerProjectileDodgeEnabled = true;
     [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.5f;
@@ -745,7 +747,8 @@ public sealed class PlayerShipController : MonoBehaviour
             muzzleTransform = muzzleObject.transform;
         }
 
-        muzzleTransform.localPosition = Vector3.zero;
+        // Muzzle должен быть вынесен вперёд от pivot, иначе выстрел выглядит как из центра крепления.
+        muzzleTransform.localPosition = Vector3.up * RuntimeMuzzleForwardOffset;
         muzzleTransform.localRotation = Quaternion.identity;
         return muzzleTransform;
     }
@@ -875,7 +878,7 @@ public sealed class PlayerShipController : MonoBehaviour
         if (indexedSlot != null)
         {
             Transform muzzle = FindMuzzleTransform(indexedSlot, index);
-            return muzzle != null ? muzzle : indexedSlot;
+            return muzzle != null ? muzzle : EnsureWeaponMount(indexedSlot, index);
         }
 
         Transform[] children = root.GetComponentsInChildren<Transform>(true);

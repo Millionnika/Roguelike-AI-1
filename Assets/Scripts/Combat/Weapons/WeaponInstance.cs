@@ -184,10 +184,7 @@ public sealed class WeaponInstance
 
     public Vector2 GetArcCenterDirection()
     {
-        Transform muzzle = MuzzleTransform != null ? MuzzleTransform : OwnerTransform;
-        Transform mount = muzzle != null && muzzle.parent != null ? muzzle.parent : muzzle;
-        Transform slot = mount != null && mount.parent != null ? mount.parent : null;
-        Transform arcRoot = slot != null ? slot : OwnerTransform;
+        Transform arcRoot = GetArcRootTransform();
         if (arcRoot == null)
         {
             return Vector2.up;
@@ -200,6 +197,45 @@ public sealed class WeaponInstance
         }
 
         return forward.normalized;
+    }
+
+    public Transform GetAimMountTransform()
+    {
+        Transform muzzle = MuzzleTransform != null ? MuzzleTransform : OwnerTransform;
+        if (muzzle == null)
+        {
+            return null;
+        }
+
+        if (IsWeaponMountName(muzzle.name))
+        {
+            return muzzle;
+        }
+
+        Transform parent = muzzle.parent;
+        if (parent != null && (IsWeaponMountName(parent.name) || IsWeaponSlotName(parent.name)))
+        {
+            return parent;
+        }
+
+        return parent != null ? parent : muzzle;
+    }
+
+    public Transform GetArcRootTransform()
+    {
+        Transform mount = GetAimMountTransform();
+        if (mount == null)
+        {
+            return OwnerTransform;
+        }
+
+        Transform parent = mount.parent;
+        if (parent != null && IsWeaponSlotName(parent.name))
+        {
+            return parent;
+        }
+
+        return OwnerTransform != null ? OwnerTransform : mount;
     }
 
     public Vector2 GetShotDirectionTo(Vector3 targetWorldPosition)
@@ -231,5 +267,17 @@ public sealed class WeaponInstance
         float halfSpread = spread * 0.5f;
         float offset = UnityEngine.Random.Range(-halfSpread, halfSpread);
         return (Quaternion.Euler(0f, 0f, offset) * baseDirection).normalized;
+    }
+
+    private static bool IsWeaponMountName(string name)
+    {
+        return !string.IsNullOrEmpty(name) &&
+               name.IndexOf("weaponmount", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private static bool IsWeaponSlotName(string name)
+    {
+        return !string.IsNullOrEmpty(name) &&
+               name.IndexOf("weaponslot", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }

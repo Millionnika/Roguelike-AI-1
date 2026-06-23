@@ -159,8 +159,9 @@ public sealed class BaseDefenseBattery : MonoBehaviour
                 muzzle = EnsureRuntimeMuzzle(i);
             }
 
-            runtimeWeapons.Add(new WeaponInstance(weapon, transform, muzzle, faction, gameObject));
-            runtimeAimMounts.Add(ResolveAimMount(muzzle));
+            WeaponInstance instance = new WeaponInstance(weapon, transform, muzzle, faction, gameObject);
+            runtimeWeapons.Add(instance);
+            runtimeAimMounts.Add(instance.GetAimMountTransform());
         }
     }
 

@@ -39,13 +39,13 @@ MonoBehaviour:
   maxShield: 4300
   maxArmor: 3200
   maxHull: 2200
-  capacitor: 1200
-  capacitorRechargeTime: 92
-  capacitorRechargeRate: 1.4
+  capacitor: 1700
+  capacitorRechargeTime: 72
+  capacitorRechargeRate: 2
   scoreReward: 40
   scrapDropAmount: 0
   projectileDodgeChance: 0.55
-  projectileDodgeCapacitorCost: 45
+  projectileDodgeCapacitorCost: 30
   projectileDodgeCooldown: 0.45
   weaponSlotCount: 3
   moduleSlotCount: 3
@@ -65,7 +65,7 @@ MonoBehaviour:
   shipAbility: 1
   shipAbilityDisplayName: Teleport
   shipAbilityCooldown: 5
-  shipAbilityCapacitorCost: 120
+  shipAbilityCapacitorCost: 85
   shipAbilityRangeFactor: 0.92
   shipAbilitySafetyOffset: 0.8
   engineVfxPrefab: {fileID: 2683546806237445005, guid: 7d49c672cd4a762428bbae0492527d89, type: 3}

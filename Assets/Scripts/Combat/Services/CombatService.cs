@@ -893,8 +893,8 @@ internal sealed class CombatService : ICombatService
             return;
         }
 
-        Transform mount = weapon.MuzzleTransform.parent != null ? weapon.MuzzleTransform.parent : weapon.MuzzleTransform;
-        Transform arcRoot = mount.parent != null ? mount.parent : weapon.OwnerTransform;
+        Transform mount = weapon.GetAimMountTransform();
+        Transform arcRoot = weapon.GetArcRootTransform();
         if (mount == null || arcRoot == null)
         {
             return;

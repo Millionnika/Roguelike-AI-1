@@ -7,6 +7,7 @@ using Random = UnityEngine.Random;
 public sealed class EnemySpawner : MonoBehaviour
 {
     private const float E1EnemyAttackCooldownMultiplier = 2f;
+    private const float RuntimeMuzzleForwardOffset = 0.32f;
 
     [Header("Настройка визуала врагов")]
     [Tooltip("Материал для визуала щита врага. Если не назначен, будет использован материал SpriteRenderer из префаба корабля.")]
@@ -473,7 +474,7 @@ public sealed class EnemySpawner : MonoBehaviour
         if (indexedSlot != null)
         {
             Transform muzzle = FindMuzzleTransform(indexedSlot, index);
-            return muzzle != null ? muzzle : indexedSlot;
+            return muzzle != null ? muzzle : EnsureWeaponMount(indexedSlot, index);
         }
 
         Transform[] children = root.GetComponentsInChildren<Transform>(true);
@@ -488,6 +489,40 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         return root;
+    }
+
+    private static Transform EnsureWeaponMount(Transform slotTransform, int index)
+    {
+        if (slotTransform == null)
+        {
+            return null;
+        }
+
+        string mountName = "WeaponMount_" + (index + 1);
+        Transform mountTransform = FindDirectChild(slotTransform, mountName);
+        if (mountTransform == null)
+        {
+            GameObject mountObject = new GameObject(mountName);
+            mountTransform = mountObject.transform;
+            mountTransform.SetParent(slotTransform, false);
+            mountTransform.localPosition = Vector3.zero;
+            mountTransform.localRotation = Quaternion.identity;
+            mountTransform.localScale = Vector3.one;
+        }
+
+        Transform muzzleTransform = FindDirectChild(mountTransform, "Muzzle");
+        if (muzzleTransform == null)
+        {
+            GameObject muzzleObject = new GameObject("Muzzle");
+            muzzleTransform = muzzleObject.transform;
+            muzzleTransform.SetParent(mountTransform, false);
+            muzzleTransform.localScale = Vector3.one;
+        }
+
+        // Слот фиксирует место на корпусе, mount вращается, muzzle вынесен к дулу оружия.
+        muzzleTransform.localPosition = Vector3.up * RuntimeMuzzleForwardOffset;
+        muzzleTransform.localRotation = Quaternion.identity;
+        return muzzleTransform;
     }
 
     private static Transform FindMuzzleTransform(Transform slot, int index)

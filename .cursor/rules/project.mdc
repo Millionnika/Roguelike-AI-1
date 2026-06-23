@@ -1,6 +1,14 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.84-weapon-mount-aexia-energy.fix`.
+- Восстановлен единый контракт крепления оружия: `WeaponSlot_N` фиксирует место на корпусе, `WeaponMount_N` вращается вокруг этого места, `Muzzle` вынесен вперёд и используется как точка выстрела.
+- `WeaponInstance` теперь централизованно определяет aim mount и arc root; `CombatService`, `EnemySpawner`, `PlayerShipController` и `BaseDefenseBattery` используют этот контракт вместо угадывания `parent`.
+- Runtime fallback больше не использует сам `WeaponSlot` как muzzle: если в префабе нет `WeaponMount/Muzzle`, они создаются автоматически внутри слота, чтобы не вращать весь `WeaponSlots` и не стрелять из центра.
+- Энергия AeXia усилена без изменения визуала: capacitor `1200 -> 1700`, recharge `1.4 -> 2`, recharge time `92 -> 72`, dodge cost `45 -> 30`, teleport cost `120 -> 85`.
+- Важное решение: `Assets/Content/Bases/AlliedRepairBase/AlliedRepairBase_Prefab.prefab` сейчас содержит ручной визуальный фикс пользователя; его не трогать и не коммитить без явного запроса.
+- Проверка: изменённые C# файлы валидируются без errors; Unity compile завершился, в консоли остались только Inspector `SerializedObjectNotCreatableException` без привязки к изменённым скриптам.
+
 - Версия: `v0.6.83-kamikaze-phase-boss-exit-cleanup.fix`.
 - Kamikaze у дронов теперь не случайный стартовый профиль, а фаза: каждый drone-capable враг получает `KamikazeEnabled`, а `CombatService` включает `IsKamikaze` при суммарной прочности ниже `KamikazeHealthThreshold = 0.5`.
 - При входе в kamikaze-фазу дрон отключает retreat/flanking, ускоряется, летит прямо в игрока и наносит урон тараном при контакте.
