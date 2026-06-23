@@ -116,6 +116,7 @@ internal sealed class CombatService : ICombatService
 
             enemy.AttackFlashTimer = Mathf.Max(0f, enemy.AttackFlashTimer - deltaTime * 4f);
             enemy.HitFlashTimer = Mathf.Max(0f, enemy.HitFlashTimer - deltaTime * 4f);
+            TryActivateKamikazePhase(context, enemy);
 
             if (TryUpdateSectorPatrol(enemy, playerPosition, deltaTime))
             {
@@ -320,12 +321,7 @@ internal sealed class CombatService : ICombatService
             }
         }
 
-        float shieldMax = Mathf.Max(0f, enemy.MaxShield);
-        float armorMax = Mathf.Max(0f, enemy.MaxArmor);
-        float hullMax = Mathf.Max(0.01f, enemy.MaxHull);
-        float durabilityNow = Mathf.Max(0f, enemy.Shield) + Mathf.Max(0f, enemy.Armor) + Mathf.Max(0f, enemy.Hull);
-        float durabilityMax = Mathf.Max(0.01f, shieldMax + armorMax + hullMax);
-        float durabilityPercent = durabilityNow / durabilityMax;
+        float durabilityPercent = GetDurabilityPercent(enemy);
         bool lowDurability = durabilityPercent <= Mathf.Clamp01(enemy.LowDurabilityRetreatThreshold);
 
         // Р–РµР»Р°РµРјР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ Р·Р°РІРёСЃРёС‚ РѕС‚ С„Р°Р·С‹ Р±РѕСЏ
@@ -461,6 +457,45 @@ internal sealed class CombatService : ICombatService
         MoveEnemyWithBaseCollision(enemy, moveDelta);
         // Р’С‹С‡РёСЃР»СЏРµРј С„Р°РєС‚РёС‡РµСЃРєРѕРµ РїРµСЂРµРјРµС‰РµРЅРёРµ
         appliedDelta = enemy.Transform.position - beforePos;
+    }
+
+    private static void TryActivateKamikazePhase(CombatUpdateContext context, EnemyShip enemy)
+    {
+        if (enemy == null || !enemy.KamikazeEnabled || enemy.IsKamikaze)
+        {
+            return;
+        }
+
+        float threshold = Mathf.Clamp01(enemy.KamikazeHealthThreshold);
+        if (GetDurabilityPercent(enemy) > threshold)
+        {
+            return;
+        }
+
+        enemy.IsKamikaze = true;
+        enemy.CombatPhase = EnemyCombatPhase.Attack;
+        enemy.Retreating = false;
+        enemy.PhaseTimer = 0f;
+        enemy.StrafeJitterAmplitude = 0f;
+        enemy.StrafeJitterFrequency = 0.1f;
+        enemy.DriftSpeed *= Mathf.Max(1.15f, enemy.KamikazeApproachMultiplier);
+        enemy.KamikazeApproachMultiplier = 1.25f;
+        context?.LogMessage?.Invoke(enemy.Id + ": режим камикадзе", "warning");
+    }
+
+    private static float GetDurabilityPercent(EnemyShip enemy)
+    {
+        if (enemy == null)
+        {
+            return 0f;
+        }
+
+        float shieldMax = Mathf.Max(0f, enemy.MaxShield);
+        float armorMax = Mathf.Max(0f, enemy.MaxArmor);
+        float hullMax = Mathf.Max(0.01f, enemy.MaxHull);
+        float durabilityNow = Mathf.Max(0f, enemy.Shield) + Mathf.Max(0f, enemy.Armor) + Mathf.Max(0f, enemy.Hull);
+        float durabilityMax = Mathf.Max(0.01f, shieldMax + armorMax + hullMax);
+        return durabilityNow / durabilityMax;
     }
 
     private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float distanceToPlayer)

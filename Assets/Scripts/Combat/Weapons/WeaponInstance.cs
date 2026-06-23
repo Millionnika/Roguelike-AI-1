@@ -10,6 +10,7 @@ public sealed class WeaponInstance
     public GameObject OwnerObject { get; }
 
     public float CooldownRemaining { get; private set; }
+    public float CooldownMultiplier { get; set; } = 1f;
 
     public WeaponInstance(
         WeaponDataSO data,
@@ -35,7 +36,7 @@ public sealed class WeaponInstance
             }
 
             float cooldown = Data.cooldown > 0f ? Data.cooldown : Data.fireRate;
-            return Mathf.Max(0.01f, cooldown);
+            return Mathf.Max(0.01f, cooldown * Mathf.Max(0.01f, CooldownMultiplier));
         }
     }
 

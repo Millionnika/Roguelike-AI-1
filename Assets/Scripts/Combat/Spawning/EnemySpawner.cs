@@ -157,18 +157,16 @@ public sealed class EnemySpawner : MonoBehaviour
         float reengageDistance = Mathf.Max(retreatDistance + 0.2f, preferredDistance + distanceTolerance);
 
         bool droneFlight = IsDroneShip(shipData);
-        bool kamikazeProfile = false;
         float strafeJitterAmplitude = droneFlight ? 0f : Mathf.Max(0.42f, shipData.enemyStrafeJitterAmplitude);
         float strafeJitterFrequency = droneFlight ? 0.1f : Mathf.Max(1.25f, shipData.enemyStrafeJitterFrequency);
         if (droneFlight)
         {
-            kamikazeProfile = Random.value < 0.45f;
-            enemyMoveSpeed *= kamikazeProfile ? 2.75f : 1.75f;
+            enemyMoveSpeed *= 1.75f;
             weaponCooldown *= 0.82f;
-            preferredDistance = kamikazeProfile ? 0.28f : Mathf.Min(preferredDistance, 1.35f);
-            retreatDistance = kamikazeProfile ? 0.05f : Mathf.Min(retreatDistance, 0.65f);
-            reengageDistance = kamikazeProfile ? 0.45f : Mathf.Min(reengageDistance, 1.35f);
-            distanceTolerance = kamikazeProfile ? 0.08f : Mathf.Min(distanceTolerance, 0.22f);
+            preferredDistance = Mathf.Min(preferredDistance, 1.35f);
+            retreatDistance = Mathf.Min(retreatDistance, 0.65f);
+            reengageDistance = Mathf.Min(reengageDistance, 1.35f);
+            distanceTolerance = Mathf.Min(distanceTolerance, 0.22f);
             strafeJitterAmplitude = 0f;
             strafeJitterFrequency = 0.1f;
         }
@@ -200,10 +198,12 @@ public sealed class EnemySpawner : MonoBehaviour
             StrafeJitterAmplitude = strafeJitterAmplitude,
             StrafeJitterFrequency = strafeJitterFrequency,
             StrafeJitterPhase = Random.Range(0f, Mathf.PI * 2f),
-            IsKamikaze = kamikazeProfile,
-            KamikazeImpactRadius = kamikazeProfile ? 0.95f : 0f,
-            KamikazeImpactDamage = kamikazeProfile ? Mathf.Max(enemyDamage * 1.8f, hullValue * 0.22f) : 0f,
-            KamikazeApproachMultiplier = kamikazeProfile ? 1.75f : 1f,
+            KamikazeEnabled = droneFlight,
+            IsKamikaze = false,
+            KamikazeHealthThreshold = 0.5f,
+            KamikazeImpactRadius = droneFlight ? 0.95f : 0f,
+            KamikazeImpactDamage = droneFlight ? Mathf.Max(enemyDamage * 1.8f, hullValue * 0.22f) : 0f,
+            KamikazeApproachMultiplier = droneFlight ? 1.9f : 1f,
             AttackCooldown = weaponCooldown,
             AttackTimer = Random.Range(0f, 0.7f),
             Damage = enemyDamage,

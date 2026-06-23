@@ -11,7 +11,7 @@ public partial class SpaceCombatSceneController
 
     private bool SpawnEnemyFromTimeline(ShipDataSO shipData, Vector3 position, float levelScale)
     {
-        return SpawnEnemyInternal(shipData, position, levelScale, true);
+        return SpawnEnemyInternal(shipData, position, levelScale, false);
     }
 
     private bool SpawnEnemyInternal(ShipDataSO shipData, Vector3 position, float levelScale, bool sectorPatrol)
@@ -139,6 +139,11 @@ public partial class SpaceCombatSceneController
         sectorUsesBaseObjective = false;
 
         if (player == null || player.Transform == null || worldRoot == null)
+        {
+            return;
+        }
+
+        if (IsCurrentBossEncounter())
         {
             return;
         }
@@ -411,6 +416,35 @@ public partial class SpaceCombatSceneController
         }
 
         return aliveCount;
+    }
+
+    private int GetAliveEnemyCount()
+    {
+        int aliveCount = 0;
+        for (int i = enemies.Count - 1; i >= 0; i--)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy == null || !enemy.IsAlive())
+            {
+                if (enemy == null)
+                {
+                    enemies.RemoveAt(i);
+                }
+                continue;
+            }
+
+            aliveCount++;
+        }
+
+        return aliveCount;
+    }
+
+    private bool IsCurrentBossEncounter()
+    {
+        EncounterSO currentEncounter = encounterFlowController != null && encounterFlowController.RunManager != null
+            ? encounterFlowController.RunManager.CurrentEncounter
+            : null;
+        return currentEncounter != null && currentEncounter.nodeType == LocationNodeType.Boss;
     }
 
     private void ClearBases()

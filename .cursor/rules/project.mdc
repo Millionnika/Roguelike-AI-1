@@ -1,6 +1,16 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.83-kamikaze-phase-boss-exit-cleanup.fix`.
+- Kamikaze у дронов теперь не случайный стартовый профиль, а фаза: каждый drone-capable враг получает `KamikazeEnabled`, а `CombatService` включает `IsKamikaze` при суммарной прочности ниже `KamikazeHealthThreshold = 0.5`.
+- При входе в kamikaze-фазу дрон отключает retreat/flanking, ускоряется, летит прямо в игрока и наносит урон тараном при контакте.
+- `BossWaveTimeline` очищен до одного события: в финальном boss/exit секторе спавнится только `Boss_ShipData`.
+- Для текущего `LocationNodeType.Boss` `SpawnSectorBases()` теперь пропускает базы и секторные патрули; timeline-спавн больше не помечает врагов как sector patrol.
+- Завершение timeline encounter теперь требует не только окончания таймлайна, но и отсутствия живых врагов, чтобы портал не открывался до смерти босса.
+- `WeaponInstance.CooldownMultiplier` возвращён как рабочая зависимость `EnemySpawner` для замедления E1 attack cadence.
+- Очистка рабочей копии: удалён старый untracked мусор (`Assets/Plugins`, `Assets/UnityMCP`, screenshots/recovery), восстановлены unrelated tracked файлы; из `Packages` удалён старый `com.gamelovers.mcp-unity`, оставлен `com.coplaydev.unity-mcp`.
+- Проверка: изменённые скрипты валидируются без C# errors; есть только известный warning про string concat в `SpaceCombatSceneController_RuntimeLoop`.
+
 - Версия: `v0.6.82-kamikaze-loot-autopilot.fix`.
 - Дроны получили явный kamikaze-профиль в `EnemyShip`: флаг, радиус контакта, урон тарана и множитель скорости сближения.
 - `EnemySpawner` чаще назначает drone kamikaze-профиль и сильнее ускоряет его, чтобы дроны реально долетали до корабля.

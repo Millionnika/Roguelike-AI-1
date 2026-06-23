@@ -413,6 +413,7 @@ public partial class SpaceCombatSceneController
         RunManager flowRunManager = encounterFlowController.RunManager;
         EncounterSO currentEncounter = flowRunManager != null ? flowRunManager.CurrentEncounter : null;
         int aliveEnemyBaseCount = GetAliveEnemyBaseCount();
+        int aliveEnemyCount = GetAliveEnemyCount();
 
         WaveTimelineSO activeTimeline = GetActiveTimeline();
         bool hasCombatTimeline = activeTimeline != null && activeTimeline.events != null && activeTimeline.events.Count > 0;
@@ -426,7 +427,9 @@ public partial class SpaceCombatSceneController
         }
         else if (hasCombatTimeline)
         {
-            combatCompleted = timelineSpawnController != null && timelineSpawnController.IsTimelineFinished;
+            combatCompleted = timelineSpawnController != null &&
+                              timelineSpawnController.IsTimelineFinished &&
+                              aliveEnemyCount <= 0;
         }
 
         bool encounterHasObjective =

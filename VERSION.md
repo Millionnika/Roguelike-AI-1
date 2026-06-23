@@ -1,1 +1,1 @@
-v0.6.82-kamikaze-loot-autopilot.fix
+v0.6.83-kamikaze-phase-boss-exit-cleanup.fix
