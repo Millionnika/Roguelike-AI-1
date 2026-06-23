@@ -20,9 +20,11 @@ namespace SpaceFrontier.Player
         public SpriteRenderer BodyRenderer { get; set; }
         public SpriteRenderer AuraRenderer { get; set; }
         public SpriteRenderer ThrusterRenderer { get; set; }
+        public Transform VisualRoot { get; set; }
         public ShipShieldVisual ShieldVisual { get; set; }
         public ShipThrusterEffect ThrusterEffect { get; set; }
         public Quaternion BaseBodyLocalRotation { get; set; } = Quaternion.identity;
+        public Quaternion BaseVisualRootLocalRotation { get; set; } = Quaternion.identity;
         public ShipDamageReceiver DamageReceiver { get; set; }
         public TeamMember TeamMember { get; set; }
         public Color BaseBodyColor { get; set; } = Color.white;

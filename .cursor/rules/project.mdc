@@ -372,3 +372,9 @@
 - Изменены файлы: `Assets/Scripts/Combat/Services/CombatService.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
 - Проверка: `CombatService.cs` валидируется без diagnostics; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
 - Текущая рабочая опорная версия: `v0.6.73-double-shot-parallel.fix`.
+- Исправлено визуальное “плавание” оружия и двигателей после добавления реалистичного sway: у игрока sway теперь применяется к общему `PlayerVisual`, а не только к `BodyRenderer`, поэтому `WeaponSlots`, `WeaponMount`, `Muzzle` и engine VFX остаются закреплены на корпусе.
+- Fallback `WeaponSlots`, если их нет в prefab корабля, теперь создаются под `PlayerVisual`, а не отдельно под root корабля.
+- У врагов отключён отдельный локальный поворот только `BodyRenderer`, потому что он визуально отрывал корпус от закреплённых оружейных и двигательных точек; физический strafe/jitter движения сохранён.
+- Изменены файлы: `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Проверка: изменённые скрипты валидируются без ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
+- Текущая рабочая опорная версия: `v0.6.74-weapon-mount-sway-fix.fix`.

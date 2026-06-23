@@ -453,6 +453,7 @@ public sealed class PlayerShipController : MonoBehaviour
         player.BodyRenderer = null;
         player.AuraRenderer = null;
         player.ThrusterRenderer = null;
+        player.VisualRoot = null;
         player.ShieldVisual = null;
         player.ThrusterEffect = null;
 
@@ -469,10 +470,12 @@ public sealed class PlayerShipController : MonoBehaviour
         playerVisualInstance.transform.localScale = Vector3.one;
 
         ResolvePlayerVisualRenderers(playerVisualInstance.transform, out SpriteRenderer body, out SpriteRenderer aura, out SpriteRenderer thruster);
+        player.VisualRoot = playerVisualInstance.transform;
         player.BodyRenderer = body;
         player.AuraRenderer = aura;
         player.ThrusterRenderer = thruster;
         player.BaseBodyLocalRotation = body != null ? body.transform.localRotation : Quaternion.identity;
+        player.BaseVisualRootLocalRotation = player.VisualRoot != null ? player.VisualRoot.localRotation : Quaternion.identity;
         player.ThrusterEffect = EnsureThrusterEffect(playerVisualInstance);
         if (player.ThrusterEffect != null)
         {
@@ -566,7 +569,8 @@ public sealed class PlayerShipController : MonoBehaviour
         if (weaponSlotsRoot == null || weaponSlotsRoot == prefabSlotsRoot)
         {
             weaponSlotsRoot = new GameObject("WeaponSlots").transform;
-            weaponSlotsRoot.SetParent(player.Transform, false);
+            Transform slotsParent = player != null && player.VisualRoot != null ? player.VisualRoot : player.Transform;
+            weaponSlotsRoot.SetParent(slotsParent, false);
         }
 
         for (int i = 0; i < slotCount; i++)

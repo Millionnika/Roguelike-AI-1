@@ -1618,9 +1618,14 @@ public partial class SpaceCombatSceneController
         if (player != null && player.BodyRenderer != null)
         {
             player.BodyRenderer.color = Color.Lerp(player.BaseBodyColor, new Color(1f, 0.28f, 0.28f, 1f), player.HitFlashTimer);
+            player.BodyRenderer.transform.localRotation = player.BaseBodyLocalRotation;
+        }
+
+        if (player != null && player.VisualRoot != null)
+        {
             float speed01 = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
             float playerSway = Mathf.Sin(Time.time * 3.2f) * 2.4f * speed01;
-            player.BodyRenderer.transform.localRotation = player.BaseBodyLocalRotation * Quaternion.Euler(0f, 0f, playerSway);
+            player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(0f, 0f, playerSway);
         }
 
         if (player != null && player.ThrusterRenderer != null)
@@ -1654,14 +1659,7 @@ public partial class SpaceCombatSceneController
             {
                 float flash = Mathf.Max(enemy.HitFlashTimer, enemy.AttackFlashTimer * 0.4f);
                 enemy.BodyRenderer.color = Color.Lerp(enemy.BaseBodyColor, new Color(1f, 0.25f, 0.25f, 1f), flash);
-                bool droneVisual = enemy.SourceShipData != null &&
-                                   (ContainsIgnoreCase(enemy.SourceShipData.displayName, "dron") ||
-                                    ContainsIgnoreCase(enemy.SourceShipData.name, "dron"));
-                float visualSway = droneVisual
-                    ? 0f
-                    : Mathf.Sin(Time.time * enemy.StrafeJitterFrequency + enemy.StrafeJitterPhase) *
-                      Mathf.Clamp(enemy.StrafeJitterAmplitude * 5.5f, 1.8f, 5.2f);
-                enemy.BodyRenderer.transform.localRotation = enemy.BaseBodyLocalRotation * Quaternion.Euler(0f, 0f, visualSway);
+                enemy.BodyRenderer.transform.localRotation = enemy.BaseBodyLocalRotation;
             }
 
             if (enemy.ThrusterRenderer != null)
