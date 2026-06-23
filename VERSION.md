@@ -1,1 +1,1 @@
-v0.6.84-weapon-mount-aexia-energy.fix
+v0.6.85-base-weapon-pivot-debug.fix

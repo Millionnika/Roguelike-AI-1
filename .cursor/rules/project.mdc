@@ -1,6 +1,14 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.85-base-weapon-pivot-debug.fix`.
+- Исправлено наведение орудий баз: `CombatService` и `BaseDefenseBattery` теперь считают направление поворота от `WeaponMount`/pivot, а не от смещённого `Muzzle`; `Muzzle` остаётся только точкой вылета снаряда.
+- В `BaseDefenseBattery` добавлен `lockWeaponVisualRootToMount`: runtime принудительно держит `WeaponVisualInstance.localPosition = 0`, чтобы визуал оружия не кружился вокруг точки крепления из-за root-offset.
+- В `PirateLair_Prefab` и `RaiderLair_Prefab` добавлены редактируемые debug-объекты `Debug_MountPoint` и `Debug_MuzzlePoint` с компонентом `WeaponMountDebugGizmo`; их можно отключать/скрывать после настройки.
+- В `PirateLair_Prefab` и `RaiderLair_Prefab` очищены root-offset у `WeaponVisualInstance`; позиции крепления остаются в `WeaponSlot_N`, точка вылета в `Muzzle`.
+- Важный контракт для настройки оружия: двигать место крепления через `WeaponSlot_N`, поворот/pivot находится в `WeaponMount_N`, вылет снаряда задаёт `Muzzle`, `WeaponVisualInstance` должен оставаться в нуле относительно mount.
+- Проверка: Unity compile прошёл; Unity console errors = 0.
+
 - Версия: `v0.6.84-weapon-mount-aexia-energy.fix`.
 - Восстановлен единый контракт крепления оружия: `WeaponSlot_N` фиксирует место на корпусе, `WeaponMount_N` вращается вокруг этого места, `Muzzle` вынесен вперёд и используется как точка выстрела.
 - `WeaponInstance` теперь централизованно определяет aim mount и arc root; `CombatService`, `EnemySpawner`, `PlayerShipController` и `BaseDefenseBattery` используют этот контракт вместо угадывания `parent`.

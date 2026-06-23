@@ -900,7 +900,9 @@ internal sealed class CombatService : ICombatService
             return;
         }
 
-        Vector2 origin = weapon.GetMuzzlePosition();
+        // Наведение считается от pivot крепления, а не от Muzzle.
+        // Muzzle смещён вперёд и при повороте сам двигается вокруг pivot, что даёт ложное "кружение".
+        Vector2 origin = mount.position;
         Vector2 toTarget = (Vector2)targetWorldPosition - origin;
         if (toTarget.sqrMagnitude <= 0.0001f)
         {
