@@ -131,6 +131,12 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        if (TrySwitchFromBaseToCloserEnemy(activePlayer))
+        {
+            TryActivateAutoPilotShipAbility();
+            return;
+        }
+
         if (IsLiveHostileTargetSelected())
         {
             TryActivateAutoPilotShipAbility();
@@ -141,11 +147,11 @@ public partial class SpaceCombatSceneController
         {
             if (enemy != null)
             {
-                targetingController.TrySelectFromOverview(enemy, true);
+                targetingController.TrySelectFromOverview(enemy, false);
             }
             else if (baseLair != null)
             {
-                targetingController.TrySelectFromOverview(baseLair, true);
+                targetingController.TrySelectFromOverview(baseLair, false);
             }
 
             TryActivateAutoPilotShipAbility();
@@ -239,6 +245,49 @@ public partial class SpaceCombatSceneController
         }
 
         return bestEnemy != null || bestBase != null;
+    }
+
+    private bool TrySwitchFromBaseToCloserEnemy(PlayerShip activePlayer)
+    {
+        if (activePlayer == null || activePlayer.Transform == null || targetingController == null)
+        {
+            return false;
+        }
+
+        EnemyBaseLair currentBase = targetingController.TargetBase;
+        if (currentBase == null || !currentBase.IsAlive || enemies == null)
+        {
+            return false;
+        }
+
+        float currentBaseDistanceSqr = ((Vector2)currentBase.transform.position - (Vector2)activePlayer.Transform.position).sqrMagnitude;
+        EnemyShip bestEnemy = null;
+        float bestEnemyDistanceSqr = float.MaxValue;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy == null || !enemy.IsAlive() || enemy.Transform == null)
+            {
+                continue;
+            }
+
+            float distanceSqr = ((Vector2)enemy.Transform.position - (Vector2)activePlayer.Transform.position).sqrMagnitude;
+            if (distanceSqr < bestEnemyDistanceSqr)
+            {
+                bestEnemyDistanceSqr = distanceSqr;
+                bestEnemy = enemy;
+            }
+        }
+
+        if (bestEnemy == null || bestEnemyDistanceSqr >= currentBaseDistanceSqr * 0.92f)
+        {
+            return false;
+        }
+
+        targetingController.TrySelectFromOverview(bestEnemy, false);
+        autoApproachCommandActive = false;
+        activePlayer.MoveCommandActive = false;
+        return true;
     }
 
     private void BeginAutoPilotSectorAnalysis()

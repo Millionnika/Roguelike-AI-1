@@ -202,6 +202,7 @@ public sealed class EnemySpawner : MonoBehaviour
             WeaponDamageMultiplier = Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale * EnemyDamageCurveMultiplier,
             Prefab = enemyPrefab,
             SourceShipData = shipData,
+            BaseBodyLocalRotation = bodyRenderer != null ? bodyRenderer.transform.localRotation : Quaternion.identity,
             BaseBodyColor = bodyRenderer != null ? bodyRenderer.color : Color.white,
             BaseShieldColor = shieldRenderer != null && shieldRenderer.color.a > 0.001f ? shieldRenderer.color : shipData.auraColor
         };

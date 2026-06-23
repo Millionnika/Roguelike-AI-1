@@ -472,6 +472,7 @@ public sealed class PlayerShipController : MonoBehaviour
         player.BodyRenderer = body;
         player.AuraRenderer = aura;
         player.ThrusterRenderer = thruster;
+        player.BaseBodyLocalRotation = body != null ? body.transform.localRotation : Quaternion.identity;
         player.ThrusterEffect = EnsureThrusterEffect(playerVisualInstance);
         if (player.ThrusterEffect != null)
         {

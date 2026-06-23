@@ -50,6 +50,7 @@ internal sealed class EnemyShip
     public SpriteRenderer TargetRenderer;
     public SpriteRenderer ThrusterRenderer;
     public ShipThrusterEffect ThrusterEffect;
+    public Quaternion BaseBodyLocalRotation = Quaternion.identity;
     public float OrbitDistance;
     public float OrbitAngle;
     public float OrbitSpeed;

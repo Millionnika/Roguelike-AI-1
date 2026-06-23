@@ -115,7 +115,11 @@ internal sealed class PlayerMovementService : IMovementService
 
         Vector2 desiredVelocity = desiredDirection * desiredSpeed;
         float smoothTime = Mathf.Clamp(1f / Mathf.Max(0.1f, player.Acceleration), 0.04f, 0.25f);
-        float maxSpeed = Mathf.Max(0.1f, player.Speed * Mathf.Max(0.1f, player.SpeedMultiplier));
+        float maxSpeed = Mathf.Max(
+            0.1f,
+            player.Speed *
+            Mathf.Max(0.1f, player.SpeedMultiplier) *
+            Mathf.Clamp(player.AutopilotMoveSpeedMultiplier, 0.15f, 1.25f));
         player.Velocity = Vector2.SmoothDamp(player.Velocity, desiredVelocity, ref velocitySmoothRef, smoothTime, maxSpeed, deltaTime);
         player.Velocity = Vector2.Lerp(player.Velocity, Vector2.zero, Mathf.Clamp01(player.Drag * deltaTime));
         Vector3 movementDelta = (Vector3)(player.Velocity * deltaTime);
