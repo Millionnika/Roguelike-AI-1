@@ -1668,8 +1668,8 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
                 float previousElapsed = Mathf.Clamp01((duration - player.DodgePhysicalTimer) / duration);
                 player.DodgePhysicalTimer = Mathf.Max(0f, player.DodgePhysicalTimer - Time.deltaTime);
                 float currentElapsed = Mathf.Clamp01((duration - player.DodgePhysicalTimer) / duration);
-                float previousCurve = Mathf.SmoothStep(0f, 1f, previousElapsed);
-                float currentCurve = Mathf.SmoothStep(0f, 1f, currentElapsed);
+                float previousCurve = 1f - Mathf.Pow(1f - previousElapsed, 3f);
+                float currentCurve = 1f - Mathf.Pow(1f - currentElapsed, 3f);
                 float deltaDistance = Mathf.Max(0f, player.DodgePhysicalDistance) * (currentCurve - previousCurve);
                 Vector2 physicalDirection = player.DodgePhysicalDirection.sqrMagnitude > 0.0001f
                     ? player.DodgePhysicalDirection.normalized
@@ -1682,27 +1682,16 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
             float playerSway = sectorWarping ? 0f : Mathf.Sin(Time.time * 3.2f) * 2.4f * speed01;
             player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(0f, 0f, playerSway);
 
-            Vector3 dodgeOffset = Vector3.zero;
             if (!sectorWarping && player.DodgeVisualTimer > 0f)
             {
-                float duration = Mathf.Max(0.01f, player.DodgeVisualDuration);
                 player.DodgeVisualTimer = Mathf.Max(0f, player.DodgeVisualTimer - Time.deltaTime);
-                float normalized = Mathf.Clamp01(player.DodgeVisualTimer / duration);
-                float pulse = Mathf.Sin(normalized * Mathf.PI);
-                Vector2 dodgeDirection = player.DodgeVisualDirection.sqrMagnitude > 0.0001f
-                    ? player.DodgeVisualDirection.normalized
-                    : Vector2.right;
-                Vector3 worldOffset = new Vector3(dodgeDirection.x, dodgeDirection.y, 0f) * (Mathf.Max(0f, player.DodgeVisualDistance) * pulse);
-                dodgeOffset = player.Transform != null
-                    ? player.Transform.InverseTransformVector(worldOffset)
-                    : worldOffset;
             }
             else if (sectorWarping)
             {
                 player.DodgeVisualTimer = 0f;
             }
 
-            player.VisualRoot.localPosition = player.BaseVisualRootLocalPosition + dodgeOffset;
+            player.VisualRoot.localPosition = player.BaseVisualRootLocalPosition;
         }
 
         if (player != null && player.ThrusterRenderer != null)

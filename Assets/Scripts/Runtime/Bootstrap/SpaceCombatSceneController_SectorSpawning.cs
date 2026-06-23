@@ -220,10 +220,16 @@ public partial class SpaceCombatSceneController
 
         int spawned = 0;
         int targetCount = Mathf.Min(InitialSectorPatrolEnemies, MaxSectorPatrolEnemies);
-        for (int i = 0; i < activeEnemyBases.Count && spawned < targetCount; i++)
+        int attempts = Mathf.Max(targetCount * 4, activeEnemyBases.Count);
+        for (int attempt = 0; attempt < attempts && spawned < targetCount; attempt++)
         {
-            EnemyBaseLair baseLair = activeEnemyBases[i];
-            ShipDataSO shipData = baseLair != null ? baseLair.SpawnShipData : null;
+            EnemyBaseLair baseLair = activeEnemyBases[attempt % activeEnemyBases.Count];
+            if (baseLair == null)
+            {
+                continue;
+            }
+
+            ShipDataSO shipData = ResolveSectorPatrolShipData(baseLair, attempt);
             if (shipData == null || shipData.shipPrefab == null)
             {
                 continue;
@@ -250,6 +256,32 @@ public partial class SpaceCombatSceneController
         {
             LogMessage("Патруль сектора: " + spawned, "info");
         }
+    }
+
+    private ShipDataSO ResolveSectorPatrolShipData(EnemyBaseLair baseLair, int attempt)
+    {
+        ShipDataSO baseShipData = baseLair != null ? baseLair.SpawnShipData : null;
+        if (baseShipData != null && baseShipData.shipPrefab != null)
+        {
+            return baseShipData;
+        }
+
+        if (availableShips == null || availableShips.Count == 0)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < availableShips.Count; i++)
+        {
+            int index = Mathf.Abs(attempt + i) % availableShips.Count;
+            ShipDataSO candidate = availableShips[index];
+            if (candidate != null && candidate.shipPrefab != null)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private void SpawnHomePortal(Vector3 center)

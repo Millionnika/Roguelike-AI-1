@@ -11,9 +11,9 @@ public sealed class PlayerShipController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.2f;
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.6f;
     [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.45f;
-    [SerializeField, Min(0.05f)] private float playerDodgeDuration = 0.86f;
-    [SerializeField, Min(0f)] private float playerDodgePhysicalDistance = 1.05f;
-    [SerializeField, Min(0f)] private float playerDodgeVisualDistance = 0.12f;
+    [SerializeField, Min(0.05f)] private float playerDodgeDuration = 0.62f;
+    [SerializeField, Min(0f)] private float playerDodgePhysicalDistance = 1.45f;
+    [SerializeField, Min(0f)] private float playerDodgeVisualDistance = 0f;
 
     private PlayerShip player;
     private ShipEquipmentState equipmentState;
@@ -30,6 +30,7 @@ public sealed class PlayerShipController : MonoBehaviour
     private float appliedHullBonus;
     private float appliedSpeedBonus;
     private float appliedAccelerationBonus;
+    private int nextDodgeSide = 1;
 
     public PlayerShip Player => player;
     public ShipEquipmentState EquipmentState => equipmentState;
@@ -515,22 +516,15 @@ public sealed class PlayerShipController : MonoBehaviour
         }
 
         Vector2 incoming = incomingDirection.sqrMagnitude > 0.0001f ? incomingDirection.normalized : Vector2.up;
-        Vector2 right = player.Transform.right;
-        if (right.sqrMagnitude <= 0.0001f)
+        Vector2 projectileNormal = new Vector2(-incoming.y, incoming.x);
+        if (projectileNormal.sqrMagnitude <= 0.0001f)
         {
-            right = Vector2.right;
+            projectileNormal = Vector2.right;
         }
 
-        right.Normalize();
-        Vector2 left = -right;
-        Vector2 projectileNormal = new Vector2(-incoming.y, incoming.x);
-        Vector2 dodgeDirection = Vector2.Dot(projectileNormal, right) >= 0f ? right : left;
-        if (Mathf.Abs(Vector2.Dot(dodgeDirection, incoming)) > 0.25f)
-        {
-            dodgeDirection = Mathf.Abs(Vector2.Dot(right, incoming)) <= Mathf.Abs(Vector2.Dot(left, incoming))
-                ? right
-                : left;
-        }
+        projectileNormal.Normalize();
+        Vector2 dodgeDirection = projectileNormal * nextDodgeSide;
+        nextDodgeSide *= -1;
 
         player.DodgeVisualDirection = dodgeDirection;
         player.DodgeVisualDuration = playerDodgeDuration;

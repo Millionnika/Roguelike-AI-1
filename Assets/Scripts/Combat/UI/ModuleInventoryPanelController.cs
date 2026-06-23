@@ -875,9 +875,9 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
         }
 
         // Держим authored Tooltip редактируемым, но исправляем базовый layout, если сцена сохранила кривые RectTransform.
-        if (tooltipRect.sizeDelta.x < 260f || tooltipRect.sizeDelta.y < 150f)
+        if (tooltipRect.sizeDelta.x < 320f || tooltipRect.sizeDelta.y < 180f)
         {
-            tooltipRect.sizeDelta = new Vector2(300f, 172f);
+            tooltipRect.sizeDelta = new Vector2(320f, 180f);
         }
 
         if (tooltipIcon != null)

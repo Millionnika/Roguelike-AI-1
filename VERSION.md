@@ -1,1 +1,1 @@
-v0.6.79-tooltip-dodge-drone-startmods.fix
+v0.6.80-dodge-patrol-drone-tooltip.fix

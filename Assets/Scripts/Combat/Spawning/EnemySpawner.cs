@@ -161,12 +161,12 @@ public sealed class EnemySpawner : MonoBehaviour
         float strafeJitterFrequency = droneFlight ? 0.1f : Mathf.Max(1.25f, shipData.enemyStrafeJitterFrequency);
         if (droneFlight)
         {
-            bool kamikazeProfile = Random.value < 0.18f;
-            enemyMoveSpeed *= kamikazeProfile ? 1.65f : 1.38f;
+            bool kamikazeProfile = Random.value < 0.3f;
+            enemyMoveSpeed *= kamikazeProfile ? 1.95f : 1.55f;
             weaponCooldown *= 0.82f;
-            preferredDistance = kamikazeProfile ? 0.85f : Mathf.Min(preferredDistance, 1.75f);
-            retreatDistance = kamikazeProfile ? 0.45f : Mathf.Min(retreatDistance, 0.9f);
-            reengageDistance = kamikazeProfile ? 1.05f : Mathf.Min(reengageDistance, 1.8f);
+            preferredDistance = kamikazeProfile ? 0.65f : Mathf.Min(preferredDistance, 1.55f);
+            retreatDistance = kamikazeProfile ? 0.25f : Mathf.Min(retreatDistance, 0.75f);
+            reengageDistance = kamikazeProfile ? 0.9f : Mathf.Min(reengageDistance, 1.55f);
             distanceTolerance = kamikazeProfile ? 0.18f : Mathf.Min(distanceTolerance, 0.25f);
             strafeJitterAmplitude = 0f;
             strafeJitterFrequency = 0.1f;
