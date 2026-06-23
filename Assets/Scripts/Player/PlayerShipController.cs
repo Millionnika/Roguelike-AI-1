@@ -830,6 +830,7 @@ public sealed class PlayerShipController : MonoBehaviour
         visual.transform.localPosition = Vector3.zero;
         visual.transform.localRotation = weapon.visualPrefab.transform.localRotation;
         visual.transform.localScale = Vector3.one;
+        WeaponMountPoseUtility.ApplySharedPose(weapon, muzzleTransform, visual.transform);
     }
 
     private static Transform GetWeaponMountTransform(Transform muzzleTransform)

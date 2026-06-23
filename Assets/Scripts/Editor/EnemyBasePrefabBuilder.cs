@@ -380,6 +380,7 @@ public static class EnemyBasePrefabBuilder
             // Сохраняем авторский локальный поворот префаба, чтобы оружие смотрело по своей оси стрельбы.
             visual.transform.localRotation = weaponData.visualPrefab.transform.localRotation;
             visual.transform.localScale = Vector3.one;
+            WeaponMountPoseUtility.ApplySharedPose(weaponData, muzzle, visual.transform);
         }
     }
 

@@ -162,6 +162,8 @@ public sealed class BaseDefenseBattery : MonoBehaviour
             WeaponInstance instance = new WeaponInstance(weapon, transform, muzzle, faction, gameObject);
             runtimeWeapons.Add(instance);
             Transform aimMount = instance.GetAimMountTransform();
+            Transform visual = aimMount != null ? aimMount.Find("WeaponVisualInstance") : null;
+            WeaponMountPoseUtility.ApplySharedPose(weapon, muzzle, visual);
             runtimeAimMounts.Add(aimMount);
         }
     }

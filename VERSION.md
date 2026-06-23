@@ -1,1 +1,1 @@
-v0.6.86-weapon-visual-offset-fix.fix
+v0.6.87-weapon-pose-presets.fix

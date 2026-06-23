@@ -78,6 +78,22 @@ public sealed class WeaponDataSO : ScriptableObject
     public Sprite icon;
     [Tooltip("Статичный визуал на слоте оружия (не префаб летящего снаряда).")]
     public GameObject visualPrefab;
+
+    [Header("Крепление оружия")]
+    [Tooltip("Если включено, этот WeaponDataSO задаёт одинаковую посадку оружия для всех слотов такого типа.")]
+    public bool applySharedMountPose = false;
+    [Tooltip("Смещение pivot/оси вращения WeaponMount относительно WeaponSlot.")]
+    public Vector3 mountLocalPosition = Vector3.zero;
+    [Tooltip("Смещение картинки WeaponVisualInstance относительно WeaponMount.")]
+    public Vector3 visualLocalPosition = Vector3.zero;
+    [Tooltip("Локальный поворот картинки WeaponVisualInstance относительно WeaponMount.")]
+    public Vector3 visualLocalEulerAngles = Vector3.zero;
+    [Tooltip("Локальный масштаб картинки WeaponVisualInstance.")]
+    public Vector3 visualLocalScale = Vector3.one;
+    [Tooltip("Положение точки вылета Muzzle относительно WeaponMount.")]
+    public Vector3 muzzleLocalPosition = Vector3.up * 0.32f;
+    [Tooltip("Локальный поворот Muzzle относительно WeaponMount.")]
+    public Vector3 muzzleLocalEulerAngles = Vector3.zero;
     [Tooltip("Префаб эффекта попадания. Создаётся в точке успешного попадания снаряда.")]
     public GameObject impactVfxPrefab;
     [Tooltip("Сколько секунд эффект попадания живёт перед удалением или возвратом в пул.")]
@@ -112,5 +128,9 @@ public sealed class WeaponDataSO : ScriptableObject
         impactVfxScale = Mathf.Max(0.01f, impactVfxScale);
         projectileTrailScale = Mathf.Max(0.01f, projectileTrailScale);
         detachedTrailLifetime = Mathf.Max(0f, detachedTrailLifetime);
+        if (visualLocalScale.x <= 0.0001f || visualLocalScale.y <= 0.0001f || visualLocalScale.z <= 0.0001f)
+        {
+            visualLocalScale = Vector3.one;
+        }
     }
 }
