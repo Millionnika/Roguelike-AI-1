@@ -1,6 +1,12 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.89-project-cleanup.fix`.
+- Проведена первая зачистка проекта: удалён лишний `Assets/Screenshots/`, убран корневой HTML-файл `Eve Gemini + DeepSeek.html`, и `SampleScene` выведена из build/settings.
+- В `ProjectSettings/EditorBuildSettings.asset` удалена `Assets/Scenes/SampleScene.unity`, а `templateDefaultScene` переназначена на `Assets/Scenes/MainMenuScene.unity`.
+- В `.gitignore` добавлены правила для `Assets/Screenshots/` и `ProfilerCaptures/`, чтобы не возвращался генерируемый мусор.
+- Проверка перед удалением показала, что `SampleScene` была нужна только в настройках проекта, без других ссылок в коде/сценах.
+
 - Версия: `v0.6.88-raider-weapon-pose-fix.fix`.
 - Исправлена причина неправильного вращения орудий рейдерской базы: 4 одинаковых орудия `Base_Raider_Railgun_360` имели разные локальные `WeaponMount/Muzzle` offsets.
 - Настройка `WeaponSlot_3/WeaponMount_3` взята как эталон и сохранена в `Base_Raider_Railgun_360.asset` через `applySharedMountPose = true`.
@@ -99,7 +105,7 @@
 - `Assets/ScriptableObjects/Roguelike/` — дополнительные данные и тестовые наборы.
 - `Assets/Content/` — контент игры: корабли, оружие, VFX, базы, фабрично созданные ассеты.
 - `Assets/Prefabs/` — готовые префабы эффектов и UI.
-- `Assets/Scenes/` — основные сцены: `MainMenuScene`, `GameScene`, `SampleScene`.
+- `Assets/Scenes/` — основные сцены: `MainMenuScene`, `GameScene`.
 - `Assets/Resources/` — ресурсы, доступные через `Resources.Load`.
 - `Assets/Settings/` — шаблоны/настройки сцены и рендер-пайплайна.
 - `Assets/TextMesh Pro/` — встроенный TMP-контент и примеры.
@@ -132,6 +138,9 @@
 - `Assets/Content/FactoryGenerated` указывает на автогенерацию, возможны дубликаты или расхождения с исходными шаблонами.
 
 ## Текущий фокус
+- Текущий фокус: довести уборку проекта до понятной структуры, убрать старые артефакты и сохранить только реально используемые сцены, скрипты и контент.
+- Следующий шаг: проверить `Assets/Scripts/` на дубли, старые экспериментальные классы и неиспользуемые куски, затем точечно сокращать их.
+
 - Текущий крупный шаг: декомпозиция `SpaceCombatSceneController`.
 - Уже добавлен `CombatSceneReferences` как единый контейнер сценовых ссылок, мира, HUD и shared graphics.
 - UI сейчас переводится в сценово-авторский режим: `CombatSceneUiBinder` связывает `CombatLog`, `GateHint`, `ModulePanel`, `VirtualJoystick` с объектами сцены без полной генерации UI.

@@ -1,1 +1,1 @@
-v0.6.88-raider-weapon-pose-fix.fix
+v0.6.89-project-cleanup.fix
