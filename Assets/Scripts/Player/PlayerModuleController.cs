@@ -50,73 +50,27 @@ public sealed class PlayerModuleController : MonoBehaviour
         bool hasShipAbility = ship != null && ship.shipAbility != ShipAbilityType.None;
         int supportedSlots = Mathf.Clamp(Mathf.Max(1, moduleSlotCount + (hasShipAbility ? 1 : 0)), 1, 4);
         WeaponDataSO primaryWeapon = GetPrimaryWeapon(ship);
-        float capPerShot = primaryWeapon != null ? primaryWeapon.capacitorPerShot : 0f;
-        float rateOfFire = primaryWeapon != null
-            ? (primaryWeapon.cooldown > 0f ? primaryWeapon.cooldown : primaryWeapon.fireRate)
-            : 1f;
-        float damage = primaryWeapon != null ? primaryWeapon.damage : 0f;
-
-        modules.Add(new ModuleState
-        {
-            Name = "Weapon Group",
-            KeyLabel = "1",
-            Type = ModuleType.Weapon,
-            CapPerShot = capPerShot,
-            RateOfFire = rateOfFire,
-            Damage = damage,
-            OptimalRange = 5.1f,
-            FalloffRange = 3.2f,
-            WeaponData = primaryWeapon
-        });
+        modules.Add(CreateWeaponModule(primaryWeapon));
 
         if (supportedSlots > 1)
         {
-            modules.Add(new ModuleState
-            {
-                Name = "Shield Rep",
-                KeyLabel = "2",
-                Type = ModuleType.ShieldRep,
-                CapPerSecond = 7f,
-                RepairPerSecond = 32f
-            });
+            modules.Add(CreateShieldRepModule());
         }
 
         if (supportedSlots > 2)
         {
-            modules.Add(new ModuleState
-            {
-                Name = "Armor Rep",
-                KeyLabel = "3",
-                Type = ModuleType.ArmorRep,
-                CapPerSecond = 6f,
-                RepairPerSecond = 24f
-            });
+            modules.Add(CreateArmorRepModule());
         }
 
         if (supportedSlots > 3)
         {
             if (hasShipAbility)
             {
-                modules.Add(new ModuleState
-                {
-                    Name = string.IsNullOrWhiteSpace(ship.shipAbilityDisplayName) ? "Ability" : ship.shipAbilityDisplayName,
-                    KeyLabel = "4",
-                    Type = ModuleType.ShipAbility,
-                    ShipAbility = ship.shipAbility,
-                    CapPerShot = Mathf.Max(0f, ship.shipAbilityCapacitorCost),
-                    CooldownDuration = Mathf.Max(0f, ship.shipAbilityCooldown)
-                });
+                modules.Add(CreateShipAbilityModule(ship));
             }
             else
             {
-                modules.Add(new ModuleState
-                {
-                    Name = "Afterburn",
-                    KeyLabel = "4",
-                    Type = ModuleType.Afterburner,
-                    CapPerSecond = 5f,
-                    SpeedBonus = 1.55f
-                });
+                modules.Add(CreateAfterburnerModule());
             }
         }
 
@@ -130,6 +84,11 @@ public sealed class PlayerModuleController : MonoBehaviour
             modules[i].Active = false;
             modules[i].WeaponTimer = 0f;
             modules[i].CooldownRemaining = 0f;
+            modules[i].EffectRemaining = 0f;
+            if (modules[i].Type == ModuleType.Afterburner && player != null)
+            {
+                player.SpeedMultiplier = 1f;
+            }
             updateModuleVisual?.Invoke(modules[i]);
         }
 
@@ -146,32 +105,20 @@ public sealed class PlayerModuleController : MonoBehaviour
         ModuleState module = modules[index];
         if (module.Type == ModuleType.ShipAbility)
         {
-            if (IsToggleShipAbility(module))
-            {
-                module.Active = !module.Active;
-                updateModuleVisual?.Invoke(module);
-                logMessage?.Invoke(module.Name + (module.Active ? Localize("log_module_on") : Localize("log_module_off")), "info");
-                if (module.Active && module.CooldownRemaining <= 0f)
-                {
-                    TryActivateShipAbility(module);
-                }
-
-                return;
-            }
-
             TryActivateShipAbility(module);
             return;
         }
 
-        module.Active = !module.Active;
-
-        if (module.Type == ModuleType.Afterburner && !module.Active && player != null)
+        if (module.Type == ModuleType.Weapon)
         {
-            player.SpeedMultiplier = 1f;
+            module.Active = !module.Active;
+
+            updateModuleVisual?.Invoke(module);
+            logMessage?.Invoke(module.Name + (module.Active ? Localize("log_module_on") : Localize("log_module_off")), "info");
+            return;
         }
 
-        updateModuleVisual?.Invoke(module);
-        logMessage?.Invoke(module.Name + (module.Active ? Localize("log_module_on") : Localize("log_module_off")), "info");
+        TryActivateBurstModule(module);
     }
 
     public void TickCooldowns(float deltaTime)
@@ -184,41 +131,107 @@ public sealed class PlayerModuleController : MonoBehaviour
         for (int i = 0; i < modules.Count; i++)
         {
             ModuleState module = modules[i];
+            if (module == null)
+            {
+                continue;
+            }
+
             if (module.CooldownRemaining > 0f)
             {
                 module.CooldownRemaining = Mathf.Max(0f, module.CooldownRemaining - deltaTime);
                 updateModuleVisual?.Invoke(module);
             }
 
-            if (module.Active && IsToggleShipAbility(module) && module.CooldownRemaining <= 0f)
+            if (module.EffectRemaining > 0f)
             {
-                TryActivateShipAbility(module);
+                module.EffectRemaining = Mathf.Max(0f, module.EffectRemaining - deltaTime);
+                if (module.EffectRemaining <= 0f)
+                {
+                    module.Active = false;
+                    if (module.Type == ModuleType.Afterburner && player != null)
+                    {
+                        player.SpeedMultiplier = 1f;
+                    }
+
+                    updateModuleVisual?.Invoke(module);
+                }
             }
+
         }
     }
 
-    private void TryActivateShipAbility(ModuleState module)
+    private bool TryActivateShipAbility(ModuleState module)
     {
         if (module == null)
         {
-            return;
+            return false;
         }
 
         if (module.CooldownRemaining > 0f)
         {
             logMessage?.Invoke(module.Name + " cooldown: " + module.CooldownRemaining.ToString("0.0") + "s", "warning");
-            return;
+            return false;
         }
 
         bool activated = activateShipAbility != null && activateShipAbility(module);
         if (!activated)
         {
-            return;
+            return false;
         }
 
+        module.Active = true;
+        module.EffectRemaining = Mathf.Max(0.05f, module.EffectDuration > 0f ? module.EffectDuration : 0.2f);
         module.CooldownRemaining = Mathf.Max(0f, module.CooldownDuration);
         updateModuleVisual?.Invoke(module);
         logMessage?.Invoke(module.Name + " activated", "info");
+        return true;
+    }
+
+    private bool TryActivateBurstModule(ModuleState module)
+    {
+        if (module == null)
+        {
+            return false;
+        }
+
+        if (module.CooldownRemaining > 0f)
+        {
+            logMessage?.Invoke(module.Name + " cooldown: " + module.CooldownRemaining.ToString("0.0") + "s", "warning");
+            return false;
+        }
+
+        if (player == null)
+        {
+            return false;
+        }
+
+        float capacitorCost = Mathf.Max(0f, module.CapPerShot);
+        if (capacitorCost > 0f && !player.ConsumeCapacitor(capacitorCost))
+        {
+            logMessage?.Invoke(Localize("log_cap_insufficient") + module.Name, "warning");
+            return false;
+        }
+
+        module.Active = true;
+        module.EffectRemaining = Mathf.Max(0.05f, module.EffectDuration);
+        module.CooldownRemaining = Mathf.Max(0f, module.CooldownDuration);
+
+        switch (module.Type)
+        {
+            case ModuleType.ShieldRep:
+                player.HealShield(Mathf.Max(0f, module.RepairPerSecond * module.EffectDuration) * player.RepairMultiplier);
+                break;
+            case ModuleType.ArmorRep:
+                player.HealArmor(Mathf.Max(0f, module.RepairPerSecond * module.EffectDuration) * player.RepairMultiplier);
+                break;
+            case ModuleType.Afterburner:
+                player.SpeedMultiplier = Mathf.Max(0.1f, module.SpeedBonus);
+                break;
+        }
+
+        updateModuleVisual?.Invoke(module);
+        logMessage?.Invoke(module.Name + Localize("log_module_on"), "info");
+        return true;
     }
 
     internal bool SetModuleActive(ModuleType type, bool active)
@@ -226,13 +239,36 @@ public sealed class PlayerModuleController : MonoBehaviour
         for (int i = 0; i < modules.Count; i++)
         {
             ModuleState module = modules[i];
-            if (module.Type != type || module.Active == active)
+            if (module == null || module.Type != type)
             {
                 continue;
             }
 
-            module.Active = active;
-            if (module.Type == ModuleType.Afterburner && !active && player != null)
+            if (module.Type == ModuleType.Weapon)
+            {
+                if (module.Active == active)
+                {
+                    return false;
+                }
+
+                module.Active = active;
+                updateModuleVisual?.Invoke(module);
+                return true;
+            }
+
+            if (active)
+            {
+                return TryActivateBurstModule(module);
+            }
+
+            if (!module.Active)
+            {
+                return false;
+            }
+
+            module.Active = false;
+            module.EffectRemaining = 0f;
+            if (module.Type == ModuleType.Afterburner && player != null)
             {
                 player.SpeedMultiplier = 1f;
             }
@@ -249,6 +285,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         SetModuleActive(ModuleType.Weapon, true);
         SetModuleActive(ModuleType.ShieldRep, true);
         SetModuleActive(ModuleType.ArmorRep, true);
+        SetModuleActive(ModuleType.Afterburner, true);
     }
 
     internal bool TryActivateReadyShipAbility()
@@ -261,16 +298,7 @@ public sealed class PlayerModuleController : MonoBehaviour
                 continue;
             }
 
-            if (IsToggleShipAbility(module) && !module.Active)
-            {
-                module.Active = true;
-                updateModuleVisual?.Invoke(module);
-                logMessage?.Invoke(module.Name + Localize("log_module_on"), "info");
-            }
-
-            int beforeCooldown = Mathf.RoundToInt(module.CooldownRemaining);
-            TryActivateShipAbility(module);
-            return module.CooldownRemaining > beforeCooldown;
+            return TryActivateShipAbility(module);
         }
 
         return false;
@@ -459,8 +487,77 @@ public sealed class PlayerModuleController : MonoBehaviour
         return null;
     }
 
-    private static bool IsToggleShipAbility(ModuleState module)
+    private static ModuleState CreateWeaponModule(WeaponDataSO primaryWeapon)
     {
-        return module != null && module.ShipAbility == ShipAbilityType.RepairAura;
+        return new ModuleState
+        {
+            Name = "Weapon Group",
+            KeyLabel = "1",
+            Type = ModuleType.Weapon,
+            CapPerShot = primaryWeapon != null ? primaryWeapon.capacitorPerShot : 0f,
+            RateOfFire = primaryWeapon != null
+                ? (primaryWeapon.cooldown > 0f ? primaryWeapon.cooldown : primaryWeapon.fireRate)
+                : 1f,
+            Damage = primaryWeapon != null ? primaryWeapon.damage : 0f,
+            OptimalRange = 5.1f,
+            FalloffRange = 3.2f,
+            WeaponData = primaryWeapon
+        };
+    }
+
+    private static ModuleState CreateShieldRepModule()
+    {
+        return new ModuleState
+        {
+            Name = "Shield Rep",
+            KeyLabel = "2",
+            Type = ModuleType.ShieldRep,
+            CapPerShot = 96f,
+            CooldownDuration = 7.5f,
+            EffectDuration = 0.35f,
+            RepairPerSecond = 132f
+        };
+    }
+
+    private static ModuleState CreateArmorRepModule()
+    {
+        return new ModuleState
+        {
+            Name = "Armor Rep",
+            KeyLabel = "3",
+            Type = ModuleType.ArmorRep,
+            CapPerShot = 88f,
+            CooldownDuration = 9f,
+            EffectDuration = 0.35f,
+            RepairPerSecond = 108f
+        };
+    }
+
+    private static ModuleState CreateAfterburnerModule()
+    {
+        return new ModuleState
+        {
+            Name = "Afterburn",
+            KeyLabel = "4",
+            Type = ModuleType.Afterburner,
+            CapPerShot = 72f,
+            CooldownDuration = 6.5f,
+            EffectDuration = 2.4f,
+            SpeedBonus = 1.48f
+        };
+    }
+
+    private static ModuleState CreateShipAbilityModule(ShipDataSO ship)
+    {
+        return new ModuleState
+        {
+            Name = string.IsNullOrWhiteSpace(ship.shipAbilityDisplayName) ? "Ability" : ship.shipAbilityDisplayName,
+            KeyLabel = "4",
+            Type = ModuleType.ShipAbility,
+            ShipAbility = ship.shipAbility,
+            CapPerShot = Mathf.Max(0f, ship.shipAbilityCapacitorCost),
+            CooldownDuration = Mathf.Max(0f, ship.shipAbilityCooldown),
+            EffectDuration = 0.2f
+        };
     }
 }

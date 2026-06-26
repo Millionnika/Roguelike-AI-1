@@ -133,6 +133,8 @@ internal sealed class ModuleState
     public float SpeedBonus;
     public float CooldownDuration;
     public float CooldownRemaining;
+    public float EffectDuration;
+    public float EffectRemaining;
     public WeaponDataSO WeaponData;
     public ShipAbilityType ShipAbility;
 

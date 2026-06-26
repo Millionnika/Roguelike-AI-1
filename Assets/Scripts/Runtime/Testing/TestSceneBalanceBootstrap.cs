@@ -25,8 +25,10 @@ public sealed class TestSceneBalanceBootstrap : MonoBehaviour
 
     [Header("Modules")]
     [SerializeField, Range(0.1f, 2.0f)] private float moduleBonusMultiplier = 1.12f;
-    [SerializeField, Range(0.1f, 2.0f)] private float moduleCapacitorPerSecondMultiplier = 1.1f;
-    [SerializeField, Range(0.1f, 2.0f)] private float moduleRepairPerSecondMultiplier = 1.1f;
+    [SerializeField, Range(0.1f, 2.0f)] private float moduleCooldownMultiplier = 1.12f;
+    [SerializeField, Range(0.1f, 2.0f)] private float moduleCapacitorCostMultiplier = 1.08f;
+    [SerializeField, Range(0.1f, 2.0f)] private float moduleEffectDurationMultiplier = 0.92f;
+    [SerializeField, Range(0.1f, 2.0f)] private float moduleRepairAmountMultiplier = 1.1f;
     [SerializeField, Range(0.1f, 2.0f)] private float moduleSpeedBonusMultiplier = 0.95f;
 
     private PlayerShipController playerShipController;
@@ -214,8 +216,16 @@ public sealed class TestSceneBalanceBootstrap : MonoBehaviour
                 continue;
             }
 
-            module.CapPerSecond *= moduleCapacitorPerSecondMultiplier;
-            module.RepairPerSecond *= moduleRepairPerSecondMultiplier;
+            if (module.Type == ModuleType.Weapon)
+            {
+                continue;
+            }
+
+            module.CapPerShot = Mathf.Max(0f, module.CapPerShot * moduleCapacitorCostMultiplier);
+            module.CooldownDuration = Mathf.Max(0.05f, module.CooldownDuration * moduleCooldownMultiplier);
+            module.EffectDuration = Mathf.Max(0.05f, module.EffectDuration * moduleEffectDurationMultiplier);
+            module.RepairPerSecond *= moduleRepairAmountMultiplier;
+            module.SpeedBonus = Mathf.Max(1f, 1f + (module.SpeedBonus - 1f) * moduleSpeedBonusMultiplier);
         }
     }
 }

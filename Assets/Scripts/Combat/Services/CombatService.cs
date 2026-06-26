@@ -753,9 +753,13 @@ internal sealed class CombatService : ICombatService
 
     private void UpdateModules(CombatUpdateContext context, float deltaTime)
     {
-        if (context.Modules == null)
+        if (context.Modules == null || context.Player == null)
         {
-            context.Player.SpeedMultiplier = 1f;
+            if (context.Player != null)
+            {
+                context.Player.SpeedMultiplier = 1f;
+            }
+
             return;
         }
 
@@ -764,34 +768,12 @@ internal sealed class CombatService : ICombatService
         for (int i = 0; i < context.Modules.Count; i++)
         {
             ModuleState module = context.Modules[i];
-            if (!module.Active)
+            if (module == null || module.Type == ModuleType.Weapon || !module.Active)
             {
                 continue;
             }
 
-            if (module.Type == ModuleType.Weapon)
-            {
-                continue;
-            }
-
-            float capUse = module.CapPerSecond * deltaTime;
-            if (!context.Player.ConsumeCapacitor(capUse))
-            {
-                module.Active = false;
-                context.UpdateModuleVisual?.Invoke(module);
-                context.LogMessage?.Invoke(context.Localize("log_cap_insufficient") + module.Name, "warning");
-                continue;
-            }
-
-            if (module.Type == ModuleType.ShieldRep)
-            {
-                context.Player.HealShield(module.RepairPerSecond * context.Player.RepairMultiplier * deltaTime);
-            }
-            else if (module.Type == ModuleType.ArmorRep)
-            {
-                context.Player.HealArmor(module.RepairPerSecond * context.Player.RepairMultiplier * deltaTime);
-            }
-            else if (module.Type == ModuleType.Afterburner)
+            if (module.Type == ModuleType.Afterburner)
             {
                 afterburnerActive = true;
                 context.Player.SpeedMultiplier = module.SpeedBonus;
