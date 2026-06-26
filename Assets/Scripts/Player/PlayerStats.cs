@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace SpaceFrontier.Player
 {
@@ -130,7 +130,7 @@ namespace SpaceFrontier.Player
                 return;
             }
 
-            // Пассивная генерация остаётся всегда, но теперь она очень мягкая.
+            // РџР°СЃСЃРёРІРЅР°СЏ РіРµРЅРµСЂР°С†РёСЏ РѕСЃС‚Р°С‘С‚СЃСЏ РІСЃРµРіРґР°, РЅРѕ С‚РµРїРµСЂСЊ РѕРЅР° РѕС‡РµРЅСЊ РјСЏРіРєР°СЏ.
             Capacitor = Mathf.Min(MaxCapacitor, Capacitor + PassiveCapacitorRegenPerSecond * deltaTime);
             if (Capacitor >= MaxCapacitor)
             {
@@ -138,13 +138,16 @@ namespace SpaceFrontier.Player
                 return;
             }
 
-            // Основной импульс реактора срабатывает раз в цикл и зависит от текущего мультипликатора.
+            float missingEnergy = 1f - CapacitorPercent;
+            float lowCapacitorFactor = 1f + Mathf.Clamp01(missingEnergy) * LowCapacitorPulseBoost;
+
+            // РћСЃРЅРѕРІРЅРѕР№ РёРјРїСѓР»СЊСЃ СЂРµР°РєС‚РѕСЂР° СѓСЃРєРѕСЂСЏРµС‚СЃСЏ, РєРѕРіРґР° СЌРЅРµСЂРіРёРё РјР°Р»Рѕ, С‡С‚РѕР±С‹ РјРѕРґСѓР»СЊ РЅРµ "РїСЂРѕРІР°Р»РёРІР°Р»СЃСЏ" РІ РЅРѕР»СЊ.
             capacitorPulseTimer += deltaTime;
-            float pulseInterval = Mathf.Max(0.1f, CapacitorRechargeTime);
+            float pulseInterval = Mathf.Max(0.1f, CapacitorRechargeTime / lowCapacitorFactor);
             while (capacitorPulseTimer >= pulseInterval)
             {
                 capacitorPulseTimer -= pulseInterval;
-                float pulseAmount = CapacitorPulseBaseAmount * Mathf.Max(0.1f, CapacitorRechargeRate);
+                float pulseAmount = CapacitorPulseBaseAmount * Mathf.Max(0.1f, CapacitorRechargeRate) * lowCapacitorFactor;
                 Capacitor = Mathf.Min(MaxCapacitor, Capacitor + pulseAmount);
                 if (Capacitor >= MaxCapacitor)
                 {
@@ -161,7 +164,7 @@ namespace SpaceFrontier.Player
                 return;
             }
 
-            // Мёртвый корабль не должен самовосстанавливаться регеном.
+            // РњС‘СЂС‚РІС‹Р№ РєРѕСЂР°Р±Р»СЊ РЅРµ РґРѕР»Р¶РµРЅ СЃР°РјРѕРІРѕСЃСЃС‚Р°РЅР°РІР»РёРІР°С‚СЊСЃСЏ СЂРµРіРµРЅРѕРј.
             if (Hull <= 0f)
             {
                 return;
@@ -223,3 +226,7 @@ namespace SpaceFrontier.Player
         }
     }
 }
+
+
+
+

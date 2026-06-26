@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -9,8 +9,8 @@ using SpaceFrontier.Player;
 [DisallowMultipleComponent]
 public sealed class PlayerModuleController : MonoBehaviour
 {
-    [Header("Модули игрока")]
-    [Tooltip("Панель слотов модулей боевого HUD. Может быть назначена из authored HUD или создана runtime-fallback.")]
+    [Header("РњРѕРґСѓР»Рё РёРіСЂРѕРєР°")]
+    [Tooltip("РџР°РЅРµР»СЊ СЃР»РѕС‚РѕРІ РјРѕРґСѓР»РµР№ Р±РѕРµРІРѕРіРѕ HUD. РњРѕР¶РµС‚ Р±С‹С‚СЊ РЅР°Р·РЅР°С‡РµРЅР° РёР· authored HUD РёР»Рё СЃРѕР·РґР°РЅР° runtime-fallback.")]
     [SerializeField] private RectTransform modulePanelRect;
 
     private readonly List<ModuleState> modules = new List<ModuleState>();
@@ -120,7 +120,7 @@ public sealed class PlayerModuleController : MonoBehaviour
             return;
         }
 
-        TryActivateBurstModule(module);
+        TryActivateBurstModule(module, false);
     }
 
     public void TickCooldowns(float deltaTime)
@@ -189,7 +189,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         return true;
     }
 
-    private bool TryActivateBurstModule(ModuleState module)
+    private bool TryActivateBurstModule(ModuleState module, bool suppressInsufficientCapacitorLog)
     {
         if (module == null)
         {
@@ -210,7 +210,16 @@ public sealed class PlayerModuleController : MonoBehaviour
         float capacitorCost = Mathf.Max(0f, module.CapPerShot);
         if (capacitorCost > 0f && !player.ConsumeCapacitor(capacitorCost))
         {
-            logMessage?.Invoke(Localize("log_cap_insufficient") + module.Name, "warning");
+            if (module.Type == ModuleType.ShieldRep || module.Type == ModuleType.ArmorRep || module.Type == ModuleType.Afterburner)
+            {
+                module.CooldownRemaining = Mathf.Max(module.CooldownRemaining, 0.12f);
+            }
+
+            if (!suppressInsufficientCapacitorLog)
+            {
+                logMessage?.Invoke(Localize("log_cap_insufficient") + module.Name, "warning");
+            }
+
             return false;
         }
 
@@ -260,7 +269,7 @@ public sealed class PlayerModuleController : MonoBehaviour
 
             if (active)
             {
-                return TryActivateBurstModule(module);
+                return TryActivateBurstModule(module, false);
             }
 
             if (!module.Active)
@@ -311,7 +320,7 @@ public sealed class PlayerModuleController : MonoBehaviour
                 case ModuleType.ShieldRep:
                 case ModuleType.ArmorRep:
                 case ModuleType.Afterburner:
-                    TryActivateBurstModule(module);
+                    TryActivateBurstModule(module, true);
                     break;
                 case ModuleType.ShipAbility:
                     TryActivateShipAbility(module);
@@ -593,3 +602,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         };
     }
 }
+
+
+
+

@@ -1,7 +1,11 @@
 ﻿# Project Memory
 
 ## Последнее изменение
-- Версия: `v0.6.99-autopilot-module-cooldowns.fix`.
+- Версия: `v0.6.100-reactor-low-energy-autopilot.fix`.
+- Реактор теперь сильнее ускоряет восстановление capacitor, когда энергии мало, чтобы модуль не выглядел отключённым в критической зоне.
+- Автопилот больше не спамит повторными попытками активации burst-модулей при нехватке capacitor: для ShieldRep/ArmorRep/Afterburner добавлен короткий backoff и подавление warning-лога.
+- Текущий статус: fix направлен на стабильную работу reactor на низкой энергии и снижение просадки FPS при включении автопилота.
+- Версия: 0.6.99-autopilot-module-cooldowns.fix.
 - Автопилот теперь повторно активирует готовые боевые модули по откату через `PlayerModuleController.TickAutopilotCombatModules()`.
 - `EnableAutopilotCombatModules()` включает режим автопрожима, а `SpaceCombatSceneController_RuntimeLoop` вызывает тик автопилота каждый кадр после `TickCooldowns()`.
 - Это позволяет `ShieldRep`, `ArmorRep`, `Afterburner` и ship ability автоматически запускаться снова после завершения cooldown, вместо одноразового включения при старте автопилота.
@@ -534,3 +538,8 @@
 - Изменены файлы: `Assets/Scripts/Combat/Weapons/ModuleDataSO.cs`, `Assets/Scripts/Combat/Weapons/ShipDamageReceiver.cs`, `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Player/PlayerModuleController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`, `Assets/Resources/Modules/Armor.asset`, `Assets/Resources/Modules/Engine.asset`, `VERSION.md`, `.cursor/rules/project.mdc`.
 - Проверка: изменённые скрипты валидируются без C# ошибок; Unity compile прошёл без C# errors; `Resources.Load` подтверждает загрузку Reactor/Armor/Engine.
 - Текущая рабочая опорная версия: `v0.6.78-dodge-aura-modules.fix`.
+
+
+
+
+

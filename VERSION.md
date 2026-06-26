@@ -1,1 +1,1 @@
-v0.6.99-autopilot-module-cooldowns.fix
+﻿v0.6.100-reactor-low-energy-autopilot.fix
