@@ -17,7 +17,7 @@ public static class EquipmentUiSceneBuilder
 
     public static void Build()
     {
-        Canvas canvas = Object.FindObjectOfType<Canvas>(true);
+        Canvas canvas = Object.FindAnyObjectByType<Canvas>(FindObjectsInactive.Include);
         if (canvas == null)
         {
             GameObject canvasGo = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -77,7 +77,7 @@ public static class EquipmentUiSceneBuilder
             equipmentUi = panel.gameObject.AddComponent<EquipmentUIController>();
         }
 
-        SpaceCombatSceneController sceneController = Object.FindObjectOfType<SpaceCombatSceneController>(true);
+        SpaceCombatSceneController sceneController = Object.FindAnyObjectByType<SpaceCombatSceneController>(FindObjectsInactive.Include);
         if (sceneController == null)
         {
             Debug.LogError("EquipmentUiSceneBuilder: SpaceCombatSceneController not found in scene.");
@@ -233,7 +233,7 @@ public static class EquipmentUiSceneBuilder
                 "Обновить",
                 "Отмена"))
         {
-            Debug.LogWarning("Ship Factory: создание корабля отменено, потому что ассеты уже существуют: " + shipDir);
+            Debug.LogWarning("Ship Factory: создание корабля отменено, потому что ассеты уже существуют: " + shipPrefabDir + " / " + shipDataDir);
             return;
         }
 
@@ -350,7 +350,7 @@ public static class EquipmentUiSceneBuilder
         shipData.shipPrefab = shipPrefab;
         EditorUtility.SetDirty(shipData);
 
-        SpaceCombatSceneController controller = Object.FindObjectOfType<SpaceCombatSceneController>(true);
+        SpaceCombatSceneController controller = Object.FindAnyObjectByType<SpaceCombatSceneController>(FindObjectsInactive.Include);
         if (controller != null)
         {
             SerializedObject so = new SerializedObject(controller);
@@ -457,7 +457,7 @@ public static class EquipmentUiSceneBuilder
                 "Обновить",
                 "Отмена"))
         {
-            Debug.LogWarning("Weapon Factory: создание оружия отменено, потому что ассеты уже существуют: " + weaponDir);
+            Debug.LogWarning("Weapon Factory: создание оружия отменено, потому что ассеты уже существуют: " + weaponDataDir + " / " + weaponPrefabDir);
             return;
         }
 

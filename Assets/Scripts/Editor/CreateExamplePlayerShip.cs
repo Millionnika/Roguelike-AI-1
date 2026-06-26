@@ -146,7 +146,7 @@ public static class CreateExamplePlayerShip
 
     private static void WireIntoScene(ShipDataSO shipData, WeaponDataSO weaponData)
     {
-        SpaceCombatSceneController controller = Object.FindObjectOfType<SpaceCombatSceneController>(true);
+        SpaceCombatSceneController controller = Object.FindAnyObjectByType<SpaceCombatSceneController>(FindObjectsInactive.Include);
         if (controller == null)
         {
             return;

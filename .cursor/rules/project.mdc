@@ -1,9 +1,10 @@
 ﻿# Project Memory
 
 ## Последнее изменение
-- Версия: `v0.6.90-project-cleanup.fix`.
+- Версия: `v0.6.91-project-cleanup.fix`.
 - Миграция структуры контента завершена: старые корни `Assets/Content` и `Assets/ScriptableObjects` удалены, а рабочие ассеты разнесены по `Assets/DataSO`, `Assets/Prefabs`, `Assets/Art` и `Assets/Generated`.
 - Папка данных тестового Run/Encounter теперь живёт в `Assets/DataSO/Test`, а генераторы баз, оружия и engine VFX переведены на новые корни.
+- Исправлены ошибки компиляции после миграции: обновлены `FindObjectOfType` на `FindAnyObjectByType`, а также заменены битые ссылки `shipDir` и `weaponDir` в `EquipmentUiSceneBuilder`.
 - Лишний `Assets/Generated/VFX/EngineFireFallback.png` удалён как неиспользуемый мусор.
 - Проверка показала, что `Assets/Settings`, `Assets/Shaders`, `Assets/Tests` и `Assets/Wave` пока нужны и не трогаются.
 
