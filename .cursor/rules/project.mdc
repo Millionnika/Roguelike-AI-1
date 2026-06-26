@@ -1,6 +1,11 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.99-autopilot-module-cooldowns.fix`.
+- Автопилот теперь повторно активирует готовые боевые модули по откату через `PlayerModuleController.TickAutopilotCombatModules()`.
+- `EnableAutopilotCombatModules()` включает режим автопрожима, а `SpaceCombatSceneController_RuntimeLoop` вызывает тик автопилота каждый кадр после `TickCooldowns()`.
+- Это позволяет `ShieldRep`, `ArmorRep`, `Afterburner` и ship ability автоматически запускаться снова после завершения cooldown, вместо одноразового включения при старте автопилота.
+- Текущий статус: ручной режим не менялся, автопилот стал циклическим потребителем готовых модулей.
 - Версия: `v0.6.99-basic-start-modules.fix`.
 - Стартовые корабли переведены обратно на базовые модули: `BasicReactor`, `BasicArmor`, `BasicEngine`.
 - Зелёные улучшенные модули оставлены как loot/upgrade-tier, но больше не выдаются на старте через `startingModules`.

@@ -21,6 +21,7 @@ public sealed class PlayerModuleController : MonoBehaviour
     private Action<ModuleState> updateModuleVisual;
     private Action refreshEquipmentUi;
     private Func<ModuleState, bool> activateShipAbility;
+    private bool autopilotCombatModulesEnabled;
 
     internal List<ModuleState> Modules => modules;
     internal IReadOnlyList<ModuleState> ReadOnlyModules => modules;
@@ -79,6 +80,7 @@ public sealed class PlayerModuleController : MonoBehaviour
 
     public void ResetModules()
     {
+        autopilotCombatModulesEnabled = false;
         for (int i = 0; i < modules.Count; i++)
         {
             modules[i].Active = false;
@@ -282,10 +284,40 @@ public sealed class PlayerModuleController : MonoBehaviour
 
     public void EnableAutopilotCombatModules()
     {
+        autopilotCombatModulesEnabled = true;
         SetModuleActive(ModuleType.Weapon, true);
         SetModuleActive(ModuleType.ShieldRep, true);
         SetModuleActive(ModuleType.ArmorRep, true);
         SetModuleActive(ModuleType.Afterburner, true);
+    }
+
+    public void TickAutopilotCombatModules()
+    {
+        if (!autopilotCombatModulesEnabled)
+        {
+            return;
+        }
+
+        for (int i = 0; i < modules.Count; i++)
+        {
+            ModuleState module = modules[i];
+            if (module == null || module.CooldownRemaining > 0f)
+            {
+                continue;
+            }
+
+            switch (module.Type)
+            {
+                case ModuleType.ShieldRep:
+                case ModuleType.ArmorRep:
+                case ModuleType.Afterburner:
+                    TryActivateBurstModule(module);
+                    break;
+                case ModuleType.ShipAbility:
+                    TryActivateShipAbility(module);
+                    break;
+            }
+        }
     }
 
     internal bool TryActivateReadyShipAbility()

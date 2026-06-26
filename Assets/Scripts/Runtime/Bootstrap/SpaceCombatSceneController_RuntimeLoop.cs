@@ -679,6 +679,10 @@ public partial class SpaceCombatSceneController
         }
 
         playerModuleController?.TickCooldowns(deltaTime);
+        if (autoPilotEnabled)
+        {
+            playerModuleController?.TickAutopilotCombatModules();
+        }
         playerModuleController?.HandleHotkeys(keyboard);
         if (keyboard != null && keyboard.tKey.wasPressedThisFrame && targetingController != null)
         {
