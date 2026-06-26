@@ -39,9 +39,9 @@ MonoBehaviour:
   maxShield: 400
   maxArmor: 300
   maxHull: 280
-  capacitor: 1200
-  capacitorRechargeTime: 92
-  capacitorRechargeRate: 1.2
+  capacitor: 550
+  capacitorRechargeTime: 5
+  capacitorRechargeRate: 0.9
   scoreReward: 40
   scrapDropAmount: 0
   projectileDodgeChance: 0.15

@@ -9,11 +9,11 @@ public sealed class PlayerProgressionController : MonoBehaviour
     private const int LevelUpChoiceCount = 4;
     private const float FlatDamageBonus = 10f;
     private const float FlatDurabilityBonus = 250f;
-    private const float FlatCapacitorBonus = 500f;
+    private const float FlatCapacitorBonus = 250f;
     private const float ShieldRegenBonus = 8f;
     private const float ArmorRegenBonus = 6f;
     private const float HullRegenBonus = 3f;
-    private const float CapacitorRegenBonus = 0.6f;
+    private const float CapacitorRegenBonus = 0.25f;
     private const float WeaponRangeBonus = 4f;
     private const float PickupRangeBonus = 5f;
     private const float MissileExplosionRadiusBonus = 1.2f;

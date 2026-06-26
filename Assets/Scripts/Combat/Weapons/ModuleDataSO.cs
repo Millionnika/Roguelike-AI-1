@@ -27,7 +27,7 @@ public sealed class ModuleDataSO : ScriptableObject
     [Tooltip("Плоский бонус к максимальному объему энергии корабля.")]
     [Min(0f)] public float capacitorFlatBonus = 0f;
 
-    [Tooltip("Плоский бонус к скорости регенерации энергии корабля.")]
+    [Tooltip("Плоский бонус к силе импульса энергии корабля.")]
     [Min(0f)] public float capacitorRechargeRateBonus = 0f;
 
     [Header("Durability Bonuses")]

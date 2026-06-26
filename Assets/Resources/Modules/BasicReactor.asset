@@ -19,8 +19,8 @@ MonoBehaviour:
   scrapCost: 10
   dropWeight: 0.5
   droppable: 0
-  capacitorFlatBonus: 420
-  capacitorRechargeRateBonus: 0.32
+  capacitorFlatBonus: 180
+  capacitorRechargeRateBonus: 0.18
   shieldFlatBonus: 0
   armorFlatBonus: 0
   hullFlatBonus: 0

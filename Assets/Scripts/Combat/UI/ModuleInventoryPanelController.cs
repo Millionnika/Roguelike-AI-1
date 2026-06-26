@@ -1073,7 +1073,7 @@ private static string BuildModuleBonusText(ModuleDataSO module)
         builder.AppendLine("Бонусы:");
         bool hasBonus = false;
         AppendModuleBonus(builder, module.capacitorFlatBonus, "к запасу энергии", ref hasBonus, "0");
-        AppendModuleBonus(builder, module.capacitorRechargeRateBonus, "к регенерации энергии", ref hasBonus, "0.##");
+        AppendModuleBonus(builder, module.capacitorRechargeRateBonus, "к силе импульса энергии", ref hasBonus, "0.##");
         AppendModuleBonus(builder, module.shieldFlatBonus, "к щитам", ref hasBonus, "0");
         AppendModuleBonus(builder, module.armorFlatBonus, "к броне", ref hasBonus, "0");
         AppendModuleBonus(builder, module.hullFlatBonus, "к корпусу", ref hasBonus, "0");

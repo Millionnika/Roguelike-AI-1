@@ -15,7 +15,7 @@ MonoBehaviour:
   fireMode: 3
   damageProfile: {fileID: 0}
   damage: 22
-  cooldown: 0.95
+  cooldown: 2.8
   maxRange: 18
   firingAngle: 360
   spreadAngle: 0
@@ -39,8 +39,8 @@ MonoBehaviour:
   missileAimPauseSpeedMultiplier: 0.05
   missileBoostSpeedMultiplier: 2.8
   missileBoostAcceleration: 42
-  fireRate: 0.95
-  capacitorPerShot: 5
+  fireRate: 2.8
+  capacitorPerShot: 10
   requiredClass: 0
   icon: {fileID: -761887118410055393, guid: c4d375201ad035d418c8b02e2444571a, type: 3}
   visualPrefab: {fileID: 3957388841761390142, guid: d1478ad905f907044942ba413bacb94a, type: 3}

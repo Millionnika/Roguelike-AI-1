@@ -5,6 +5,8 @@ namespace SpaceFrontier.Player
     public sealed class PlayerStats
     {
         private const float DefaultEnergyShare = 1f / 3f;
+        private const float PassiveCapacitorRegenPerSecond = 1f;
+        private const float CapacitorPulseBaseAmount = 4f;
         private const float EnergyMultiplierPerShare = 1.25f;
         private const float EnergyMultiplierMin = 0.75f;
         private const float EnergyMultiplierMax = 1.5f;
@@ -41,6 +43,7 @@ namespace SpaceFrontier.Player
         private float weaponEnergyMultiplier = 1f;
         private float shieldEnergyMultiplier = 1f;
         private float engineEnergyMultiplier = 1f;
+        private float capacitorPulseTimer;
 
         public float WeaponEnergyShare { get; private set; } = DefaultEnergyShare;
         public float ShieldEnergyShare { get; private set; } = DefaultEnergyShare;
@@ -116,15 +119,39 @@ namespace SpaceFrontier.Player
 
         public void UpdateCapacitor(float deltaTime)
         {
-            if (Capacitor >= MaxCapacitor)
+            if (deltaTime <= 0f || MaxCapacitor <= 0f)
             {
                 return;
             }
 
-            float percent = Capacitor / MaxCapacitor;
-            float rechargeCurve = Mathf.Max(0.25f, 3.2f * percent * (1f - percent));
-            float maxRechargePerSecond = (MaxCapacitor / CapacitorRechargeTime) * 2.55f * Mathf.Max(0.1f, CapacitorRechargeRate);
-            Capacitor = Mathf.Min(MaxCapacitor, Capacitor + maxRechargePerSecond * rechargeCurve * deltaTime);
+            if (Capacitor >= MaxCapacitor)
+            {
+                capacitorPulseTimer = 0f;
+                return;
+            }
+
+            // Пассивная генерация остаётся всегда, но теперь она очень мягкая.
+            Capacitor = Mathf.Min(MaxCapacitor, Capacitor + PassiveCapacitorRegenPerSecond * deltaTime);
+            if (Capacitor >= MaxCapacitor)
+            {
+                capacitorPulseTimer = 0f;
+                return;
+            }
+
+            // Основной импульс реактора срабатывает раз в цикл и зависит от текущего мультипликатора.
+            capacitorPulseTimer += deltaTime;
+            float pulseInterval = Mathf.Max(0.1f, CapacitorRechargeTime);
+            while (capacitorPulseTimer >= pulseInterval)
+            {
+                capacitorPulseTimer -= pulseInterval;
+                float pulseAmount = CapacitorPulseBaseAmount * Mathf.Max(0.1f, CapacitorRechargeRate);
+                Capacitor = Mathf.Min(MaxCapacitor, Capacitor + pulseAmount);
+                if (Capacitor >= MaxCapacitor)
+                {
+                    capacitorPulseTimer = 0f;
+                    break;
+                }
+            }
         }
 
         public void UpdatePassiveRecovery(float deltaTime)

@@ -87,9 +87,9 @@ public sealed class ShipDataSO : ScriptableObject
     public float maxHull = 220f;
     [Tooltip("Емкость энергии (capacitor).")]
     public float capacitor = 1200f;
-    [Tooltip("Время до начала/полного цикла регенерации энергии (legacy логика).")]
+    [Tooltip("Интервал между импульсами энергии реактора, в секундах.")]
     public float capacitorRechargeTime = 92f;
-    [Tooltip("Скорость регенерации энергии.")]
+    [Tooltip("Множитель силы импульса энергии реактора.")]
     [Min(0.1f)] public float capacitorRechargeRate = 1.2f;
     [Tooltip("Очки за уничтожение этого корабля.")]
     [Min(0)] public int scoreReward = 40;

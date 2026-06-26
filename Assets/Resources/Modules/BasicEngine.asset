@@ -20,7 +20,7 @@ MonoBehaviour:
   dropWeight: 0.5
   droppable: 0
   capacitorFlatBonus: 0
-  capacitorRechargeRateBonus: 0.08
+  capacitorRechargeRateBonus: 0.02
   shieldFlatBonus: 0
   armorFlatBonus: 0
   hullFlatBonus: 0

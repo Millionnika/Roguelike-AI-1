@@ -1,14 +1,19 @@
 ﻿# Project Memory
 
 ## Последнее изменение
-- Версия: `v0.6.94-testscene-burst-modules.fix`.
-- В `PlayerModuleController` перевёл боевые модули на burst/cooldown-логику: Shield Rep, Armor Rep, Afterburner и ship ability теперь активируются отдельным действием и уходят в откат, а не держат постоянный расход энергии.
-- Добавлены runtime-поля `EffectDuration` и `EffectRemaining` в `ModuleState`, чтобы у каждого модуля было своё короткое активное окно и отдельный таймер.
-- `CombatService.UpdateModules()` больше не жжёт capacitor по секундам для утилитарных модулей; afterburner держит скорость только во время эффекта, а щит/броня лечатся импульсом при активации.
-- `TestSceneBalanceBootstrap` теперь подстраивает cooldown, стоимость и длительность эффекта модулей отдельно от пассивных бонусов корабля.
-- Основная `GameScene` не тронута: эксперимент остался изолирован в `TestScene`.
-- Ранее проведённая миграция структуры контента по `Assets/DataSO`, `Assets/Prefabs`, `Assets/Art` и `Assets/Generated` сохранена.
-- Проверка по коду: `SpaceCombatSceneController_RuntimeLoop` продолжает тиковaть модули, а cooldown overlay уже подходит под новый burst-паттерн.
+- Версия: `v0.6.96-module-data-restoration.fix`.
+- Восстановлены отсутствующие `ModuleDataSO` assets в `Assets/DataSO/Modules/`: `Armor`, `BasicArmor`, `Engine`, `BasicEngine`.
+- Эти ассеты повторяют актуальные значения из `Assets/Resources/Modules/`, чтобы восстановить потерянную структуру после переноса без изменения runtime-ссылок.
+- Текущий статус: модульные данные снова лежат и в `Resources`, и в `DataSO`, но `Resources` остаётся runtime-источником загрузки через `Resources.Load`.
+- Проверка после восстановления: новые файлы созданы, других правок в `Modules` не трогал.
+- Версия: `v0.6.95-energy-reactor-balance.fix`.
+- `PlayerStats.UpdateCapacitor()` переведён на новый режим: пассивная генерация энергии теперь фиксирована на `1` энергии в секунду, а отдельный импульс реактора срабатывает раз в `5` секунд и масштабируется через `CapacitorRechargeRate`.
+- `ShipDataSO.capacitorRechargeTime` теперь используется как интервал энергетического цикла, а `capacitorRechargeRate` как множитель силы импульса; tooltip'ы и UI-подписи обновлены под этот смысл.
+- Стартовые корабли и базовые модули урезаны по энергии: `Aegis`, `AeXia`, `Tonna`, `AxeMini`, `E1`, `Dron_L1`, `Boss`, `BasicReactor`, `Reactor`, `BasicEngine` и `Engine` больше не дают слишком жирный стартовый запас.
+- Все основные weapon assets и base weapon assets переведены в темп примерно `1-3` секунды на выстрел, а `capacitorPerShot` поднят там, где расход энергии должен ощущаться.
+- `SpaceCombatTextCatalog`, `ModuleDataSO` и `ModuleInventoryPanelController` переименовали описание бонусов энергии в термины импульса, чтобы UI совпадал с новой моделью.
+- Текущая цель по балансу: энергия должна быть дефицитным ресурсом, а реактор и апгрейды энергии должны снова ощущаться как осмысленное улучшение, а не как косметика.
+- Проверка: `git diff --check` чистый; изменённая `GameScene.unity` остаётся чужим/отдельным изменением и не трогалась.
 
 - Версия: `v0.6.88-raider-weapon-pose-fix.fix`.
 - Исправлена причина неправильного вращения орудий рейдерской базы: 4 одинаковых орудия `Base_Raider_Railgun_360` имели разные локальные `WeaponMount/Muzzle` offsets.

@@ -100,11 +100,11 @@ internal sealed class SpaceCombatLocalizationService : ILocalizationService
             case "perk_flat_shield": return ru ? "Щит +250" : "Shield +250";
             case "perk_flat_armor": return ru ? "Броня +250" : "Armor +250";
             case "perk_flat_hull": return ru ? "Корпус +250" : "Hull +250";
-            case "perk_flat_capacitor": return ru ? "Объём энергии +500" : "Capacitor capacity +500";
+            case "perk_flat_capacitor": return ru ? "Объём энергии +250" : "Capacitor capacity +250";
             case "perk_regen_shield": return ru ? "Регенерация щита +8/с" : "Shield regeneration +8/s";
             case "perk_regen_armor": return ru ? "Регенерация брони +6/с" : "Armor regeneration +6/s";
             case "perk_regen_hull": return ru ? "Регенерация корпуса +3/с" : "Hull regeneration +3/s";
-            case "perk_regen_capacitor": return ru ? "Регенерация энергии +0.6" : "Capacitor regeneration +0.6";
+            case "perk_regen_capacitor": return ru ? "Импульс энергии +0.25" : "Energy pulse +0.25";
             case "perk_weapon_range": return ru ? "Дальность поражения +4" : "Weapon range +4";
             case "perk_pickup_range": return ru ? "Дальность сбора +5" : "Pickup range +5";
             case "perk_double_shot": return ru ? "Двойной выстрел" : "Double shot";

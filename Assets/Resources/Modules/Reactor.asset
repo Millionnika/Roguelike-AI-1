@@ -229,5 +229,5 @@ MonoBehaviour:
   scrapCost: 25
   dropWeight: 1
   droppable: 1
-  capacitorFlatBonus: 250
-  capacitorRechargeRateBonus: 0.45
+  capacitorFlatBonus: 260
+  capacitorRechargeRateBonus: 0.28
