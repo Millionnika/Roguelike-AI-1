@@ -2,6 +2,10 @@
 
 ## Последнее изменение
 - Версия: `v0.6.97-module-folder-organization.fix`.
+- Исправлен broken `icon` PPtr в `Assets/DataSO/Modules/Reactor/Reactor.asset` и синхронно в `Assets/Resources/Modules/Reactor.asset`: теперь ссылка безопасно пустая, чтобы консоль не ругалась на несуществующий local file identifier.
+- `ModulePickup_Reactor.prefab` оставлен, потому что это отдельный pickup prefab для мира: он отвечает за Rigidbody2D, collider, sprite и `ModulePickupBehaviour`, а `ModuleDataSO` хранит только данные модуля.
+- Текущий статус: структура модулей по папкам сохранена, reactor data больше не даёт broken PPtr warnings.
+- Версия: `v0.6.97-module-folder-organization.fix`.
 - Приведена структура модулей к папкам по типам: `Assets/DataSO/Modules/Armor`, `Assets/DataSO/Modules/Engine`, `Assets/DataSO/Modules/Reactor`.
 - В `Assets/DataSO/Modules/Reactor/` восстановлены `BasicReactor.asset` и `Reactor.asset`, чтобы папка больше не была пустой.
 - `Assets/DataSO/Modules` теперь не содержит корневых `ModuleDataSO` assets; все модули лежат в подкаталогах.
