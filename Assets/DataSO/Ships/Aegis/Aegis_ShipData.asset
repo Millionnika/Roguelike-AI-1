@@ -57,9 +57,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b42bd98f441922549a4c41e53a9500e0, type: 2}
   - {fileID: 11400000, guid: b42bd98f441922549a4c41e53a9500e0, type: 2}
   startingModules:
-  - {fileID: 11400000, guid: 1d7c8c3ae4f546ad8f1f3d7f4c0df0f2, type: 2}
-  - {fileID: 11400000, guid: 2884d0d2216f41399f1b7e04bb1c381b, type: 2}
-  - {fileID: 11400000, guid: 0cc6389ee86b43a4b6fc059f42d6b6bb, type: 2}
+  - {fileID: 11400000, guid: 6f4d4e7d1d3c4f50a5a49d6c8df8c4e1, type: 2}
+  - {fileID: 11400000, guid: 86deb6aaa00c43d5a1bc955cef82b135, type: 2}
+  - {fileID: 11400000, guid: 9ebec036f9d94c9d8a7cbfbfd56a04d4, type: 2}
   lootModules: []
   moduleDropChance: 0.18
   shipAbility: 2
