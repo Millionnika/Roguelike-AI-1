@@ -1,6 +1,11 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.97-module-folder-organization.fix`.
+- Приведена структура модулей к папкам по типам: `Assets/DataSO/Modules/Armor`, `Assets/DataSO/Modules/Engine`, `Assets/DataSO/Modules/Reactor`.
+- В `Assets/DataSO/Modules/Reactor/` восстановлены `BasicReactor.asset` и `Reactor.asset`, чтобы папка больше не была пустой.
+- `Assets/DataSO/Modules` теперь не содержит корневых `ModuleDataSO` assets; все модули лежат в подкаталогах.
+- Проверка: структура подготовлена для коммита, runtime-ссылки не менялись.
 - Версия: `v0.6.96-module-data-restoration.fix`.
 - Восстановлены отсутствующие `ModuleDataSO` assets в `Assets/DataSO/Modules/`: `Armor`, `BasicArmor`, `Engine`, `BasicEngine`.
 - Эти ассеты повторяют актуальные значения из `Assets/Resources/Modules/`, чтобы восстановить потерянную структуру после переноса без изменения runtime-ссылок.

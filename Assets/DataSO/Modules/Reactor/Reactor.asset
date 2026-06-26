@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f54a7f6d635bb14ba4a519add3fca30, type: 3}
+  m_Name: Reactor
+  m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
+  displayName: Reactor
+  icon: {fileID: -3287826937294148423}
+  category: 3
+  rarity: 1
+  scrapCost: 25
+  dropWeight: 1
+  droppable: 1
+  capacitorFlatBonus: 260
+  capacitorRechargeRateBonus: 0.28
+  shieldFlatBonus: 0
+  armorFlatBonus: 0
+  hullFlatBonus: 0
+  speedFlatBonus: 0
+  accelerationFlatBonus: 0
