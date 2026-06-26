@@ -43368,7 +43368,7 @@ MonoBehaviour:
   rewardChoicePresenter: {fileID: 0}
   moduleInventoryPanelController: {fileID: 0}
   runRewardController: {fileID: 0}
-  guaranteedFirstKillModuleDrop: {fileID: 11400000, guid: 2df0a35b9180829499920e59fcf103c7, type: 2}
+  guaranteedFirstKillModuleDrop: {fileID: 11400000, guid: 1d7c8c3ae4f546ad8f1f3d7f4c0df0f2, type: 2}
   guaranteedFirstKillModuleDrops: []
   guaranteedFirstKillModulePickupPrefab: {fileID: 494221603881980090, guid: ad1078704715aef4ea39f9080d6f5bb1, type: 3}
   sectorObjectiveController: {fileID: 0}

@@ -1,1 +1,1 @@
-v0.6.97-module-folder-organization.fix
+v0.6.98-module-dataso-migration.fix

@@ -1,6 +1,11 @@
 ﻿# Project Memory
 
 ## Последнее изменение
+- Версия: `v0.6.98-module-dataso-migration.fix`.
+- Перенесены runtime-ссылки модулей на `Assets/DataSO/Modules`: `ShipDataSO.startingModules` в кораблях и `guaranteedFirstKillModuleDrop` в сценах теперь указывают на новую структуру.
+- `Assets/Scenes/GameScene.unity` и `Assets/Scenes/TestScene.unity` переведены на `Reactor` из `DataSO/Modules`, чтобы first-kill drop больше не тянул старый `Resources` путь.
+- Это делает `Assets/DataSO/Modules` рабочим источником правды для loadout и дропа, а не только организационной копией.
+- Проверка: старые `Resources/Modules` ссылки в местах назначения заменены; остаются только icon-ссылки на общий art asset.
 - Версия: `v0.6.97-module-folder-organization.fix`.
 - Исправлен broken `icon` PPtr в `Assets/DataSO/Modules/Reactor/Reactor.asset` и синхронно в `Assets/Resources/Modules/Reactor.asset`: теперь ссылка безопасно пустая, чтобы консоль не ругалась на несуществующий local file identifier.
 - `ModulePickup_Reactor.prefab` оставлен, потому что это отдельный pickup prefab для мира: он отвечает за Rigidbody2D, collider, sprite и `ModulePickupBehaviour`, а `ModuleDataSO` хранит только данные модуля.
