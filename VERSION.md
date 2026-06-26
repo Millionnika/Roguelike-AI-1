@@ -1,1 +1,1 @@
-v0.6.91-project-cleanup.fix
+v0.6.92-project-cleanup.fix
