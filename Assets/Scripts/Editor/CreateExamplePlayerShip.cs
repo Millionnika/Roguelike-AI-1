@@ -7,8 +7,8 @@ public static class CreateExamplePlayerShip
 {
     private const string GeneratedArtDir = "Assets/Art/Generated";
     private const string PrefabDir = "Assets/Prefabs/Ships";
-    private const string WeaponDir = "Assets/Data/Weapons";
-    private const string ShipDir = "Assets/Data/Ships";
+    private const string WeaponDir = "Assets/DataSO/Examples/Weapons";
+    private const string ShipDir = "Assets/DataSO/Examples/Ships";
 
     private const string HullSpritePath = GeneratedArtDir + "/PlayerExample_Hull.png";
     private const string AuraSpritePath = GeneratedArtDir + "/PlayerExample_Aura.png";
@@ -23,6 +23,8 @@ public static class CreateExamplePlayerShip
     {
         EnsureDirectory(GeneratedArtDir);
         EnsureDirectory(PrefabDir);
+        EnsureDirectory("Assets/DataSO");
+        EnsureDirectory("Assets/DataSO/Examples");
         EnsureDirectory(WeaponDir);
         EnsureDirectory(ShipDir);
 

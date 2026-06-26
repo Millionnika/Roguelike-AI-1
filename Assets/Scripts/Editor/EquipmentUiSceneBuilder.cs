@@ -9,11 +9,11 @@ public static class EquipmentUiSceneBuilder
 {
     private const string PrefabPath = "Assets/Prefabs/UI/SlotUI.prefab";
     private const string ExampleShipPrefabPath = "Assets/Prefabs/Ships/PlayerShip_Example.prefab";
-    private const string ExampleWeaponPath = "Assets/Data/Weapons/WD_ExamplePulse.asset";
-    private const string ExampleShipDataPath = "Assets/Data/Ships/SD_ExampleVanguard.asset";
-    private const string FactoryRootDir = "Assets/Content/Ships";
-    private const string WeaponFactoryRootDir = "Assets/Content/Weapons";
-    private const string RailgunVisualSpritePath = "Assets/Content/Weapons/Рельсотрончик/RailgunWeaponVisual.png";
+    private const string ExampleWeaponPath = "Assets/DataSO/Examples/Weapons/WD_ExamplePulse.asset";
+    private const string ExampleShipDataPath = "Assets/DataSO/Examples/Ships/SD_ExampleVanguard.asset";
+    private const string FactoryRootDir = "Assets/DataSO/Ships";
+    private const string WeaponFactoryRootDir = "Assets/DataSO/Weapons";
+    private const string RailgunVisualSpritePath = "Assets/Art/Weapons/Рельсотрончик/RailgunWeaponVisual.png";
 
     public static void Build()
     {
@@ -177,10 +177,15 @@ public static class EquipmentUiSceneBuilder
     private static string GetExpectedShipPrefabPath(string shipDataPath, ShipDataSO shipData)
     {
         string directory = Path.GetDirectoryName(shipDataPath)?.Replace("\\", "/");
-        string safeName = SanitizeName(!string.IsNullOrWhiteSpace(shipData.displayName) ? shipData.displayName : shipData.name.Replace("_ShipData", string.Empty));
-        return string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(safeName)
+        string shipName = string.IsNullOrEmpty(directory) ? string.Empty : Path.GetFileName(directory);
+        if (string.IsNullOrWhiteSpace(shipName))
+        {
+            shipName = SanitizeName(!string.IsNullOrWhiteSpace(shipData.displayName) ? shipData.displayName : shipData.name.Replace("_ShipData", string.Empty));
+        }
+
+        return string.IsNullOrEmpty(shipName)
             ? string.Empty
-            : directory + "/" + safeName + "_Prefab.prefab";
+            : "Assets/Prefabs/Ships/" + shipName + "/" + shipName + "_Prefab.prefab";
     }
 
     internal static void BuildShipFromFactory(
@@ -207,13 +212,17 @@ public static class EquipmentUiSceneBuilder
             return;
         }
 
-        EnsureFolder("Assets/Content");
+        EnsureFolder("Assets/Prefabs");
+        EnsureFolder("Assets/Prefabs/Ships");
+        EnsureFolder("Assets/DataSO");
         EnsureFolder(FactoryRootDir);
-        string shipDir = FactoryRootDir + "/" + safeName;
-        EnsureFolder(shipDir);
+        string shipPrefabDir = "Assets/Prefabs/Ships/" + safeName;
+        string shipDataDir = FactoryRootDir + "/" + safeName;
+        EnsureFolder(shipPrefabDir);
+        EnsureFolder(shipDataDir);
 
-        string prefabPath = shipDir + "/" + safeName + "_Prefab.prefab";
-        string shipDataPath = shipDir + "/" + safeName + "_ShipData.asset";
+        string prefabPath = shipPrefabDir + "/" + safeName + "_Prefab.prefab";
+        string shipDataPath = shipDataDir + "/" + safeName + "_ShipData.asset";
 
         bool prefabExists = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
         bool shipDataExists = AssetDatabase.LoadAssetAtPath<ShipDataSO>(shipDataPath) != null;
@@ -252,9 +261,10 @@ public static class EquipmentUiSceneBuilder
     {
         EnsureFolder("Assets/Prefabs");
         EnsureFolder("Assets/Prefabs/Ships");
-        EnsureFolder("Assets/Data");
-        EnsureFolder("Assets/Data/Ships");
-        EnsureFolder("Assets/Data/Weapons");
+        EnsureFolder("Assets/DataSO");
+        EnsureFolder("Assets/DataSO/Examples");
+        EnsureFolder("Assets/DataSO/Examples/Ships");
+        EnsureFolder("Assets/DataSO/Examples/Weapons");
 
         GameObject shipPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ExampleShipPrefabPath);
         if (shipPrefab == null)
@@ -424,14 +434,18 @@ public static class EquipmentUiSceneBuilder
         projectileTrailScale = Mathf.Max(0.01f, projectileTrailScale);
         detachedTrailLifetime = Mathf.Max(0f, detachedTrailLifetime);
 
-        EnsureFolder("Assets/Content");
+        EnsureFolder("Assets/Prefabs");
+        EnsureFolder("Assets/Prefabs/Weapons");
+        EnsureFolder("Assets/DataSO");
         EnsureFolder(WeaponFactoryRootDir);
-        string weaponDir = WeaponFactoryRootDir + "/" + safeName;
-        EnsureFolder(weaponDir);
+        string weaponDataDir = WeaponFactoryRootDir + "/" + safeName;
+        string weaponPrefabDir = "Assets/Prefabs/Weapons/" + safeName;
+        EnsureFolder(weaponDataDir);
+        EnsureFolder(weaponPrefabDir);
 
-        string weaponDataPath = weaponDir + "/" + safeName + "_WeaponData.asset";
-        string projectilePrefabPath = weaponDir + "/" + safeName + "_Projectile.prefab";
-        string visualPrefabPath = weaponDir + "/" + safeName + "_WeaponVisual.prefab";
+        string weaponDataPath = weaponDataDir + "/" + safeName + "_WeaponData.asset";
+        string projectilePrefabPath = weaponPrefabDir + "/" + safeName + "_Projectile.prefab";
+        string visualPrefabPath = weaponPrefabDir + "/" + safeName + "_WeaponVisual.prefab";
 
         bool dataExists = AssetDatabase.LoadAssetAtPath<WeaponDataSO>(weaponDataPath) != null;
         bool projectileExists = AssetDatabase.LoadAssetAtPath<GameObject>(projectilePrefabPath) != null;
@@ -1095,7 +1109,7 @@ public sealed class ShipFactoryWizard : ScriptableWizard
         engineVfxScale = Mathf.Max(0.01f, engineVfxScale);
         enginePointsCount = Mathf.Max(1, enginePointsCount);
         errorString = string.Empty;
-        helpString = "Build Ship создаст prefab и ShipDataSO в Assets/Content/Ships/<ShipName>.";
+        helpString = "Build Ship создаст prefab в Assets/Prefabs/Ships/<ShipName> и ShipDataSO в Assets/DataSO/Ships/<ShipName>.";
         isValid = true;
     }
 

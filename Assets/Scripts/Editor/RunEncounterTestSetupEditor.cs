@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 public static class RunEncounterTestSetupEditor
 {
-    private const string RootFolder = "Assets/ScriptableObjects/Roguelike/Test";
+    private const string RootFolder = "Assets/DataSO/Test";
     private const string EncountersFolder = RootFolder + "/Encounters";
     private const string ConfigsFolder = RootFolder + "/Configs";
     private const string PoolsFolder = RootFolder + "/Pools";

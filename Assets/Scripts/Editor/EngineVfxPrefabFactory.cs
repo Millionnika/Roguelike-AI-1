@@ -4,8 +4,8 @@ using UnityEngine;
 
 public static class EngineVfxPrefabFactory
 {
-    internal const string VfxFolder = "Assets/Content/VFX";
-    internal const string EngineFolder = "Assets/Content/VFX/Engine";
+    internal const string VfxFolder = "Assets/Generated/VFX";
+    internal const string EngineFolder = "Assets/Generated/VFX/Engine";
 
     [MenuItem("Tools/Roguelike/VFX/Create Engine VFX Prefab")]
     public static void OpenWizard()
@@ -22,7 +22,6 @@ public static class EngineVfxPrefabFactory
             return;
         }
 
-        EnsureFolder("Assets/Content", "VFX");
         EnsureFolder(VfxFolder, "Engine");
 
         string prefabPath = EngineFolder + "/" + safeName + ".prefab";
@@ -174,7 +173,7 @@ public sealed class EngineVfxPrefabWizard : ScriptableWizard
         maxParticles = Mathf.Max(1, maxParticles);
 
         errorString = string.Empty;
-        helpString = "Создаёт редактируемый prefab эффекта двигателя в Assets/Content/VFX/Engine/<VFXName>.prefab.";
+        helpString = "Создаёт редактируемый prefab эффекта двигателя в Assets/Generated/VFX/Engine/<VFXName>.prefab.";
         isValid = true;
     }
 

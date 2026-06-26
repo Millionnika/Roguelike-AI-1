@@ -42,7 +42,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
     private const string ThrusterRootName = "Thruster";
     private const string PrefabInstanceChildName = "EngineVFX_Instance";
     private const string FallbackChildName = "EngineVFX_Fallback";
-    private const string DefaultEngineVfxPath = "Assets/Content/VFX/Engine/EngineVFX_Default.prefab";
+    private const string DefaultEngineVfxPath = "Assets/Generated/VFX/Engine/EngineVFX_Default.prefab";
 
     private SpriteRenderer[] fireRenderers;
     private Color[] baseColors;

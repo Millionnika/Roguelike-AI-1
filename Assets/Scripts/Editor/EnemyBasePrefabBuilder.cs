@@ -5,12 +5,12 @@ using UnityEngine;
 
 public static class EnemyBasePrefabBuilder
 {
-    private const string RootDir = "Assets/Content/Bases";
-    private const string SharedDir = RootDir + "/Shared";
+    private const string RootDir = "Assets/Prefabs/Bases";
+    private const string SharedDir = "Assets/Art/Bases/Shared";
     private const string RaiderDir = RootDir + "/RaiderLair";
     private const string PirateDir = RootDir + "/PirateLair";
     private const string AlliedDir = RootDir + "/AlliedRepairBase";
-    private const string BaseWeaponsDir = RootDir + "/Weapons";
+    private const string BaseWeaponsDir = "Assets/DataSO/Bases/Weapons";
 
     private const string RaiderPrefabPath = RaiderDir + "/RaiderLair_Prefab.prefab";
     private const string PiratePrefabPath = PirateDir + "/PirateLair_Prefab.prefab";
@@ -24,20 +24,20 @@ public static class EnemyBasePrefabBuilder
     private const string AlliedBodySpritePath = SharedDir + "/AlliedRepairBase_Body.png";
     private const string GlowSpritePath = SharedDir + "/Lair_Glow.png";
 
-    private const string RaiderShipDataPath = "Assets/Content/Ships/Dron_L1/Dron_L1_ShipData.asset";
-    private const string PirateShipDataPath = "Assets/Content/Ships/E1/E1_ShipData.asset";
+    private const string RaiderShipDataPath = "Assets/DataSO/Ships/Dron_L1/Dron_L1_ShipData.asset";
+    private const string PirateShipDataPath = "Assets/DataSO/Ships/E1/E1_ShipData.asset";
     private const string ShieldSpritePath = "Assets/Sprites/Shield.png";
-    private const string SourceMissileWeaponPath = "Assets/Content/Weapons/Missile/Missile_WeaponData.asset";
-    private const string SourceRailgunWeaponPath = "Assets/Content/Weapons/Рельсотрончик/Рельсотрончик_WeaponData.asset";
-    private const string SourceMinigunWeaponPath = "Assets/Content/Weapons/Minigan505/Minigan505_WeaponData.asset";
+    private const string SourceMissileWeaponPath = "Assets/DataSO/Weapons/Missile/Missile_WeaponData.asset";
+    private const string SourceRailgunWeaponPath = "Assets/DataSO/Weapons/Рельсотрончик/Рельсотрончик_WeaponData.asset";
+    private const string SourceMinigunWeaponPath = "Assets/DataSO/Weapons/Minigan505/Minigan505_WeaponData.asset";
     private const int EnemyBaseWeaponSlotCount = 4;
     private const int AlliedBaseWeaponSlotCount = 3;
 
     [MenuItem("Tools/Roguelike/Bases/Create Base Weapons (360)")]
     public static void CreateBaseWeapons()
     {
-        EnsureFolder("Assets/Content");
-        EnsureFolder(RootDir);
+        EnsureFolder("Assets/DataSO");
+        EnsureFolder("Assets/DataSO/Bases");
         EnsureFolder(BaseWeaponsDir);
 
         WeaponDataSO sourceMissile = LoadWeaponTemplate(SourceMissileWeaponPath);
@@ -82,13 +82,16 @@ public static class EnemyBasePrefabBuilder
     [MenuItem("Tools/Roguelike/Bases/Create Base Prefabs")]
     public static void CreateBasePrefabs()
     {
-        EnsureFolder("Assets/Content");
-        EnsureFolder(RootDir);
+        EnsureFolder("Assets/DataSO");
+        EnsureFolder(BaseWeaponsDir);
+        EnsureFolder("Assets/Art");
+        EnsureFolder("Assets/Art/Bases");
         EnsureFolder(SharedDir);
+        EnsureFolder("Assets/Prefabs");
+        EnsureFolder(RootDir);
         EnsureFolder(RaiderDir);
         EnsureFolder(PirateDir);
         EnsureFolder(AlliedDir);
-        EnsureFolder(BaseWeaponsDir);
 
         CreateBaseWeapons();
         WeaponDataSO pirateBaseWeapon = AssetDatabase.LoadAssetAtPath<WeaponDataSO>(PirateBaseWeaponPath);

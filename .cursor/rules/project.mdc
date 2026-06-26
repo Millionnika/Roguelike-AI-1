@@ -1,11 +1,11 @@
 ﻿# Project Memory
 
 ## Последнее изменение
-- Версия: `v0.6.89-project-cleanup.fix`.
-- Проведена первая зачистка проекта: удалён лишний `Assets/Screenshots/`, убран корневой HTML-файл `Eve Gemini + DeepSeek.html`, и `SampleScene` выведена из build/settings.
-- В `ProjectSettings/EditorBuildSettings.asset` удалена `Assets/Scenes/SampleScene.unity`, а `templateDefaultScene` переназначена на `Assets/Scenes/MainMenuScene.unity`.
-- В `.gitignore` добавлены правила для `Assets/Screenshots/` и `ProfilerCaptures/`, чтобы не возвращался генерируемый мусор.
-- Проверка перед удалением показала, что `SampleScene` была нужна только в настройках проекта, без других ссылок в коде/сценах.
+- Версия: `v0.6.90-project-cleanup.fix`.
+- Миграция структуры контента завершена: старые корни `Assets/Content` и `Assets/ScriptableObjects` удалены, а рабочие ассеты разнесены по `Assets/DataSO`, `Assets/Prefabs`, `Assets/Art` и `Assets/Generated`.
+- Папка данных тестового Run/Encounter теперь живёт в `Assets/DataSO/Test`, а генераторы баз, оружия и engine VFX переведены на новые корни.
+- Лишний `Assets/Generated/VFX/EngineFireFallback.png` удалён как неиспользуемый мусор.
+- Проверка показала, что `Assets/Settings`, `Assets/Shaders`, `Assets/Tests` и `Assets/Wave` пока нужны и не трогаются.
 
 - Версия: `v0.6.88-raider-weapon-pose-fix.fix`.
 - Исправлена причина неправильного вращения орудий рейдерской базы: 4 одинаковых орудия `Base_Raider_Railgun_360` имели разные локальные `WeaponMount/Muzzle` offsets.
@@ -91,7 +91,7 @@
 ## Архитектура
 - Проект разделен по доменам, а не по слоям Unity-специфично.
 - Основная логика находится в `Assets/Scripts/`, отдельно вынесены `Editor`, `Runtime/Bootstrap`, `Data`, `Encounters`, `Combat`, `Player`, `Visuals`.
-- Конфиги и шаблоны боя/запуска хранятся в `ScriptableObject`-ассетах, сцены и визуальные префабы вынесены в `Assets/Scenes/`, `Assets/Prefabs/`, `Assets/Content/`.
+- Конфиги и шаблоны боя/запуска хранятся в `Assets/DataSO/`, визуальные и игровые префабы живут в `Assets/Prefabs/`, арт-ресурсы лежат в `Assets/Art/`, а генерируемый контент вынесен в `Assets/Generated/`.
 
 ## Ключевые папки
 - `Assets/Scripts/Combat/` — ядро боевой системы, сервисы, UI, спавн, оружие, презентеры.
@@ -102,9 +102,10 @@
 - `Assets/Scripts/Data/` — модели данных и каталоги текста.
 - `Assets/Scripts/Editor/` — editor-утилиты и генераторы ассетов/префабов.
 - `Assets/Wave/` — игровые конфиги, таймлайны волн, параметры ранов и карт.
-- `Assets/ScriptableObjects/Roguelike/` — дополнительные данные и тестовые наборы.
-- `Assets/Content/` — контент игры: корабли, оружие, VFX, базы, фабрично созданные ассеты.
-- `Assets/Prefabs/` — готовые префабы эффектов и UI.
+- `Assets/DataSO/` — игровые данные, ship/weapon SO, тестовые конфиги, базовые профили и фабричные data-assets.
+- `Assets/Prefabs/` — готовые префабы кораблей, оружия, баз, VFX и UI.
+- `Assets/Art/` — текстуры, иконки и другие арт-ассеты без логики.
+- `Assets/Generated/` — автосгенерированные временные или фабричные assets, которые не должны смешиваться с ручным контентом.
 - `Assets/Scenes/` — основные сцены: `MainMenuScene`, `GameScene`.
 - `Assets/Resources/` — ресурсы, доступные через `Resources.Load`.
 - `Assets/Settings/` — шаблоны/настройки сцены и рендер-пайплайна.
