@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -9,8 +9,8 @@ using SpaceFrontier.Player;
 [DisallowMultipleComponent]
 public sealed class PlayerModuleController : MonoBehaviour
 {
-    [Header("РњРѕРґСѓР»Рё РёРіСЂРѕРєР°")]
-    [Tooltip("РџР°РЅРµР»СЊ СЃР»РѕС‚РѕРІ РјРѕРґСѓР»РµР№ Р±РѕРµРІРѕРіРѕ HUD. РњРѕР¶РµС‚ Р±С‹С‚СЊ РЅР°Р·РЅР°С‡РµРЅР° РёР· authored HUD РёР»Рё СЃРѕР·РґР°РЅР° runtime-fallback.")]
+    [Header("Модули игрока")]
+    [Tooltip("Панель слотов модулей боевого HUD. Может быть назначена из authored HUD или создана runtime-fallback.")]
     [SerializeField] private RectTransform modulePanelRect;
 
     private readonly List<ModuleState> modules = new List<ModuleState>();
@@ -45,12 +45,13 @@ public sealed class PlayerModuleController : MonoBehaviour
         player = newPlayer;
     }
 
-    public void CreateModules(int moduleSlotCount, ShipDataSO ship)
+public void CreateModules(int moduleSlotCount, ShipDataSO ship)
     {
         modules.Clear();
-        bool hasShipAbility = ship != null && ship.shipAbility != ShipAbilityType.None;
-        int supportedSlots = Mathf.Clamp(Mathf.Max(1, moduleSlotCount + (hasShipAbility ? 1 : 0)), 1, 4);
+
         WeaponDataSO primaryWeapon = GetPrimaryWeapon(ship);
+        int supportedSlots = 5;
+
         modules.Add(CreateWeaponModule(primaryWeapon));
 
         if (supportedSlots > 1)
@@ -65,17 +66,17 @@ public sealed class PlayerModuleController : MonoBehaviour
 
         if (supportedSlots > 3)
         {
-            if (hasShipAbility)
-            {
-                modules.Add(CreateShipAbilityModule(ship));
-            }
-            else
-            {
-                modules.Add(CreateAfterburnerModule());
-            }
+            modules.Add(CreateAfterburnerModule());
         }
 
+        if (supportedSlots > 4)
+        {
+            modules.Add(CreateReactorModule());
+        }
+
+        modules.Add(CreateShipAbilityModule(ship));
         BindModuleSlots();
+        ResetModules();
     }
 
     public void ResetModules()
@@ -83,21 +84,27 @@ public sealed class PlayerModuleController : MonoBehaviour
         autopilotCombatModulesEnabled = false;
         for (int i = 0; i < modules.Count; i++)
         {
-            modules[i].Active = false;
-            modules[i].WeaponTimer = 0f;
-            modules[i].CooldownRemaining = 0f;
-            modules[i].EffectRemaining = 0f;
-            if (modules[i].Type == ModuleType.Afterburner && player != null)
+            ModuleState module = modules[i];
+            if (module == null)
+            {
+                continue;
+            }
+
+            module.Active = module.Type == ModuleType.Reactor;
+            module.WeaponTimer = 0f;
+            module.CooldownRemaining = 0f;
+            module.EffectRemaining = 0f;
+            if (module.Type == ModuleType.Afterburner && player != null)
             {
                 player.SpeedMultiplier = 1f;
             }
-            updateModuleVisual?.Invoke(modules[i]);
+            updateModuleVisual?.Invoke(module);
         }
 
         refreshEquipmentUi?.Invoke();
     }
 
-    public void ToggleModule(int index)
+public void ToggleModule(int index)
     {
         if (index < 0 || index >= modules.Count)
         {
@@ -105,25 +112,16 @@ public sealed class PlayerModuleController : MonoBehaviour
         }
 
         ModuleState module = modules[index];
-        if (module.Type == ModuleType.ShipAbility)
+        if (module.Type == ModuleType.Reactor)
         {
-            TryActivateShipAbility(module);
+            module.Active = true;
             return;
         }
 
-        if (module.Type == ModuleType.Weapon)
-        {
-            module.Active = !module.Active;
-
-            updateModuleVisual?.Invoke(module);
-            logMessage?.Invoke(module.Name + (module.Active ? Localize("log_module_on") : Localize("log_module_off")), "info");
-            return;
-        }
-
-        TryActivateBurstModule(module, false);
+        SetModuleActive(module.Type, !module.Active);
     }
 
-    public void TickCooldowns(float deltaTime)
+public void TickCooldowns(float deltaTime)
     {
         if (deltaTime <= 0f)
         {
@@ -138,27 +136,39 @@ public sealed class PlayerModuleController : MonoBehaviour
                 continue;
             }
 
+            if (module.Type == ModuleType.Reactor)
+            {
+                module.Active = true;
+                if (player != null)
+                {
+                    float regen = Mathf.Max(0f, module.CapPerSecond);
+                    player.Capacitor = Mathf.Min(player.MaxCapacitor, player.Capacitor + regen * deltaTime);
+                }
+
+                continue;
+            }
+
             if (module.CooldownRemaining > 0f)
             {
                 module.CooldownRemaining = Mathf.Max(0f, module.CooldownRemaining - deltaTime);
-                updateModuleVisual?.Invoke(module);
+            }
+
+            if (module.Active && module.CooldownRemaining <= 0f)
+            {
+                if (module.Type == ModuleType.ShipAbility)
+                {
+                    TryActivateShipAbility(module);
+                }
+                else
+                {
+                    TryActivateBurstModule(module, true);
+                }
             }
 
             if (module.EffectRemaining > 0f)
             {
                 module.EffectRemaining = Mathf.Max(0f, module.EffectRemaining - deltaTime);
-                if (module.EffectRemaining <= 0f)
-                {
-                    module.Active = false;
-                    if (module.Type == ModuleType.Afterburner && player != null)
-                    {
-                        player.SpeedMultiplier = 1f;
-                    }
-
-                    updateModuleVisual?.Invoke(module);
-                }
             }
-
         }
     }
 
@@ -245,7 +255,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         return true;
     }
 
-    internal bool SetModuleActive(ModuleType type, bool active)
+internal bool SetModuleActive(ModuleType type, bool active)
     {
         for (int i = 0; i < modules.Count; i++)
         {
@@ -255,36 +265,56 @@ public sealed class PlayerModuleController : MonoBehaviour
                 continue;
             }
 
-            if (module.Type == ModuleType.Weapon)
+            if (module.Type == ModuleType.Reactor)
             {
-                if (module.Active == active)
-                {
-                    return false;
-                }
-
-                module.Active = active;
-                updateModuleVisual?.Invoke(module);
+                module.Active = true;
+                module.CooldownRemaining = 0f;
+                module.EffectRemaining = 0f;
                 return true;
             }
 
-            if (active)
+            if (module.Active == active)
             {
-                return TryActivateBurstModule(module, false);
+                if (active)
+                {
+                    if (module.Type == ModuleType.ShipAbility)
+                    {
+                        TryActivateShipAbility(module);
+                    }
+                    else
+                    {
+                        TryActivateBurstModule(module, false);
+                    }
+                }
+
+                return true;
             }
 
-            if (!module.Active)
+            module.Active = active;
+            if (!active)
             {
-                return false;
+                module.CooldownRemaining = 0f;
+                module.EffectRemaining = 0f;
+
+                if (module.Type == ModuleType.Afterburner && player != null)
+                {
+                    player.SpeedMultiplier = 1f;
+                }
+
+                logMessage?.Invoke(module.Name + Localize("log_module_off"), "info");
+                return true;
             }
 
-            module.Active = false;
-            module.EffectRemaining = 0f;
-            if (module.Type == ModuleType.Afterburner && player != null)
+            if (module.Type == ModuleType.ShipAbility)
             {
-                player.SpeedMultiplier = 1f;
+                TryActivateShipAbility(module);
+            }
+            else
+            {
+                TryActivateBurstModule(module, false);
             }
 
-            updateModuleVisual?.Invoke(module);
+            logMessage?.Invoke(module.Name + Localize("log_module_on"), "info");
             return true;
         }
 
@@ -345,7 +375,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         return false;
     }
 
-    public void HandleHotkeys(Keyboard keyboard)
+public void HandleHotkeys(Keyboard keyboard)
     {
         if (keyboard == null)
         {
@@ -356,6 +386,8 @@ public sealed class PlayerModuleController : MonoBehaviour
         if (keyboard.digit2Key.wasPressedThisFrame) ToggleModule(1);
         if (keyboard.digit3Key.wasPressedThisFrame) ToggleModule(2);
         if (keyboard.digit4Key.wasPressedThisFrame) ToggleModule(3);
+        if (keyboard.digit5Key.wasPressedThisFrame) ToggleModule(4);
+        if (keyboard.digit6Key.wasPressedThisFrame) TryActivateReadyShipAbility();
     }
 
     public bool TryToggleModuleFromHud(Vector2 screenPosition)
@@ -379,7 +411,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         return false;
     }
 
-    public void BindModuleSlots(RectTransform panelRect)
+public void BindModuleSlots(RectTransform panelRect)
     {
         modulePanelRect = panelRect;
         BindModuleSlots();
@@ -392,7 +424,7 @@ public sealed class PlayerModuleController : MonoBehaviour
 
     private void BindModuleSlots()
     {
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
         {
             if (modulePanelRect == null)
             {
@@ -408,6 +440,7 @@ public sealed class PlayerModuleController : MonoBehaviour
             Image slotImage = slotTransform.GetComponent<Image>();
             TMP_Text slotKey = slotTransform.Find("Key") != null ? slotTransform.Find("Key").GetComponent<TMP_Text>() : null;
             TMP_Text slotTitle = slotTransform.Find("Label") != null ? slotTransform.Find("Label").GetComponent<TMP_Text>() : null;
+            Image slotIcon = EnsureSlotIcon(slotTransform);
             Image cooldownOverlay = EnsureCooldownOverlay(slotTransform);
             TMP_Text cooldownText = EnsureCooldownText(slotTransform);
 
@@ -418,6 +451,7 @@ public sealed class PlayerModuleController : MonoBehaviour
                 module.CooldownOverlay = cooldownOverlay;
                 module.SlotKey = slotKey;
                 module.SlotTitle = slotTitle;
+            module.SlotIcon = slotIcon;
                 module.CooldownText = cooldownText;
                 if (module.SlotKey != null)
                 {
@@ -446,7 +480,7 @@ public sealed class PlayerModuleController : MonoBehaviour
         }
     }
 
-    private static Image EnsureCooldownOverlay(Transform slotTransform)
+private static Image EnsureCooldownOverlay(Transform slotTransform)
     {
         Transform existing = slotTransform != null ? slotTransform.Find("CooldownOverlay") : null;
         Image overlay = existing != null ? existing.GetComponent<Image>() : null;
@@ -454,13 +488,14 @@ public sealed class PlayerModuleController : MonoBehaviour
         {
             GameObject overlayObject = new GameObject("CooldownOverlay", typeof(RectTransform), typeof(Image));
             overlayObject.transform.SetParent(slotTransform, false);
-            RectTransform rect = overlayObject.GetComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            RectTransform overlayRect = overlayObject.GetComponent<RectTransform>();
+            overlayRect.anchorMin = Vector2.zero;
+            overlayRect.anchorMax = Vector2.one;
+            overlayRect.offsetMin = Vector2.zero;
+            overlayRect.offsetMax = Vector2.zero;
             overlay = overlayObject.GetComponent<Image>();
-            overlay.raycastTarget = false;
+            overlay.color = new Color(0f, 0f, 0f, 0.58f);
+            overlay.fillCenter = true;
             overlay.type = Image.Type.Filled;
             overlay.fillMethod = Image.FillMethod.Radial360;
             overlay.fillOrigin = 2;
@@ -469,12 +504,41 @@ public sealed class PlayerModuleController : MonoBehaviour
 
         if (overlay != null)
         {
-            overlay.color = new Color(0f, 0f, 0f, 0.62f);
-            overlay.gameObject.SetActive(false);
+            overlay.raycastTarget = false;
+            overlay.transform.SetAsFirstSibling();
         }
 
         return overlay;
     }
+
+private static Image EnsureSlotIcon(Transform slotTransform)
+    {
+        Transform existing = slotTransform != null ? slotTransform.Find("Icon") : null;
+        Image icon = existing != null ? existing.GetComponent<Image>() : null;
+        if (icon == null && slotTransform != null)
+        {
+            GameObject iconObject = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            iconObject.transform.SetParent(slotTransform, false);
+            RectTransform iconRect = iconObject.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.pivot = new Vector2(0.5f, 0.5f);
+            iconRect.sizeDelta = new Vector2(34f, 34f);
+            iconRect.anchoredPosition = Vector2.zero;
+            icon = iconObject.GetComponent<Image>();
+            icon.color = Color.white;
+            icon.preserveAspect = true;
+        }
+
+        if (icon != null)
+        {
+            icon.raycastTarget = false;
+            icon.transform.SetAsLastSibling();
+        }
+
+        return icon;
+    }
+
 
     private static TMP_Text EnsureCooldownText(Transform slotTransform)
     {
@@ -588,13 +652,25 @@ public sealed class PlayerModuleController : MonoBehaviour
         };
     }
 
-    private static ModuleState CreateShipAbilityModule(ShipDataSO ship)
+private static ModuleState CreateReactorModule()
     {
         return new ModuleState
         {
-            Name = string.IsNullOrWhiteSpace(ship.shipAbilityDisplayName) ? "Ability" : ship.shipAbilityDisplayName,
-            KeyLabel = "4",
+            Type = ModuleType.Reactor,
+            Name = "Reactor",
+            KeyLabel = "5",
+            CooldownDuration = 0f,
+            EffectDuration = 0f,
+            CapPerSecond = 100f
+        };
+    }
+private static ModuleState CreateShipAbilityModule(ShipDataSO ship)
+    {
+        return new ModuleState
+        {
             Type = ModuleType.ShipAbility,
+            Name = string.IsNullOrWhiteSpace(ship.shipAbilityDisplayName) ? "Ability" : ship.shipAbilityDisplayName,
+            KeyLabel = "6",
             ShipAbility = ship.shipAbility,
             CapPerShot = Mathf.Max(0f, ship.shipAbilityCapacitorCost),
             CooldownDuration = Mathf.Max(0f, ship.shipAbilityCooldown),

@@ -429,16 +429,18 @@ public partial class SpaceCombatSceneController
         SetAnchoredRect(joystickHintText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -26f), new Vector2(0f, -46f));
     }
 
-    private void CreateStatusLabel(Transform parent)
+private void CreateStatusLabel(Transform parent)
     {
-        statusText = CreateText("StatusLabel", parent, "Move: WASD  Select: LMB  Modules: 1-4  Warp: G", 15, FontStyle.Bold, new Color(0.88f, 0.94f, 1f));
-        RectTransform rect = statusText.rectTransform;
-        rect.anchorMin = new Vector2(0.5f, 1f);
-        rect.anchorMax = new Vector2(0.5f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.sizeDelta = new Vector2(700f, 28f);
-        rect.anchoredPosition = new Vector2(-150f, -10f);
-        statusText.gameObject.SetActive(false);
+        statusText = CreateText("StatusLabel", parent, "Move: WASD  Select: LMB  Modules: 1-5  Skill: 6  Warp: G", 15, FontStyle.Bold, new Color(0.88f, 0.94f, 1f));
+        if (statusText != null)
+        {
+            RectTransform rect = statusText.rectTransform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(24f, 24f);
+            rect.sizeDelta = new Vector2(520f, 28f);
+        }
     }
 
     private void CreateEquipmentMenuButton(Transform parent)
