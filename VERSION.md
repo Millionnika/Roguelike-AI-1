@@ -1,1 +1,1 @@
-﻿v0.6.100-reactor-low-energy-autopilot.fix
+v0.6.119-combat-log-text.fix

@@ -1,543 +1,753 @@
+# Project Memory
+
+## Последнее изменение
+- Версия: v0.6.119-combat-log-text.fix.
+- В `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs` восстановлены русские подписи журнала боя после поломки текста (`Вы`, `Союз. база`, `Уворот`, `Промах`, `Крит`, `Вним.`, `Урон`, `Инфо`).
+- Проверка: в `CombatLogPresenter.cs` больше нет `????`; код-верификация через Unity Editor в этой сессии не запускалась.
+- Изменены файлы: `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Следующий шаг: уже не про строки, а про живую проверку журнала и фильтров в Unity.
+
+
+## ????????? ?????????
+- ??????: v0.6.118-combat-log-attribution-perf.fix.
+- ? `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs` ?????? ??? ??? ????? ?????? ?????? ?? ??????????? ??????? ???? ? `player_damage_out`: ?????? ???? ?? `AlliedRepairBase/BaseDefenseBattery` ???? ????????? `ally_damage_out`, ? ???? ?????? ????????? ????????.
+- ? `Assets/Scripts/Data/SpaceCombatModels.cs` ? `EnemyShip` ????????? ???????? `PlayerDamageContributed` ? `TotalDamageContributed`, ????? ?????? ???? ?? ?????? ????? ??? ?????? ?????.
+- ? `Assets/Scripts/Combat/Services/CombatService.cs` ??????? ?? ???????? ?????? ??????? ?? ???? ????? ?????? ? ??????????? ????????? 20% ??????.
+- ? `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs` ???????? ????? ??? ?????? `ally_damage_out` ? ????????? throttle ?????????? ???????, ????? ?????? ????????? ?? ?????????????? UI ?????? ????.
+- ? `Assets/Scripts/Combat/Controllers/TargetingController.cs` ???????? throttle ??????????? ??? ??????, ????? ??????? ???????? ?? ??????????? redraw ? ???.
+- ???????? ?????: `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs`, `Assets/Scripts/Data/SpaceCombatModels.cs`, `Assets/Scripts/Combat/Services/CombatService.cs`, `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs`, `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- ????????: live Unity Console ? ???? ?????? ?????????? ????? MCP, ??????? compile/runtime ????????? ????? ?????? ? ?????????; ????????? ???? ? ???? FPS ????????? ?????????????, ???????? ???? VFX ?? ????/????????? ? HUD-???????.
+
 ﻿# Project Memory
 
 ## Последнее изменение
-- Версия: `v0.6.100-reactor-low-energy-autopilot.fix`.
-- Реактор теперь сильнее ускоряет восстановление capacitor, когда энергии мало, чтобы модуль не выглядел отключённым в критической зоне.
-- Автопилот больше не спамит повторными попытками активации burst-модулей при нехватке capacitor: для ShieldRep/ArmorRep/Afterburner добавлен короткий backoff и подавление warning-лога.
-- Текущий статус: fix направлен на стабильную работу reactor на низкой энергии и снижение просадки FPS при включении автопилота.
-- Версия: 0.6.99-autopilot-module-cooldowns.fix.
-- Автопилот теперь повторно активирует готовые боевые модули по откату через `PlayerModuleController.TickAutopilotCombatModules()`.
-- `EnableAutopilotCombatModules()` включает режим автопрожима, а `SpaceCombatSceneController_RuntimeLoop` вызывает тик автопилота каждый кадр после `TickCooldowns()`.
-- Это позволяет `ShieldRep`, `ArmorRep`, `Afterburner` и ship ability автоматически запускаться снова после завершения cooldown, вместо одноразового включения при старте автопилота.
-- Текущий статус: ручной режим не менялся, автопилот стал циклическим потребителем готовых модулей.
-- Версия: `v0.6.99-basic-start-modules.fix`.
-- Стартовые корабли переведены обратно на базовые модули: `BasicReactor`, `BasicArmor`, `BasicEngine`.
-- Зелёные улучшенные модули оставлены как loot/upgrade-tier, но больше не выдаются на старте через `startingModules`.
-- Это возвращает ожидаемый стартовый power curve: базовый набор на старте, улучшенные модули только как находка/прогрессия.
-- Версия: `v0.6.98-module-dataso-migration.fix`.
-- Перенесены runtime-ссылки модулей на `Assets/DataSO/Modules`: `ShipDataSO.startingModules` в кораблях и `guaranteedFirstKillModuleDrop` в сценах теперь указывают на новую структуру.
-- `Assets/Scenes/GameScene.unity` и `Assets/Scenes/TestScene.unity` переведены на `Reactor` из `DataSO/Modules`, чтобы first-kill drop больше не тянул старый `Resources` путь.
-- Это делает `Assets/DataSO/Modules` рабочим источником правды для loadout и дропа, а не только организационной копией.
-- Проверка: старые `Resources/Modules` ссылки в местах назначения заменены; остаются только icon-ссылки на общий art asset.
-- Версия: `v0.6.97-module-folder-organization.fix`.
-- Исправлен broken `icon` PPtr в `Assets/DataSO/Modules/Reactor/Reactor.asset` и синхронно в `Assets/Resources/Modules/Reactor.asset`: теперь ссылка безопасно пустая, чтобы консоль не ругалась на несуществующий local file identifier.
-- `ModulePickup_Reactor.prefab` оставлен, потому что это отдельный pickup prefab для мира: он отвечает за Rigidbody2D, collider, sprite и `ModulePickupBehaviour`, а `ModuleDataSO` хранит только данные модуля.
-- Текущий статус: структура модулей по папкам сохранена, reactor data больше не даёт broken PPtr warnings.
-- Версия: `v0.6.97-module-folder-organization.fix`.
-- Приведена структура модулей к папкам по типам: `Assets/DataSO/Modules/Armor`, `Assets/DataSO/Modules/Engine`, `Assets/DataSO/Modules/Reactor`.
-- В `Assets/DataSO/Modules/Reactor/` восстановлены `BasicReactor.asset` и `Reactor.asset`, чтобы папка больше не была пустой.
-- `Assets/DataSO/Modules` теперь не содержит корневых `ModuleDataSO` assets; все модули лежат в подкаталогах.
-- Проверка: структура подготовлена для коммита, runtime-ссылки не менялись.
-- Версия: `v0.6.96-module-data-restoration.fix`.
-- Восстановлены отсутствующие `ModuleDataSO` assets в `Assets/DataSO/Modules/`: `Armor`, `BasicArmor`, `Engine`, `BasicEngine`.
-- Эти ассеты повторяют актуальные значения из `Assets/Resources/Modules/`, чтобы восстановить потерянную структуру после переноса без изменения runtime-ссылок.
-- Текущий статус: модульные данные снова лежат и в `Resources`, и в `DataSO`, но `Resources` остаётся runtime-источником загрузки через `Resources.Load`.
-- Проверка после восстановления: новые файлы созданы, других правок в `Modules` не трогал.
-- Версия: `v0.6.95-energy-reactor-balance.fix`.
-- `PlayerStats.UpdateCapacitor()` переведён на новый режим: пассивная генерация энергии теперь фиксирована на `1` энергии в секунду, а отдельный импульс реактора срабатывает раз в `5` секунд и масштабируется через `CapacitorRechargeRate`.
-- `ShipDataSO.capacitorRechargeTime` теперь используется как интервал энергетического цикла, а `capacitorRechargeRate` как множитель силы импульса; tooltip'ы и UI-подписи обновлены под этот смысл.
-- Стартовые корабли и базовые модули урезаны по энергии: `Aegis`, `AeXia`, `Tonna`, `AxeMini`, `E1`, `Dron_L1`, `Boss`, `BasicReactor`, `Reactor`, `BasicEngine` и `Engine` больше не дают слишком жирный стартовый запас.
-- Все основные weapon assets и base weapon assets переведены в темп примерно `1-3` секунды на выстрел, а `capacitorPerShot` поднят там, где расход энергии должен ощущаться.
-- `SpaceCombatTextCatalog`, `ModuleDataSO` и `ModuleInventoryPanelController` переименовали описание бонусов энергии в термины импульса, чтобы UI совпадал с новой моделью.
-- Текущая цель по балансу: энергия должна быть дефицитным ресурсом, а реактор и апгрейды энергии должны снова ощущаться как осмысленное улучшение, а не как косметика.
-- Проверка: `git diff --check` чистый; изменённая `GameScene.unity` остаётся чужим/отдельным изменением и не трогалась.
+- Версия: v0.6.117-module-autopilot-reactor-fps.fix.
+- В `Assets/Scripts/Player/PlayerModuleController.cs` разделены ручной и автопилотный пути для toggle-способности: автопилот больше не переармливает выключенную вручную toggle-способность, а toggle-скилл включается автопилотом только при старте боя.
+- В `PlayerModuleController.TickCooldowns()` убрано per-frame обновление визуала реактора; реген энергии остался, но UI больше не дергается каждый кадр.
+- В `Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs` добавлен кэш последнего визуального состояния слота, чтобы TMP/Image не перерисовывались без изменений.
+- Изменены файлы: `Assets/Scripts/Player/PlayerModuleController.cs`, `Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs`, `Assets/Scripts/Data/SpaceCombatModels.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Проверка: сборка через `Rogulike AI 1.slnx` пока не проходит в корне, потому что в репозитории отсутствуют `Assembly-CSharp.csproj` и `Assembly-CSharp-Editor.csproj`; финальный compile-check нужно делать через Unity Editor.
+- Следующий риск: если просадка FPS останется, смотреть `SectorScanPulseVfx`, `UIButtonScaleAnimator` и другие частые UI/VFX-обновления.
+# Project Memory
 
-- Версия: `v0.6.88-raider-weapon-pose-fix.fix`.
-- Исправлена причина неправильного вращения орудий рейдерской базы: 4 одинаковых орудия `Base_Raider_Railgun_360` имели разные локальные `WeaponMount/Muzzle` offsets.
-- Настройка `WeaponSlot_3/WeaponMount_3` взята как эталон и сохранена в `Base_Raider_Railgun_360.asset` через `applySharedMountPose = true`.
-- В `RaiderLair_Prefab` все 4 орудия рейдерской базы нормализованы под общий pose: `mountLocalPosition=(0,-0.72,0)`, `muzzleLocalPosition=(0,1.27,0)`, `visualLocalPosition=(0,0,0)`.
-- Теперь следующие экземпляры этого типа оружия будут автоматически получать одинаковую посадку через `WeaponMountPoseUtility`.
-- Проверка: структура prefab прочитана через Unity MCP; Unity console содержит только старую ошибку/предупреждение `ShieldHit_SG` по 2D SRP Batcher, не связанную с weapon pose.
+## Последнее изменение
+- Версия: v0.6.117-module-autopilot-reactor-fps.fix.
+- В `Assets/Scripts/Player/PlayerModuleController.cs` разделены ручной и автопилотный пути для toggle-способности: автопилот больше не переармливает выключенную вручную toggle-способность, а toggle-скилл включается автопилотом только при старте боя.
+- В `PlayerModuleController.TickCooldowns()` убрано per-frame обновление визуала реактора; реген энергии остался, но UI больше не дергается каждый кадр.
+- Изменены файлы: `Assets/Scripts/Player/PlayerModuleController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Проверка: сборка через `Rogulike AI 1.slnx` пока не проходит в корне, потому что в репозитории отсутствуют `Assembly-CSharp.csproj` и `Assembly-CSharp-Editor.csproj`; финальный compile-check нужно делать через Unity Editor.
+- Следующий риск: если просадка FPS останется, смотреть `CombatHudPresenter.UpdateModuleVisual`, `SectorScanPulseVfx` и другие частые UI/VFX-обновления.
+# Project Memory
 
-- Версия: `v0.6.87-weapon-pose-presets.fix`.
-- В `WeaponDataSO` добавлен выключенный по умолчанию preset посадки оружия: `applySharedMountPose`, `mountLocalPosition`, `visualLocalPosition`, `visualLocalEulerAngles`, `visualLocalScale`, `muzzleLocalPosition`, `muzzleLocalEulerAngles`.
-- Добавлен `WeaponMountPoseUtility`, который применяет preset к `WeaponMount_N`, `WeaponVisualInstance` и `Muzzle` для игрока, врагов, runtime-визуалов и editor-builder баз.
-- `BaseDefenseBattery` теперь применяет shared pose к уже существующим prefab-орудиям баз, если preset включён в `WeaponDataSO`.
-- Добавлен editor tool `Tools/Roguelike/Weapons/Copy Selected Mount Pose To WeaponData`: выбрать настроенный `WeaponMount_N` в Hierarchy и нужный `WeaponDataSO` в Project, затем команда сохранит текущую посадку в weapon data и включит preset.
-- По умолчанию preset выключен, чтобы не перетереть ручные настройки текущих префабов баз.
-- Проверка: Unity compile прошёл без C# ошибок; в консоли остался только старый MCP WebSocket exception из package cache.
+## Последнее изменение
+- Версия: v0.6.116-localization-hud-russian.fix.
+- Убраны видимые английские fallback-строки из HUD: `Target: none`, `Ship: none`, `Level: 1`, `Capacitor: 100%`, а также заголовок списка врагов в `CombatHudPresenter` теперь русские по умолчанию.
+- Боевой лог и ship abilities остаются на русском; временные ASCII-метки и остаточные английские warning/info строки в `CombatLogPresenter` и `SpaceCombatSceneController_ShipAbilities` уже заменены назад на русский.
+- В `TargetingController` сохранён антиспам для `WarpGate` и повторного лога одной и той же цели подряд через `lastTargetLockLogName`.
+- Изменены файлы: Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs, Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs, Assets/Scripts/Combat/Controllers/TargetingController.cs, VERSION.md, .cursor/rules/project.mdc.
+- Проверка: код-скан больше не находит временные английские метки журнала боя (`YOU`, `DODGE`, `MISS`, `CRIT`, `WARN`, `DMG`) в боевых скриптах; видимые fallback-строки HUD переведены на русский.
+# Project Memory
 
-- Версия: `v0.6.86-weapon-visual-offset-fix.fix`.
-- Снята runtime-блокировка `WeaponVisualInstance.localPosition = 0` в `BaseDefenseBattery`: теперь можно смещать визуал оружия относительно `WeaponMount_N`, чтобы pivot/ось вращения была сзади, а картинка и ствол стояли впереди.
-- Актуальный контракт настройки оружия базы: `WeaponSlot_N` задаёт грубую позицию socket на базе, `WeaponMount_N` задаёт фактическую ось вращения/pivot, `WeaponVisualInstance` можно смещать относительно mount для правильной посадки спрайта, `Muzzle` задаёт точку вылета снаряда.
-- `Debug_MountPoint` и `Debug_MuzzlePoint` остаются только ориентирами; двигать надо родительские `WeaponMount_N`/`Muzzle`, а не сами debug-объекты.
-- Проверка: Unity compile прошёл; Unity console errors = 0.
+## Последнее изменение
+- Версия: v0.6.115-combat-log-russian-warpgate.fix.
+- В `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs` возвращены русские подписи журнала боя: `Вы`, `Уворот`, `Промах`, `Крит`, `Вним.`, `Урон`, `Инфо`. Английские ASCII-плейсхолдеры временно убраны.
+- В `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs` предупреждения и сообщения ship abilities снова русские: `Недостаточно энергии для ауры Aegis`, `Нет цели для телепорта`, `Недостаточно энергии для телепорта`, `AeXia: телепорт за цель`.
+- В `Assets/Scripts/Combat/Controllers/TargetingController.cs` добавлен антиспам для журнала цели: `LogTargetLocked()` игнорирует `WarpGate` и не повторяет один и тот же target name подряд, чтобы сообщение `Цель захвачена: WarpGate` не засоряло боевой лог.
+- Изменены файлы: Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs, Assets/Scripts/Combat/Controllers/TargetingController.cs, VERSION.md, .cursor/rules/project.mdc.
+- Проверка: код-скан подтверждает, что `YOU`/`DODGE`/`MISS` и английские warning-строки больше не используются в боевых сообщениях; `lastTargetLockLogName` присутствует в `TargetingController`.
+# Project Memory
 
-- Версия: `v0.6.85-base-weapon-pivot-debug.fix`.
-- Исправлено наведение орудий баз: `CombatService` и `BaseDefenseBattery` теперь считают направление поворота от `WeaponMount`/pivot, а не от смещённого `Muzzle`; `Muzzle` остаётся только точкой вылета снаряда.
-- В `BaseDefenseBattery` добавлен `lockWeaponVisualRootToMount`: runtime принудительно держит `WeaponVisualInstance.localPosition = 0`, чтобы визуал оружия не кружился вокруг точки крепления из-за root-offset.
-- В `PirateLair_Prefab` и `RaiderLair_Prefab` добавлены редактируемые debug-объекты `Debug_MountPoint` и `Debug_MuzzlePoint` с компонентом `WeaponMountDebugGizmo`; их можно отключать/скрывать после настройки.
-- В `PirateLair_Prefab` и `RaiderLair_Prefab` очищены root-offset у `WeaponVisualInstance`; позиции крепления остаются в `WeaponSlot_N`, точка вылета в `Muzzle`.
-- Важный контракт для настройки оружия: двигать место крепления через `WeaponSlot_N`, поворот/pivot находится в `WeaponMount_N`, вылет снаряда задаёт `Muzzle`, `WeaponVisualInstance` должен оставаться в нуле относительно mount.
-- Проверка: Unity compile прошёл; Unity console errors = 0.
+## Последнее изменение
+- Версия: v0.6.114-combat-log-glyphs-fps.fix.
+- `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs` переписан чисто: убраны битые строки форматирования, вместо проблемных символов в логе используются безопасные ASCII-метки (`YOU`, `DODGE`, `MISS`, `CRIT`, `WARN`, `DMG`).
+- Обновление боевого лога стало дешевле: `LogMessage()` теперь только кладет запись в буфер и ставит `refreshQueued`, а полная сборка текста делается один раз в `LateUpdate`; дополнительно `BuildFilteredText()` переведен с `List<string> + string.Join` на один `StringBuilder`.
+- Это убирает источник новых GC-рывков после увеличения `maxLogEntries` и снижает микрофризы при плотной стрельбе и активном боевом логе.
+- Найден и вычищен второй источник квадратов: в `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs` были остаточные `U+FFFD` в warning/info строках ауры и телепорта; строки заменены на безопасные ASCII-сообщения.
+- Проверка: в связанных скриптах `CombatLogPresenter.cs` и `SpaceCombatSceneController_ShipAbilities.cs` символ `U+FFFD` больше не найден; в Unity Console больше нет предупреждений `The character with Unicode value \uFFFD ... was replaced by \u25A1`.
+- Изменены файлы: Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs, VERSION.md, .cursor/rules/project.mdc.
+# Project Memory
 
-- Версия: `v0.6.84-weapon-mount-aexia-energy.fix`.
-- Восстановлен единый контракт крепления оружия: `WeaponSlot_N` фиксирует место на корпусе, `WeaponMount_N` вращается вокруг этого места, `Muzzle` вынесен вперёд и используется как точка выстрела.
-- `WeaponInstance` теперь централизованно определяет aim mount и arc root; `CombatService`, `EnemySpawner`, `PlayerShipController` и `BaseDefenseBattery` используют этот контракт вместо угадывания `parent`.
-- Runtime fallback больше не использует сам `WeaponSlot` как muzzle: если в префабе нет `WeaponMount/Muzzle`, они создаются автоматически внутри слота, чтобы не вращать весь `WeaponSlots` и не стрелять из центра.
-- Энергия AeXia усилена без изменения визуала: capacitor `1200 -> 1700`, recharge `1.4 -> 2`, recharge time `92 -> 72`, dodge cost `45 -> 30`, teleport cost `120 -> 85`.
-- Важное решение: `Assets/Content/Bases/AlliedRepairBase/AlliedRepairBase_Prefab.prefab` сейчас содержит ручной визуальный фикс пользователя; его не трогать и не коммитить без явного запроса.
-- Проверка: изменённые C# файлы валидируются без errors; Unity compile завершился, в консоли остались только Inspector `SerializedObjectNotCreatableException` без привязки к изменённым скриптам.
+## Последнее изменение
+- Версия: v0.6.113-combat-log-buffer-aura-cycle.fix.
+- Исправлен цикл ship ability для ауры: `PlayerModuleController.TryActivateReadyShipAbility()` больше не переключает toggle-навык туда-сюда при каждом вызове автопилота; если аура уже включена, автопилот только дожидается отката и активирует импульс без отключения модуля.
+- Для ручного управления добавлен отдельный путь `ToggleShipAbilityActivation()`: authored кнопка `ModuleSlot_5`, HUD-hitpath и hotkey `6` снова работают как честный `вкл/выкл`, независимо от логики автопилота.
+- Убран повторный системный спам от ауры: `TryActivateShipAbility()` больше не пишет лог на каждый автоматический импульс toggle-навыка; в журнале остаются только ручное включение/выключение и релевантные боевые события.
+- В authored `Assets/Scenes/GameScene.unity` физически увеличен буфер `CombatLogPresenter.maxLogEntries` до `240`, а у `InspectorUI/CombatLog/Viewport/Content/Text` поднят `TextMeshProUGUI.lineSpacing` до `4.5`, чтобы вкладки входящего/исходящего урона хранили больше строк и читались с большим интервалом.
+- Изменены файлы: Assets/Scripts/Player/PlayerModuleController.cs, Assets/Scripts/Runtime/Bootstrap/CombatSceneUiBinder.cs, Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scenes/GameScene.unity, VERSION.md, .cursor/rules/project.mdc.
+- Проверка: `GameScene` сохранена через Unity MCP; в Unity Console после правок нет новых compile/runtime errors по изменённым скриптам, видны только служебные предупреждения MCP о websocket/parallel mode.
+# Project Memory
 
-- Версия: `v0.6.83-kamikaze-phase-boss-exit-cleanup.fix`.
-- Kamikaze у дронов теперь не случайный стартовый профиль, а фаза: каждый drone-capable враг получает `KamikazeEnabled`, а `CombatService` включает `IsKamikaze` при суммарной прочности ниже `KamikazeHealthThreshold = 0.5`.
-- При входе в kamikaze-фазу дрон отключает retreat/flanking, ускоряется, летит прямо в игрока и наносит урон тараном при контакте.
-- `BossWaveTimeline` очищен до одного события: в финальном boss/exit секторе спавнится только `Boss_ShipData`.
-- Для текущего `LocationNodeType.Boss` `SpawnSectorBases()` теперь пропускает базы и секторные патрули; timeline-спавн больше не помечает врагов как sector patrol.
-- Завершение timeline encounter теперь требует не только окончания таймлайна, но и отсутствия живых врагов, чтобы портал не открывался до смерти босса.
-- `WeaponInstance.CooldownMultiplier` возвращён как рабочая зависимость `EnemySpawner` для замедления E1 attack cadence.
-- Очистка рабочей копии: удалён старый untracked мусор (`Assets/Plugins`, `Assets/UnityMCP`, screenshots/recovery), восстановлены unrelated tracked файлы; из `Packages` удалён старый `com.gamelovers.mcp-unity`, оставлен `com.coplaydev.unity-mcp`.
-- Проверка: изменённые скрипты валидируются без C# errors; есть только известный warning про string concat в `SpaceCombatSceneController_RuntimeLoop`.
+## ��������� ���������
+- ������: v0.6.112-combat-log-filters-silence.fix.
+- � authored `Assets/Scenes/GameScene.unity` � `InspectorUI/CombatLog` ��������� ��������� ������ `CombatLogFilterAll`, `CombatLogFilterOutgoing`, `CombatLogFilterIncoming`, `CombatLogFilterSystem`; ���� `CombatLog` � `GateHint` �� ��������������, ��������� ���� ������ �������.
+- `CombatLogPresenter` ��������� � �������� ������ ����� �� ��������� �������: `All`, `OutgoingDamage`, `IncomingDamage`, `System`; ������ ������ ���������� ���� ��� runtime-�������� ������� � ������������ �������� ������� �������.
+- `CombatSceneUiBinder` ������ ����������� authored-������� ������� ��� �� ��������, ���� ��� ���� � `CombatLog`.
+- ����� ��� �� �������: `SpaceCombatSceneController_AutoPilot` ������ �� ����� ������ ������� �������, `TargetingController` ���������� `WarpGate` � `���� ���������`, `SpaceCombatSceneController_ShipAbilities` ������ �� ������ �������� `Aegis: ��������� ����`.
+- ���� �� ��������� ���� ��������� � `player_damage_out`, ������� �� �������� � ������ ���������� ����� ��� ��, ��� ���� �� ������� ������.
+- ������������� ���������� ����� ������ � `SpaceCombatSceneController_ShipAbilities.cs`: �������������� ��� ����/�������� � ��� `AeXia: �������� �� ����` ����� ����������.
+- �������� �����: Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scripts/Runtime/Bootstrap/CombatSceneUiBinder.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_AutoPilot.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs, Assets/Scripts/Combat/Controllers/TargetingController.cs, Assets/Scripts/Combat/Spawning/EnemyBaseLair.cs, Assets/Scenes/GameScene.unity, VERSION.md, .cursor/rules/project.mdc.
+- ��������: `GameScene` ���������, Unity ����� � play mode ��� compile errors; � ������� �������� ������ ������ warnings �� obsolete API � unreachable code, ����� ������ �� CombatLog/�������� ���.
+# Project Memory
 
-- Версия: `v0.6.82-kamikaze-loot-autopilot.fix`.
-- Дроны получили явный kamikaze-профиль в `EnemyShip`: флаг, радиус контакта, урон тарана и множитель скорости сближения.
-- `EnemySpawner` чаще назначает drone kamikaze-профиль и сильнее ускоряет его, чтобы дроны реально долетали до корабля.
-- `CombatService` для kamikaze-дронов отключает удержание дистанции: они летят прямо в игрока, при контакте наносят урон тараном и самоуничтожаются через обычный destroy flow.
-- Автопилот после зачистки сектора теперь сначала ищет ближайший `ScrapPickupBehaviour`/`ModulePickupBehaviour` в радиусе `autoPilotPostClearPickupSearchRadius`, летит к loot, и только потом выбирает портал.
-- Проверка: изменённые скрипты валидируются без diagnostics; Unity refresh/compile прошёл без C# ошибок, в консоли остался только старый MCP WebSocket exception.
+## ��������� ���������
+- ������: v0.6.111-combat-log-scroll-color.fix.
+- ���������� ������� ������ ������� � ������ ������������ �������: `CombatLogPresenter` ������ �� ����� ������������ `−`, � authored `InspectorUI/CombatLog/CombatLogToggle/Label` � `Assets/Scenes/TestScene4AI.unity` ��������� �������� � ������� `-`.
+- ������ ��� �������� �� ������������ �����: `PlayerShipController` ������ ����� �������� ���� ��� `player_damage_in`, � `SpaceCombatSceneController_Lifecycle` ����� ��������� ���� ������ �� ���� ��� `player_damage_out` � ���������� ������ ���� (`enemy.Type` ������ ������������ id, ���� ��� ����).
+- `CombatLogPresenter` ��������� �� rich-text ��������������: ����, ��������������, ���������, ���� ������ � ���� �� ������ �������� ������ �������� �����; ��� ���������� �������, ����� ����� ������.
+- � authored ����� `Assets/Scenes/TestScene4AI.unity` �������� ���������� `CombatLogScrollbar` � ���� `Viewport`, ������� ��������� ������ ���������� ��� ������������� ������ � ��������, � �� ������ ��� ������ `ScrollRect`.
+- ��������: Unity ������� ����� � play mode ��� compile errors ����� ������; � ������� �������� ������ ������ �������������� ��� `ShieldHit_SG` � `Engine VFX Prefab`.
+- �������� �����: Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scripts/Player/PlayerShipController.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs, Assets/Scenes/TestScene4AI.unity, VERSION.md, .cursor/rules/project.mdc.
+# Project Memory
 
-- Версия: `v0.6.81-dodge-energy-green-boss.fix`.
-- Уклонение/стрейф игрока теперь настраивается через `ShipDataSO`: шанс, стоимость энергии и cooldown; `ShipDamageReceiver` списывает capacitor перед успешным dodge.
-- В `ShipDataSO` добавлено ограничение `allowedWeaponMode`, а `PlayerShipController` и `EnemySpawner` не ставят оружие неподходящего типа: ракетные корпуса используют ракеты, beam-корпуса beam и т.д.
-- `WeaponDataSO` получил `rarity`; слоты и tooltip оружия/модулей теперь окрашиваются по редкости, tooltip оружия показывает редкость + fire mode.
-- Исправлена runtime-разметка tooltip предметов: `Icon`, `Title`, `Rarity` больше не получают отрицательную высоту, поэтому название/иконка/редкость модулей снова видимы.
-- Добавлены зелёные weapon assets: `Minigan505_Green_WeaponData`, `Missile_Green`, `l_Laser_Green_WeaponData`.
-- Добавлен финальный boss encounter: `Boss_Prefab` на основе Aegis, `Boss_ShipData`, `BossWaveTimeline`, `Encounter_Boss`; `EncounterPool` содержит boss, а `4RunMapConfig` уже форсит boss на последней локации.
-- Проверка: изменённые скрипты валидируются без diagnostics; Unity refresh/compile прошёл без C# ошибок, в консоли остался только старый MCP WebSocket exception.
+## ��������� ���������
+- ������: v0.6.110-combat-log-text-rect.fix.
+- ������� ������ ������� ������� ������� ���: CombatLogPresenter.UpdateScroll() ��� ����� logText � ������������� ������� ����� SetAnchoredRect(... offsetMax = -preferredHeight), ��-�� ���� TMP-����� ���� ���������� rect � �� �������������, ���� ��������� � 	ext ��� ����.
+- CombatLogPresenter ���������: logText.rectTransform ������ ����������� � top-stretch/top-left layout � ������������� sizeDelta.y = preferredHeight.
+- Authored CombatLog � Assets/Scenes/TestScene4AI.unity ������������� �������� ��������� ����� Unity MCP: Viewport/Content � Viewport/Content/Text ������ �� ����� �������� anchoredPosition/sizeDelta.
+- ���������� ���� �������� CombatSceneUiBinder �������� � ����: ������ ������ � ��������� �������������, � ��������� ������ �����.
+- �������� �����: Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scenes/TestScene4AI.unity, VERSION.md, .cursor/rules/project.mdc.
+- ��������: Unity ���������� ��������� ��� compile errors; � TextMeshProUGUI.text ������� ����� MCP �������� �������� [INFO] ... ������, ������ ������ ������ ��������, �������� ���� ������ � rect/layout.
+# Project Memory
 
-- Версия: `v0.6.80-dodge-patrol-drone-tooltip.fix`.
-- Dodge игрока больше не возвращает `VisualRoot` в центр после рывка: смещается сам корабль, а визуальный offset отключен.
-- Направление dodge теперь чередует стороны и считается перпендикулярно траектории снаряда, чтобы уклонение работало влево/вправо, а не всегда вправо.
-- Физический dodge стал резче и дальше: ускоренная кривая `ease-out`, дистанция увеличена, длительность уменьшена; параметры остаются `[SerializeField]` в инспекторе.
-- Патруль сектора теперь делает несколько попыток спавна и имеет fallback на `availableShips`, если у базы невалидный `SpawnShipData`.
-- Дроны усилены: выше скорость/ускорение/поворот/корпус, kamikaze-like профиль чаще и агрессивнее.
-- Tooltip runtime layout увеличен до `320x180`; сценовый tooltip уже существует по пути `InspectorUI/EquipmentMenu/Panel/Tooltip` с дочерними `Icon`, `Title`, `Rarity`, `Bonuses`.
-- Проверка: Unity validation без ошибок, Unity console errors = 0.
+## ��������� ���������
+- ������: v0.6.109-combat-log-binding-russian-text.fix.
+- ������� ������������� ���������� ����� ������� ������ � runtime/UI-��������: SpaceCombatSceneController, SpaceCombatSceneController_RuntimeLoop, SpaceCombatSceneController_ShipCatalog, CombatLogPresenter, CombatHudPresenter, TargetingController, ModuleInventoryPanelController, PlayerShipController, SpaceCombatTextCatalog.
+- ���������� ��������� ������� ������� ������� ���: CombatSceneUiBinder ������ �� ������� ������ ������ ���� Viewport/Content/Text, � ����� �������� authored title/content/logText �� ���������� fallback-��������� ������ ��� ������������ ������ CombatLog.
+- Runtime CreateCombatLogPanel ������ �� ������ ���� ������������ ������� ����� ��� �����; authored CombatLog ������ �������������� ���������� ���� ����� ������ ��������� � ��������.
+- ������������� ���������� ������� ������ ��������� �� ����� ������� � tooltip'� ������� ���/����������.
+- �������� �����: Assets/Scripts/Runtime/Bootstrap/CombatSceneUiBinder.cs, Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipCatalog.cs, Assets/Scripts/Combat/Controllers/TargetingController.cs, Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs, Assets/Scripts/Data/SpaceCombatTextCatalog.cs, Assets/Scripts/Player/PlayerShipController.cs, VERSION.md, .cursor/rules/project.mdc.
+- ��������: ��������� grep/������� �� ���������� ������ ����� ������� ����� ������ �� ��������; ������� ������� LogMessage -> CombatLogPresenter ������������ �� ����.
+# Project Memory
 
-- Версия: `v0.6.79-tooltip-dodge-drone-startmods.fix`.
-- Исправлен tooltip предметов в `ModuleInventoryPanelController`: authored-объект `Tooltip` остается редактируемым в иерархии, но код нормализует базовый layout, чтобы снова были видны иконка, название, редкость и бонусы.
-- Уворот игрока сделан мягче и понятнее: длительнее, дальше физически, меньше визуальный рывок, направление выбирается вбок от снаряда, а не круговым/встречным движением.
-- Во время гиперпрыжка отключены sway и visual dodge, чтобы корабль не покачивался странно при перелете между секторами.
-- Дроны ускорены и стали агрессивнее: ближе держатся к игроку, реже отступают, часть получает kamikaze-like профиль с короткой дистанцией атаки.
-- Увеличено стартовое количество патрулей сектора и агро-радиус, рейдерская база спавнит больше дронов.
-- Добавлены базовые стартовые модули: `Basic Reactor`, `Basic Armor`, `Basic Engine`; они назначены в `startingModules` основных кораблей.
-- Проверка: Unity validation без ошибок, `Resources.Load` для новых модулей успешен, Unity console errors = 0.
+## ��������� ���������
+- ������: v0.6.108-ui-text-drone-fps.fix.
+- ��������� ������� ����� runtime-����� � ������ HUD � ������ ��������� �������: ��������� ��������, ��� ��������� ������, ��� scrap � ������������ ������������� ������ �� ���������� ����������.
+- HUD ������ ������ �� ���������� ��������� E-0001 ��� �������� ��� ����: � CombatHudPresenter � TargetingController ��� target/overview ������ ������������ ���������������� ��� ������� (EnemyShip.Type) � fallback �� Id.
+- ��� ������ ������� ����������� visual-path � EnemySpawner: ��� ������ drone-������� ������ �� ������ ������ ShipThrusterEffect � ShipShieldVisual; pooled-������� ��������� ����������� � ����� ����� ����� ConfigureThrusterEffect � ConfigureShieldVisual.
+- ����� ���� Aegis ���������� � SectorScanPulseVfx: ���������� ��������� ������� 64 -> 28, ������������� �������� � ��� UnitCirclePoints, � per-frame ���������� ������� �� SetPositions �� �������� ������� ������ ����������� SetPosition � sin/cos.
+- �������� �����: Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs, Assets/Scripts/Combat/Controllers/TargetingController.cs, Assets/Scripts/Combat/Spawning/EnemySpawner.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs, Assets/Scripts/Visuals/SectorScanPulseVfx.cs, VERSION.md, .cursor/rules/project.mdc.
+- ��������: Assembly-CSharp.csproj � ������� ����� �����������, ������� ��������� dotnet build �� ���������; ��������� �������� �� ��������� ������ � grep-�����������.
 
-## Архитектура
-- Проект разделен по доменам, а не по слоям Unity-специфично.
-- Основная логика находится в `Assets/Scripts/`, отдельно вынесены `Editor`, `Runtime/Bootstrap`, `Data`, `Encounters`, `Combat`, `Player`, `Visuals`.
-- Конфиги и шаблоны боя/запуска хранятся в `Assets/DataSO/`, визуальные и игровые префабы живут в `Assets/Prefabs/`, арт-ресурсы лежат в `Assets/Art/`, а генерируемый контент вынесен в `Assets/Generated/`.
+# Project Memory
 
-## Ключевые папки
-- `Assets/Scripts/Combat/` — ядро боевой системы, сервисы, UI, спавн, оружие, презентеры.
-- `Assets/Scripts/Encounters/` — поток забегов, карта сектора, события, награды, ресурсы забега.
-- `Assets/Scripts/Player/` — управление игроком, прогрессия, статы, перемещение.
-- `Assets/Scripts/Visuals/` — камера, фон, миникарта, визуальные эффекты корабля.
-- `Assets/Scripts/Runtime/Bootstrap/` — стартовые контроллеры сцен и инициализация.
-- `Assets/Scripts/Data/` — модели данных и каталоги текста.
-- `Assets/Scripts/Editor/` — editor-утилиты и генераторы ассетов/префабов.
-- `Assets/Scripts/Runtime/Testing/` — экспериментальные bootstrap-скрипты и тестовые профили баланса.
-- `Assets/Wave/` — игровые конфиги, таймлайны волн, параметры ранов и карт.
-- `Assets/DataSO/` — игровые данные, ship/weapon SO, тестовые конфиги, базовые профили и фабричные data-assets.
-- `Assets/Prefabs/` — готовые префабы кораблей, оружия, баз, VFX и UI.
-- `Assets/Art/` — текстуры, иконки и другие арт-ассеты без логики.
-- `Assets/Generated/` — автосгенерированные временные или фабричные assets, которые не должны смешиваться с ручным контентом.
-- `Assets/Scenes/` — основные сцены: `MainMenuScene`, `GameScene`.
-- `Assets/Scenes/TestScene.unity` — экспериментальная копия `GameScene` для проверки баланса энергии/модулей.
-- `Assets/Resources/` — ресурсы, доступные через `Resources.Load`.
-- `Assets/Settings/` — шаблоны/настройки сцены и рендер-пайплайна.
-- `Assets/TextMesh Pro/` — встроенный TMP-контент и примеры.
-- `Assets/RockingProjects/` — сторонний/демо-контент, включая URP-материалы и эффекты.
+## ��������� ���������
+- ������: v0.6.107-target-required-hover-label.fix.
+- ��� ������ ��������� AeXia �������� ��������� authored TMP-������ TargetRequiredHoverLabel � InspectorUI/ModulePanel ����� GameScene � TestScene4AI, ����� ����� ����������� ��������� � �������� � ��� ����� ���� ������� ������.
+- PlayerModuleController ������ ���� TargetRequiredHoverLabel � ��� ShipAbilityType.TeleportBehindTarget ����� � ���� hover-����� ������� ���� ������ ������ hover-������ ������.
+- �������� �����: Assets/Scripts/Player/PlayerModuleController.cs, Assets/Scenes/GameScene.unity, Assets/Scenes/TestScene4AI.unity, VERSION.md, .cursor/rules/project.mdc.
+- ������� ������: ���������� hover-label ������������ � ����� ������; ������ ���������� ������ ������� ������� ����, FPS � ���������� � ���� ������� �� ���������.
 
-## Главные классы и системы
-- `CombatService`, `PoolService`, `DamageContracts`, `SpaceCombatContracts` — сервисная часть боя.
-- `EnemySpawner`, `TimelineSpawnController`, `WaveTimelineSO` — спавн и волны.
-- `PlayerShip`, `PlayerShipController`, `PlayerMovementService`, `PlayerProgressionController`, `PlayerStats` — игрок и прогрессия.
-- `EncounterFlowController`, `RunManager`, `RunMapDirector`, `SectorMapController`, `RunRewardController` — логика забега и карты.
-- `CombatHudPresenter`, `CombatLogPresenter`, `PauseMenuPresenter`, `StartMenuPresenter`, `RewardChoicePresenter` — UI-презентеры.
-- `CombatCameraController`, `MinimapController`, `BackgroundController`, `ShipThrusterEffect`, `ShipShieldVisual` — визуальные контроллеры.
-- Editor-скрипты вроде `ShipDataSOEditor`, `EnemyBasePrefabBuilder`, `EquipmentUiSceneBuilder` — генерация и удобство настройки.
+# Project Memory
 
-## Используемые технологии
+## ��������� ���������
+- ������: v0.6.106-skill-toggle-aura.fix.
+- ����� `Aura` ������ �� �������� ��� one-shot: � `PlayerModuleController` �������� ��������� toggle-path ��� `ShipAbilityType.RepairAura`.
+- `ToggleModule()` ������ ��� toggle-skill ����������� `Active` �������, ��������� ������� ��������� �����, � `TickCooldowns()` ��� �������� ��������� ���� �� ������, ���� skill ������� ����������.
+- `TryActivateShipAbility()` ������ �� ���������� `module.Active=false` ��� toggle-skill, � `TryActivateReadyShipAbility()` ����������� toggle-skill ����� ��� �� ����, ������� ������ ������ � hotkey `6` �������� ���������.
+- �������� �� ��������: toggle-����� ������� ������ ��� `RepairAura`; ��������� ship abilities �������� ������������.
+- Runtime-�������� � `GameScene` ��� `Aegis/Aura`: `before active=False`, `after on active=True`, `after off active=False`, ��������� ��������� ������ `active=True` � ����� `TickCooldowns(3.1f)` cooldown ����� ������ �� `3`, �� ���� ���� ���������� ���������������, ���� ��������.
+- �������� �����: Assets/Scripts/Player/PlayerModuleController.cs, VERSION.md, .cursor/rules/project.mdc.
+- ������� ������: compile errors = 0; ������ ���/���� ������ ���������� � play mode.
+# Project Memory
+
+## ��������� ���������
+- ������: v0.6.105-module-button-outline-toggle.fix.
+- ������� �������� ������� ���� "����� ��������, �� ������ ���������": ���� � ��� �� ���� �� ModulePanel ������������� ������ � ����� `CombatSceneUiBinder` (`Button.onClick`) � ����� ������ pointer-path `PlayerModuleController.TryToggleModuleFromHud()` � `SpaceCombatSceneController_RuntimeLoop`.
+- �� `RuntimeLoop` ����� ����������� ������ toggle ��� ModulePanel; ������ ���������� ������ `ModuleSlot_0..5` �������� ����� ���� ����� `Button.onClick`.
+- `CombatHudPresenter.UpdateModuleVisual()` ������ ������ ����� ����� ����� authored `Outline`: `green`, ���� ������ �������, `red`, ���� ��������. ��� ������� ����� ����� ���� ������ � ������� off-state.
+- Runtime-�������� � `GameScene` ����� `StartRun(false)` ��� `Basic Shield`: `before active=False outline=red`, `after on active=True outline=green`, `after off active=False outline=red`.
+- �������� �����: Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs, Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs, VERSION.md, .cursor/rules/project.mdc.
+- ������� ������: compile errors = 0; ���� ���� = ���� ������������; �������/������ ����� ������������ � play mode.
+# Project Memory
+
+## ��������� ���������
+- ������: v0.6.104-module-armed-state-visual.fix.
+- ������������, ��� ������ HUD-toggle ������� �������� � � `TestScene4AI`, � � `GameScene`: `TryToggleModuleFromHud()` � `ToggleActivationSlot()` ������ `module.Active` ���������.
+- ������� ����������������� �������� "�� ��������": armed-state ����� �� ��������� �� ������������ ���������, ���� ������ ��� �������, �� ��� �� ����� �� ������ ������� ������������.
+- `CombatHudPresenter.UpdateModuleVisual()` ������ ���������� ����� ��������� ���������: �������� ������ ��� cooldown �������� ������ ��� � ����� `ON`; cooldown ��-�������� ���������� �������� ������.
+- Runtime-�������� � `GameScene` ����� `StartRun(false)`: ��� `Basic Shield` ����� ������� toggle `active=True`, `SlotImage=RGBA(0.080, 0.420, 0.280, 1.000)`, `CooldownText=ON`, `textActive=True`.
+- �������� �����: Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs, VERSION.md, .cursor/rules/project.mdc.
+- ������� ������: compile errors = 0; ������ ������� toggle � ��� ��������� ������������ � play mode.
+# Project Memory
+
+## ��������� ���������
+- ������: v0.6.103-manual-module-toggle-cycle.fix.
+- ��������� ������ ���� ������ �������: `PlayerModuleController.ToggleModule()` ������ �� �������� `TryActivateBurstModule()` ��� `Weapon` � `Reactor`, ������� ������ ���� ������ �������� ��� ��, ��� ������������ ���� `SetModuleActive()`.
+- ������� ����: ����� ������� ������ ������������ ���� ��� �������� `Weapon/Reactor` �� burst-������, � ������ ���� ��������� ������, ��-�� ���� ������ ��������� ���� ������ �������� �� ��� toggle-�����.
+- Runtime-�������� � `TestScene4AI`: ��� ���������� `Weapon` ������������� `True -> False -> True` ��� ������ �������, `Reactor` ������������� `True -> False -> True` � ����� ��������� ������� ��������������� capacitor (`700 -> 833.2` �� 1 �������), `Shield/Engine` �������� �� ���������� ��������� � ���� ����� �������.
+- �������� �����: Assets/Scripts/Player/PlayerModuleController.cs, VERSION.md, .cursor/rules/project.mdc.
+- ������� ������: compile errors = 0; ������ toggle-���� ���������� � play mode; �������� ����� ���������� �� `GameScene`.
+# Project Memory
+
+## ��������� ���������
+- ������: v0.6.102-testscene4ai-autopilot-module-hover.fix.
+- TestScene4AI ������ ��������� �������� � �� ��� ���������� ������� �������: TestScene4AIDirectCombatBootstrap ������ �� �������� ������, ���� CurrentNode �� home, � ����� �������� SelectEncounter(currentNode.encounter).
+- ��������� � ��� ����� ������� �� ����: � runtime-�������� ����� ��������� utoPilot=True, ����� utoApproach=True, moveActive=True, ��������� �� ����� ����� �������� �� 2.44.
+- � ModulePanel �������� ���������� HoverLabel � �������� TestScene4AI; ModuleSlotHoverLabel ������ ����� � ���� ����� ������ ������ ������ ������� ������ ������.
+- �� ModuleSlot_0..5 �������� UIButtonScaleAnimator ��� ���������� ��������� �����; hover/press-�������� ������ ������������� �� ��������.
+- ��������� ������� ���� �����: ������ ������ ��� cooldown-overlay � ��� countdown-text, � �� ������ ���.
+- �������� �����: Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_AutoPilot.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs, Assets/Scripts/Player/PlayerModuleController.cs, Assets/Scripts/Combat/UI/ModuleSlotHoverLabel.cs, Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs, Assets/Scripts/Runtime/Testing/TestScene4AIDirectCombatBootstrap.cs, Assets/Scenes/TestScene4AI.unity, VERSION.md, .cursor/rules/project.mdc.
+- ������� ������: compile errors = 0; HoverLabel ���������� � InspectorUI/ModulePanel; �� ���� ModuleSlot_0..5 ���� UIButtonScaleAnimator; � runtime enemies=4, enemyBases=1.
+- ���������� �������������� �� �� ����� �����: Engine VFX Prefab �� �������� � ShipDataSO � SRP Batcher warning �� ShieldHit_SG.
+## ��������� ���������
+- ������: v0.6.101-module-energy-idle-guards.fix.
+- ������ ����������� ��������� �������� � Aegis � AeXia: ����� ��������� module-slot ������ ������, � �� ������ Basic Reactor.
+- PlayerModuleController ������ �� ������ capacitor �������: ShieldRep ������������ ������ ��� ��������� ����, ArmorRep ������ ��� ��������� �����, Afterburner ������ ����� ������� ������� �������� ��� ����� �� �������.
+- CombatService ������ �� ������ ����� �������� Afterburner ������ �� ����� Active; ��������� ��������� ������ ���� ��� EffectRemaining.
+- �������� �� TestScene4AI: compile errors = 0, runtime modules = Weapon / Shield / Armor / Engine / Reactor / Empty / Ability, ��������� capacitor � Aegis = 870.68 / 880, ����������� ����� ������� ��� ��������� ���������� ������ ���.
+- ���������� �������������� �� ������� � ������: Engine VFX Prefab �� �������� � ShipDataSO � 2D SRP Batcher warning �� ShieldHit_SG.
+
+
+## ��������� ���������
+- ������: `v0.6.100-reactor-low-energy-autopilot.fix`.
+- ������� ������ ������� �������� �������������� capacitor, ����� ������� ����, ����� ������ �� �������� ����������� � ����������� ����.
+- ��������� ������ �� ������ ���������� ��������� ��������� burst-������� ��� �������� capacitor: ��� ShieldRep/ArmorRep/Afterburner �������� �������� backoff � ���������� warning-����.
+- ������� ������: fix ��������� �� ���������� ������ reactor �� ������ ������� � �������� �������� FPS ��� ��������� ����������.
+- ������: 0.6.99-autopilot-module-cooldowns.fix.
+- ��������� ������ �������� ���������� ������� ������ ������ �� ������ ����� `PlayerModuleController.TickAutopilotCombatModules()`.
+- `EnableAutopilotCombatModules()` �������� ����� �����������, � `SpaceCombatSceneController_RuntimeLoop` �������� ��� ���������� ������ ���� ����� `TickCooldowns()`.
+- ��� ��������� `ShieldRep`, `ArmorRep`, `Afterburner` � ship ability ������������� ����������� ����� ����� ���������� cooldown, ������ ������������ ��������� ��� ������ ����������.
+- ������� ������: ������ ����� �� �������, ��������� ���� ����������� ������������ ������� �������.
+- ������: `v0.6.99-basic-start-modules.fix`.
+- ��������� ������� ���������� ������� �� ������� ������: `BasicReactor`, `BasicArmor`, `BasicEngine`.
+- ������ ���������� ������ ��������� ��� loot/upgrade-tier, �� ������ �� �������� �� ������ ����� `startingModules`.
+- ��� ���������� ��������� ��������� power curve: ������� ����� �� ������, ���������� ������ ������ ��� �������/����������.
+- ������: `v0.6.98-module-dataso-migration.fix`.
+- ���������� runtime-������ ������� �� `Assets/DataSO/Modules`: `ShipDataSO.startingModules` � �������� � `guaranteedFirstKillModuleDrop` � ������ ������ ��������� �� ����� ���������.
+- `Assets/Scenes/GameScene.unity` � `Assets/Scenes/TestScene.unity` ���������� �� `Reactor` �� `DataSO/Modules`, ����� first-kill drop ������ �� ����� ������ `Resources` ����.
+- ��� ������ `Assets/DataSO/Modules` ������� ���������� ������ ��� loadout � �����, � �� ������ ��������������� ������.
+- ��������: ������ `Resources/Modules` ������ � ������ ���������� ��������; �������� ������ icon-������ �� ����� art asset.
+- ������: `v0.6.97-module-folder-organization.fix`.
+- ��������� broken `icon` PPtr � `Assets/DataSO/Modules/Reactor/Reactor.asset` � ��������� � `Assets/Resources/Modules/Reactor.asset`: ������ ������ ��������� ������, ����� ������� �� �������� �� �������������� local file identifier.
+- `ModulePickup_Reactor.prefab` ��������, ������ ��� ��� ��������� pickup prefab ��� ����: �� �������� �� Rigidbody2D, collider, sprite � `ModulePickupBehaviour`, � `ModuleDataSO` ������ ������ ������ ������.
+- ������� ������: ��������� ������� �� ������ ���������, reactor data ������ �� ��� broken PPtr warnings.
+- ������: `v0.6.97-module-folder-organization.fix`.
+- ��������� ��������� ������� � ������ �� �����: `Assets/DataSO/Modules/Armor`, `Assets/DataSO/Modules/Engine`, `Assets/DataSO/Modules/Reactor`.
+- � `Assets/DataSO/Modules/Reactor/` ������������� `BasicReactor.asset` � `Reactor.asset`, ����� ����� ������ �� ���� ������.
+- `Assets/DataSO/Modules` ������ �� �������� �������� `ModuleDataSO` assets; ��� ������ ����� � ������������.
+- ��������: ��������� ������������ ��� �������, runtime-������ �� ��������.
+- ������: `v0.6.96-module-data-restoration.fix`.
+- ������������� ������������� `ModuleDataSO` assets � `Assets/DataSO/Modules/`: `Armor`, `BasicArmor`, `Engine`, `BasicEngine`.
+- ��� ������ ��������� ���������� �������� �� `Assets/Resources/Modules/`, ����� ������������ ���������� ��������� ����� �������� ��� ��������� runtime-������.
+- ������� ������: ��������� ������ ����� ����� � � `Resources`, � � `DataSO`, �� `Resources` ������� runtime-���������� �������� ����� `Resources.Load`.
+- �������� ����� ��������������: ����� ����� �������, ������ ������ � `Modules` �� ������.
+- ������: `v0.6.95-energy-reactor-balance.fix`.
+- `PlayerStats.UpdateCapacitor()` �������� �� ����� �����: ��������� ��������� ������� ������ ����������� �� `1` ������� � �������, � ��������� ������� �������� ����������� ��� � `5` ������ � �������������� ����� `CapacitorRechargeRate`.
+- `ShipDataSO.capacitorRechargeTime` ������ ������������ ��� �������� ��������������� �����, � `capacitorRechargeRate` ��� ��������� ���� ��������; tooltip'� � UI-������� ��������� ��� ���� �����.
+- ��������� ������� � ������� ������ ������� �� �������: `Aegis`, `AeXia`, `Tonna`, `AxeMini`, `E1`, `Dron_L1`, `Boss`, `BasicReactor`, `Reactor`, `BasicEngine` � `Engine` ������ �� ���� ������� ������ ��������� �����.
+- ��� �������� weapon assets � base weapon assets ���������� � ���� �������� `1-3` ������� �� �������, � `capacitorPerShot` ������ ���, ��� ������ ������� ������ ���������.
+- `SpaceCombatTextCatalog`, `ModuleDataSO` � `ModuleInventoryPanelController` ������������� �������� ������� ������� � ������� ��������, ����� UI �������� � ����� �������.
+- ������� ���� �� �������: ������� ������ ���� ���������� ��������, � ������� � �������� ������� ������ ����� ��������� ��� ����������� ���������, � �� ��� ���������.
+- ��������: `git diff --check` ������; ��������� `GameScene.unity` ������� �����/��������� ���������� � �� ���������.
+
+- ������: `v0.6.88-raider-weapon-pose-fix.fix`.
+- ���������� ������� ������������� �������� ������ ���������� ����: 4 ���������� ������ `Base_Raider_Railgun_360` ����� ������ ��������� `WeaponMount/Muzzle` offsets.
+- ��������� `WeaponSlot_3/WeaponMount_3` ����� ��� ������ � ��������� � `Base_Raider_Railgun_360.asset` ����� `applySharedMountPose = true`.
+- � `RaiderLair_Prefab` ��� 4 ������ ���������� ���� ������������� ��� ����� pose: `mountLocalPosition=(0,-0.72,0)`, `muzzleLocalPosition=(0,1.27,0)`, `visualLocalPosition=(0,0,0)`.
+- ������ ��������� ���������� ����� ���� ������ ����� ������������� �������� ���������� ������� ����� `WeaponMountPoseUtility`.
+- ��������: ��������� prefab ��������� ����� Unity MCP; Unity console �������� ������ ������ ������/�������������� `ShieldHit_SG` �� 2D SRP Batcher, �� ��������� � weapon pose.
+
+- ������: `v0.6.87-weapon-pose-presets.fix`.
+- � `WeaponDataSO` �������� ����������� �� ��������� preset ������� ������: `applySharedMountPose`, `mountLocalPosition`, `visualLocalPosition`, `visualLocalEulerAngles`, `visualLocalScale`, `muzzleLocalPosition`, `muzzleLocalEulerAngles`.
+- �������� `WeaponMountPoseUtility`, ������� ��������� preset � `WeaponMount_N`, `WeaponVisualInstance` � `Muzzle` ��� ������, ������, runtime-�������� � editor-builder ���.
+- `BaseDefenseBattery` ������ ��������� shared pose � ��� ������������ prefab-������� ���, ���� preset ������� � `WeaponDataSO`.
+- �������� editor tool `Tools/Roguelike/Weapons/Copy Selected Mount Pose To WeaponData`: ������� ����������� `WeaponMount_N` � Hierarchy � ������ `WeaponDataSO` � Project, ����� ������� �������� ������� ������� � weapon data � ������� preset.
+- �� ��������� preset ��������, ����� �� ���������� ������ ��������� ������� �������� ���.
+- ��������: Unity compile ������ ��� C# ������; � ������� ������� ������ ������ MCP WebSocket exception �� package cache.
+
+- ������: `v0.6.86-weapon-visual-offset-fix.fix`.
+- ����� runtime-���������� `WeaponVisualInstance.localPosition = 0` � `BaseDefenseBattery`: ������ ����� ������� ������ ������ ������������ `WeaponMount_N`, ����� pivot/��� �������� ���� �����, � �������� � ����� ������ �������.
+- ���������� �������� ��������� ������ ����: `WeaponSlot_N` ����� ������ ������� socket �� ����, `WeaponMount_N` ����� ����������� ��� ��������/pivot, `WeaponVisualInstance` ����� ������� ������������ mount ��� ���������� ������� �������, `Muzzle` ����� ����� ������ �������.
+- `Debug_MountPoint` � `Debug_MuzzlePoint` �������� ������ �����������; ������� ���� ������������ `WeaponMount_N`/`Muzzle`, � �� ���� debug-�������.
+- ��������: Unity compile ������; Unity console errors = 0.
+
+- ������: `v0.6.85-base-weapon-pivot-debug.fix`.
+- ���������� ��������� ������ ���: `CombatService` � `BaseDefenseBattery` ������ ������� ����������� �������� �� `WeaponMount`/pivot, � �� �� ���������� `Muzzle`; `Muzzle` ������� ������ ������ ������ �������.
+- � `BaseDefenseBattery` �������� `lockWeaponVisualRootToMount`: runtime ������������� ������ `WeaponVisualInstance.localPosition = 0`, ����� ������ ������ �� �������� ������ ����� ��������� ��-�� root-offset.
+- � `PirateLair_Prefab` � `RaiderLair_Prefab` ��������� ������������� debug-������� `Debug_MountPoint` � `Debug_MuzzlePoint` � ����������� `WeaponMountDebugGizmo`; �� ����� ���������/�������� ����� ���������.
+- � `PirateLair_Prefab` � `RaiderLair_Prefab` ������� root-offset � `WeaponVisualInstance`; ������� ��������� �������� � `WeaponSlot_N`, ����� ������ � `Muzzle`.
+- ������ �������� ��� ��������� ������: ������� ����� ��������� ����� `WeaponSlot_N`, �������/pivot ��������� � `WeaponMount_N`, ����� ������� ����� `Muzzle`, `WeaponVisualInstance` ������ ���������� � ���� ������������ mount.
+- ��������: Unity compile ������; Unity console errors = 0.
+
+- ������: `v0.6.84-weapon-mount-aexia-energy.fix`.
+- ������������ ������ �������� ��������� ������: `WeaponSlot_N` ��������� ����� �� �������, `WeaponMount_N` ��������� ������ ����� �����, `Muzzle` ������� ����� � ������������ ��� ����� ��������.
+- `WeaponInstance` ������ ��������������� ���������� aim mount � arc root; `CombatService`, `EnemySpawner`, `PlayerShipController` � `BaseDefenseBattery` ���������� ���� �������� ������ ���������� `parent`.
+- Runtime fallback ������ �� ���������� ��� `WeaponSlot` ��� muzzle: ���� � ������� ��� `WeaponMount/Muzzle`, ��� ��������� ������������� ������ �����, ����� �� ������� ���� `WeaponSlots` � �� �������� �� ������.
+- ������� AeXia ������� ��� ��������� �������: capacitor `1200 -> 1700`, recharge `1.4 -> 2`, recharge time `92 -> 72`, dodge cost `45 -> 30`, teleport cost `120 -> 85`.
+- ������ �������: `Assets/Content/Bases/AlliedRepairBase/AlliedRepairBase_Prefab.prefab` ������ �������� ������ ���������� ���� ������������; ��� �� ������� � �� ��������� ��� ������ �������.
+- ��������: ��������� C# ����� ������������ ��� errors; Unity compile ����������, � ������� �������� ������ Inspector `SerializedObjectNotCreatableException` ��� �������� � ��������� ��������.
+
+- ������: `v0.6.83-kamikaze-phase-boss-exit-cleanup.fix`.
+- Kamikaze � ������ ������ �� ��������� ��������� �������, � ����: ������ drone-capable ���� �������� `KamikazeEnabled`, � `CombatService` �������� `IsKamikaze` ��� ��������� ��������� ���� `KamikazeHealthThreshold = 0.5`.
+- ��� ����� � kamikaze-���� ���� ��������� retreat/flanking, ����������, ����� ����� � ������ � ������� ���� ������� ��� ��������.
+- `BossWaveTimeline` ������ �� ������ �������: � ��������� boss/exit ������� ��������� ������ `Boss_ShipData`.
+- ��� �������� `LocationNodeType.Boss` `SpawnSectorBases()` ������ ���������� ���� � ��������� �������; timeline-����� ������ �� �������� ������ ��� sector patrol.
+- ���������� timeline encounter ������ ������� �� ������ ��������� ���������, �� � ���������� ����� ������, ����� ������ �� ���������� �� ������ �����.
+- `WeaponInstance.CooldownMultiplier` ��������� ��� ������� ����������� `EnemySpawner` ��� ���������� E1 attack cadence.
+- ������� ������� �����: ����� ������ untracked ����� (`Assets/Plugins`, `Assets/UnityMCP`, screenshots/recovery), ������������� unrelated tracked �����; �� `Packages` ����� ������ `com.gamelovers.mcp-unity`, �������� `com.coplaydev.unity-mcp`.
+- ��������: ��������� ������� ������������ ��� C# errors; ���� ������ ��������� warning ��� string concat � `SpaceCombatSceneController_RuntimeLoop`.
+
+- ������: `v0.6.82-kamikaze-loot-autopilot.fix`.
+- ����� �������� ����� kamikaze-������� � `EnemyShip`: ����, ������ ��������, ���� ������ � ��������� �������� ���������.
+- `EnemySpawner` ���� ��������� drone kamikaze-������� � ������� �������� ���, ����� ����� ������� �������� �� �������.
+- `CombatService` ��� kamikaze-������ ��������� ��������� ���������: ��� ����� ����� � ������, ��� �������� ������� ���� ������� � ���������������� ����� ������� destroy flow.
+- ��������� ����� �������� ������� ������ ������� ���� ��������� `ScrapPickupBehaviour`/`ModulePickupBehaviour` � ������� `autoPilotPostClearPickupSearchRadius`, ����� � loot, � ������ ����� �������� ������.
+- ��������: ��������� ������� ������������ ��� diagnostics; Unity refresh/compile ������ ��� C# ������, � ������� ������� ������ ������ MCP WebSocket exception.
+
+- ������: `v0.6.81-dodge-energy-green-boss.fix`.
+- ���������/������ ������ ������ ������������� ����� `ShipDataSO`: ����, ��������� ������� � cooldown; `ShipDamageReceiver` ��������� capacitor ����� �������� dodge.
+- � `ShipDataSO` ��������� ����������� `allowedWeaponMode`, � `PlayerShipController` � `EnemySpawner` �� ������ ������ ������������� ����: �������� ������� ���������� ������, beam-������� beam � �.�.
+- `WeaponDataSO` ������� `rarity`; ����� � tooltip ������/������� ������ ������������ �� ��������, tooltip ������ ���������� �������� + fire mode.
+- ���������� runtime-�������� tooltip ���������: `Icon`, `Title`, `Rarity` ������ �� �������� ������������� ������, ������� ��������/������/�������� ������� ����� ������.
+- ��������� ������ weapon assets: `Minigan505_Green_WeaponData`, `Missile_Green`, `l_Laser_Green_WeaponData`.
+- �������� ��������� boss encounter: `Boss_Prefab` �� ������ Aegis, `Boss_ShipData`, `BossWaveTimeline`, `Encounter_Boss`; `EncounterPool` �������� boss, � `4RunMapConfig` ��� ������ boss �� ��������� �������.
+- ��������: ��������� ������� ������������ ��� diagnostics; Unity refresh/compile ������ ��� C# ������, � ������� ������� ������ ������ MCP WebSocket exception.
+
+- ������: `v0.6.80-dodge-patrol-drone-tooltip.fix`.
+- Dodge ������ ������ �� ���������� `VisualRoot` � ����� ����� �����: ��������� ��� �������, � ���������� offset ��������.
+- ����������� dodge ������ �������� ������� � ��������� ��������������� ���������� �������, ����� ��������� �������� �����/������, � �� ������ ������.
+- ���������� dodge ���� ����� � ������: ���������� ������ `ease-out`, ��������� ���������, ������������ ���������; ��������� �������� `[SerializeField]` � ����������.
+- ������� ������� ������ ������ ��������� ������� ������ � ����� fallback �� `availableShips`, ���� � ���� ���������� `SpawnShipData`.
+- ����� �������: ���� ��������/���������/�������/������, kamikaze-like ������� ���� � �����������.
+- Tooltip runtime layout �������� �� `320x180`; �������� tooltip ��� ���������� �� ���� `InspectorUI/EquipmentMenu/Panel/Tooltip` � ��������� `Icon`, `Title`, `Rarity`, `Bonuses`.
+- ��������: Unity validation ��� ������, Unity console errors = 0.
+
+- ������: `v0.6.79-tooltip-dodge-drone-startmods.fix`.
+- ��������� tooltip ��������� � `ModuleInventoryPanelController`: authored-������ `Tooltip` �������� ������������� � ��������, �� ��� ����������� ������� layout, ����� ����� ���� ����� ������, ��������, �������� � ������.
+- ������ ������ ������ ����� � ��������: ����������, ������ ���������, ������ ���������� �����, ����������� ���������� ���� �� �������, � �� ��������/��������� ���������.
+- �� ����� ����������� ��������� sway � visual dodge, ����� ������� �� ����������� ������� ��� �������� ����� ���������.
+- ����� �������� � ����� �����������: ����� �������� � ������, ���� ���������, ����� �������� kamikaze-like ������� � �������� ���������� �����.
+- ��������� ��������� ���������� �������� ������� � ����-������, ���������� ���� ������� ������ ������.
+- ��������� ������� ��������� ������: `Basic Reactor`, `Basic Armor`, `Basic Engine`; ��� ��������� � `startingModules` �������� ��������.
+- ��������: Unity validation ��� ������, `Resources.Load` ��� ����� ������� �������, Unity console errors = 0.
+
+## �����������
+- ������ �������� �� �������, � �� �� ����� Unity-����������.
+- �������� ������ ��������� � `Assets/Scripts/`, �������� �������� `Editor`, `Runtime/Bootstrap`, `Data`, `Encounters`, `Combat`, `Player`, `Visuals`.
+- ������� � ������� ���/������� �������� � `Assets/DataSO/`, ���������� � ������� ������� ����� � `Assets/Prefabs/`, ���-������� ����� � `Assets/Art/`, � ������������ ������� ������� � `Assets/Generated/`.
+
+## �������� �����
+- `Assets/Scripts/Combat/` � ���� ������ �������, �������, UI, �����, ������, ����������.
+- `Assets/Scripts/Encounters/` � ����� �������, ����� �������, �������, �������, ������� ������.
+- `Assets/Scripts/Player/` � ���������� �������, ����������, �����, �����������.
+- `Assets/Scripts/Visuals/` � ������, ���, ���������, ���������� ������� �������.
+- `Assets/Scripts/Runtime/Bootstrap/` � ��������� ����������� ���� � �������������.
+- `Assets/Scripts/Data/` � ������ ������ � �������� ������.
+- `Assets/Scripts/Editor/` � editor-������� � ���������� �������/��������.
+- `Assets/Scripts/Runtime/Testing/` � ����������������� bootstrap-������� � �������� ������� �������.
+- `Assets/Wave/` � ������� �������, ��������� ����, ��������� ����� � ����.
+- `Assets/DataSO/` � ������� ������, ship/weapon SO, �������� �������, ������� ������� � ��������� data-assets.
+- `Assets/Prefabs/` � ������� ������� ��������, ������, ���, VFX � UI.
+- `Assets/Art/` � ��������, ������ � ������ ���-������ ��� ������.
+- `Assets/Generated/` � ������������������� ��������� ��� ��������� assets, ������� �� ������ ����������� � ������ ���������.
+- `Assets/Scenes/` � �������� �����: `MainMenuScene`, `GameScene`.
+- `Assets/Scenes/TestScene.unity` � ����������������� ����� `GameScene` ��� �������� ������� �������/�������.
+- `Assets/Resources/` � �������, ��������� ����� `Resources.Load`.
+- `Assets/Settings/` � �������/��������� ����� � ������-���������.
+- `Assets/TextMesh Pro/` � ���������� TMP-������� � �������.
+- `Assets/RockingProjects/` � ���������/����-�������, ������� URP-��������� � �������.
+
+## ������� ������ � �������
+- `CombatService`, `PoolService`, `DamageContracts`, `SpaceCombatContracts` � ��������� ����� ���.
+- `EnemySpawner`, `TimelineSpawnController`, `WaveTimelineSO` � ����� � �����.
+- `PlayerShip`, `PlayerShipController`, `PlayerMovementService`, `PlayerProgressionController`, `PlayerStats` � ����� � ����������.
+- `EncounterFlowController`, `RunManager`, `RunMapDirector`, `SectorMapController`, `RunRewardController` � ������ ������ � �����.
+- `CombatHudPresenter`, `CombatLogPresenter`, `PauseMenuPresenter`, `StartMenuPresenter`, `RewardChoicePresenter` � UI-����������.
+- `CombatCameraController`, `MinimapController`, `BackgroundController`, `ShipThrusterEffect`, `ShipShieldVisual` � ���������� �����������.
+- Editor-������� ����� `ShipDataSOEditor`, `EnemyBasePrefabBuilder`, `EquipmentUiSceneBuilder` � ��������� � �������� ���������.
+
+## ������������ ����������
 - Unity Input System (`Assets/InputSystem_Actions.inputactions`).
 - TextMesh Pro.
 - URP / Universal Render Pipeline.
-- ScriptableObject как основной формат данных.
-- `Resources`-подход для части ассетов.
-- Пулы объектов: есть `PoolService`, значит спавнящиеся объекты, вероятно, переиспользуются.
-- Дополнительно встречаются материалы/шаблоны TMP и URP-ассеты.
-- DOTween и Addressables в структуре не видны по именам файлов, явных следов нет.
+- ScriptableObject ��� �������� ������ ������.
+- `Resources`-������ ��� ����� �������.
+- ���� ��������: ���� `PoolService`, ������ ����������� �������, ��������, ����������������.
+- ������������� ����������� ���������/������� TMP � URP-������.
+- DOTween � Addressables � ��������� �� ����� �� ������ ������, ����� ������ ���.
 
-## Частые проблемы / риски
-- Большое число domain-specific скриптов в `Combat` и `Encounters` повышает риск связности между системами.
-- Есть смешение runtime, editor и data-контента в одном `Assets/Scripts` дереве, важно не тянуть editor-зависимости в runtime.
-- TMP и примерный контент внутри `Assets/TextMesh Pro/` могут засорять поиск, если не ограничивать область.
-- Часть ассетов лежит в `Resources`, значит нужно следить за размером и количеством runtime-load зависимостей.
-- `Assets/Content/FactoryGenerated` указывает на автогенерацию, возможны дубликаты или расхождения с исходными шаблонами.
+## ������ �������� / �����
+- ������� ����� domain-specific �������� � `Combat` � `Encounters` �������� ���� ��������� ����� ���������.
+- ���� �������� runtime, editor � data-�������� � ����� `Assets/Scripts` ������, ����� �� ������ editor-����������� � runtime.
+- TMP � ��������� ������� ������ `Assets/TextMesh Pro/` ����� �������� �����, ���� �� ������������ �������.
+- ����� ������� ����� � `Resources`, ������ ����� ������� �� �������� � ����������� runtime-load ������������.
+- `Assets/Content/FactoryGenerated` ��������� �� �������������, �������� ��������� ��� ����������� � ��������� ���������.
 
-## Текущий фокус
-- Текущий фокус: довести уборку проекта до понятной структуры, убрать старые артефакты и сохранить только реально используемые сцены, скрипты и контент.
-- Следующий шаг: проверить `Assets/Scripts/` на дубли, старые экспериментальные классы и неиспользуемые куски, затем точечно сокращать их.
+## ������� �����
+- ������� �����: ������� ������ ������� �� �������� ���������, ������ ������ ��������� � ��������� ������ ������� ������������ �����, ������� � �������.
+- ��������� ���: ��������� `Assets/Scripts/` �� �����, ������ ����������������� ������ � �������������� �����, ����� ������� ��������� ��.
 
-- Текущий крупный шаг: декомпозиция `SpaceCombatSceneController`.
-- Уже добавлен `CombatSceneReferences` как единый контейнер сценовых ссылок, мира, HUD и shared graphics.
-- UI сейчас переводится в сценово-авторский режим: `CombatSceneUiBinder` связывает `CombatLog`, `GateHint`, `ModulePanel`, `VirtualJoystick` с объектами сцены без полной генерации UI.
-- Cleanup и player setup уже вынесены в `CombatSceneCleanupService` и `CombatScenePlayerSetupService`.
-- UI/flow хвосты теперь вынесены в partial-файл `SpaceCombatSceneController_UI.cs`, чтобы дифф был читаемым и сценовый UI не дублировался внутри основного контроллера.
-- Исправлен регресс стартового меню: `RefreshStartMenuPresenter()` снова обновляет `StartMenuPresenter.Refresh(...)`, а не повторно биндингует сцену, чтобы выбор корабля и превью синхронизировались с `selectedShipIndex`.
-- Текущая рабочая опорная версия: `v0.5.1-startmenu-refresh-fix`.
-- Следующий приоритет: проверить стартовое меню на сцене, затем переходить к `enemy/base spawning`.
-- Панель оборудования переводится в более плотный EVE-подобный стиль: добавлены фоновые полосы и ярлыки рядов в `EquipmentUIController`, слоты сделаны визуально компактнее.
-- Модули больше не сбрасываются при переходе между секторами: `StartRun(false)` сохраняет состояние `PlayerModuleController`, сброс остаётся только для нового забега.
-- Текущая рабочая опорная версия: `v0.6-equipment-panel-persistence`.
-- Следующий приоритет: проверить визуал панели и сохранение on/off состояния модулей на переходе в новый сектор.
-- При открытии модальных экранов выбора/паузы теперь замораживается `Time.timeScale`, чтобы базы, спавн и другие боевые системы не продолжали стрелять во время выбора улучшений/локации.
-- Текущая рабочая опорная версия: `v0.6.1-modal-freeze-fix`.
-- Следующий приоритет: проверить, что при выборе улучшения/оружия/локации бой реально останавливается, и что после закрытия интерфейса `Time.timeScale` возвращается в `1`.
-- Журнал боя теперь умеет сворачиваться и разворачиваться через кнопку, чтобы экономить место на HUD; при свернутом виде остаётся только кнопка, сам лог и фон скрываются.
-- Текущая рабочая опорная версия: `v0.6.7-ui-scene-lock`.
-- Следующий приоритет: проверить в сцене, что журнал реально заполняется в панели, а не только в консоли, и что collapse/expand не ломает биндинг.
-- Полноценный Play Mode-проход через MCP сейчас недоступен: меню запуска в Unity-инструментах не сработало, поэтому проверка ограничена сценой, иерархией и консолью.
-- В консоли уже видны текущие риски: предупреждение про `Engine VFX Prefab` в `ShipDataSO` и предупреждение SRP Batcher по `ShieldHit_SG`.
-- Старый websocket-MCP на `8090` отключён: в `ProjectSettings/McpUnitySettings.json` выставлен `AutoStartServer = false`, и сервер был остановлен из Unity, чтобы не мешать HTTP-MCP на `8081`.
-- Рабочий MCP-канал сейчас `unityMCP` через HTTP `http://127.0.0.1:8081/mcp`; он отвечает на запросы и даёт доступ к сцене/консоли через `mcp__unityMCP`.
-- Старый websocket-MCP на `8090` отключён обратно, чтобы не спамил ошибкой `Port 8090 is already in use` в консоль.
-- Следующий шаг по инфраструктуре: использовать `mcp__unityMCP` как основной канал и не возвращаться к legacy websocket-бриджу без отдельной необходимости.
-- Боевой overview сейчас показывает не только врагов, но и базы сектора: `CombatHudPresenter` собирает общий список целей, сортирует по дистанции и умеет выбирать базу из списка.
-- Двойной клик по цели в overview теперь включает автоподход к standoff-дистанции оружия через `TargetingController` и `UpdatePlayerTargetAssist`, при этом ручной ввод по полю боя отменяет этот режим.
-- Журнал боя получил стартовое сообщение о количестве баз сектора, а выбор цели через overview продолжает писать `Target locked`-событие в лог.
-- Текущая длина `SpaceCombatSceneController.cs` по локальному чтению сократилась до 3328 строк, но файл всё ещё слишком крупный и его декомпозиция продолжается.
-- Следующий приоритет: проверить в сцене обзор целей, двойной клик и автоподход, затем переходить к `enemy/base spawning`.
-- Если authored HUD не содержит `CombatLog`, панель журнала теперь создаётся fallback-методом автоматически, чтобы лог не исчезал из сцены.
-- В автоподходе к manual target увеличена дистанция удержания: standoff теперь берётся не ближе оружейной дальности, а с запасом, чтобы корабль не подлетал вплотную к цели.
-- Следующий приоритет: проверить в сцене, что журнал стал видимым и что корабль удерживает более безопасную дистанцию от цели.
-- Журнал боя теперь привязан к сценовому объекту `CombatLog`: `CombatLogPresenter` висит на панели, а `SpaceCombatSceneController` сначала ищет его в сцене и только потом создаёт запасной компонент на контроллере.
-- Стрельба теперь учитывает радиус цели: `WeaponInstance.CanFireAt(...)` получил перегрузку с `targetRadius`, а `CombatService` передаёт радиус текущей цели из `TargetingController`.
-- Следующий приоритет: проверить, что оружие начинает стрелять именно при касании края цели, а не только при попадании в центр.
-- Чтобы журнал боя не оставался пустым даже при промахах, `CombatService` теперь пишет в лог факт каждого успешного выстрела, а вражеская стрельба учитывает радиус игрока при проверке дальности.
-- Следующий приоритет: проверить в сцене, что в журнале видны выстрелы, попадания и уничтожения без ручной отладки.
-- Журнал боя принудительно раскрывается при биндинге, чтобы не оставаться пустым визуально из-за запомненного collapsed-состояния.
-- Лаги после боевого прохода снижены: оружейный `Debug.Log`-спам отключён, а боевой журнал больше не пишет строку на каждый выстрел.
-- Overview теперь держит базы выше целей и включает союзные базы/портал как отдельные selectable-элементы.
-- Следующий приоритет: проверить в сцене, что журнал виден, а двойной клик по союзной базе и порталу действительно ведёт к ним.
-- Сценовые `ModulePanel`, `EquipmentPanel` и `CombatLog` теперь считаются авторским HUD: код больше не пересобирает и не выравнивает их по runtime-шаблону при старте.
-- Убрана авто-подгонка `EquipmentPanel` к `ModulePanel`, чтобы позиции и размеры, выставленные вручную на сцене, сохранялись без смещения.
-- `EquipmentUIController` больше не нормализует авторскую панель в `OnEnable`; он распознает сценовый `EquipmentPanel` по дочерним `WeaponsRow` / `ModulesRow` и сохраняет его transform до первого биндинга.
-- `EquipmentUIController` больше не выполняет responsive-pass для авторского `EquipmentPanel`, чтобы не менять размеры рядов и слотов на старте.
-- `CombatLogPresenter` теперь берёт expanded-height из сценового `CombatLog`, а не из жёсткой константы, чтобы журнал не менял высоту при запуске.
-- `InspectorUI` теперь держит сценовой `CanvasScaler.referenceResolution` без runtime-переопределения для authored HUD; в Play Mode HUD остаётся на масштабе `0.510506`, а `EquipmentPanel` / `ModulePanel` больше не скачут при старте.
+- ������� ������� ���: ������������ `SpaceCombatSceneController`.
+- ��� �������� `CombatSceneReferences` ��� ������ ��������� �������� ������, ����, HUD � shared graphics.
+- UI ������ ����������� � �������-��������� �����: `CombatSceneUiBinder` ��������� `CombatLog`, `GateHint`, `ModulePanel`, `VirtualJoystick` � ��������� ����� ��� ������ ��������� UI.
+- Cleanup � player setup ��� �������� � `CombatSceneCleanupService` � `CombatScenePlayerSetupService`.
+- UI/flow ������ ������ �������� � partial-���� `SpaceCombatSceneController_UI.cs`, ����� ���� ��� �������� � �������� UI �� ������������ ������ ��������� �����������.
+- ��������� ������� ���������� ����: `RefreshStartMenuPresenter()` ����� ��������� `StartMenuPresenter.Refresh(...)`, � �� �������� ���������� �����, ����� ����� ������� � ������ ������������������ � `selectedShipIndex`.
+- ������� ������� ������� ������: `v0.5.1-startmenu-refresh-fix`.
+- ��������� ���������: ��������� ��������� ���� �� �����, ����� ���������� � `enemy/base spawning`.
+- ������ ������������ ����������� � ����� ������� EVE-�������� �����: ��������� ������� ������ � ������ ����� � `EquipmentUIController`, ����� ������� ��������� ����������.
+- ������ ������ �� ������������ ��� �������� ����� ���������: `StartRun(false)` ��������� ��������� `PlayerModuleController`, ����� ������� ������ ��� ������ ������.
+- ������� ������� ������� ������: `v0.6-equipment-panel-persistence`.
+- ��������� ���������: ��������� ������ ������ � ���������� on/off ��������� ������� �� �������� � ����� ������.
+- ��� �������� ��������� ������� ������/����� ������ �������������� `Time.timeScale`, ����� ����, ����� � ������ ������ ������� �� ���������� �������� �� ����� ������ ���������/�������.
+- ������� ������� ������� ������: `v0.6.1-modal-freeze-fix`.
+- ��������� ���������: ���������, ��� ��� ������ ���������/������/������� ��� ������� ���������������, � ��� ����� �������� ���������� `Time.timeScale` ������������ � `1`.
+- ������ ��� ������ ����� ������������� � ��������������� ����� ������, ����� ��������� ����� �� HUD; ��� ��������� ���� ������� ������ ������, ��� ��� � ��� ����������.
+- ������� ������� ������� ������: `v0.6.7-ui-scene-lock`.
+- ��������� ���������: ��������� � �����, ��� ������ ������� ����������� � ������, � �� ������ � �������, � ��� collapse/expand �� ������ �������.
+- ����������� Play Mode-������ ����� MCP ������ ����������: ���� ������� � Unity-������������ �� ���������, ������� �������� ���������� ������, ��������� � ��������.
+- � ������� ��� ����� ������� �����: �������������� ��� `Engine VFX Prefab` � `ShipDataSO` � �������������� SRP Batcher �� `ShieldHit_SG`.
+- ������ websocket-MCP �� `8090` ��������: � `ProjectSettings/McpUnitySettings.json` ��������� `AutoStartServer = false`, � ������ ��� ���������� �� Unity, ����� �� ������ HTTP-MCP �� `8081`.
+- ������� MCP-����� ������ `unityMCP` ����� HTTP `http://127.0.0.1:8081/mcp`; �� �������� �� ������� � ��� ������ � �����/������� ����� `mcp__unityMCP`.
+- ������ websocket-MCP �� `8090` �������� �������, ����� �� ������ ������� `Port 8090 is already in use` � �������.
+- ��������� ��� �� ��������������: ������������ `mcp__unityMCP` ��� �������� ����� � �� ������������ � legacy websocket-������ ��� ��������� �������������.
+- ������ overview ������ ���������� �� ������ ������, �� � ���� �������: `CombatHudPresenter` �������� ����� ������ �����, ��������� �� ��������� � ����� �������� ���� �� ������.
+- ������� ���� �� ���� � overview ������ �������� ���������� � standoff-��������� ������ ����� `TargetingController` � `UpdatePlayerTargetAssist`, ��� ���� ������ ���� �� ���� ��� �������� ���� �����.
+- ������ ��� ������� ��������� ��������� � ���������� ��� �������, � ����� ���� ����� overview ���������� ������ `Target locked`-������� � ���.
+- ������� ����� `SpaceCombatSceneController.cs` �� ���������� ������ ����������� �� 3328 �����, �� ���� �� ��� ������� ������� � ��� ������������ ������������.
+- ��������� ���������: ��������� � ����� ����� �����, ������� ���� � ����������, ����� ���������� � `enemy/base spawning`.
+- ���� authored HUD �� �������� `CombatLog`, ������ ������� ������ �������� fallback-������� �������������, ����� ��� �� ������� �� �����.
+- � ����������� � manual target ��������� ��������� ���������: standoff ������ ������ �� ����� ��������� ���������, � � �������, ����� ������� �� �������� �������� � ����.
+- ��������� ���������: ��������� � �����, ��� ������ ���� ������� � ��� ������� ���������� ����� ���������� ��������� �� ����.
+- ������ ��� ������ �������� � ��������� ������� `CombatLog`: `CombatLogPresenter` ����� �� ������, � `SpaceCombatSceneController` ������� ���� ��� � ����� � ������ ����� ������ �������� ��������� �� �����������.
+- �������� ������ ��������� ������ ����: `WeaponInstance.CanFireAt(...)` ������� ���������� � `targetRadius`, � `CombatService` ������� ������ ������� ���� �� `TargetingController`.
+- ��������� ���������: ���������, ��� ������ �������� �������� ������ ��� ������� ���� ����, � �� ������ ��� ��������� � �����.
+- ����� ������ ��� �� ��������� ������ ���� ��� ��������, `CombatService` ������ ����� � ��� ���� ������� ��������� ��������, � ��������� �������� ��������� ������ ������ ��� �������� ���������.
+- ��������� ���������: ��������� � �����, ��� � ������� ����� ��������, ��������� � ����������� ��� ������ �������.
+- ������ ��� ������������� ������������ ��� ��������, ����� �� ���������� ������ ��������� ��-�� ������������ collapsed-���������.
+- ���� ����� ������� ������� �������: ��������� `Debug.Log`-���� ��������, � ������ ������ ������ �� ����� ������ �� ������ �������.
+- Overview ������ ������ ���� ���� ����� � �������� ������� ����/������ ��� ��������� selectable-��������.
+- ��������� ���������: ��������� � �����, ��� ������ �����, � ������� ���� �� ������� ���� � ������� ������������� ���� � ���.
+- �������� `ModulePanel`, `EquipmentPanel` � `CombatLog` ������ ��������� ��������� HUD: ��� ������ �� ������������ � �� ����������� �� �� runtime-������� ��� ������.
+- ������ ����-�������� `EquipmentPanel` � `ModulePanel`, ����� ������� � �������, ������������ ������� �� �����, ����������� ��� ��������.
+- `EquipmentUIController` ������ �� ����������� ��������� ������ � `OnEnable`; �� ���������� �������� `EquipmentPanel` �� �������� `WeaponsRow` / `ModulesRow` � ��������� ��� transform �� ������� ��������.
+- `EquipmentUIController` ������ �� ��������� responsive-pass ��� ���������� `EquipmentPanel`, ����� �� ������ ������� ����� � ������ �� ������.
+- `CombatLogPresenter` ������ ���� expanded-height �� ��������� `CombatLog`, � �� �� ������ ���������, ����� ������ �� ����� ������ ��� �������.
+- `InspectorUI` ������ ������ �������� `CanvasScaler.referenceResolution` ��� runtime-��������������� ��� authored HUD; � Play Mode HUD ������� �� �������� `0.510506`, � `EquipmentPanel` / `ModulePanel` ������ �� ������ ��� ������.
 - `ModulePanel` hotkeys now use plain digits without brackets, and TMP sizes were lowered so the scene-authored HUD stays compact.
 - `EquipmentPanel` slots were reduced to `32x32`, keybind labels are hidden, and the prefab/runtime fallback now matches the compact EVE-like look.
-- Текущая рабочая опорная версия: `v0.6.11-ui-equipment-compact`.
-- Следующий приоритет: коротко визуально перепроверить combat HUD в сцене, затем возвращаться к `enemy/base spawning`.
-- Поддерживать карту проекта в актуальном виде после крупных изменений структуры или систем.
-- Исправлен первый пакет по живости сектора: телепорт AeXia теперь дополнительно рисует гарантированный `TeleportTrailVfx`, автопилот при входе в новую локацию ждёт короткий анализ, показывает `SCAN...` и запускает `SectorScanPulseVfx`, а затем выбирает цель.
-- Автопилот теперь отходит обратно на standoff, если враг подошёл слишком близко, чтобы держаться ближе к краю дальности оружия.
-- В секторе при появлении баз создаётся небольшой начальный патруль через `SpawnInitialSectorPatrols()`: корабли берутся из `EnemyBaseLair.SpawnShipData`, патрулируют рядом с базой и агрятся на игрока.
-- Исправлена привязка рейдерской базы: `RaiderLair_Prefab` и `EnemyBasePrefabBuilder` теперь используют `Dron_L1_ShipData`, пиратская база остаётся на `E1_ShipData`.
-- Для не-дронов включён минимальный strafe jitter, чтобы полёт был живее; дроны остаются без такого покачивания.
-- Текущая рабочая опорная версия: `v0.6.69-sector-autopilot-patrol-vfx.fix`.
-- Следующий приоритет: отдельным проходом сделать полноценный fog-of-war/scan reveal на миникарте, потому что сейчас добавлена только видимая скан-волна и задержка анализа автопилота.
-- Исправлен oscillation автопилота при удержании дальности: движение отхода больше не сбрасывается каждый кадр из-за `inRange && inArc`, если корабль всё ещё слишком близко к боевой цели.
-- Автопилот при слишком близкой дистанции теперь задаёт короткий retreat-step от цели, а не длинный маршрут к полной standoff-точке; это должно убрать “еле летит назад”.
-- `PlayerShip.SuppressMovementRotation` позволяет в боевом автопилоте держать нос на цели и не разворачивать корпус по направлению отхода, чтобы стрельба и kite-движение не боролись друг с другом.
-- Текущая рабочая опорная версия: `v0.6.70-autopilot-kiting-fix.fix`.
-- Автопилот после сканирования сектора теперь делает паузу `READY...` перед стартом движения, чтобы переход `scan -> attack` не выглядел резким.
-- Для боевого автопилота добавлен `AutopilotMoveSpeedMultiplier`: задний ход/отход идёт медленнее, подход к цели умеренный, боковой манёвр на дистанции огня ещё медленнее.
-- В зоне нормальной дальности автопилот больше не стоит полностью на месте: добавлен короткий боковой maneuver point, чтобы корабль слегка маневрировал, сохраняя нос на цели.
-- Добавлен stuck-guard автопилота: если активная move-команда почти не двигает корабль больше секунды, команда сбрасывается и пересчитывается, чтобы не залипать возле баз/коллизий.
-- Убраны лишние material allocations в `SectorScanPulseVfx` и `TeleportTrailVfx`; scan-круг снижен до 64 сегментов, материалы теперь shared runtime.
-- Минимальный strafe jitter для не-дронов усилен, чтобы манёвры врагов были заметнее; дроны по-прежнему летят без такого покачивания.
-- Текущая рабочая опорная версия: `v0.6.71-autopilot-maneuver-fps-fix.fix`.
-- Исправлен приоритет целей автопилота: если выбрана база, но ближе есть живой враг, автопилот переключается на врага и не продолжает “туннелить” дальнюю базу.
-- Автопилот больше не включает manual/double-click auto-approach при выборе боевой цели из overview, поэтому ручная ветка автоподхода больше не гасит автопилотные манёвры.
-- Скорость заднего отхода реально ограничена через `AutopilotMoveSpeedMultiplier` и в `desiredVelocity`, и в `maxSpeed` сглаживания движения; текущий множитель отхода назад снижен до `0.34`.
-- Добавлен визуальный sway/pitch для `BodyRenderer` игрока и не-дронов: сохраняется базовый локальный поворот префаба, затем накладывается небольшое покачивание; дроны остаются без sway.
-- Текущая рабочая опорная версия: `v0.6.72-autopilot-retarget-sway-fix.fix`.
-- `EquipmentPanel` больше не масштабируется через `localScale`: масштаб сцены сброшен к `1`, а `sizeDelta` приведён к видимому размеру, чтобы рамка совпадала с контентом.
-- На `EquipmentPanel` включён `VerticalLayoutGroup`, а `ContentSizeFitter` отключён, чтобы панель редактировалась как единый блок без самоперестройки при старте.
-- Текущая рабочая опорная версия: `v0.6.12-ui-equipment-frame-fix`.
-- Следующий приоритет: визуально проверить `EquipmentPanel` в сцене и только потом возвращаться к `enemy/base spawning`.
-- `CombatHudPresenter` теперь красит overview по типам целей: союзные базы синим, враги красным, портал отдельным тоном; выбранная строка остаётся синим выделением.
-- Союзная база `AlliedRepairBase` получила простую `ShipDurabilityState`, чтобы её можно было показывать в overview и на карточке цели с щитами/бронёй/корпусом.
-- Двойной клик по overview теперь явно поддерживает союзную базу через отдельный `TrySelectFromOverview(AlliedRepairBase, ...)`, а портал остаётся обычной трансформ-целью для автоподлёта.
-- Текущая рабочая опорная версия: `v0.6.13-combat-overview-ally-targeting`.
-- Следующий приоритет: проверить в Play Mode выбор союзной базы и портала, затем продолжать к `enemy/base spawning`.
-- Исправлен компиляционный конфликт `CS0136` в `CombatHudPresenter`: локальные проценты для союзной базы переименованы в `alliedShieldPercent`, `alliedArmorPercent`, `alliedHullPercent`.
-- Проверка Unity console через MCP снова упёрлась в таймаут, поэтому runtime-подтверждение остаётся на стороне редактора.
-- Текущая рабочая опорная версия: `v0.6.13-combat-overview-ally-targeting.fix`.
-- World-клик теперь тоже поддерживает double-click: `SpaceCombatSceneController` передаёт второе нажатие в `TargetingController`, а тот умеет выбирать не только врагов, но и enemy bases, allied bases и портал.
-- `CombatHudPresenter` теперь сокращает длинные названия баз в `Обзоре`, чтобы строки не вылезали за панель.
-- Для строк overview включён `TextOverflowModes.Ellipsis` и отключён wrap, чтобы текст не расползался за границы UI.
-- Текущая рабочая опорная версия: `v0.6.14-combat-targeting-world-doubleclick.fix`.
-- Откат к рабочей точке: возвращены прежние значения регена, кривой прогрессии и автоподхода, потому что последние изменения ломали автопилот и double-click.
-- Текущая рабочая опорная версия: `v0.6.41-spacecombat-progression-curve.fix`.
-- Следующий приоритет: заново проверять поведение только на базе этой стабильной точки, без новых правок в движении.
-- Автопилот больше не должен блокировать ручное управление: при переключении режима теперь сбрасывается кэш движения, а `PlayerMovementService` получил явный `ResetState()`.
-- На level-up теперь восстанавливается только `Hull`; `Shield` и `Armor` больше не заполняются автоматически.
-- Блокировка мышиного движения сузилась до интерактивных UI-элементов (`Selectable`), чтобы декоративные панели не гасили управление по всей сцене.
-- Текущая рабочая опорная версия: `v0.6.38-spacecombat-progression-curve.fix`.
-- `Обзор` теперь запускает автоподлёт сразу после double-click по строке, а портал в overview больше не помечается как цель для оружия.
-- Текущая рабочая опорная версия: `v0.6.39-spacecombat-progression-curve.fix`.
-- Для союзных баз и портала стандофф автоподхода стал компактнее, чтобы корабль не считал их “уже достаточно близко” и не залипал на месте.
-- У игрока появился пассивный реген `Shield/Armor/Hull` каждый кадр через `PlayerStats.UpdatePassiveRecovery()`.
-- Double-click по союзным объектам теперь выдаёт прямой приказ движения и разворот сразу, чтобы не зависеть от отложенного тика автоподхода.
-- После перелёта сектора автопилот получает короткую задержку перед выбором вражеской базы как цели.
-- Реген игрока поднят ещё выше: `Shield` и `Armor` восстанавливаются быстрее, чем `Hull`.
-- Текущая рабочая опорная версия: `v0.6.41-spacecombat-progression-curve.fix`.
-- Следующий приоритет: проверить в сцене, что double-click по союзной базе и порталу реально двигает корабль, а автопилот после перелёта не бросается сразу на базу врага.
-- Уточнены правила выбора целей: один клик по объекту на карте или в `Обзоре` только выбирает цель, двойной клик включает автоподлёт.
-- Для врагов и вражеских баз автоподлёт держит дистанцию поражения оружия; для союзных баз и портала автоподлёт идёт к краю объекта почти вплотную.
-- `SpaceCombatSceneController` больше не использует старый флаг `enableAutoApproachToManualTarget`, чтобы одинарный клик не запускал движение.
-- `SpaceCombatSceneController` теперь принудительно синхронизирует активный `PlayerShip` между `TargetingController`, `MoveCommandVisualController`, `MinimapController`, `BackgroundController`, `CombatCameraController`, `PlayerModuleController` и `PlayerProgressionController`, чтобы после смены корабля и переходов не оставались висячие ссылки.
-- Двойной клик по боевой цели теперь не только подводит корабль на дистанцию, но и разворачивает корпус в сторону цели даже при выключенном обычном `enableHullAutoAim`; это закрывает сценарий, когда цель уже в радиусе, но вне дуги огня.
-- Проверка через активный `unityMCP`: `SpaceCombatSceneController` без C# ошибок; в консоли Unity после правки остался только warning `MCP-FOR-UNITY [WebSocket] Unexpected receive error: WebSocket is not initialised`.
-- Текущая рабочая опорная версия: `v0.6.16-combat-doubleclick-pursuit.fix`.
-- Отдельная структурная карта проекта сохранена в `.cursor/rules/project_tree.mdc`: дерево ключевых папок, файлов, сценовых объектов и основных зависимостей для Combat/Player/Encounters/Visuals/Bootstrap.
-- Попытка вынести bootstrap/scene-wiring в `SpaceCombatSceneController_Bootstrap.cs` оказалась неудачной: partial-склейка сломала компиляцию, поэтому логику вернули обратно в `SpaceCombatSceneController.cs`.
-- Текущая длина `SpaceCombatSceneController.cs` после восстановления: 3479 строк.
-- Текущая рабочая опорная версия: `v0.6.19-spacecombat-bootstrap-restore`.
-- Следующий приоритет: снова резать контроллер более безопасно, только маленькими независимыми кусками, без отдельного partial bootstrap.
-- MCP для Unity оставлен под управлением окна плагина Unity: `ProjectSettings/McpUnitySettings.json` возвращён на безопасные значения, потому что HTTP Local уже был настроен и работал через UI.
-- Текущий статус MCP: связь рабочая через активный Unity-инстанс, лишний автозапуск из project settings не нужен.
-- После диагностики выяснилось, что `ProjectSettings/McpUnitySettings.json` был привязан к старому порту `8090`; он переведён на `8081`, а `AutoStartServer` включён, чтобы мост поднимался вместе с Unity Editor.
-- Текущая задача MCP-инфраструктуры: подтвердить, что Unity снова регистрирует инстанс и `mcpforunity://instances` перестаёт возвращать `instance_count: 0`.
-- Добавлено отдельное меню снаряжения для модулей корабля: `ModuleInventoryPanelController` строит runtime overlay, показывает `Installed` и `Inventory`, позволяет экипировать и снимать модули, а `SpaceCombatSceneController` получил API для работы с инвентарём модулей.
-- Меню снаряжения открывается кнопкой `LOADOUT` и горячей клавишей `I`; при открытии бой ставится на паузу через `Time.timeScale = 0`.
-- Текущая опорная версия после добавления меню: `v0.6.43-equipment-menu`.
-- Меню снаряжения подогнано под схему пользователя: жёлтая рамка показывает ярлык корабля, синяя - модульную зону, серая - характеристики корабля, красная - инвентарь модулей.
-- Логика экипировки не менялась, изменена только компоновка и визуальная иерархия меню.
-- Текущая опорная версия после подгонки layout: `v0.6.44-equipment-menu-layout`.
-- Меню снаряжения переделано ещё раз: `ModuleInventoryPanelController` теперь берёт `shipIcon` из `ShipDataSO`, показывает отдельный ship portrait, выводит характеристики корабля в сером блоке и рисует модули/инвентарь как карточки со спрайтами.
-- Исправлен риск с пустым layout: у сеток слотов теперь есть явные размеры ячеек, чтобы installed modules и inventory не схлопывались в пустое поле.
-- Текущая опорная версия после исправления отображения: `v0.6.45-equipment-menu-layout.fix`.
-- Следующий приоритет: проверить меню в Play Mode, убедиться, что иконки корабля и модулей видны, затем при необходимости подогнать размеры блоков.
-- Сетка слотов теперь строится по фиксированной ёмкости: installed берётся из `ship.moduleSlotCount`, inventory рисуется с запасом пустых ячеек, чтобы панель была редактируемой и не выглядела пустой.
-- `ContentSizeFitter` на runtime grid отключён, чтобы ячейки не схлопывались и не ломали визуальный ритм панели.
-- Текущая опорная версия после правки сетки: `v0.6.46-equipment-menu-layout.fix`.
-- Следующий приоритет: визуально проверить, что пустые слоты реально видны и кликабельны, а потом при необходимости только поджать spacing/размеры.
-- Меню снаряжения переведено в сценовую иерархию: в `InspectorUI` создан авторский `EquipmentMenu` с `Panel`, `ShipFrame`, `ModulesFrame`, `StatsFrame`, `InventoryFrame`, `Hint` и слотами внутри `Content`.
-- `ModuleInventoryPanelController` теперь сначала цепляется за существующий сценовый `EquipmentMenu`, а runtime-генерация остаётся только как fallback.
-- Сцена `GameScene.unity` сохранена после сборки иерархии панели.
-- Текущая опорная версия после переноса в сцену: `v0.6.47-equipment-menu-scene-authored.fix`.
-- Следующий приоритет: в редакторе руками подвинуть авторские блоки и слоты, если потребуется, уже без борьбы с runtime-генерацией.
-- Аварийный откат: `EquipmentMenu` временно выключен в `GameScene`, потому что full-screen authored UI дал белый экран в игре.
-- Следующий шаг после восстановления: включать `EquipmentMenu` только после проверки размеров/цветов `Panel` и `Dimmer`, чтобы не перекрывать весь экран белой заливкой.
-- `EquipmentMenu` снова правится в сцене: `ShipFrame` и `ModulesFrame` сдвинуты выше и левее, инвентарь переведён на квадратные слоты без текста `Empty`.
-- Добавлены 3 явных оружейных слота в `ModulesFrame`, чтобы было куда показывать стоковое оружие корабля.
-- Текущая опорная версия после правки оружейных слотов: `v0.6.48-equipment-menu-weapons-slots.fix`.
-- Следующий приоритет: привязать реальные иконки/названия стокового оружия к этим 3 слотам и при необходимости ещё поджать spacing сетки.
-- Старая панель заменена на новую чистую сценовую иерархию `EquipmentMenu` в `InspectorUI`; старая версия переименована в `EquipmentMenu_OLD` и отключена.
-- Новая панель `EquipmentMenu` сделана редактируемой: отдельные блоки `ShipFrame`, `WeaponsFrame`, `StatsFrame`, `InventoryFrame`, 3 оружейных слота и квадратная сетка инвентаря без `Empty`.
-- Сцена `GameScene.unity` сохранена после создания новой панели.
-- Текущая опорная версия после полной замены панели: `v0.6.49-equipment-menu-v2.fix`.
-- Следующий приоритет: если нужно, привязать реальные иконки стокового оружия к оружейным слотам и проверить отображение в Play Mode.
-- Текущая панель дополнительно отреформатирована в сцене: убран вертикальный мусор из текста, `Hint` сделан горизонтальным, заголовки и блоки уплотнены.
-- Сетка инвентаря и оружейные слоты оставлены квадратными, чтобы их можно было редактировать вручную в сцене без `Empty`.
-- Текущая опорная версия после рефактора раскладки: `v0.6.50-equipment-menu-reformat.fix`.
-- Следующий приоритет: при необходимости подцепить иконки текущего стокового оружия в 3 оружейных слота и затем уже только тонко настроить spacing.
-- Сломанные варианты `EquipmentMenu*` удалены из `GameScene`: в `InspectorUI` оставлен один чистый сценовый `EquipmentMenu`, выключенный по умолчанию, чтобы панель не перекрывала игру.
-- `ModuleInventoryPanelController` теперь привязывается к сценовой иерархии `Panel/ShipFrame/WeaponsFrame/ModulesFrame/StatsFrame/InventoryFrame`, заполняет оружейные слоты из `InstalledWeapons`, модули из `InstalledModules`, инвентарь минимум на 30 квадратных ячеек и убирает текст `Empty` у пустых слотов.
-- В сценовой иерархии заранее созданы редактируемые ячейки: 3 `WeaponSlot`, 3 `ModuleSlot` и 30 `InventorySlot` с дочерними `Icon`/`Label`, чтобы панель можно было править руками без runtime-генерации пустых квадратов.
-- Открытие/закрытие меню работает через существующие `LOADOUT`, `I`, `Esc` и кнопку `CloseButton`; при открытии бой ставится на паузу, при закрытии `Time.timeScale` возвращается в `1`.
-- Исправлен поиск `Canvas` для случая, когда `ModuleInventoryPanelController` добавляется на `SpaceCombatSceneController`, а `InspectorUI` лежит рядом в иерархии: теперь есть fallback на родительский или любой Canvas в сцене.
-- Текущая опорная версия после чистой пересборки меню: `v0.6.51-equipment-menu-clean.fix`.
-- Следующий приоритет: проверить меню в Play Mode визуально и при необходимости только тонко поправить размеры/spacing уже в сценовой иерархии.
-- Исправлена смерть игрока при `Hull = 0`: `UpdatePlayer()` теперь проверяет `IsAlive()` до пассивного восстановления и сразу переводит бой в `GameOver`, а `PlayerStats.UpdatePassiveRecovery()` больше не регенерирует мёртвый корабль.
-- Причина бага была в порядке кадра: урон наносился в `UpdateCombat()` после `UpdatePlayer()`, а на следующем кадре реген корпуса успевал поднять `Hull` выше нуля до проверки смерти.
-- Текущая опорная версия после фикса смерти игрока: `v0.6.52-player-death-fix`.
-- Следующий приоритет: коротко проверить в Play Mode, что при пробитии корпуса игрок сразу уходит в `Game Over` и больше не “воскресает” регеном.
-- Исправлен респавн-цикл автопилота: `StartRun()` теперь сбрасывает хвост `suppressPointerMovementUntilRelease`, а если автопилот был включён, после подготовки нового корабля заново включает боевые модули, снимает retarget delay и сразу выбирает новую цель уже после спавна сектора.
-- Исправлен leak кликов по модальным UI: `RewardChoice`, `EncounterChoice`, `NonCombat`, `PerkSelection` и `GameOver` теперь помечают pointer как consumed через `suppressPointerMovementUntilRelease`, а `IsPointerOverAnyUi()` блокирует не только `Selectable`, но и любой `Graphic` с `raycastTarget`, включая dimmer/background модальных панелей.
-- Текущая опорная версия после фикса автопилота и UI-ввода: `v0.6.53-autopilot-ui-input-fix`.
-- Следующий приоритет: проверить в Play Mode два сценария подряд: `смерть -> Retry -> AUTO ON`, и `клик по perk/reward button` без ложного move-command после отпускания кнопки мыши.
-- Снят регресс прошлого фикса: общий `IsGameplayHudBlocked()` больше не перехватывает `PauseButton` раньше `pauseMenuPresenter.IsHudButtonClicked(...)`, поэтому внутриигровое pause-меню снова открывается кликом по кнопке.
-- Полный `Retry`/новый run теперь принудительно стартует с `AUTO OFF` через `SetAutoPilotEnabled(false)` внутри `StartRun(resetRunState: true)`, чтобы автопилот не залипал после смерти и не отнимал ручное управление у нового корабля.
-- Текущая опорная версия после rollback-fix автопилота и паузы: `v0.6.54-autopilot-pause-regression-fix`.
-- Следующий приоритет: вручную проверить три сценария подряд: `PauseButton`, `AUTO OFF после Retry`, `ручное управление новым кораблём без самопроизвольного автоподхода`.
-- Восстановлено управление мышью по космосу: из `IsPointerOverAnyUi()` убрана слишком широкая блокировка по любому `Graphic.raycastTarget`, потому что она считала мышь “над UI” почти всегда и ломала world-click/move.
-- Модальные выборы продолжают блокировать клик отдельными early-return ветками (`RewardChoice`, `EncounterChoice`, `NonCombat`, `PerkSelection`, `GameOver`), поэтому возврат узкой проверки не открывает обратно старый leak целиком.
-- Текущая опорная версия после возврата мышиного world-input: `v0.6.55-mouse-input-restore.fix`.
-- Следующий приоритет: руками проверить четыре сценария подряд: `клик по космосу`, `клик по perk/reward`, `PauseButton`, `Retry -> AUTO OFF`.
-- Восстановлена сама панель паузы: в сцене `GameScene` снова создан `InspectorUI/PauseMenu` с `Dimmer`, `Panel` и кнопками `pause_resume`, `pause_settings`, `pause_menu`, `pause_exit`; `PauseButton` больше не уводит игру в паузу “в пустоту”.
-- Для authored HUD добавлен защитный fallback: если `PauseButton` есть, а `PauseMenu` в сцене отсутствует, `PauseMenuPresenter` теперь может достроить runtime-меню без дубликатов благодаря `HasMenu`.
-- Текущая опорная версия после восстановления pause menu: `v0.6.56-pause-menu-restore.fix`.
-- Следующий приоритет: вручную проверить сценарий `PauseButton -> меню паузы открывается -> Continue закрывает меню и снимает паузу`.
-- Выделены хвостовые UI/sprite helper-методы в `SpaceCombatSceneController_VisualHelpers.cs`; основной `SpaceCombatSceneController.cs` уменьшен до 3440 строк и снова компилируется без ошибок.
-- Текущая рабочая опорная версия: `v0.6.20-spacecombat-visual-helpers-split`.
-- Следующий приоритет: дробить только небольшие независимые блоки, избегая крупного bootstrap-split.
-- Ракетам добавлен AoE-урон по области: `WeaponDataSO` получил `missileExplosionRadius` и `missileExplosionEdgeDamageMultiplier`, а `ProjectileBehaviour` теперь наносит splash damage целям в радиусе взрыва.
-- Для ракеты добавлен простой runtime-VFX: белый круг-взрыв `MissileExplosionVfx`, который раздувается и гаснет сам.
-- `Missile.asset` и `Base_Pirate_Missile_360.asset` получили рабочие значения радиуса взрыва, чтобы AoE реально включился в игре.
-- Текущая рабочая опорная версия: `v0.6.21-missile-aoe-explosion`.
-- Следующий приоритет: протестировать ракетный взрыв в Play Mode и при необходимости подправить радиус/спад урона и размер VFX.
-- Для базового оружия пиратов исправлен визуальный оффсет: `EnemyBasePrefabBuilder` теперь сохраняет локальный поворот `visualPrefab`, а `BaseDefenseBattery` больше не перетирает ориентацию визуала каждый кадр.
-- После правки были пересобраны базовые префабы `PirateLair_Prefab`, `RaiderLair_Prefab` и `AlliedRepairBase_Prefab`, чтобы структура оружейных слотов и направления обновились на уровне ассетов.
-- Текущая рабочая опорная версия: `v0.6.22-pirate-base-weapon-visual-fix`.
-- Следующий приоритет: визуально проверить пиратскую базу в сцене и, если потребуется, подправить конкретный `WeaponVisualInstance` оффсет только для этого оружия.
-- Пиратская база больше не спавнит сильный player-hull `AeXia_ShipData`: `PirateLair_Prefab` и `EnemyBasePrefabBuilder` переведены на `E1_ShipData`, чтобы враги не выглядели как корабли игрока и не имели завышенные статы.
-- Урон врагов мягко подрезан по кривой: в `EnemySpawner` добавлен `EnemyDamageCurveMultiplier = 0.7f`, и он теперь влияет и на `WeaponDamageMultiplier`, и на базовый `enemyDamage`.
-- Текущая рабочая опорная версия: `v0.6.23-enemy-ship-balance`.
-- Следующий приоритет: проверить в сцене, что пиратские враги теперь слабее и не убивают игрока слишком быстро, после чего при необходимости подправить уже только базовый урон отдельных базовых пушек.
-- `SpaceCombatSceneController` снова безопасно разрезан: хвостовые методы генерации спрайтов и стартового каталога кораблей вынесены в `SpaceCombatSceneController_ShipCatalog.cs`, основной файл уменьшен до 3265 строк и снова компилируется без ошибок.
-- Новая рабочая опорная версия: `v0.6.24-spacecombat-ship-catalog-split`.
-- Следующий приоритет: продолжать резать `SpaceCombatSceneController` только небольшими независимыми кусками, без возврата к крупному bootstrap-split.
-- `BuildWorld` и `BuildGate` вынесены в `SpaceCombatSceneController_WorldSetup.cs`; основной файл уменьшен до 3212 строк и компилируется без ошибок после перезагрузки скриптов.
-- Новая рабочая опорная версия: `v0.6.25-spacecombat-world-setup-split`.
-- Следующий приоритет: отделить следующий независимый блок инициализации, не трогая логику боя и спавна.
-- `RefreshPlayerBindings`, `SpawnPlayer`, `SelectShip`, `GetInitialShipIndex`, `ApplyShipDefinition` и `PreparePlayerForNextEncounter` вынесены в `SpaceCombatSceneController_PlayerSetup.cs`; основной файл уменьшен до 3138 строк и снова компилируется без ошибок.
-- Новая рабочая опорная версия: `v0.6.26-spacecombat-player-setup-split`.
-- Следующий приоритет: посмотреть, какой ещё независимый кусок можно безопасно отделить, не трогая боевую логику и спавнеры.
-- При декомпозиции `PlayerSetup` Unity залип на старый partial-путь и показывал ложный `PlayerShip`-error; проблему сняли через пересоздание partial под новым именем `SpaceCombatSceneController_PlayerSetupPart.cs` и `AssetDatabase.Refresh()`.
-- Текущая рабочая опорная версия после фикса импорта: `v0.6.26-spacecombat-player-setup-split.fix`.
-- Следующий приоритет: продолжать дробить контроллер только после проверки, что новый partial стабильно импортируется без залипания кэша.
-- Блок `Ensure*`-инициализации и сценовой wiring вынесен в `SpaceCombatSceneController_EnsureSetup.cs`; основной файл уменьшен до 2462 строк, консоль Unity чистая от ошибок после пересборки.
-- Новая рабочая опорная версия: `v0.6.27-spacecombat-ensure-setup-split`.
-- Следующий приоритет: отделить следующий независимый блок из `Update`/input или `Spawn/Reset` без захвата боевой логики.
-- Секторный спавн/cleanup вынесен в `SpaceCombatSceneController_SectorSpawning.cs`: `SpawnEnemyFromTimeline`, `SpawnSectorBases`, `SpawnHomePortal`, `SpawnAlliedRepairBase`, cleanup и reset секторного состояния теперь отдельно; основной файл уменьшен до 2174 строк.
-- Новая рабочая опорная версия: `v0.6.28-spacecombat-sector-spawning-split`.
-- Следующий приоритет: после проверки импорта продолжать с `Update`/input или `StartRun`/reset, не трогая уже вынесенные partial-части.
-- Runtime-цикл и ввод вынесены в `SpaceCombatSceneController_RuntimeLoop.cs`: `Update`, input-handling, target assist, HUD, pause/continue, reward/perk input, travel and visuals теперь отдельно от основного bootstrap-класса.
-- Основной `SpaceCombatSceneController.cs` после этого шага уменьшен до 934 строк; в нём остался только базовый bootstrap и `LogMessage`, дубли RuntimeLoop удалены.
-- Текущая рабочая опорная версия: `v0.6.29-spacecombat-runtime-loop-split`.
-- Следующий приоритет: проверить, что partial-склейка чистая в Unity после refresh, и затем продолжать следующий независимый блок разрезания.
-- Последние две стадии декомпозиции закрыты: `SpaceCombatSceneController_Lifecycle.cs` вынес lifecycle/settings/player-binding хвост, `SpaceCombatSceneController_VisualHelpers.cs` вынес sprite/weapon/editor helper’ы, а `SpaceCombatSceneController_UI.cs` получил недостающие `CreateImage`/`CreateText`/`AddOutline`/`SetAnchoredRect`.
-- Основной `SpaceCombatSceneController.cs` теперь держит только поля и `LogMessage`; все крупные runtime-куски уже вынесены в partial-файлы.
-- Текущая рабочая опорная версия: `v0.6.30-spacecombat-bootstrap-tail-split`.
-- Следующий приоритет: перейти от дробления bootstrap к улучшению механик игры, начиная с баланса прогрессии игрока и EVE-подобного развития модулей/магазина.
-- Найден и снят потенциальный FPS-убийца: verbose `[WeaponDebug]`-логи в `ProjectileBehaviour` и `ShipDamageReceiver` отключены через `EnableWeaponDebugLogs = false`, чтобы снаряды и попадания не спамили Console в бою.
-- Текущая рабочая опорная версия после этого фикса: `v0.6.30-spacecombat-bootstrap-tail-split.fix`.
-- Следующий приоритет: если FPS всё ещё проседает, проверить количество активных projectile/логических объектов и затем уже переходить к механикам прогрессии.
-- Начата механика автопилота: добавлен сценовый `AutoPilotButton` в `InspectorUI`, он привязан к новому partial `SpaceCombatSceneController_AutoPilot.cs`, который включает/выключает режим и сам выбирает цели по приоритету `враги -> базы -> портал`.
-- Автопилот в `RuntimeLoop` теперь подхватывает цель автоматически, а кнопка живёт в сцене как редактируемый объект, а не создаётся кодом при старте.
-- Текущая рабочая опорная версия: `v0.6.31-spacecombat-autopilot-mode`.
-- Следующий приоритет: протестировать автопилот в сцене, затем при необходимости подправить приоритеты целей и дистанцию подхода к порталу.
-- Исправлен leak кликов UI в world input: `IsGameplayHudBlocked()` теперь делает общий `EventSystem` raycast по экранной позиции и блокирует управление при клике по любой сценовой кнопке/панели, включая автопилот и upgrade menus.
-- Текущая рабочая опорная версия: `v0.6.31-spacecombat-autopilot-mode.fix`.
-- Следующий приоритет: вручную проверить, что клики по UI больше не разворачивают корабль и не двигают его в точку нажатия.
-- Автопилот теперь включает боевой пресет модулей при активации (`Weapon`, `ShieldRep`, `ArmorRep`) и продолжает довернуть корабль на боевую цель, даже если цель вышла из дуги огня; это убирает зависание на краю оружейного сектора.
-- Текущая рабочая опорная версия: `v0.6.32-spacecombat-autopilot-module-fix`.
-- Следующий приоритет: проверить в Play Mode, что автопилот не замирает на краю дуги, а после боя корректно переключается на портал.
-- Исправлена ошибка доступности в `PlayerModuleController`: `SetModuleActive(...)` переведён в `internal`, чтобы не экспортировать `internal`-тип `ModuleType` наружу; консоль после пересборки ошибок не показывает.
-- Текущая рабочая опорная версия: `v0.6.32-spacecombat-autopilot-module-fix.fix`.
-- Следующий приоритет: продолжить полевую проверку автопилота и переходов целей.
-- Портал теперь является `navigation-only` целью: в `TargetingController` появился `TargetAllowsWeaponFire`, а `CombatService` больше не стреляет, если выбран портал или другая небоевой цель.
-- Текущая рабочая опорная версия: `v0.6.33-spacecombat-portal-nofire`.
-- Следующий приоритет: проверить в Play Mode, что по порталу больше не ведётся огонь, но автоподлёт к нему сохраняется.
-- Исправлен рассинхрон `CombatUpdateContext`: добавлен `TargetAllowsWeaponFire`, и `SpaceCombatSceneController_RuntimeLoop` теперь прокидывает его из `TargetingController`, чтобы `CombatService` компилировался и корректно различал боевые/навигационные цели.
-- Текущая рабочая опорная версия: `v0.6.33-spacecombat-portal-nofire.fix`.
-- Следующий приоритет: снова проверить автопилот на портале в Play Mode.
-- После респавна/перебиндa игрока автопилот теперь переактивирует боевой пресет модулей и пересчитывает цель, а завершение боя больше не уводит сразу в выбор следующей локации: добавлен пост-бой буфер для сбора монет перед переходом.
-- Текущая рабочая опорная версия: `v0.6.34-spacecombat-postcombat-buffer`.
-- Следующий приоритет: проверить в Play Mode, что после смерти автопилот снова работает, а после зачистки есть окно на сбор лута до перехода дальше.
-- После зачистки сектор теперь открывает портал как отдельную фазу `postCombatPortalOpen`: портал остаётся на сцене, а переход в следующий экран происходит только после подхода к нему.
-- Текущая рабочая опорная версия: `v0.6.35-spacecombat-postcombat-portal-open`.
-- Следующий приоритет: проверить в Play Mode, что после clear портал реально виден и доступен для подлёта, а не исчезает сразу.
-- Кривая прогрессии игрока переведена на формулу: `ExperienceToNext` теперь растёт по фактору + линейная надбавка, core growth даёт процентный плюс к щиту/броне/корпусу, а level-up выборы разделены на offense/defense/utility с новыми `perk_armor` и `perk_hull`.
-- Текущая рабочая опорная версия: `v0.6.36-spacecombat-progression-curve`.
-- Следующий приоритет: проверить в Play Mode, что рост уровня ощущается сильнее, но бой не стал слишком лёгким; при необходимости подправить коэффициенты, а не архитектуру.
-- После завершения декомпозиции `SpaceCombatSceneController` запланировано переработать прогрессию игрока: кривая уровней, более заметные level-up бонусы, рост живучести без ощущения бессмертия.
-- После прогрессии запланирован магазин на союзных базах: сначала модули брони и энергии, затем оружие и корабли.
-- Новую систему прогрессии и магазина не внедрять до окончания оптимизации/дробления `SpaceCombatSceneController`, чтобы не разрастать связанный код в одном месте.
-- Рабочая версия после восстановления паузы и управления сохранена как база: `v0.6.56-pause-menu-restore.fix`.
-- Ракета игрока `Assets/Content/Weapons/Missile/Missile.asset` усилена мягко: базовый урон поднят с `28` до `32`, без изменения ракет пиратских баз.
-- Добавлен тестовый loot-модуль `Reactor`: `Assets/Resources/Modules/Reactor.asset` с иконкой в `Assets/Content/Modules/Reactor/`, бонусом `+250` к энергии и `+0.45` к скорости регенерации энергии.
-- `ModuleDataSO` получил runtime-бонусы `capacitorFlatBonus` и `capacitorRechargeRateBonus`; `PlayerShipController.RefreshInstalledModuleBonuses()` накладывает/снимает их дельтой при изменении экипировки.
-- Для теста первый убитый враг нового забега гарантированно спавнит `ModulePickup_Reactor`; pickup добавляет модуль в inventory через `AddModuleToInventory`, потом модуль можно установить через меню снаряжения.
-- Текущая рабочая опорная версия: `v0.6.57-reactor-loot-missile-balance.fix`.
-- Следующий приоритет: вручную проверить в Play Mode сценарий `убить первого врага -> подобрать Reactor -> открыть EquipmentMenu -> установить модуль -> увидеть рост MaxCapacitor/regen`, затем заменить гарантированный дроп на шанс/таблицу.
-- Исправлена логика inventory/equipment для модулей: установка теперь переносит один экземпляр из `OwnedModules` в `InstalledModules`, замена возвращает старый модуль в инвентарь, снятие модуля возвращает его в инвентарь.
-- Стартовые установленные модули больше не дублируются в `OwnedModules`, поэтому один и тот же модуль нельзя поставить в несколько слотов через один inventory-slot.
-- `ModuleDataSO` получил `ModuleRarity`; `Reactor` помечен как `Uncommon`, а `ModuleInventoryPanelController` показывает editable tooltip с иконкой, названием, редкостью и бонусами при наведении на модуль.
-- В сцене `GameScene` добавлен редактируемый объект `InspectorUI/EquipmentMenu/Panel/Tooltip`; runtime-код только заполняет его данными и позиционирует рядом со слотом.
-- Текущая рабочая опорная версия: `v0.6.58-module-inventory-tooltip.fix`.
-- Level-up переделан на 4 варианта выбора вместо 3: варианты берутся из пула заметных flat-бонусов к урону, щиту, броне, корпусу, энергии, регенерации, дальности оружия, дальности сбора, double-shot, AoE ракет и скорости.
-- `PlayerStats` получил накопительные combat-бонусы: flat weapon damage, weapon range, pickup range, missile explosion radius и extra projectile count; `CombatService`, `WeaponInstance`, `ProjectileBehaviour` и pickup-скрипты реально применяют эти бонусы в бою.
-- `PerkSelectionPresenter` поддерживает 4 опции и клавишу `4`; если сценовый `PerkPanel` старый, четвёртая кнопка создаётся автоматически, а в `GameScene` добавлен редактируемый `PerkOption_3`.
-- В `EquipmentMenu` добавлена редактируемая ячейка `TrashSlot`; drag/drop на неё уничтожает модули из инвентаря, установленные модули и установленное оружие.
-- Текущая рабочая опорная версия: `v0.6.59-progression-inventory-upgrade.fix`.
-- Спавн кораблей у вражеских баз замедлен в 2 раза на уровне `EnemyBaseLair`, включая damage-trigger и continuous cycles.
-- Timeline-враги теперь считаются свободными патрулями сектора: максимум 5 живых patrol-врагов, они кружат вокруг точки появления и переходят в атаку только при входе игрока в aggro-radius.
-- Подкрепления, созданные базами через external spawn, не получают patrol-состояние и продолжают сразу атаковать игрока.
-- Для вражеского `E1_ShipData` скорость атаки снижена в 2 раза через runtime-множитель `WeaponInstance.CooldownMultiplier`, без изменения общего asset оружия.
-- Текущая рабочая опорная версия: `v0.6.60-sector-patrol-spawn-balance.fix`.
-- Backlog идей, которые нужно сохранить: союзные базы с меню дока/ремонтом/магазином/продажей мусора; сканер сектора; редкости врагов; фракции и репутация; события сектора; set-бонусы модулей; улучшение оружия/rare affixes; мини-боссы и финальная база/станция как цель забега.
-- Исправлен сдвиг оружия баз: `BaseDefenseBattery` больше не поворачивает авторские `WeaponMount` по умолчанию, чтобы оружие оставалось на закреплённых вручную местах; при необходимости поворот можно включить флагом `rotateWeaponMountsToTarget`.
-- Текущая рабочая опорная версия: `v0.6.61-base-weapon-anchor.fix`.
-- Схема оружия баз уточнена до безопасного варианта: `WeaponMount`, `Muzzle` и `WeaponVisualInstance` остаются на авторских позициях, а `BaseDefenseBattery` меняет только rotation у `Muzzle` и visual.
-- `rotateWeaponsToTarget` включён по умолчанию: оружие баз поворачивается к игроку, но позиция закреплённых объектов не меняется и runtime-иерархия не перестраивается.
-- Текущая рабочая опорная версия: `v0.6.63-base-weapon-fixed-rotation.fix`.
-- Исправлена ориентация визуала пиратского оружия: `BaseDefenseBattery` теперь сохраняет локальный visual rotation offset префаба и применяет `muzzle.rotation * offset`, поэтому `Minigan505_WeaponVisual` с `localRotation z=90` больше не смотрит вправо от цели.
-- Проверка на `PirateLair_Prefab`: `offsetAngle=90`, `muzzleAngleToTarget=0`, `muzzleMove=0`, `visualMove=0`.
-- Текущая рабочая опорная версия: `v0.6.64-base-weapon-visual-offset.fix`.
-- Причина оставшегося рассинхрона пиратских орудий найдена сравнением с рейдерской базой: `RailgunWeaponVisual` у рейдеров имеет чистый root-pivot и повёрнутый child `Body`, а пиратский `Minigan505_WeaponVisual` держал поворот на корне.
-- Для пиратской базы создан отдельный визуал `Assets/Content/Bases/Weapons/Base_Pirate_Minigan_WeaponVisual.prefab`: root rotation `0`, child `Body` rotation `90`, как у рейдерского подхода.
-- `Base_Pirate_Missile_360.asset` теперь ссылается на новый base-only visual prefab, а в `PirateLair_Prefab` заменены 4 `WeaponVisualInstance` под `WeaponMount_*`; общий `Minigan505_WeaponVisual` не трогался.
-- Проверка: `visualRootRotZ=0`, `bodyRotZ=90`, `weaponVisual=Assets/Content/Bases/Weapons/Base_Pirate_Minigan_WeaponVisual.prefab`, `mounts=4`, `visuals=4`, `cleanPivotWithBody=4`.
-- Текущая рабочая опорная версия: `v0.6.65-pirate-base-weapon-pivot.fix`.
-- Reactor теперь имеет редактируемый prefab-объект лута `Assets/Content/Modules/Reactor/ModulePickup_Reactor.prefab`; `SpaceCombatSceneController` получил поле `guaranteedFirstKillModulePickupPrefab`, а тестовый first-kill drop использует prefab, если он назначен.
-- `GameScene` сохранена с назначенным `ModulePickup_Reactor.prefab` в `SpaceCombatSceneController`, fallback runtime-создания pickup оставлен для безопасности.
-- `ModuleInventoryPanelController` расширен до полноценного drag/drop: иконка предмета следует за курсором, weapon slots принимают только оружие, module slots принимают только модули, inventory slots принимают только модули, trash уничтожает текущий перетаскиваемый предмет.
-- Добавлены операции loadout: swap установленного оружия, swap установленных модулей, перенос установленного модуля обратно в inventory slot, reorder модулей внутри inventory.
-- `PlayerShipController.SwapInstalledWeapons(...)` пересобирает runtime weapons, сбрасывает таймеры и обновляет визуалы оружия на корабле.
-- Проверка: `ModuleInventoryPanelController`, `SpaceCombatSceneController_Loadout`, `PlayerShipController`, `SpaceCombatSceneController_RuntimeLoop` валидируются без ошибок; Unity console после проверки ошибок не показывает.
-- Текущая рабочая опорная версия: `v0.6.66-equipment-dragdrop-reactor-prefab.fix`.
-- В `ModuleInventoryPanelController` добавлен tooltip для установленных оружий: иконка, название, fire mode, урон, cooldown, дальность, сектор, расход энергии и радиус взрыва для ракет.
-- Добавлена data-driven основа уникальных способностей кораблей: `ShipAbilityType` и поля `shipAbility`, `shipAbilityDisplayName`, `shipAbilityCooldown`, `shipAbilityCapacitorCost`, `shipAbilityRangeFactor`, `shipAbilitySafetyOffset` в `ShipDataSO`.
-- `PlayerModuleController` теперь добавляет четвёртую HUD-кнопку ship ability поверх обычных module slots, если у корабля задана способность; cooldown отображается числом на кнопке.
-- Для `AeXia_ShipData` включён `TeleportBehindTarget`: обычных module slots остаётся 3, но HUD создаёт 4 кнопки, где четвёртая `Teleport/ShipAbility/TeleportBehindTarget`.
-- `SpaceCombatSceneController_ShipAbilities.cs` реализует телепорт за текущую боевую цель или ближайшую живую цель; позиция выбирается за целью на `weapon range * factor + target radius + safety offset`, после прыжка корабль разворачивается к цели и сбрасывает движение.
-- Проверка через MCP: `shipAbility=TeleportBehindTarget; moduleSlotCount=3; hudModules=4; fourth=Teleport/ShipAbility/TeleportBehindTarget; cooldown=14; cap=120`; Unity console без compile errors, кроме старого MCP websocket шума.
-- Текущая рабочая опорная версия: `v0.6.67-weapon-tooltip-aexia-teleport.fix`.
-- Cooldown телепорта AeXia уменьшен до 5 секунд в `AeXia_ShipData.asset`; runtime-проверка: `assetCooldown=5`, `moduleCooldown=5`.
-- HUD-кнопки модулей получили runtime cooldown overlay: `CooldownOverlay` radial fill и `CooldownText` создаются автоматически в `PlayerModuleController.BindModuleSlots()`, без ручной правки сцены.
-- `CombatHudPresenter.UpdateModuleVisual()` теперь показывает затемнение/радиальную перезарядку и числовой таймер, не затирая название способности.
-- Добавлен `TeleportPulseVfx`: короткая анимация расширения/затухания в точке исчезновения и появления при телепорте.
-- Автопилот теперь использует ship ability по откату, но только когда выбрана живая вражеская цель/база; для портала и небоевых целей способность не прожимается.
-- Проверка: изменённые скрипты валидируются без ошибок; Unity console без compile errors, остаётся только старый шум `MCP WebSocket not initialised`.
-- Текущая рабочая опорная версия: `v0.6.68-aexia-teleport-cooldown-vfx.fix`.
-- Исправлен двойной выстрел игрока: второй снаряд больше не поворачивается на угол и не уходит веером, а стартует параллельно из небольшой боковой позиции.
-- Этот же путь используется для `FireMode.Projectile`, `FireMode.Missile` и hitscan, поэтому ракеты Aegis тоже получают второй видимый снаряд без расхождения от цели.
-- Изменены файлы: `Assets/Scripts/Combat/Services/CombatService.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
-- Проверка: `CombatService.cs` валидируется без diagnostics; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
-- Текущая рабочая опорная версия: `v0.6.73-double-shot-parallel.fix`.
-- Исправлено визуальное “плавание” оружия и двигателей после добавления реалистичного sway: у игрока sway теперь применяется к общему `PlayerVisual`, а не только к `BodyRenderer`, поэтому `WeaponSlots`, `WeaponMount`, `Muzzle` и engine VFX остаются закреплены на корпусе.
-- Fallback `WeaponSlots`, если их нет в prefab корабля, теперь создаются под `PlayerVisual`, а не отдельно под root корабля.
-- У врагов отключён отдельный локальный поворот только `BodyRenderer`, потому что он визуально отрывал корпус от закреплённых оружейных и двигательных точек; физический strafe/jitter движения сохранён.
-- Изменены файлы: `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
-- Проверка: изменённые скрипты валидируются без ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
-- Текущая рабочая опорная версия: `v0.6.74-weapon-mount-sway-fix.fix`.
-- RaiderLair усилен по спавну до уровня PirateLair: trigger spawn `6`, interval `0.85`, continuous spawn `3`, continuous interval `5.1`.
-- Бонусы level-up стали заметнее: `WeaponRangeBonus` поднят с `+1.5` до `+4`, `PickupRangeBonus` с `+1.5` до `+5`, тексты выбора улучшений обновлены.
-- `TryGetPrimaryWeaponEnvelope()` теперь учитывает `player.BonusWeaponRange`, чтобы автопилот, дистанция удержания и способности видели увеличенную дальность, а не только сама стрельба.
-- Добавлена новая способность корабля `ShipAbilityType.RepairAura`: зелёная scan-like волна, cooldown 3 секунды, восстанавливает Aegis щиты/броню/корпус/энергию в радиусе текущей ракетной/оружейной дальности.
-- `Aegis_ShipData` получил `shipAbility=RepairAura`, `shipAbilityDisplayName=Aura`, `shipAbilityCooldown=3`, `shipAbilityCapacitorCost=0`.
-- Изменены файлы: `Assets/Scripts/Data/ShipDataSO.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Player/PlayerProgressionController.cs`, `Assets/Scripts/Data/SpaceCombatTextCatalog.cs`, `Assets/Content/Ships/Aegis/Aegis_ShipData.asset`, `Assets/Content/Bases/RaiderLair/RaiderLair_Prefab.prefab`, `VERSION.md`, `.cursor/rules/project.mdc`.
-- Проверка: изменённые скрипты валидируются без C# ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
-- Текущая рабочая опорная версия: `v0.6.75-aegis-aura-raider-range-fix.fix`.
-- Визуализатор дальности оружия теперь учитывает `player.BonusWeaponRange` в `TargetingController`, поэтому дуги увеличиваются вместе с улучшением дальности поражения.
-- Радиус `RepairAura` больше не зависит от `BonusWeaponRange`: он берёт только базовую дальность текущего оружия, чтобы aura не росла от оружейных улучшений.
-- `RepairAura` ослаблена до вспомогательной способности: за активацию восстанавливает примерно `2.5%` shield, `1.8%` armor, `1.2%` hull и `4%` capacitor.
-- Добавлен первый pass пассивного уклонения игрока: `ShipDamageReceiver` даёт игроку 50% шанс уклониться от вражеских `Projectile`/`Missile`; обычный projectile наносит 0 урона, missile наносит 20-60% direct damage.
-- `DamageInfo.WasDodged` передаёт факт уклонения в UI/лог; `PlayerShipController` пишет `Уклонение` и даёт лёгкий thruster pulse без изменения маршрута корабля.
-- Изменены файлы: `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Combat/Services/DamageContracts.cs`, `Assets/Scripts/Combat/Weapons/ShipDamageReceiver.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
-- Проверка: изменённые скрипты валидируются без C# ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
-- Текущая рабочая опорная версия: `v0.6.76-range-visual-dodge-aura-balance.fix`.
-- Повороты игрока сглажены: движение теперь использует `Quaternion.RotateTowards` с ограниченной скоростью вместо frame-rate-зависимого `Lerp`, а автопилот/auto-aim снижены с резких коэффициентов до мягкого разворота.
-- `RepairAura` ещё сильнее снижена по энергии: capacitor восстановление теперь `1%` за срабатывание, чтобы Reactor-модули оставались полезными.
-- Уклонение игрока стало визуальным: при `DamageInfo.WasDodged` `PlayerVisual` получает короткий боковой dodge-offset и плавно возвращается, не меняя реальную позицию, маршрут или автопилот.
-- Visual dodge сбрасывается при пересоздании корабля, чтобы новый визуал не наследовал старый импульс.
-- Изменены файлы: `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Player/PlayerMovementService.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
-- Проверка: изменённые скрипты валидируются без C# ошибок; Unity compile request принят, в консоли нет C# ошибок, остаётся только старый шум `MCP WebSocket not initialised`.
-- Текущая рабочая опорная версия: `v0.6.77-smooth-turn-dodge-visual-aura-energy.fix`.
-- Уклонение игрока стало менее резким и более честным: `ShipDamageReceiver` получил настраиваемые chance/cooldown/missile partial damage, а `PlayerShipController` задаёт длительность, физическую дистанцию и визуальную дистанцию dodge через Inspector.
-- Dodge теперь выполняет один плавный боковой физический сдвиг root-корабля через `SmoothStep` и не перезапускается от каждого входящего снаряда, поэтому залп нескольких врагов больше не вызывает лихорадочные рывки.
-- `RepairAura` у Aegis переведена в toggle-режим: кнопка включает/выключает ауру, а активная аура сама пульсирует по cooldown и продолжает использовать текущую зелёную scan-like анимацию.
-- `ModuleDataSO` расширен editable-бонусами shield/armor/hull/speed/acceleration; добавлены `Armor Plating` и `Vector Engine` в `Assets/Resources/Modules/`, а первый убитый враг тестово выбрасывает Reactor + Armor + Engine.
-- Меню снаряжения показывает зелёные `(+bonus)` в характеристиках от установленных модулей, а tooltip модулей теперь перечисляет новые бонусы.
-- Изменены файлы: `Assets/Scripts/Combat/Weapons/ModuleDataSO.cs`, `Assets/Scripts/Combat/Weapons/ShipDamageReceiver.cs`, `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Player/PlayerModuleController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`, `Assets/Resources/Modules/Armor.asset`, `Assets/Resources/Modules/Engine.asset`, `VERSION.md`, `.cursor/rules/project.mdc`.
-- Проверка: изменённые скрипты валидируются без C# ошибок; Unity compile прошёл без C# errors; `Resources.Load` подтверждает загрузку Reactor/Armor/Engine.
-- Текущая рабочая опорная версия: `v0.6.78-dodge-aura-modules.fix`.
+- ������� ������� ������� ������: `v0.6.11-ui-equipment-compact`.
+- ��������� ���������: ������� ��������� ������������� combat HUD � �����, ����� ������������ � `enemy/base spawning`.
+- ������������ ����� ������� � ���������� ���� ����� ������� ��������� ��������� ��� ������.
+- ��������� ������ ����� �� ������� �������: �������� AeXia ������ ������������� ������ ��������������� `TeleportTrailVfx`, ��������� ��� ����� � ����� ������� ��� �������� ������, ���������� `SCAN...` � ��������� `SectorScanPulseVfx`, � ����� �������� ����.
+- ��������� ������ ������� ������� �� standoff, ���� ���� ������� ������� ������, ����� ��������� ����� � ���� ��������� ������.
+- � ������� ��� ��������� ��� �������� ��������� ��������� ������� ����� `SpawnInitialSectorPatrols()`: ������� ������� �� `EnemyBaseLair.SpawnShipData`, ����������� ����� � ����� � ������� �� ������.
+- ���������� �������� ���������� ����: `RaiderLair_Prefab` � `EnemyBasePrefabBuilder` ������ ���������� `Dron_L1_ShipData`, ��������� ���� ������� �� `E1_ShipData`.
+- ��� ��-������ ������� ����������� strafe jitter, ����� ���� ��� �����; ����� �������� ��� ������ �����������.
+- ������� ������� ������� ������: `v0.6.69-sector-autopilot-patrol-vfx.fix`.
+- ��������� ���������: ��������� �������� ������� ����������� fog-of-war/scan reveal �� ���������, ������ ��� ������ ��������� ������ ������� ����-����� � �������� ������� ����������.
+- ��������� oscillation ���������� ��� ��������� ���������: �������� ������ ������ �� ������������ ������ ���� ��-�� `inRange && inArc`, ���� ������� �� ��� ������� ������ � ������ ����.
+- ��������� ��� ������� ������� ��������� ������ ����� �������� retreat-step �� ����, � �� ������� ������� � ������ standoff-�����; ��� ������ ������ ���� ����� �����.
+- `PlayerShip.SuppressMovementRotation` ��������� � ������ ���������� ������� ��� �� ���� � �� ������������� ������ �� ����������� ������, ����� �������� � kite-�������� �� �������� ���� � ������.
+- ������� ������� ������� ������: `v0.6.70-autopilot-kiting-fix.fix`.
+- ��������� ����� ������������ ������� ������ ������ ����� `READY...` ����� ������� ��������, ����� ������� `scan -> attack` �� �������� ������.
+- ��� ������� ���������� �������� `AutopilotMoveSpeedMultiplier`: ������ ���/����� ��� ���������, ������ � ���� ���������, ������� ����� �� ��������� ���� ��� ���������.
+- � ���� ���������� ��������� ��������� ������ �� ����� ��������� �� �����: �������� �������� ������� maneuver point, ����� ������� ������ ������������, �������� ��� �� ����.
+- �������� stuck-guard ����������: ���� �������� move-������� ����� �� ������� ������� ������ �������, ������� ������������ � ���������������, ����� �� �������� ����� ���/��������.
+- ������ ������ material allocations � `SectorScanPulseVfx` � `TeleportTrailVfx`; scan-���� ������ �� 64 ���������, ��������� ������ shared runtime.
+- ����������� strafe jitter ��� ��-������ ������, ����� ������ ������ ���� ��������; ����� ��-�������� ����� ��� ������ �����������.
+- ������� ������� ������� ������: `v0.6.71-autopilot-maneuver-fps-fix.fix`.
+- ��������� ��������� ����� ����������: ���� ������� ����, �� ����� ���� ����� ����, ��������� ������������� �� ����� � �� ���������� ����������� ������� ����.
+- ��������� ������ �� �������� manual/double-click auto-approach ��� ������ ������ ���� �� overview, ������� ������ ����� ����������� ������ �� ����� ������������ ������.
+- �������� ������� ������ ������� ���������� ����� `AutopilotMoveSpeedMultiplier` � � `desiredVelocity`, � � `maxSpeed` ����������� ��������; ������� ��������� ������ ����� ������ �� `0.34`.
+- �������� ���������� sway/pitch ��� `BodyRenderer` ������ � ��-������: ����������� ������� ��������� ������� �������, ����� ������������� ��������� �����������; ����� �������� ��� sway.
+- ������� ������� ������� ������: `v0.6.72-autopilot-retarget-sway-fix.fix`.
+- `EquipmentPanel` ������ �� �������������� ����� `localScale`: ������� ����� ������� � `1`, � `sizeDelta` ������� � �������� �������, ����� ����� ��������� � ���������.
+- �� `EquipmentPanel` ������� `VerticalLayoutGroup`, � `ContentSizeFitter` ��������, ����� ������ ��������������� ��� ������ ���� ��� ��������������� ��� ������.
+- ������� ������� ������� ������: `v0.6.12-ui-equipment-frame-fix`.
+- ��������� ���������: ��������� ��������� `EquipmentPanel` � ����� � ������ ����� ������������ � `enemy/base spawning`.
+- `CombatHudPresenter` ������ ������ overview �� ����� �����: ������� ���� �����, ����� �������, ������ ��������� �����; ��������� ������ ������� ����� ����������.
+- ������� ���� `AlliedRepairBase` �������� ������� `ShipDurabilityState`, ����� � ����� ���� ���������� � overview � �� �������� ���� � ������/�����/��������.
+- ������� ���� �� overview ������ ���� ������������ ������� ���� ����� ��������� `TrySelectFromOverview(AlliedRepairBase, ...)`, � ������ ������� ������� ���������-����� ��� ����������.
+- ������� ������� ������� ������: `v0.6.13-combat-overview-ally-targeting`.
+- ��������� ���������: ��������� � Play Mode ����� ������� ���� � �������, ����� ���������� � `enemy/base spawning`.
+- ��������� �������������� �������� `CS0136` � `CombatHudPresenter`: ��������� �������� ��� ������� ���� ������������� � `alliedShieldPercent`, `alliedArmorPercent`, `alliedHullPercent`.
+- �������� Unity console ����� MCP ����� ������� � �������, ������� runtime-������������� ������� �� ������� ���������.
+- ������� ������� ������� ������: `v0.6.13-combat-overview-ally-targeting.fix`.
+- World-���� ������ ���� ������������ double-click: `SpaceCombatSceneController` ������� ������ ������� � `TargetingController`, � ��� ����� �������� �� ������ ������, �� � enemy bases, allied bases � ������.
+- `CombatHudPresenter` ������ ��������� ������� �������� ��� � `������`, ����� ������ �� �������� �� ������.
+- ��� ����� overview ������� `TextOverflowModes.Ellipsis` � �������� wrap, ����� ����� �� ����������� �� ������� UI.
+- ������� ������� ������� ������: `v0.6.14-combat-targeting-world-doubleclick.fix`.
+- ����� � ������� �����: ���������� ������� �������� ������, ������ ���������� � �����������, ������ ��� ��������� ��������� ������ ��������� � double-click.
+- ������� ������� ������� ������: `v0.6.41-spacecombat-progression-curve.fix`.
+- ��������� ���������: ������ ��������� ��������� ������ �� ���� ���� ���������� �����, ��� ����� ������ � ��������.
+- ��������� ������ �� ������ ����������� ������ ����������: ��� ������������ ������ ������ ������������ ��� ��������, � `PlayerMovementService` ������� ����� `ResetState()`.
+- �� level-up ������ ����������������� ������ `Hull`; `Shield` � `Armor` ������ �� ����������� �������������.
+- ���������� �������� �������� �������� �� ������������� UI-��������� (`Selectable`), ����� ������������ ������ �� ������ ���������� �� ���� �����.
+- ������� ������� ������� ������: `v0.6.38-spacecombat-progression-curve.fix`.
+- `�����` ������ ��������� ��������� ����� ����� double-click �� ������, � ������ � overview ������ �� ���������� ��� ���� ��� ������.
+- ������� ������� ������� ������: `v0.6.39-spacecombat-progression-curve.fix`.
+- ��� ������� ��� � ������� �������� ����������� ���� ����������, ����� ������� �� ������ �� ���� ���������� ������ � �� ������� �� �����.
+- � ������ �������� ��������� ����� `Shield/Armor/Hull` ������ ���� ����� `PlayerStats.UpdatePassiveRecovery()`.
+- Double-click �� ������� �������� ������ ����� ������ ������ �������� � �������� �����, ����� �� �������� �� ����������� ���� �����������.
+- ����� ������� ������� ��������� �������� �������� �������� ����� ������� ��������� ���� ��� ����.
+- ����� ������ ������ ��� ����: `Shield` � `Armor` ����������������� �������, ��� `Hull`.
+- ������� ������� ������� ������: `v0.6.41-spacecombat-progression-curve.fix`.
+- ��������� ���������: ��������� � �����, ��� double-click �� ������� ���� � ������� ������� ������� �������, � ��������� ����� ������� �� ��������� ����� �� ���� �����.
+- �������� ������� ������ �����: ���� ���� �� ������� �� ����� ��� � `������` ������ �������� ����, ������� ���� �������� ���������.
+- ��� ������ � ��������� ��� ��������� ������ ��������� ��������� ������; ��� ������� ��� � ������� ��������� ��� � ���� ������� ����� ��������.
+- `SpaceCombatSceneController` ������ �� ���������� ������ ���� `enableAutoApproachToManualTarget`, ����� ��������� ���� �� �������� ��������.
+- `SpaceCombatSceneController` ������ ������������� �������������� �������� `PlayerShip` ����� `TargetingController`, `MoveCommandVisualController`, `MinimapController`, `BackgroundController`, `CombatCameraController`, `PlayerModuleController` � `PlayerProgressionController`, ����� ����� ����� ������� � ��������� �� ���������� ������� ������.
+- ������� ���� �� ������ ���� ������ �� ������ �������� ������� �� ���������, �� � ������������� ������ � ������� ���� ���� ��� ����������� ������� `enableHullAutoAim`; ��� ��������� ��������, ����� ���� ��� � �������, �� ��� ���� ����.
+- �������� ����� �������� `unityMCP`: `SpaceCombatSceneController` ��� C# ������; � ������� Unity ����� ������ ������� ������ warning `MCP-FOR-UNITY [WebSocket] Unexpected receive error: WebSocket is not initialised`.
+- ������� ������� ������� ������: `v0.6.16-combat-doubleclick-pursuit.fix`.
+- ��������� ����������� ����� ������� ��������� � `.cursor/rules/project_tree.mdc`: ������ �������� �����, ������, �������� �������� � �������� ������������ ��� Combat/Player/Encounters/Visuals/Bootstrap.
+- ������� ������� bootstrap/scene-wiring � `SpaceCombatSceneController_Bootstrap.cs` ��������� ���������: partial-������� ������� ����������, ������� ������ ������� ������� � `SpaceCombatSceneController.cs`.
+- ������� ����� `SpaceCombatSceneController.cs` ����� ��������������: 3479 �����.
+- ������� ������� ������� ������: `v0.6.19-spacecombat-bootstrap-restore`.
+- ��������� ���������: ����� ������ ���������� ����� ���������, ������ ���������� ������������ �������, ��� ���������� partial bootstrap.
+- MCP ��� Unity �������� ��� ����������� ���� ������� Unity: `ProjectSettings/McpUnitySettings.json` ��������� �� ���������� ��������, ������ ��� HTTP Local ��� ��� �������� � ������� ����� UI.
+- ������� ������ MCP: ����� ������� ����� �������� Unity-�������, ������ ���������� �� project settings �� �����.
+- ����� ����������� ����������, ��� `ProjectSettings/McpUnitySettings.json` ��� �������� � ������� ����� `8090`; �� �������� �� `8081`, � `AutoStartServer` �������, ����� ���� ���������� ������ � Unity Editor.
+- ������� ������ MCP-��������������: �����������, ��� Unity ����� ������������ ������� � `mcpforunity://instances` �������� ���������� `instance_count: 0`.
+- ��������� ��������� ���� ���������� ��� ������� �������: `ModuleInventoryPanelController` ������ runtime overlay, ���������� `Installed` � `Inventory`, ��������� ����������� � ������� ������, � `SpaceCombatSceneController` ������� API ��� ������ � ��������� �������.
+- ���� ���������� ����������� ������� `LOADOUT` � ������� �������� `I`; ��� �������� ��� �������� �� ����� ����� `Time.timeScale = 0`.
+- ������� ������� ������ ����� ���������� ����: `v0.6.43-equipment-menu`.
+- ���� ���������� ��������� ��� ����� ������������: ����� ����� ���������� ����� �������, ����� - ��������� ����, ����� - �������������� �������, ������� - ��������� �������.
+- ������ ���������� �� ��������, �������� ������ ���������� � ���������� �������� ����.
+- ������� ������� ������ ����� �������� layout: `v0.6.44-equipment-menu-layout`.
+- ���� ���������� ���������� ��� ���: `ModuleInventoryPanelController` ������ ���� `shipIcon` �� `ShipDataSO`, ���������� ��������� ship portrait, ������� �������������� ������� � ����� ����� � ������ ������/��������� ��� �������� �� ���������.
+- ��������� ���� � ������ layout: � ����� ������ ������ ���� ����� ������� �����, ����� installed modules � inventory �� ������������ � ������ ����.
+- ������� ������� ������ ����� ����������� �����������: `v0.6.45-equipment-menu-layout.fix`.
+- ��������� ���������: ��������� ���� � Play Mode, ���������, ��� ������ ������� � ������� �����, ����� ��� ������������� ��������� ������� ������.
+- ����� ������ ������ �������� �� ������������� �������: installed ������ �� `ship.moduleSlotCount`, inventory �������� � ������� ������ �����, ����� ������ ���� ������������� � �� ��������� ������.
+- `ContentSizeFitter` �� runtime grid ��������, ����� ������ �� ������������ � �� ������ ���������� ���� ������.
+- ������� ������� ������ ����� ������ �����: `v0.6.46-equipment-menu-layout.fix`.
+- ��������� ���������: ��������� ���������, ��� ������ ����� ������� ����� � �����������, � ����� ��� ������������� ������ ������� spacing/�������.
+- ���� ���������� ���������� � �������� ��������: � `InspectorUI` ������ ��������� `EquipmentMenu` � `Panel`, `ShipFrame`, `ModulesFrame`, `StatsFrame`, `InventoryFrame`, `Hint` � ������� ������ `Content`.
+- `ModuleInventoryPanelController` ������ ������� ��������� �� ������������ �������� `EquipmentMenu`, � runtime-��������� ������� ������ ��� fallback.
+- ����� `GameScene.unity` ��������� ����� ������ �������� ������.
+- ������� ������� ������ ����� �������� � �����: `v0.6.47-equipment-menu-scene-authored.fix`.
+- ��������� ���������: � ��������� ������ ��������� ��������� ����� � �����, ���� �����������, ��� ��� ������ � runtime-����������.
+- ��������� �����: `EquipmentMenu` �������� �������� � `GameScene`, ������ ��� full-screen authored UI ��� ����� ����� � ����.
+- ��������� ��� ����� ��������������: �������� `EquipmentMenu` ������ ����� �������� ��������/������ `Panel` � `Dimmer`, ����� �� ����������� ���� ����� ����� ��������.
+- `EquipmentMenu` ����� �������� � �����: `ShipFrame` � `ModulesFrame` �������� ���� � �����, ��������� �������� �� ���������� ����� ��� ������ `Empty`.
+- ��������� 3 ����� ��������� ����� � `ModulesFrame`, ����� ���� ���� ���������� �������� ������ �������.
+- ������� ������� ������ ����� ������ ��������� ������: `v0.6.48-equipment-menu-weapons-slots.fix`.
+- ��������� ���������: ��������� �������� ������/�������� ��������� ������ � ���� 3 ������ � ��� ������������� ��� ������� spacing �����.
+- ������ ������ �������� �� ����� ������ �������� �������� `EquipmentMenu` � `InspectorUI`; ������ ������ ������������� � `EquipmentMenu_OLD` � ���������.
+- ����� ������ `EquipmentMenu` ������� �������������: ��������� ����� `ShipFrame`, `WeaponsFrame`, `StatsFrame`, `InventoryFrame`, 3 ��������� ����� � ���������� ����� ��������� ��� `Empty`.
+- ����� `GameScene.unity` ��������� ����� �������� ����� ������.
+- ������� ������� ������ ����� ������ ������ ������: `v0.6.49-equipment-menu-v2.fix`.
+- ��������� ���������: ���� �����, ��������� �������� ������ ��������� ������ � ��������� ������ � ��������� ����������� � Play Mode.
+- ������� ������ ������������� ����������������� � �����: ����� ������������ ����� �� ������, `Hint` ������ ��������������, ��������� � ����� ���������.
+- ����� ��������� � ��������� ����� ��������� �����������, ����� �� ����� ���� ������������� ������� � ����� ��� `Empty`.
+- ������� ������� ������ ����� ��������� ���������: `v0.6.50-equipment-menu-reformat.fix`.
+- ��������� ���������: ��� ������������� ��������� ������ �������� ��������� ������ � 3 ��������� ����� � ����� ��� ������ ����� ��������� spacing.
+- ��������� �������� `EquipmentMenu*` ������� �� `GameScene`: � `InspectorUI` �������� ���� ������ �������� `EquipmentMenu`, ����������� �� ���������, ����� ������ �� ����������� ����.
+- `ModuleInventoryPanelController` ������ ������������� � �������� �������� `Panel/ShipFrame/WeaponsFrame/ModulesFrame/StatsFrame/InventoryFrame`, ��������� ��������� ����� �� `InstalledWeapons`, ������ �� `InstalledModules`, ��������� ������� �� 30 ���������� ����� � ������� ����� `Empty` � ������ ������.
+- � �������� �������� ������� ������� ������������� ������: 3 `WeaponSlot`, 3 `ModuleSlot` � 30 `InventorySlot` � ��������� `Icon`/`Label`, ����� ������ ����� ���� ������� ������ ��� runtime-��������� ������ ���������.
+- ��������/�������� ���� �������� ����� ������������ `LOADOUT`, `I`, `Esc` � ������ `CloseButton`; ��� �������� ��� �������� �� �����, ��� �������� `Time.timeScale` ������������ � `1`.
+- ��������� ����� `Canvas` ��� ������, ����� `ModuleInventoryPanelController` ����������� �� `SpaceCombatSceneController`, � `InspectorUI` ����� ����� � ��������: ������ ���� fallback �� ������������ ��� ����� Canvas � �����.
+- ������� ������� ������ ����� ������ ���������� ����: `v0.6.51-equipment-menu-clean.fix`.
+- ��������� ���������: ��������� ���� � Play Mode ��������� � ��� ������������� ������ ����� ��������� �������/spacing ��� � �������� ��������.
+- ���������� ������ ������ ��� `Hull = 0`: `UpdatePlayer()` ������ ��������� `IsAlive()` �� ���������� �������������� � ����� ��������� ��� � `GameOver`, � `PlayerStats.UpdatePassiveRecovery()` ������ �� ������������ ������ �������.
+- ������� ���� ���� � ������� �����: ���� ��������� � `UpdateCombat()` ����� `UpdatePlayer()`, � �� ��������� ����� ����� ������� ������� ������� `Hull` ���� ���� �� �������� ������.
+- ������� ������� ������ ����� ����� ������ ������: `v0.6.52-player-death-fix`.
+- ��������� ���������: ������� ��������� � Play Mode, ��� ��� �������� ������� ����� ����� ������ � `Game Over` � ������ �� ����������� �������.
+- ��������� �������-���� ����������: `StartRun()` ������ ���������� ����� `suppressPointerMovementUntilRelease`, � ���� ��������� ��� �������, ����� ���������� ������ ������� ������ �������� ������ ������, ������� retarget delay � ����� �������� ����� ���� ��� ����� ������ �������.
+- ��������� leak ������ �� ��������� UI: `RewardChoice`, `EncounterChoice`, `NonCombat`, `PerkSelection` � `GameOver` ������ �������� pointer ��� consumed ����� `suppressPointerMovementUntilRelease`, � `IsPointerOverAnyUi()` ��������� �� ������ `Selectable`, �� � ����� `Graphic` � `raycastTarget`, ������� dimmer/background ��������� �������.
+- ������� ������� ������ ����� ����� ���������� � UI-�����: `v0.6.53-autopilot-ui-input-fix`.
+- ��������� ���������: ��������� � Play Mode ��� �������� ������: `������ -> Retry -> AUTO ON`, � `���� �� perk/reward button` ��� ������� move-command ����� ���������� ������ ����.
+- ���� ������� �������� �����: ����� `IsGameplayHudBlocked()` ������ �� ������������� `PauseButton` ������ `pauseMenuPresenter.IsHudButtonClicked(...)`, ������� ������������� pause-���� ����� ����������� ������ �� ������.
+- ������ `Retry`/����� run ������ ������������� �������� � `AUTO OFF` ����� `SetAutoPilotEnabled(false)` ������ `StartRun(resetRunState: true)`, ����� ��������� �� ������� ����� ������ � �� ������� ������ ���������� � ������ �������.
+- ������� ������� ������ ����� rollback-fix ���������� � �����: `v0.6.54-autopilot-pause-regression-fix`.
+- ��������� ���������: ������� ��������� ��� �������� ������: `PauseButton`, `AUTO OFF ����� Retry`, `������ ���������� ����� ������� ��� ����������������� �����������`.
+- ������������� ���������� ����� �� �������: �� `IsPointerOverAnyUi()` ������ ������� ������� ���������� �� ������ `Graphic.raycastTarget`, ������ ��� ��� ������� ���� ���� UI� ����� ������ � ������ world-click/move.
+- ��������� ������ ���������� ����������� ���� ���������� early-return ������� (`RewardChoice`, `EncounterChoice`, `NonCombat`, `PerkSelection`, `GameOver`), ������� ������� ����� �������� �� ��������� ������� ������ leak �������.
+- ������� ������� ������ ����� �������� �������� world-input: `v0.6.55-mouse-input-restore.fix`.
+- ��������� ���������: ������ ��������� ������ �������� ������: `���� �� �������`, `���� �� perk/reward`, `PauseButton`, `Retry -> AUTO OFF`.
+- ������������� ���� ������ �����: � ����� `GameScene` ����� ������ `InspectorUI/PauseMenu` � `Dimmer`, `Panel` � �������� `pause_resume`, `pause_settings`, `pause_menu`, `pause_exit`; `PauseButton` ������ �� ������ ���� � ����� �� �������.
+- ��� authored HUD �������� �������� fallback: ���� `PauseButton` ����, � `PauseMenu` � ����� �����������, `PauseMenuPresenter` ������ ����� ��������� runtime-���� ��� ���������� ��������� `HasMenu`.
+- ������� ������� ������ ����� �������������� pause menu: `v0.6.56-pause-menu-restore.fix`.
+- ��������� ���������: ������� ��������� �������� `PauseButton -> ���� ����� ����������� -> Continue ��������� ���� � ������� �����`.
+- �������� ��������� UI/sprite helper-������ � `SpaceCombatSceneController_VisualHelpers.cs`; �������� `SpaceCombatSceneController.cs` �������� �� 3440 ����� � ����� ������������� ��� ������.
+- ������� ������� ������� ������: `v0.6.20-spacecombat-visual-helpers-split`.
+- ��������� ���������: ������� ������ ��������� ����������� �����, ������� �������� bootstrap-split.
+- ������� �������� AoE-���� �� �������: `WeaponDataSO` ������� `missileExplosionRadius` � `missileExplosionEdgeDamageMultiplier`, � `ProjectileBehaviour` ������ ������� splash damage ����� � ������� ������.
+- ��� ������ �������� ������� runtime-VFX: ����� ����-����� `MissileExplosionVfx`, ������� ����������� � ������ ���.
+- `Missile.asset` � `Base_Pirate_Missile_360.asset` �������� ������� �������� ������� ������, ����� AoE ������� ��������� � ����.
+- ������� ������� ������� ������: `v0.6.21-missile-aoe-explosion`.
+- ��������� ���������: �������������� �������� ����� � Play Mode � ��� ������������� ���������� ������/���� ����� � ������ VFX.
+- ��� �������� ������ ������� ��������� ���������� ������: `EnemyBasePrefabBuilder` ������ ��������� ��������� ������� `visualPrefab`, � `BaseDefenseBattery` ������ �� ���������� ���������� ������� ������ ����.
+- ����� ������ ���� ����������� ������� ������� `PirateLair_Prefab`, `RaiderLair_Prefab` � `AlliedRepairBase_Prefab`, ����� ��������� ��������� ������ � ����������� ���������� �� ������ �������.
+- ������� ������� ������� ������: `v0.6.22-pirate-base-weapon-visual-fix`.
+- ��������� ���������: ��������� ��������� ��������� ���� � ����� �, ���� �����������, ���������� ���������� `WeaponVisualInstance` ������ ������ ��� ����� ������.
+- ��������� ���� ������ �� ������� ������� player-hull `AeXia_ShipData`: `PirateLair_Prefab` � `EnemyBasePrefabBuilder` ���������� �� `E1_ShipData`, ����� ����� �� ��������� ��� ������� ������ � �� ����� ���������� �����.
+- ���� ������ ����� �������� �� ������: � `EnemySpawner` �������� `EnemyDamageCurveMultiplier = 0.7f`, � �� ������ ������ � �� `WeaponDamageMultiplier`, � �� ������� `enemyDamage`.
+- ������� ������� ������� ������: `v0.6.23-enemy-ship-balance`.
+- ��������� ���������: ��������� � �����, ��� ��������� ����� ������ ������ � �� ������� ������ ������� ������, ����� ���� ��� ������������� ���������� ��� ������ ������� ���� ��������� ������� �����.
+- `SpaceCombatSceneController` ����� ��������� ��������: ��������� ������ ��������� �������� � ���������� �������� �������� �������� � `SpaceCombatSceneController_ShipCatalog.cs`, �������� ���� �������� �� 3265 ����� � ����� ������������� ��� ������.
+- ����� ������� ������� ������: `v0.6.24-spacecombat-ship-catalog-split`.
+- ��������� ���������: ���������� ������ `SpaceCombatSceneController` ������ ���������� ������������ �������, ��� �������� � �������� bootstrap-split.
+- `BuildWorld` � `BuildGate` �������� � `SpaceCombatSceneController_WorldSetup.cs`; �������� ���� �������� �� 3212 ����� � ������������� ��� ������ ����� ������������ ��������.
+- ����� ������� ������� ������: `v0.6.25-spacecombat-world-setup-split`.
+- ��������� ���������: �������� ��������� ����������� ���� �������������, �� ������ ������ ��� � ������.
+- `RefreshPlayerBindings`, `SpawnPlayer`, `SelectShip`, `GetInitialShipIndex`, `ApplyShipDefinition` � `PreparePlayerForNextEncounter` �������� � `SpaceCombatSceneController_PlayerSetup.cs`; �������� ���� �������� �� 3138 ����� � ����� ������������� ��� ������.
+- ����� ������� ������� ������: `v0.6.26-spacecombat-player-setup-split`.
+- ��������� ���������: ����������, ����� ��� ����������� ����� ����� ��������� ��������, �� ������ ������ ������ � ��������.
+- ��� ������������ `PlayerSetup` Unity ����� �� ������ partial-���� � ��������� ������ `PlayerShip`-error; �������� ����� ����� ������������ partial ��� ����� ������ `SpaceCombatSceneController_PlayerSetupPart.cs` � `AssetDatabase.Refresh()`.
+- ������� ������� ������� ������ ����� ����� �������: `v0.6.26-spacecombat-player-setup-split.fix`.
+- ��������� ���������: ���������� ������� ���������� ������ ����� ��������, ��� ����� partial ��������� ������������� ��� ��������� ����.
+- ���� `Ensure*`-������������� � �������� wiring ������� � `SpaceCombatSceneController_EnsureSetup.cs`; �������� ���� �������� �� 2462 �����, ������� Unity ������ �� ������ ����� ����������.
+- ����� ������� ������� ������: `v0.6.27-spacecombat-ensure-setup-split`.
+- ��������� ���������: �������� ��������� ����������� ���� �� `Update`/input ��� `Spawn/Reset` ��� ������� ������ ������.
+- ��������� �����/cleanup ������� � `SpaceCombatSceneController_SectorSpawning.cs`: `SpawnEnemyFromTimeline`, `SpawnSectorBases`, `SpawnHomePortal`, `SpawnAlliedRepairBase`, cleanup � reset ���������� ��������� ������ ��������; �������� ���� �������� �� 2174 �����.
+- ����� ������� ������� ������: `v0.6.28-spacecombat-sector-spawning-split`.
+- ��������� ���������: ����� �������� ������� ���������� � `Update`/input ��� `StartRun`/reset, �� ������ ��� ���������� partial-�����.
+- Runtime-���� � ���� �������� � `SpaceCombatSceneController_RuntimeLoop.cs`: `Update`, input-handling, target assist, HUD, pause/continue, reward/perk input, travel and visuals ������ �������� �� ��������� bootstrap-������.
+- �������� `SpaceCombatSceneController.cs` ����� ����� ���� �������� �� 934 �����; � �� ������� ������ ������� bootstrap � `LogMessage`, ����� RuntimeLoop �������.
+- ������� ������� ������� ������: `v0.6.29-spacecombat-runtime-loop-split`.
+- ��������� ���������: ���������, ��� partial-������� ������ � Unity ����� refresh, � ����� ���������� ��������� ����������� ���� ����������.
+- ��������� ��� ������ ������������ �������: `SpaceCombatSceneController_Lifecycle.cs` ����� lifecycle/settings/player-binding �����, `SpaceCombatSceneController_VisualHelpers.cs` ����� sprite/weapon/editor helper��, � `SpaceCombatSceneController_UI.cs` ������� ����������� `CreateImage`/`CreateText`/`AddOutline`/`SetAnchoredRect`.
+- �������� `SpaceCombatSceneController.cs` ������ ������ ������ ���� � `LogMessage`; ��� ������� runtime-����� ��� �������� � partial-�����.
+- ������� ������� ������� ������: `v0.6.30-spacecombat-bootstrap-tail-split`.
+- ��������� ���������: ������� �� ��������� bootstrap � ��������� ������� ����, ������� � ������� ���������� ������ � EVE-��������� �������� �������/��������.
+- ������ � ���� ������������� FPS-������: verbose `[WeaponDebug]`-���� � `ProjectileBehaviour` � `ShipDamageReceiver` ��������� ����� `EnableWeaponDebugLogs = false`, ����� ������� � ��������� �� ������� Console � ���.
+- ������� ������� ������� ������ ����� ����� �����: `v0.6.30-spacecombat-bootstrap-tail-split.fix`.
+- ��������� ���������: ���� FPS �� ��� ���������, ��������� ���������� �������� projectile/���������� �������� � ����� ��� ���������� � ��������� ����������.
+- ������ �������� ����������: �������� �������� `AutoPilotButton` � `InspectorUI`, �� �������� � ������ partial `SpaceCombatSceneController_AutoPilot.cs`, ������� ��������/��������� ����� � ��� �������� ���� �� ���������� `����� -> ���� -> ������`.
+- ��������� � `RuntimeLoop` ������ ������������ ���� �������������, � ������ ���� � ����� ��� ������������� ������, � �� �������� ����� ��� ������.
+- ������� ������� ������� ������: `v0.6.31-spacecombat-autopilot-mode`.
+- ��������� ���������: �������������� ��������� � �����, ����� ��� ������������� ���������� ���������� ����� � ��������� ������� � �������.
+- ��������� leak ������ UI � world input: `IsGameplayHudBlocked()` ������ ������ ����� `EventSystem` raycast �� �������� ������� � ��������� ���������� ��� ����� �� ����� �������� ������/������, ������� ��������� � upgrade menus.
+- ������� ������� ������� ������: `v0.6.31-spacecombat-autopilot-mode.fix`.
+- ��������� ���������: ������� ���������, ��� ����� �� UI ������ �� ������������� ������� � �� ������� ��� � ����� �������.
+- ��������� ������ �������� ������ ������ ������� ��� ��������� (`Weapon`, `ShieldRep`, `ArmorRep`) � ���������� ��������� ������� �� ������ ����, ���� ���� ���� ����� �� ���� ����; ��� ������� ��������� �� ���� ���������� �������.
+- ������� ������� ������� ������: `v0.6.32-spacecombat-autopilot-module-fix`.
+- ��������� ���������: ��������� � Play Mode, ��� ��������� �� �������� �� ���� ����, � ����� ��� ��������� ������������� �� ������.
+- ���������� ������ ����������� � `PlayerModuleController`: `SetModuleActive(...)` �������� � `internal`, ����� �� �������������� `internal`-��� `ModuleType` ������; ������� ����� ���������� ������ �� ����������.
+- ������� ������� ������� ������: `v0.6.32-spacecombat-autopilot-module-fix.fix`.
+- ��������� ���������: ���������� ������� �������� ���������� � ��������� �����.
+- ������ ������ �������� `navigation-only` �����: � `TargetingController` �������� `TargetAllowsWeaponFire`, � `CombatService` ������ �� ��������, ���� ������ ������ ��� ������ �������� ����.
+- ������� ������� ������� ������: `v0.6.33-spacecombat-portal-nofire`.
+- ��������� ���������: ��������� � Play Mode, ��� �� ������� ������ �� ������ �����, �� ��������� � ���� �����������.
+- ��������� ���������� `CombatUpdateContext`: �������� `TargetAllowsWeaponFire`, � `SpaceCombatSceneController_RuntimeLoop` ������ ����������� ��� �� `TargetingController`, ����� `CombatService` �������������� � ��������� �������� ������/������������� ����.
+- ������� ������� ������� ������: `v0.6.33-spacecombat-portal-nofire.fix`.
+- ��������� ���������: ����� ��������� ��������� �� ������� � Play Mode.
+- ����� ��������/��������a ������ ��������� ������ �������������� ������ ������ ������� � ������������� ����, � ���������� ��� ������ �� ������ ����� � ����� ��������� �������: �������� ����-��� ����� ��� ����� ����� ����� ���������.
+- ������� ������� ������� ������: `v0.6.34-spacecombat-postcombat-buffer`.
+- ��������� ���������: ��������� � Play Mode, ��� ����� ������ ��������� ����� ��������, � ����� �������� ���� ���� �� ���� ���� �� �������� ������.
+- ����� �������� ������ ������ ��������� ������ ��� ��������� ���� `postCombatPortalOpen`: ������ ������� �� �����, � ������� � ��������� ����� ���������� ������ ����� ������� � ����.
+- ������� ������� ������� ������: `v0.6.35-spacecombat-postcombat-portal-open`.
+- ��������� ���������: ��������� � Play Mode, ��� ����� clear ������ ������� ����� � �������� ��� ������, � �� �������� �����.
+- ������ ���������� ������ ���������� �� �������: `ExperienceToNext` ������ ����� �� ������� + �������� ��������, core growth ��� ���������� ���� � ����/�����/�������, � level-up ������ ��������� �� offense/defense/utility � ������ `perk_armor` � `perk_hull`.
+- ������� ������� ������� ������: `v0.6.36-spacecombat-progression-curve`.
+- ��������� ���������: ��������� � Play Mode, ��� ���� ������ ��������� �������, �� ��� �� ���� ������� �����; ��� ������������� ���������� ������������, � �� �����������.
+- ����� ���������� ������������ `SpaceCombatSceneController` ������������� ������������ ���������� ������: ������ �������, ����� �������� level-up ������, ���� ��������� ��� �������� ����������.
+- ����� ���������� ������������ ������� �� ������� �����: ������� ������ ����� � �������, ����� ������ � �������.
+- ����� ������� ���������� � �������� �� �������� �� ��������� �����������/��������� `SpaceCombatSceneController`, ����� �� ���������� ��������� ��� � ����� �����.
+- ������� ������ ����� �������������� ����� � ���������� ��������� ��� ����: `v0.6.56-pause-menu-restore.fix`.
+- ������ ������ `Assets/Content/Weapons/Missile/Missile.asset` ������� �����: ������� ���� ������ � `28` �� `32`, ��� ��������� ����� ��������� ���.
+- �������� �������� loot-������ `Reactor`: `Assets/Resources/Modules/Reactor.asset` � ������� � `Assets/Content/Modules/Reactor/`, ������� `+250` � ������� � `+0.45` � �������� ����������� �������.
+- `ModuleDataSO` ������� runtime-������ `capacitorFlatBonus` � `capacitorRechargeRateBonus`; `PlayerShipController.RefreshInstalledModuleBonuses()` �����������/������� �� ������� ��� ��������� ����������.
+- ��� ����� ������ ������ ���� ������ ������ �������������� ������� `ModulePickup_Reactor`; pickup ��������� ������ � inventory ����� `AddModuleToInventory`, ����� ������ ����� ���������� ����� ���� ����������.
+- ������� ������� ������� ������: `v0.6.57-reactor-loot-missile-balance.fix`.
+- ��������� ���������: ������� ��������� � Play Mode �������� `����� ������� ����� -> ��������� Reactor -> ������� EquipmentMenu -> ���������� ������ -> ������� ���� MaxCapacitor/regen`, ����� �������� ��������������� ���� �� ����/�������.
+- ���������� ������ inventory/equipment ��� �������: ��������� ������ ��������� ���� ��������� �� `OwnedModules` � `InstalledModules`, ������ ���������� ������ ������ � ���������, ������ ������ ���������� ��� � ���������.
+- ��������� ������������� ������ ������ �� ����������� � `OwnedModules`, ������� ���� � ��� �� ������ ������ ��������� � ��������� ������ ����� ���� inventory-slot.
+- `ModuleDataSO` ������� `ModuleRarity`; `Reactor` ������� ��� `Uncommon`, � `ModuleInventoryPanelController` ���������� editable tooltip � �������, ���������, ��������� � �������� ��� ��������� �� ������.
+- � ����� `GameScene` �������� ������������� ������ `InspectorUI/EquipmentMenu/Panel/Tooltip`; runtime-��� ������ ��������� ��� ������� � ������������� ����� �� ������.
+- ������� ������� ������� ������: `v0.6.58-module-inventory-tooltip.fix`.
+- Level-up ��������� �� 4 �������� ������ ������ 3: �������� ������� �� ���� �������� flat-������� � �����, ����, �����, �������, �������, �����������, ��������� ������, ��������� �����, double-shot, AoE ����� � ��������.
+- `PlayerStats` ������� ������������� combat-������: flat weapon damage, weapon range, pickup range, missile explosion radius � extra projectile count; `CombatService`, `WeaponInstance`, `ProjectileBehaviour` � pickup-������� ������� ��������� ��� ������ � ���.
+- `PerkSelectionPresenter` ������������ 4 ����� � ������� `4`; ���� �������� `PerkPanel` ������, �������� ������ �������� �������������, � � `GameScene` �������� ������������� `PerkOption_3`.
+- � `EquipmentMenu` ��������� ������������� ������ `TrashSlot`; drag/drop �� �� ���������� ������ �� ���������, ������������� ������ � ������������� ������.
+- ������� ������� ������� ������: `v0.6.59-progression-inventory-upgrade.fix`.
+- ����� �������� � ��������� ��� �������� � 2 ���� �� ������ `EnemyBaseLair`, ������� damage-trigger � continuous cycles.
+- Timeline-����� ������ ��������� ���������� ��������� �������: �������� 5 ����� patrol-������, ��� ������ ������ ����� ��������� � ��������� � ����� ������ ��� ����� ������ � aggro-radius.
+- ������������, ��������� ������ ����� external spawn, �� �������� patrol-��������� � ���������� ����� ��������� ������.
+- ��� ���������� `E1_ShipData` �������� ����� ������� � 2 ���� ����� runtime-��������� `WeaponInstance.CooldownMultiplier`, ��� ��������� ������ asset ������.
+- ������� ������� ������� ������: `v0.6.60-sector-patrol-spawn-balance.fix`.
+- Backlog ����, ������� ����� ���������: ������� ���� � ���� ����/��������/���������/�������� ������; ������ �������; �������� ������; ������� � ���������; ������� �������; set-������ �������; ��������� ������/rare affixes; ����-����� � ��������� ����/������� ��� ���� ������.
+- ��������� ����� ������ ���: `BaseDefenseBattery` ������ �� ������������ ��������� `WeaponMount` �� ���������, ����� ������ ���������� �� ����������� ������� ������; ��� ������������� ������� ����� �������� ������ `rotateWeaponMountsToTarget`.
+- ������� ������� ������� ������: `v0.6.61-base-weapon-anchor.fix`.
+- ����� ������ ��� �������� �� ����������� ��������: `WeaponMount`, `Muzzle` � `WeaponVisualInstance` �������� �� ��������� ��������, � `BaseDefenseBattery` ������ ������ rotation � `Muzzle` � visual.
+- `rotateWeaponsToTarget` ������� �� ���������: ������ ��� �������������� � ������, �� ������� ����������� �������� �� �������� � runtime-�������� �� ���������������.
+- ������� ������� ������� ������: `v0.6.63-base-weapon-fixed-rotation.fix`.
+- ���������� ���������� ������� ���������� ������: `BaseDefenseBattery` ������ ��������� ��������� visual rotation offset ������� � ��������� `muzzle.rotation * offset`, ������� `Minigan505_WeaponVisual` � `localRotation z=90` ������ �� ������� ������ �� ����.
+- �������� �� `PirateLair_Prefab`: `offsetAngle=90`, `muzzleAngleToTarget=0`, `muzzleMove=0`, `visualMove=0`.
+- ������� ������� ������� ������: `v0.6.64-base-weapon-visual-offset.fix`.
+- ������� ����������� ����������� ��������� ������ ������� ���������� � ���������� �����: `RailgunWeaponVisual` � �������� ����� ������ root-pivot � ��������� child `Body`, � ��������� `Minigan505_WeaponVisual` ������ ������� �� �����.
+- ��� ��������� ���� ������ ��������� ������ `Assets/Content/Bases/Weapons/Base_Pirate_Minigan_WeaponVisual.prefab`: root rotation `0`, child `Body` rotation `90`, ��� � ����������� �������.
+- `Base_Pirate_Missile_360.asset` ������ ��������� �� ����� base-only visual prefab, � � `PirateLair_Prefab` �������� 4 `WeaponVisualInstance` ��� `WeaponMount_*`; ����� `Minigan505_WeaponVisual` �� ��������.
+- ��������: `visualRootRotZ=0`, `bodyRotZ=90`, `weaponVisual=Assets/Content/Bases/Weapons/Base_Pirate_Minigan_WeaponVisual.prefab`, `mounts=4`, `visuals=4`, `cleanPivotWithBody=4`.
+- ������� ������� ������� ������: `v0.6.65-pirate-base-weapon-pivot.fix`.
+- Reactor ������ ����� ������������� prefab-������ ���� `Assets/Content/Modules/Reactor/ModulePickup_Reactor.prefab`; `SpaceCombatSceneController` ������� ���� `guaranteedFirstKillModulePickupPrefab`, � �������� first-kill drop ���������� prefab, ���� �� ��������.
+- `GameScene` ��������� � ����������� `ModulePickup_Reactor.prefab` � `SpaceCombatSceneController`, fallback runtime-�������� pickup �������� ��� ������������.
+- `ModuleInventoryPanelController` �������� �� ������������ drag/drop: ������ �������� ������� �� ��������, weapon slots ��������� ������ ������, module slots ��������� ������ ������, inventory slots ��������� ������ ������, trash ���������� ������� ��������������� �������.
+- ��������� �������� loadout: swap �������������� ������, swap ������������� �������, ������� �������������� ������ ������� � inventory slot, reorder ������� ������ inventory.
+- `PlayerShipController.SwapInstalledWeapons(...)` ������������ runtime weapons, ���������� ������� � ��������� ������� ������ �� �������.
+- ��������: `ModuleInventoryPanelController`, `SpaceCombatSceneController_Loadout`, `PlayerShipController`, `SpaceCombatSceneController_RuntimeLoop` ������������ ��� ������; Unity console ����� �������� ������ �� ����������.
+- ������� ������� ������� ������: `v0.6.66-equipment-dragdrop-reactor-prefab.fix`.
+- � `ModuleInventoryPanelController` �������� tooltip ��� ������������� ������: ������, ��������, fire mode, ����, cooldown, ���������, ������, ������ ������� � ������ ������ ��� �����.
+- ��������� data-driven ������ ���������� ������������ ��������: `ShipAbilityType` � ���� `shipAbility`, `shipAbilityDisplayName`, `shipAbilityCooldown`, `shipAbilityCapacitorCost`, `shipAbilityRangeFactor`, `shipAbilitySafetyOffset` � `ShipDataSO`.
+- `PlayerModuleController` ������ ��������� �������� HUD-������ ship ability ������ ������� module slots, ���� � ������� ������ �����������; cooldown ������������ ������ �� ������.
+- ��� `AeXia_ShipData` ������� `TeleportBehindTarget`: ������� module slots ������� 3, �� HUD ������ 4 ������, ��� �������� `Teleport/ShipAbility/TeleportBehindTarget`.
+- `SpaceCombatSceneController_ShipAbilities.cs` ��������� �������� �� ������� ������ ���� ��� ��������� ����� ����; ������� ���������� �� ����� �� `weapon range * factor + target radius + safety offset`, ����� ������ ������� ��������������� � ���� � ���������� ��������.
+- �������� ����� MCP: `shipAbility=TeleportBehindTarget; moduleSlotCount=3; hudModules=4; fourth=Teleport/ShipAbility/TeleportBehindTarget; cooldown=14; cap=120`; Unity console ��� compile errors, ����� ������� MCP websocket ����.
+- ������� ������� ������� ������: `v0.6.67-weapon-tooltip-aexia-teleport.fix`.
+- Cooldown ��������� AeXia �������� �� 5 ������ � `AeXia_ShipData.asset`; runtime-��������: `assetCooldown=5`, `moduleCooldown=5`.
+- HUD-������ ������� �������� runtime cooldown overlay: `CooldownOverlay` radial fill � `CooldownText` ��������� ������������� � `PlayerModuleController.BindModuleSlots()`, ��� ������ ������ �����.
+- `CombatHudPresenter.UpdateModuleVisual()` ������ ���������� ����������/���������� ����������� � �������� ������, �� ������� �������� �����������.
+- �������� `TeleportPulseVfx`: �������� �������� ����������/��������� � ����� ������������ � ��������� ��� ���������.
+- ��������� ������ ���������� ship ability �� ������, �� ������ ����� ������� ����� ��������� ����/����; ��� ������� � �������� ����� ����������� �� �����������.
+- ��������: ��������� ������� ������������ ��� ������; Unity console ��� compile errors, ������� ������ ������ ��� `MCP WebSocket not initialised`.
+- ������� ������� ������� ������: `v0.6.68-aexia-teleport-cooldown-vfx.fix`.
+- ��������� ������� ������� ������: ������ ������ ������ �� �������������� �� ���� � �� ������ ������, � �������� ����������� �� ��������� ������� �������.
+- ���� �� ���� ������������ ��� `FireMode.Projectile`, `FireMode.Missile` � hitscan, ������� ������ Aegis ���� �������� ������ ������� ������ ��� ����������� �� ����.
+- �������� �����: `Assets/Scripts/Combat/Services/CombatService.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- ��������: `CombatService.cs` ������������ ��� diagnostics; Unity compile request ������, � ������� ��� C# ������, ������� ������ ������ ��� `MCP WebSocket not initialised`.
+- ������� ������� ������� ������: `v0.6.73-double-shot-parallel.fix`.
+- ���������� ���������� ��������� ������ � ���������� ����� ���������� ������������� sway: � ������ sway ������ ����������� � ������ `PlayerVisual`, � �� ������ � `BodyRenderer`, ������� `WeaponSlots`, `WeaponMount`, `Muzzle` � engine VFX �������� ���������� �� �������.
+- Fallback `WeaponSlots`, ���� �� ��� � prefab �������, ������ ��������� ��� `PlayerVisual`, � �� �������� ��� root �������.
+- � ������ �������� ��������� ��������� ������� ������ `BodyRenderer`, ������ ��� �� ��������� ������� ������ �� ����������� ��������� � ������������ �����; ���������� strafe/jitter �������� �������.
+- �������� �����: `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- ��������: ��������� ������� ������������ ��� ������; Unity compile request ������, � ������� ��� C# ������, ������� ������ ������ ��� `MCP WebSocket not initialised`.
+- ������� ������� ������� ������: `v0.6.74-weapon-mount-sway-fix.fix`.
+- RaiderLair ������ �� ������ �� ������ PirateLair: trigger spawn `6`, interval `0.85`, continuous spawn `3`, continuous interval `5.1`.
+- ������ level-up ����� ��������: `WeaponRangeBonus` ������ � `+1.5` �� `+4`, `PickupRangeBonus` � `+1.5` �� `+5`, ������ ������ ��������� ���������.
+- `TryGetPrimaryWeaponEnvelope()` ������ ��������� `player.BonusWeaponRange`, ����� ���������, ��������� ��������� � ����������� ������ ����������� ���������, � �� ������ ���� ��������.
+- ��������� ����� ����������� ������� `ShipAbilityType.RepairAura`: ������ scan-like �����, cooldown 3 �������, ��������������� Aegis ����/�����/������/������� � ������� ������� ��������/��������� ���������.
+- `Aegis_ShipData` ������� `shipAbility=RepairAura`, `shipAbilityDisplayName=Aura`, `shipAbilityCooldown=3`, `shipAbilityCapacitorCost=0`.
+- �������� �����: `Assets/Scripts/Data/ShipDataSO.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Player/PlayerProgressionController.cs`, `Assets/Scripts/Data/SpaceCombatTextCatalog.cs`, `Assets/Content/Ships/Aegis/Aegis_ShipData.asset`, `Assets/Content/Bases/RaiderLair/RaiderLair_Prefab.prefab`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- ��������: ��������� ������� ������������ ��� C# ������; Unity compile request ������, � ������� ��� C# ������, ������� ������ ������ ��� `MCP WebSocket not initialised`.
+- ������� ������� ������� ������: `v0.6.75-aegis-aura-raider-range-fix.fix`.
+- ������������ ��������� ������ ������ ��������� `player.BonusWeaponRange` � `TargetingController`, ������� ���� ������������� ������ � ���������� ��������� ���������.
+- ������ `RepairAura` ������ �� ������� �� `BonusWeaponRange`: �� ���� ������ ������� ��������� �������� ������, ����� aura �� ����� �� ��������� ���������.
+- `RepairAura` ��������� �� ��������������� �����������: �� ��������� ��������������� �������� `2.5%` shield, `1.8%` armor, `1.2%` hull � `4%` capacitor.
+- �������� ������ pass ���������� ��������� ������: `ShipDamageReceiver` ��� ������ 50% ���� ���������� �� ��������� `Projectile`/`Missile`; ������� projectile ������� 0 �����, missile ������� 20-60% direct damage.
+- `DamageInfo.WasDodged` ������� ���� ��������� � UI/���; `PlayerShipController` ����� `���������` � ��� ����� thruster pulse ��� ��������� �������� �������.
+- �������� �����: `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Combat/Services/DamageContracts.cs`, `Assets/Scripts/Combat/Weapons/ShipDamageReceiver.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- ��������: ��������� ������� ������������ ��� C# ������; Unity compile request ������, � ������� ��� C# ������, ������� ������ ������ ��� `MCP WebSocket not initialised`.
+- ������� ������� ������� ������: `v0.6.76-range-visual-dodge-aura-balance.fix`.
+- �������� ������ ��������: �������� ������ ���������� `Quaternion.RotateTowards` � ������������ ��������� ������ frame-rate-���������� `Lerp`, � ���������/auto-aim ������� � ������ ������������� �� ������� ���������.
+- `RepairAura` ��� ������� ������� �� �������: capacitor �������������� ������ `1%` �� ������������, ����� Reactor-������ ���������� ���������.
+- ��������� ������ ����� ����������: ��� `DamageInfo.WasDodged` `PlayerVisual` �������� �������� ������� dodge-offset � ������ ������������, �� ����� �������� �������, ������� ��� ���������.
+- Visual dodge ������������ ��� ������������ �������, ����� ����� ������ �� ���������� ������ �������.
+- �������� �����: `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Player/PlayerMovementService.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- ��������: ��������� ������� ������������ ��� C# ������; Unity compile request ������, � ������� ��� C# ������, ������� ������ ������ ��� `MCP WebSocket not initialised`.
+- ������� ������� ������� ������: `v0.6.77-smooth-turn-dodge-visual-aura-energy.fix`.
+- ��������� ������ ����� ����� ������ � ����� �������: `ShipDamageReceiver` ������� ������������� chance/cooldown/missile partial damage, � `PlayerShipController` ����� ������������, ���������� ��������� � ���������� ��������� dodge ����� Inspector.
+- Dodge ������ ��������� ���� ������� ������� ���������� ����� root-������� ����� `SmoothStep` � �� ��������������� �� ������� ��������� �������, ������� ���� ���������� ������ ������ �� �������� ������������ �����.
+- `RepairAura` � Aegis ���������� � toggle-�����: ������ ��������/��������� ����, � �������� ���� ���� ���������� �� cooldown � ���������� ������������ ������� ������ scan-like ��������.
+- `ModuleDataSO` �������� editable-�������� shield/armor/hull/speed/acceleration; ��������� `Armor Plating` � `Vector Engine` � `Assets/Resources/Modules/`, � ������ ������ ���� ������� ����������� Reactor + Armor + Engine.
+- ���� ���������� ���������� ������ `(+bonus)` � ��������������� �� ������������� �������, � tooltip ������� ������ ����������� ����� ������.
+- �������� �����: `Assets/Scripts/Combat/Weapons/ModuleDataSO.cs`, `Assets/Scripts/Combat/Weapons/ShipDamageReceiver.cs`, `Assets/Scripts/Player/PlayerShip.cs`, `Assets/Scripts/Player/PlayerShipController.cs`, `Assets/Scripts/Player/PlayerModuleController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`, `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`, `Assets/Resources/Modules/Armor.asset`, `Assets/Resources/Modules/Engine.asset`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- ��������: ��������� ������� ������������ ��� C# ������; Unity compile ������ ��� C# errors; `Resources.Load` ������������ �������� Reactor/Armor/Engine.
+- ������� ������� ������� ������: `v0.6.78-dodge-aura-modules.fix`.
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
