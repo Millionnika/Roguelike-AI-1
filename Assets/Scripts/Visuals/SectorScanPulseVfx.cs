@@ -3,17 +3,30 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class SectorScanPulseVfx : MonoBehaviour
 {
-    private const int SegmentCount = 64;
-    private static Material sharedLineMaterial;
+    [Header("References")]
+    [Tooltip("Спрайт кольца для пульса. Обычно передается из контроллера через ringSprite.")]
+    [SerializeField] private Sprite pulseSprite;
+    [Tooltip("Материал кольца. Если пусто, используется материал SpriteRenderer.")]
+    [SerializeField] private Material pulseMaterial;
 
-    private LineRenderer lineRenderer;
+    [Header("Animation")]
+    [Tooltip("Длительность пульса в секундах.")]
+    [SerializeField, Min(0.05f)] private float lifetime = 1.2f;
+    [Tooltip("Начальный радиус пульса.")]
+    [SerializeField, Min(0.01f)] private float startRadius = 0.6f;
+    [Tooltip("Конечный радиус пульса.")]
+    [SerializeField, Min(0.2f)] private float endRadius = 14f;
+    [Tooltip("Насколько пульс прозрачнее в начале анимации.")]
+    [SerializeField, Range(0f, 3f)] private float startAlphaMultiplier = 1f;
+    [Tooltip("Насколько пульс прозрачнее в конце анимации.")]
+    [SerializeField, Range(0f, 3f)] private float endAlphaMultiplier = 0f;
+
+    private SpriteRenderer spriteRenderer;
     private Color startColor;
-    private float lifetime = 1.2f;
     private float elapsed;
-    private float startRadius = 0.6f;
-    private float endRadius = 14f;
+    private float spriteScaleFactor = 1f;
 
-    public void Initialize(Vector3 center, Color color, float duration, float finalRadius, float width, int sortingOrder)
+    public void Initialize(Vector3 center, Color color, float duration, float finalRadius, float width, int sortingOrder, Sprite ringSprite = null)
     {
         transform.position = new Vector3(center.x, center.y, 0f);
         startColor = color;
@@ -21,24 +34,32 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
         endRadius = Mathf.Max(0.2f, finalRadius);
         elapsed = 0f;
 
-        lineRenderer = GetComponent<LineRenderer>();
-        if (lineRenderer == null)
+        if (ringSprite != null)
         {
-            lineRenderer = gameObject.AddComponent<LineRenderer>();
+            pulseSprite = ringSprite;
         }
 
-        lineRenderer.loop = true;
-        lineRenderer.useWorldSpace = false;
-        lineRenderer.positionCount = SegmentCount;
-        lineRenderer.startWidth = Mathf.Max(0.01f, width);
-        lineRenderer.endWidth = Mathf.Max(0.01f, width);
-        lineRenderer.startColor = startColor;
-        lineRenderer.endColor = startColor;
-        lineRenderer.sortingOrder = sortingOrder;
-        lineRenderer.numCapVertices = 4;
-        lineRenderer.sharedMaterial = GetSharedLineMaterial();
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer == null)
+        {
+            spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
+        }
 
-        WriteCircle(startRadius);
+        spriteRenderer.sprite = pulseSprite;
+        spriteRenderer.sortingOrder = sortingOrder;
+        spriteRenderer.sharedMaterial = pulseMaterial != null ? pulseMaterial : spriteRenderer.sharedMaterial;
+
+        if (pulseSprite != null)
+        {
+            float boundsSize = Mathf.Max(0.01f, Mathf.Max(pulseSprite.bounds.size.x, pulseSprite.bounds.size.y));
+            spriteScaleFactor = 1f / boundsSize;
+        }
+        else
+        {
+            spriteScaleFactor = 1f;
+        }
+
+        ApplyState(0f);
     }
 
     private void Update()
@@ -46,15 +67,7 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
         elapsed += Time.deltaTime;
         float t = Mathf.Clamp01(elapsed / lifetime);
         float eased = 1f - (1f - t) * (1f - t);
-        WriteCircle(Mathf.Lerp(startRadius, endRadius, eased));
-
-        if (lineRenderer != null)
-        {
-            Color color = startColor;
-            color.a = Mathf.Lerp(startColor.a, 0f, t);
-            lineRenderer.startColor = color;
-            lineRenderer.endColor = color;
-        }
+        ApplyState(eased, t);
 
         if (t >= 1f)
         {
@@ -62,30 +75,19 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
         }
     }
 
-    private void WriteCircle(float radius)
+    private void ApplyState(float eased, float t = 0f)
     {
-        if (lineRenderer == null)
+        if (spriteRenderer == null)
         {
             return;
         }
 
-        for (int i = 0; i < SegmentCount; i++)
-        {
-            float angle = i / (float)SegmentCount * Mathf.PI * 2f;
-            lineRenderer.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f));
-        }
-    }
+        float radius = Mathf.Lerp(startRadius, endRadius, eased);
+        transform.localScale = new Vector3(radius * spriteScaleFactor, radius * spriteScaleFactor, 1f);
 
-    private static Material GetSharedLineMaterial()
-    {
-        if (sharedLineMaterial == null)
-        {
-            sharedLineMaterial = new Material(Shader.Find("Sprites/Default"))
-            {
-                name = "SectorScanPulseVfx_LineMaterial"
-            };
-        }
-
-        return sharedLineMaterial;
+        Color color = startColor;
+        color.a = Mathf.Clamp01(Mathf.Lerp(startColor.a * startAlphaMultiplier, startColor.a * endAlphaMultiplier, t));
+        spriteRenderer.color = color;
+        spriteRenderer.enabled = color.a > 0.001f;
     }
 }

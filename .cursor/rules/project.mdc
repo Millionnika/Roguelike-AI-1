@@ -1,6 +1,15 @@
 # Project Memory
 
 ## Последнее изменение
+- Версия: v0.6.120-scanpulse-sprite.fix.
+- `Assets/Scripts/Visuals/SectorScanPulseVfx.cs` переведен с `LineRenderer` на один `SpriteRenderer` с кольцом, чтобы убрать расчет точек окружности и снизить стоимость эффекта для автопилота и ремонтной ауры.
+- В `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_AutoPilot.cs` и `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs` пульс теперь получает `ringSprite` из сцены, чтобы визуал был картинкой, а не линиями.
+- Проверка: в файле пульса больше нет `LineRenderer`; живую проверку через Unity Editor в этой сессии не запускал.
+- Изменены файлы: `Assets/Scripts/Visuals/SectorScanPulseVfx.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_AutoPilot.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Следующий шаг: если FPS все еще проседает, смотреть `ShipShieldVisual` и частые обновления щита/ауры у кораблей.
+
+
+## Последнее изменение
 - Версия: v0.6.119-combat-log-text.fix.
 - В `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs` восстановлены русские подписи журнала боя после поломки текста (`Вы`, `Союз. база`, `Уворот`, `Промах`, `Крит`, `Вним.`, `Урон`, `Инфо`).
 - Проверка: в `CombatLogPresenter.cs` больше нет `????`; код-верификация через Unity Editor в этой сессии не запускалась.

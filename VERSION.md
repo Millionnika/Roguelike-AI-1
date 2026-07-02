@@ -1,1 +1,1 @@
-v0.6.119-combat-log-text.fix
+v0.6.120-scanpulse-sprite.fix

@@ -76,6 +76,9 @@ public partial class SpaceCombatSceneController
         else
         {
             movementService?.ResetState();
+            timeSinceManualMoveInput = Mathf.Max(timeSinceManualMoveInput, autoApproachInputGrace);
+            suppressPointerMovementUntilRelease = false;
+            autoPilotRetargetDelayTimer = 0f;
             playerModuleController?.EnableAutopilotCombatModules();
             PlayerShip activePlayer = ResolveActivePlayer();
             if (activePlayer != null)
@@ -403,14 +406,12 @@ public partial class SpaceCombatSceneController
         if (!autoPilotAnalysisLogged)
         {
             autoPilotAnalysisLogged = true;
-            LogMessage("Автопилот: сканирование сектора...", "info");
         }
 
         autoPilotAnalysisTimer = Mathf.Max(0f, autoPilotAnalysisTimer - Mathf.Max(0f, deltaTime));
         if (autoPilotAnalysisTimer <= 0f)
         {
             autoPilotPostAnalysisHoldTimer = Mathf.Max(0f, autoPilotPostAnalysisHoldDelay);
-            LogMessage("Автопилот: цели найдены", "info");
         }
 
         if (autoPilotAnalysisTimer <= 0f)
@@ -436,7 +437,8 @@ public partial class SpaceCombatSceneController
             Mathf.Max(0.35f, duration),
             SectorPatrolAggroRadius,
             0.08f,
-            41);
+            41,
+            ringSprite);
     }
 
     private void TickAutoPilotStuckGuard(PlayerShip activePlayer, float deltaTime, bool combatTarget, bool inRange)
@@ -470,3 +472,4 @@ public partial class SpaceCombatSceneController
         autoPilotStuckTimer = 0f;
     }
 }
+

@@ -1,4 +1,4 @@
-using SpaceFrontier.Player;
+﻿using SpaceFrontier.Player;
 using UnityEngine;
 
 public partial class SpaceCombatSceneController
@@ -37,7 +37,7 @@ public partial class SpaceCombatSceneController
         float capacitorCost = Mathf.Max(0f, module != null ? module.CapPerShot : 0f);
         if (capacitorCost > 0f && !activePlayer.ConsumeCapacitor(capacitorCost))
         {
-            LogMessage("Недостаточно энергии для ауры Aegis", "warning");
+            LogMessage("Недостаточно энергии для телепорта", "warning");
             return false;
         }
 
@@ -54,7 +54,6 @@ public partial class SpaceCombatSceneController
         activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.12f);
 
         SpawnRepairAuraPulse(activePlayer.Transform.position, radius);
-        LogMessage("Aegis: ремонтная аура", "info");
         return true;
     }
 
@@ -98,7 +97,8 @@ public partial class SpaceCombatSceneController
             0.72f,
             Mathf.Max(2f, radius),
             0.08f,
-            44);
+            44,
+            ringSprite);
     }
 
     private bool TryActivateTeleportBehindTarget(ModuleState module)
