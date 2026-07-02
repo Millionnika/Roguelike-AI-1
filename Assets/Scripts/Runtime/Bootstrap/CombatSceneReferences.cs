@@ -28,6 +28,8 @@ public sealed class CombatSceneReferences : MonoBehaviour
     [SerializeField] private Sprite squareSprite;
     [SerializeField] private Sprite circleSprite;
     [SerializeField] private Sprite ringSprite;
+    [SerializeField, Tooltip("Картинка для пульса сканирования и ремонтной ауры. Если пусто, используется кольцо по умолчанию.")]
+    private Sprite scanPulseSprite;
 
     public Camera MainCamera => mainCamera;
     public Transform WorldRoot => worldRoot;
@@ -47,6 +49,7 @@ public sealed class CombatSceneReferences : MonoBehaviour
     public Sprite SquareSprite => squareSprite;
     public Sprite CircleSprite => circleSprite;
     public Sprite RingSprite => ringSprite;
+    public Sprite ScanPulseSprite => scanPulseSprite;
 
     public void CacheWorldRoots(Camera camera, Transform world, Transform enemies, Transform projectiles, Transform bases, Transform gate)
     {

@@ -438,7 +438,7 @@ public partial class SpaceCombatSceneController
             SectorPatrolAggroRadius,
             0.08f,
             41,
-            ringSprite);
+            scanPulseSprite);
     }
 
     private void TickAutoPilotStuckGuard(PlayerShip activePlayer, float deltaTime, bool combatTarget, bool inRange)

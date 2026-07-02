@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed class SectorScanPulseVfx : MonoBehaviour
 {
     [Header("References")]
-    [Tooltip("Спрайт кольца для пульса. Обычно передается из контроллера через ringSprite.")]
+    [Tooltip("Спрайт для пульса. Можно подставить свою картинку из сцены или префаба.")]
     [SerializeField] private Sprite pulseSprite;
     [Tooltip("Материал кольца. Если пусто, используется материал SpriteRenderer.")]
     [SerializeField] private Material pulseMaterial;
@@ -26,7 +26,7 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
     private float elapsed;
     private float spriteScaleFactor = 1f;
 
-    public void Initialize(Vector3 center, Color color, float duration, float finalRadius, float width, int sortingOrder, Sprite ringSprite = null)
+    public void Initialize(Vector3 center, Color color, float duration, float finalRadius, float width, int sortingOrder, Sprite spriteOverride = null)
     {
         transform.position = new Vector3(center.x, center.y, 0f);
         startColor = color;
@@ -34,9 +34,9 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
         endRadius = Mathf.Max(0.2f, finalRadius);
         elapsed = 0f;
 
-        if (ringSprite != null)
+        if (spriteOverride != null)
         {
-            pulseSprite = ringSprite;
+            pulseSprite = spriteOverride;
         }
 
         spriteRenderer = GetComponent<SpriteRenderer>();

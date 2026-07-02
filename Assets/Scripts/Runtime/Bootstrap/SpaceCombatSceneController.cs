@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
@@ -22,59 +22,59 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private EquipmentUIController equipmentUiController;
     [Tooltip("Inspector: slot ui prefab")]
     [SerializeField] private SlotUI slotUiPrefab;
-    [Header("РђСѓРґРёРѕ Р±РѕСЏ")]
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РѕС‚РІРµС‡Р°СЋС‰РёР№ Р·Р° Р·РІСѓРє РІС‹СЃС‚СЂРµР»РѕРІ РѕСЂСѓР¶РёСЏ. Р•СЃР»Рё РїРѕР»Рµ РїСѓСЃС‚РѕРµ, РєРѕРЅС‚СЂРѕР»Р»РµСЂ РЅР°Р№РґРµС‚ РєРѕРјРїРѕРЅРµРЅС‚ РЅР° СЃС†РµРЅРµ РёР»Рё РґРѕР±Р°РІРёС‚ РµРіРѕ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.")]
+    [Header("Аудио боя")]
+    [Tooltip("Компонент, отвечающий за звук выстрелов оружия. Если поле пустое, контроллер найдет компонент на сцене или добавит его автоматически.")]
     [SerializeField] private CombatAudioController combatAudioController;
-    [Header("Р–СѓСЂРЅР°Р» Р±РѕСЏ")]
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РѕС‚РІРµС‡Р°СЋС‰РёР№ Р·Р° С…СЂР°РЅРµРЅРёРµ Рё РѕС‚РѕР±СЂР°Р¶РµРЅРёРµ Р¶СѓСЂРЅР°Р»Р° Р±РѕСЏ. Р•СЃР»Рё РїРѕР»Рµ РїСѓСЃС‚РѕРµ, РєРѕРЅС‚СЂРѕР»Р»РµСЂ РЅР°Р№РґРµС‚ РєРѕРјРїРѕРЅРµРЅС‚ РЅР° СЃС†РµРЅРµ РёР»Рё РґРѕР±Р°РІРёС‚ РµРіРѕ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.")]
+    [Header("Журнал боя")]
+    [Tooltip("Компонент, отвечающий за хранение и отображение журнала боя. Если поле пустое, контроллер найдет компонент на сцене или добавит его автоматически.")]
     [SerializeField] private CombatLogPresenter combatLogPresenter;
-    [Header("РљР°РјРµСЂР° Р±РѕСЏ")]
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РѕС‚РІРµС‡Р°СЋС‰РёР№ Р·Р° РѕСЃРЅРѕРІРЅСѓСЋ РєР°РјРµСЂСѓ Р±РѕСЏ: РЅР°СЃС‚СЂРѕР№РєСѓ, СЃР»РµРґРѕРІР°РЅРёРµ Р·Р° РёРіСЂРѕРєРѕРј Рё zoom. Р•СЃР»Рё РїРѕР»Рµ РїСѓСЃС‚РѕРµ, РєРѕРЅС‚СЂРѕР»Р»РµСЂ РЅР°Р№РґРµС‚ РєРѕРјРїРѕРЅРµРЅС‚ РЅР° СЃС†РµРЅРµ РёР»Рё РґРѕР±Р°РІРёС‚ РµРіРѕ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.")]
+    [Header("Камера боя")]
+    [Tooltip("Компонент, отвечающий за основную камеру боя: настройку, следование за игроком и zoom. Если поле пустое, контроллер найдет компонент на сцене или добавит его автоматически.")]
     [SerializeField] private CombatCameraController combatCameraController;
-    [Header("Р›РѕРєР°С†РёРё")]
-    [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ run/encounter flow: РІС‹Р±РѕСЂ Р»РѕРєР°С†РёР№, Р·Р°РІРµСЂС€РµРЅРёРµ encounter, РЅРµР±РѕРµРІС‹Рµ Р·Р°РіР»СѓС€РєРё Рё СЃРІСЏР·СЊ СЃ RunManager.")]
+    [Header("Локации")]
+    [Tooltip("Контроллер run/encounter flow: выбор локаций, завершение encounter, небоевые заглушки и связь с RunManager.")]
     [SerializeField] private EncounterFlowController encounterFlowController;
-    [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ runtime-СЃРїР°РІРЅР° WaveTimelineSO: С‚Р°Р№РјРµСЂ, РІРѕР»РЅС‹, РїР°С‚С‚РµСЂРЅС‹ Рё РїРѕР·РёС†РёРё СЃРїР°РІРЅР° Р·Р° СЌРєСЂР°РЅРѕРј.")]
+    [Tooltip("Контроллер runtime-спавна WaveTimelineSO: таймер, волны, паттерны и позиции спавна за экраном.")]
     [SerializeField] private TimelineSpawnController timelineSpawnController;
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, СЃРѕР·РґР°СЋС‰РёР№ Рё РЅР°СЃС‚СЂР°РёРІР°СЋС‰РёР№ РІСЂР°Р¶РµСЃРєРёРµ РєРѕСЂР°Р±Р»Рё РёР· ShipDataSO. РЎРїРёСЃРѕРє РІСЂР°РіРѕРІ РѕСЃС‚Р°РµС‚СЃСЏ РІ SpaceCombatSceneController.")]
+    [Tooltip("Компонент, создающий и настраивающий вражеские корабли из ShipDataSO. Список врагов остается в SpaceCombatSceneController.")]
     [SerializeField] private EnemySpawner enemySpawner;
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РѕС‚РІРµС‡Р°СЋС‰РёР№ Р·Р° РІС‹Р±РѕСЂ С‚РµРєСѓС‰РµР№ С†РµР»Рё, СЂР°РјРєСѓ/Р»РёРЅРёСЋ С†РµР»Рё Рё Р°РєС‚РёРІР°С†РёСЋ TargetRing РЅР° РІС‹Р±СЂР°РЅРЅРѕРј РІСЂР°РіРµ.")]
+    [Tooltip("Компонент, отвечающий за выбор текущей цели, рамку/линию цели и активацию TargetRing на выбранном враге.")]
     [SerializeField] private TargetingController targetingController;
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ РІРёР·СѓР°Р»РёР·Р°С†РёРё РєРѕРјР°РЅРґС‹ РґРІРёР¶РµРЅРёСЏ: Р»РёРЅРёСЏ Рє С‚РѕС‡РєРµ Рё РјР°СЂРєРµСЂ С†РµР»Рё. РќРµ РІР»РёСЏРµС‚ РЅР° РёРіСЂРѕРІСѓСЋ РјРµС…Р°РЅРёРєСѓ РґРІРёР¶РµРЅРёСЏ.")]
+    [Tooltip("Компонент визуализации команды движения: линия к точке и маркер цели. Не влияет на игровую механику движения.")]
     [SerializeField] private MoveCommandVisualController moveCommandVisualController;
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ СЃРёСЃС‚РµРјС‹ РјРёРЅРёРєР°СЂС‚С‹: РєР°РјРµСЂР°, RenderTexture, РїСЂРёРІСЏР·РєР° Рє РїР°РЅРµР»Рё Рё РѕР±РЅРѕРІР»РµРЅРёРµ РїРѕР·РёС†РёРё.")]
+    [Tooltip("Компонент системы миникарты: камера, RenderTexture, привязка к панели и обновление позиции.")]
     [SerializeField] private MinimapController minimapController;
-    [Header("Р¤РѕРЅ Рё РїР°СЂР°Р»Р»Р°РєСЃ")]
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ С„РѕРЅР° Рё РїР°СЂР°Р»Р»Р°РєСЃР°. РћС‚РІРµС‡Р°РµС‚ Р·Р° СЃР»РѕРё Р·РІРµР·Рґ/С‚СѓРјР°РЅРЅРѕСЃС‚Рё, runtime-fallback Рё РѕР±РЅРѕРІР»РµРЅРёРµ С„РѕРЅР° РїРѕ РїРѕР·РёС†РёРё РёРіСЂРѕРєР°.")]
+    [Header("Фон и параллакс")]
+    [Tooltip("Компонент фона и параллакса. Отвечает за слои звезд/туманности, runtime-fallback и обновление фона по позиции игрока.")]
     [SerializeField] private BackgroundController backgroundController;
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, СЃРѕР·РґР°СЋС‰РёР№ РєРѕСЂР°Р±Р»СЊ РёРіСЂРѕРєР°, РїСЂРёРјРµРЅСЏСЋС‰РёР№ ShipDataSO, СЌРєРёРїРёСЂРѕРІРєСѓ, СЃР»РѕРё Рё РїСЂРёРµРј СѓСЂРѕРЅР°.")]
+    [Tooltip("Компонент, создающий корабль игрока, применяющий ShipDataSO, экипировку, слои и прием урона.")]
     [SerializeField] private PlayerShipController playerShipController;
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚, РІР»Р°РґРµСЋС‰РёР№ runtime-РјРѕРґСѓР»СЏРјРё РёРіСЂРѕРєР°: СЃРѕР·РґР°РЅРёРµ, Р±РёРЅРґРёРЅРі HUD-СЃР»РѕС‚РѕРІ Рё РїРµСЂРµРєР»СЋС‡РµРЅРёРµ РєР»Р°РІРёС€Р°РјРё/РєР»РёРєРѕРј.")]
+    [Tooltip("Компонент, владеющий runtime-модулями игрока: создание, биндинг HUD-слотов и переключение клавишами/кликом.")]
     [SerializeField] private PlayerModuleController playerModuleController;
     [Header("Р‘РѕРµРІРѕР№ HUD")]
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ РѕС‚РѕР±СЂР°Р¶РµРЅРёСЏ Р±РѕРµРІРѕРіРѕ HUD: СЃС‚Р°С‚СѓСЃ РёРіСЂРѕРєР°, С†РµР»СЊ, РѕР±Р·РѕСЂ РІСЂР°РіРѕРІ Рё РїР°РЅРµР»СЊ СЌРєРёРїРёСЂРѕРІРєРё.")]
+    [Tooltip("Компонент отображения боевого HUD: статус игрока, цель, обзор врагов и панель экипировки.")]
     [SerializeField] private CombatHudPresenter combatHudPresenter;
-    [Tooltip("Presenter РјРµРЅСЋ РїР°СѓР·С‹: HUD-РєРЅРѕРїРєР°, РїР°РЅРµР»СЊ РїР°СѓР·С‹ Рё РѕР±СЂР°Р±РѕС‚РєР° UI-РЅР°Р¶Р°С‚РёР№.")]
+    [Tooltip("Presenter меню паузы: HUD-кнопка, панель паузы и обработка UI-нажатий.")]
     [SerializeField] private PauseMenuPresenter pauseMenuPresenter;
-    [Tooltip("Presenter РґРёР°Р»РѕРіР° РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ: РїРѕРєР°Р· РІРѕРїСЂРѕСЃР° Рё РѕР±СЂР°Р±РѕС‚РєР° РєРЅРѕРїРѕРє Р”Р°/РќРµС‚.")]
+    [Tooltip("Presenter диалога подтверждения: показ вопроса и обработка кнопок Да/Нет.")]
     [SerializeField] private ConfirmationDialogPresenter confirmationDialogPresenter;
-    [Tooltip("Presenter СЌРєСЂР°РЅР° РїРѕСЂР°Р¶РµРЅРёСЏ: РїРѕРєР°Р· РїР°РЅРµР»Рё Game Over Рё РѕР±СЂР°Р±РѕС‚РєР° РєРЅРѕРїРѕРє РїРѕРІС‚РѕСЂР°, РјРµРЅСЋ Рё РІС‹С…РѕРґР°.")]
+    [Tooltip("Presenter экрана поражения: показ панели Game Over и обработка кнопок повтора, меню и выхода.")]
     [SerializeField] private GameOverPresenter gameOverPresenter;
-    [Tooltip("Presenter РІС‹Р±РѕСЂР° СѓР»СѓС‡С€РµРЅРёСЏ РїСЂРё РїРѕРІС‹С€РµРЅРёРё СѓСЂРѕРІРЅСЏ. РћС‚РІРµС‡Р°РµС‚ Р·Р° РїР°РЅРµР»СЊ, С‚РµРєСЃС‚С‹ РІР°СЂРёР°РЅС‚РѕРІ Рё UI-РІРІРѕРґ РІС‹Р±РѕСЂР°.")]
+    [Tooltip("Presenter выбора улучшения при повышении уровня. Отвечает за панель, тексты вариантов и UI-ввод выбора.")]
     [SerializeField] private PerkSelectionPresenter perkSelectionPresenter;
-    [Tooltip("РљРѕРјРїРѕРЅРµРЅС‚ РїСЂРѕРіСЂРµСЃСЃР° РёРіСЂРѕРєР°: РѕРїС‹С‚, РїРѕРІС‹С€РµРЅРёРµ СѓСЂРѕРІРЅСЏ, РІС‹Р±РѕСЂ СѓР»СѓС‡С€РµРЅРёР№ Рё Р±Р»РѕРєРёСЂРѕРІРєР° gameplay РІРѕ РІСЂРµРјСЏ РІС‹Р±РѕСЂР°.")]
+    [Tooltip("Компонент прогресса игрока: опыт, повышение уровня, выбор улучшений и блокировка gameplay во время выбора.")]
     [SerializeField] private PlayerProgressionController playerProgressionController;
-    [Tooltip("Presenter СЃС‚Р°СЂС‚РѕРІРѕРіРѕ РјРµРЅСЋ, Р°РЅРіР°СЂР° Рё РЅР°СЃС‚СЂРѕРµРє. РћС‚РІРµС‡Р°РµС‚ Р·Р° UI, СЃС‚СЂР°РЅРёС†С‹ Рё РѕР±СЂР°Р±РѕС‚РєСѓ РЅР°Р¶Р°С‚РёР№ РјРµРЅСЋ.")]
+    [Tooltip("Presenter стартового меню, ангара и настроек. Отвечает за UI, страницы и обработку нажатий меню.")]
     [SerializeField] private StartMenuPresenter startMenuPresenter;
-    [Tooltip("Presenter РїР°РЅРµР»Рё РІС‹Р±РѕСЂР° СЃР»РµРґСѓСЋС‰РµР№ Р»РѕРєР°С†РёРё. РћС‚РІРµС‡Р°РµС‚ С‚РѕР»СЊРєРѕ Р·Р° РїРѕРєР°Р· РІР°СЂРёР°РЅС‚РѕРІ Рё РѕР±СЂР°Р±РѕС‚РєСѓ РЅР°Р¶Р°С‚РёР№ UI.")]
+    [Tooltip("Presenter панели выбора следующей локации. Отвечает только за показ вариантов и обработку нажатий UI.")]
     [SerializeField] private EncounterChoicePresenter encounterChoicePresenter;
-    [Tooltip("Presenter РїР°РЅРµР»Рё РЅРµР±РѕРµРІРѕР№ Р»РѕРєР°С†РёРё. РћС‚РІРµС‡Р°РµС‚ С‚РѕР»СЊРєРѕ Р·Р° РїРѕРєР°Р· Р·Р°РіР»СѓС€РєРё Рё РѕР±СЂР°Р±РѕС‚РєСѓ РєРЅРѕРїРєРё РґРµР№СЃС‚РІРёСЏ.")]
+    [Tooltip("Presenter панели небоевой локации. Отвечает только за показ заглушки и обработку кнопки действия.")]
     [SerializeField] private NonCombatEncounterPresenter nonCombatEncounterPresenter;
-    [Tooltip("Presenter РїР°РЅРµР»Рё РІС‹Р±РѕСЂР° РЅР°РіСЂР°РґС‹ РїРѕСЃР»Рµ Р·Р°РІРµСЂС€РµРЅРёСЏ Р»РѕРєР°С†РёРё.")]
+    [Tooltip("Presenter панели выбора награды после завершения локации.")]
     [SerializeField] private RewardChoicePresenter rewardChoicePresenter;
     [Tooltip("Inspector: equipment menu controller")]
     [SerializeField] private ModuleInventoryPanelController moduleInventoryPanelController;
-    [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ РїСЂРёРјРµРЅРµРЅРёСЏ РЅР°РіСЂР°Рґ MVP Рё Scrap.")]
+    [Tooltip("Контроллер применения наград MVP и Scrap.")]
     [SerializeField] private RunRewardController runRewardController;
     [Header("Test Loot")]
     [Tooltip("Тестовый модуль, который гарантированно падает с первого убитого врага нового забега.")]
@@ -83,100 +83,100 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private List<ModuleDataSO> guaranteedFirstKillModuleDrops = new List<ModuleDataSO>();
     [Tooltip("Prefab pickup-object для тестового модуля. Позволяет менять внешний вид лута без изменения кода.")]
     [SerializeField] private GameObject guaranteedFirstKillModulePickupPrefab;
-    [Tooltip("РљРѕРЅС‚СЂРѕР»Р»РµСЂ С†РµР»РµР№ СЃРµРєС‚РѕСЂР°: СЃР±РѕСЂ РєРѕРЅС‚РµР№РЅРµСЂРѕРІ, СѓРґРµСЂР¶Р°РЅРёРµ Р·РѕРЅС‹ Рё СЃРєР°РЅРёСЂРѕРІР°РЅРёРµ Р°РЅРѕРјР°Р»РёРё.")]
+    [Tooltip("Контроллер целей сектора: сбор контейнеров, удержание зоны и сканирование аномалии.")]
     [SerializeField] private SectorObjectiveController sectorObjectiveController;
     [Tooltip("Inspector: shield hit material")]
     [SerializeField] private Material shieldHitMaterial;
-    [Tooltip("Р•СЃР»Рё РІРєР»СЋС‡РµРЅРѕ, РІСЃС‚СЂРѕРµРЅРЅРѕРµ СЃС‚Р°СЂС‚-РјРµРЅСЋ РѕС‚РєР»СЋС‡Р°РµС‚СЃСЏ Рё Р±РѕР№ РЅР°С‡РёРЅР°РµС‚СЃСЏ СЃСЂР°Р·Сѓ РїРѕСЃР»Рµ Р·Р°РіСЂСѓР·РєРё СЃС†РµРЅС‹.")]
+    [Tooltip("Если включено, встроенное старт-меню отключается и бой начинается сразу после загрузки сцены.")]
     [SerializeField] private bool startDirectlyFromExternalMenu = true;
-    [Tooltip("РРјСЏ СЃС†РµРЅС‹ РѕС‚РґРµР»СЊРЅРѕРіРѕ РіР»Р°РІРЅРѕРіРѕ РјРµРЅСЋ.")]
+    [Tooltip("Имя сцены отдельного главного меню.")]
     [SerializeField] private string mainMenuSceneName = "MainMenuScene";
 
-    [Header("РЎСЃС‹Р»РєРё СЃС†РµРЅС‹")]
-    [Tooltip("Р•РґРёРЅС‹Р№ РєРѕРЅС‚РµР№РЅРµСЂ СЃС†РµРЅРѕРІС‹С… СЃСЃС‹Р»РѕРє Рё runtime-root РѕР±СЉРµРєС‚РѕРІ.")]
+    [Header("Ссылки сцены")]
+    [Tooltip("Единый контейнер сценовых ссылок и runtime-root объектов.")]
     [SerializeField] private CombatSceneReferences combatSceneReferences;
 
-    [Header("Р”Р°РЅРЅС‹Рµ")]
+    [Header("Данные")]
     [Tooltip("РЎРїРёСЃРѕРє РєРѕСЂР°Р±Р»РµР№, РґРѕСЃС‚СѓРїРЅС‹С… РёРіСЂРѕРєСѓ РґР»СЏ РІС‹Р±РѕСЂР° РІ СЃС‚Р°СЂС‚РѕРІРѕРј РјРµРЅСЋ.")]
     [SerializeField] private List<ShipDataSO> availableShips = new List<ShipDataSO>();
     [Tooltip("Р СѓС‡РЅРѕР№ С‚Р°Р№РјР»Р°Р№РЅ РґР»СЏ С‚РµСЃС‚РёСЂРѕРІР°РЅРёСЏ Р±РѕСЏ. РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ РєР°Рє СЂРµР·РµСЂРІРЅС‹Р№ РІР°СЂРёР°РЅС‚, РµСЃР»Рё RunManager РЅРµ РёРјРµРµС‚ РІС‹Р±СЂР°РЅРЅРѕР№ EncounterSO СЃ WaveTimelineSO.")]
     [SerializeField] public WaveTimelineSO currentTimeline;
     [SerializeField, HideInInspector] private List<EncounterSO> testNextEncounters = new List<EncounterSO>();
 
-    [Header("Р¤РѕРЅ")]
-    [Tooltip("Legacy-РЅР°СЃС‚СЂРѕР№РєРё СЃР»РѕРµРІ С„РѕРЅР°. РСЃРїРѕР»СЊР·СѓСЋС‚СЃСЏ С‚РѕР»СЊРєРѕ РєР°Рє СЂРµР·РµСЂРІ РґР»СЏ BackgroundController, С‡С‚РѕР±С‹ РЅРµ РїРѕС‚РµСЂСЏС‚СЊ СЃС‚Р°СЂС‹Рµ РЅР°СЃС‚СЂРѕР№РєРё СЃС†РµРЅС‹ РїСЂРё РїРµСЂРµРЅРѕСЃРµ.")]
+    [Header("Фон")]
+    [Tooltip("Legacy-настройки слоев фона. Используются только как резерв для BackgroundController, чтобы не потерять старые настройки сцены при переносе.")]
     [SerializeField] private List<BackgroundLayerConfig> backgroundLayers = new List<BackgroundLayerConfig>();
     [Header("Р‘Р°Р·С‹ Рё С†РµР»СЊ СЃРµРєС‚РѕСЂР°")]
-    [Tooltip("РџСЂРµС„Р°Р± РїРёСЂР°С‚СЃРєРѕР№ Р±Р°Р·С‹.")]
+    [Tooltip("Префаб пиратской базы.")]
     [SerializeField] private GameObject pirateBasePrefab;
-    [Tooltip("РџСЂРµС„Р°Р± СЂРµР№РґРµСЂСЃРєРѕР№ Р±Р°Р·С‹.")]
+    [Tooltip("Префаб рейдерской базы.")]
     [SerializeField] private GameObject raiderBasePrefab;
-    [Tooltip("РњРёРЅРёРјСѓРј РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· РІ СЃРµРєС‚РѕСЂРµ.")]
+    [Tooltip("Минимум вражеских баз в секторе.")]
     [SerializeField, Min(1)] private int minEnemyBasesPerSector = 1;
-    [Tooltip("РњР°РєСЃРёРјСѓРј РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· РІ СЃРµРєС‚РѕСЂРµ.")]
+    [Tooltip("Максимум вражеских баз в секторе.")]
     [SerializeField, Min(1)] private int maxEnemyBasesPerSector = 3;
-    [Tooltip("РњРёРЅРёРјР°Р»СЊРЅР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ СЃРїР°РІРЅР° РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· РѕС‚ РёРіСЂРѕРєР°.")]
+    [Tooltip("Минимальная дистанция спавна вражеских баз от игрока.")]
     [SerializeField, Min(4f)] private float enemyBaseSpawnRadiusMin = 18f;
-    [Tooltip("РњР°РєСЃРёРјР°Р»СЊРЅР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ СЃРїР°РІРЅР° РІСЂР°Р¶РµСЃРєРёС… Р±Р°Р· РѕС‚ РёРіСЂРѕРєР°.")]
+    [Tooltip("Максимальная дистанция спавна вражеских баз от игрока.")]
     [SerializeField, Min(6f)] private float enemyBaseSpawnRadiusMax = 34f;
-    [Tooltip("РњРёРЅРёРјР°Р»СЊРЅР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ РјРµР¶РґСѓ РІСЂР°Р¶РµСЃРєРёРјРё Р±Р°Р·Р°РјРё РІРЅСѓС‚СЂРё СЃРµРєС‚РѕСЂР°.")]
+    [Tooltip("Минимальная дистанция между вражескими базами внутри сектора.")]
     [SerializeField, Min(6f)] private float enemyBaseMinSeparation = 16f;
-    [Tooltip("Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РјРЅРѕР¶РёС‚РµР»СЊ СЂР°Р·РІРµРґРµРЅРёСЏ Р±Р°Р· РјРµР¶РґСѓ СЃРѕР±РѕР№.")]
+    [Tooltip("Дополнительный множитель разведения баз между собой.")]
     [SerializeField, Min(1f)] private float enemyBaseSeparationMultiplier = 1.6f;
-    [Tooltip("РћС‚СЃС‚СѓРї РѕС‚ РіСЂР°РЅРёС†С‹ СЌРєСЂР°РЅР°, С‡С‚РѕР±С‹ Р±Р°Р·С‹ РїРѕСЏРІР»СЏР»РёСЃСЊ РІРЅРµ РєР°РґСЂР°.")]
+    [Tooltip("Отступ от границы экрана, чтобы базы появлялись вне кадра.")]
     [SerializeField, Min(0f)] private float enemyBaseOutOfViewPadding = 8f;
-    [Tooltip("Р•СЃР»Рё РІРєР»СЋС‡РµРЅРѕ, РєРѕРЅС‚СЂРѕР»Р»РµСЂ РїРµСЂРµР·Р°РїРёС€РµС‚ РїР°СЂР°РјРµС‚СЂС‹ СЃРїР°РІРЅР° РЅР° РєР°Р¶РґРѕР№ Р±Р°Р·Рµ Р·РЅР°С‡РµРЅРёСЏРјРё РЅРёР¶Рµ.")]
+    [Tooltip("Если включено, контроллер перезапишет параметры спавна на каждой базе значениями ниже.")]
     [SerializeField] private bool overrideEnemyBaseSpawnSettings;
-    [Tooltip("РЎРєРѕР»СЊРєРѕ РІСЂР°РіРѕРІ СЃРїР°РІРЅРёС‚ РєР°Р¶РґР°СЏ Р±Р°Р·Р° Р·Р° РѕРґРёРЅ С†РёРєР» (РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїСЂРё override).")]
+    [Tooltip("Сколько врагов спавнит каждая база за один цикл (используется только при override).")]
     [SerializeField, Min(1)] private int enemyBaseSpawnCountPerCycle = 2;
-    [Tooltip("РџР°СѓР·Р° РјРµР¶РґСѓ С†РёРєР»Р°РјРё СЃРїР°РІРЅР° РІСЂР°РіРѕРІ Сѓ Р±Р°Р·С‹ (РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїСЂРё override).")]
+    [Tooltip("Пауза между циклами спавна врагов у базы (используется только при override).")]
     [SerializeField, Min(0.5f)] private float enemyBaseSpawnCycleInterval = 8f;
-    [Tooltip("Р—Р°РґРµСЂР¶РєР° РїРµСЂРµРґ РїРµСЂРІС‹Рј С†РёРєР»РѕРј СЃРїР°РІРЅР° Сѓ Р±Р°Р·С‹ (РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїСЂРё override).")]
+    [Tooltip("Задержка перед первым циклом спавна у базы (используется только при override).")]
     [SerializeField, Min(0f)] private float enemyBaseSpawnStartDelay = 2f;
-    [Tooltip("РџСЂРµС„Р°Р± СЃРѕСЋР·РЅРѕР№ СЂРµРјРѕРЅС‚РЅРѕР№ Р±Р°Р·С‹.")]
+    [Tooltip("Префаб союзной ремонтной базы.")]
     [SerializeField] private GameObject alliedRepairBasePrefab;
-    [Tooltip("РЎРѕР·РґР°РІР°С‚СЊ Р»Рё СЃРѕСЋР·РЅСѓСЋ СЂРµРјРѕРЅС‚РЅСѓСЋ Р±Р°Р·Сѓ РІ СЃРµРєС‚РѕСЂРµ.")]
+    [Tooltip("Создавать ли союзную ремонтную базу в секторе.")]
     [SerializeField] private bool spawnAlliedRepairBase = true;
-    [Tooltip("Р”РёСЃС‚Р°РЅС†РёСЏ СЃРѕСЋР·РЅРѕР№ Р±Р°Р·С‹ РѕС‚ РёРіСЂРѕРєР° РїСЂРё СЃС‚Р°СЂС‚Рµ СЃРµРєС‚РѕСЂР°.")]
+    [Tooltip("Дистанция союзной базы от игрока при старте сектора.")]
     [SerializeField, Min(4f)] private float alliedBaseSpawnRadius = 14f;
-    [Tooltip("Р’СЃРµРіРґР° СЃРѕР·РґР°РІР°С‚СЊ СЃРѕСЋР·РЅСѓСЋ Р±Р°Р·Сѓ Рё СЃС‚Р°СЂС‚РѕРІС‹Р№ РїРѕСЂС‚Р°Р» РІ РґРѕРјР°С€РЅРµРј СЃРµРєС‚РѕСЂРµ.")]
+    [Tooltip("Всегда создавать союзную базу и стартовый портал в домашнем секторе.")]
     [SerializeField] private bool forceHomeSectorSafeZone = true;
-    [Tooltip("Р”РёСЃС‚Р°РЅС†РёСЏ СЃС‚Р°СЂС‚РѕРІРѕРіРѕ РїРѕСЂС‚Р°Р»Р° РѕС‚ РёРіСЂРѕРєР° РІ РґРѕРјР°С€РЅРµРј СЃРµРєС‚РѕСЂРµ.")]
+    [Tooltip("Дистанция стартового портала от игрока в домашнем секторе.")]
     [SerializeField, Min(6f)] private float homePortalSpawnRadius = 18f;
-    [Tooltip("Р”РёСЃС‚Р°РЅС†РёСЏ, СЃ РєРѕС‚РѕСЂРѕР№ РјРѕР¶РЅРѕ Р°РєС‚РёРІРёСЂРѕРІР°С‚СЊ СЃС‚Р°СЂС‚РѕРІС‹Р№ РїРѕСЂС‚Р°Р» РІ РґРѕРјР°С€РЅРµРј СЃРµРєС‚РѕСЂРµ.")]
+    [Tooltip("Дистанция, с которой можно активировать стартовый портал в домашнем секторе.")]
     [SerializeField, Min(1f)] private float homePortalInteractDistance = 4.5f;
-    [Tooltip("Р’СЂРµРјСЏ РѕС‚СЃС‡РµС‚Р° Сѓ РїРѕСЂС‚Р°Р»Р° РїРµСЂРµРґ РѕС‚РєСЂС‹С‚РёРµРј РІС‹Р±РѕСЂР° РЅР°РїСЂР°РІР»РµРЅРёСЏ.")]
+    [Tooltip("Время отсчета у портала перед открытием выбора направления.")]
     [SerializeField, Min(0.5f)] private float homePortalCountdownDuration = 3f;
-    [Tooltip("Р’РµСЂС‚РёРєР°Р»СЊРЅС‹Р№ РѕС„С„СЃРµС‚ world-С‚РµРєСЃС‚Р° РѕС‚СЃС‡РµС‚Р° РЅР°Рґ РїРѕСЂС‚Р°Р»РѕРј.")]
+    [Tooltip("Вертикальный оффсет world-текста отсчета над порталом.")]
     [SerializeField, Min(0f)] private float homePortalCountdownTextHeight = 2.8f;
-    [Tooltip("Р Р°Р·РјРµСЂ world-С‚РµРєСЃС‚Р° РѕС‚СЃС‡РµС‚Р° РїРѕСЂС‚Р°Р»Р°.")]
+    [Tooltip("Размер world-текста отсчета портала.")]
     [SerializeField, Min(0.2f)] private float homePortalCountdownTextSize = 5.2f;
     [Header("РђРІС‚РѕРїСЂРёС†РµР» РёРіСЂРѕРєР°")]
-    [Tooltip("Р•СЃР»Рё РёРіСЂРѕРє РЅРµ РІС‹Р±СЂР°Р» С†РµР»СЊ РІСЂСѓС‡РЅСѓСЋ, РєРѕСЂР°Р±Р»СЊ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё Р±РµСЂРµС‚ Р±Р»РёР¶Р°Р№С€СѓСЋ С†РµР»СЊ РІ СЂР°РґРёСѓСЃРµ РїРѕСЂР°Р¶РµРЅРёСЏ.")]
+    [Tooltip("Если игрок не выбрал цель вручную, корабль автоматически берет ближайшую цель в радиусе поражения.")]
     [SerializeField] private bool autoAcquireTargetInWeaponRange = true;
-    [Tooltip("Р•СЃР»Рё РІРєР»СЋС‡РµРЅРѕ, РєРѕСЂРїСѓСЃ РєРѕСЂР°Р±Р»СЏ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё РґРѕРІРѕСЂР°С‡РёРІР°РµС‚СЃСЏ РІ СЃС‚РѕСЂРѕРЅСѓ РІС‹Р±СЂР°РЅРЅРѕР№ С†РµР»Рё. РџРѕ СѓРјРѕР»С‡Р°РЅРёСЋ РІС‹РєР»СЋС‡РµРЅРѕ, С‡С‚РѕР±С‹ СЃРѕС…СЂР°РЅРёС‚СЊ РїСЂРёРѕСЂРёС‚РµС‚ СЂСѓС‡РЅРѕРіРѕ СѓРїСЂР°РІР»РµРЅРёСЏ.")]
+    [Tooltip("Если включено, корпус корабля автоматически доворачивается в сторону выбранной цели. По умолчанию выключено, чтобы сохранить приоритет ручного управления.")]
     [SerializeField] private bool enableHullAutoAim;
-    [Tooltip("Р—Р°РґРµСЂР¶РєР° (СЃРµРє) РїРѕСЃР»Рµ РїРѕСЃР»РµРґРЅРµРіРѕ СЂСѓС‡РЅРѕРіРѕ РІРІРѕРґР° РїРµСЂРµРґ РІРєР»СЋС‡РµРЅРёРµРј Р°РІС‚Рѕ-РїРѕРґР»РµС‚Р° Рє С†РµР»Рё.")]
+    [Tooltip("Задержка (сек) после последнего ручного ввода перед включением авто-подлета к цели.")]
     [SerializeField, Min(0f)] private float autoApproachInputGrace = 0.3f;
-    [Tooltip("Р–РµР»Р°РµРјР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ СѓРґРµСЂР¶Р°РЅРёСЏ РґРѕ РІС‹Р±СЂР°РЅРЅРѕР№ С†РµР»Рё РєР°Рє РґРѕР»СЏ РѕС‚ РґР°Р»СЊРЅРѕСЃС‚Рё РѕСЂСѓР¶РёСЏ.")]
+    [Tooltip("Желаемая дистанция удержания до выбранной цели как доля от дальности оружия.")]
     [SerializeField, Range(0.35f, 1.25f)] private float autoApproachStandoffFactor = 0.82f;
-    [Tooltip("РЎРєРѕСЂРѕСЃС‚СЊ РїР»Р°РІРЅРѕРіРѕ РґРѕРІРѕСЂРѕС‚Р° РєРѕСЂРїСѓСЃР° РёРіСЂРѕРєР° Рє С†РµР»Рё (РіСЂР°Рґ/СЃРµРє).")]
+    [Tooltip("Скорость плавного доворота корпуса игрока к цели (град/сек).")]
     [SerializeField, Min(10f)] private float playerAimTurnSpeed = 140f;
-    [Tooltip("РЎРёР»Р° Р»РµС‡РµРЅРёСЏ СЃРѕСЋР·РЅРѕР№ Р±Р°Р·С‹ Р·Р° С‚РёРє.")]
+    [Tooltip("Сила лечения союзной базы за тик.")]
     [SerializeField, Range(0f, 1f)] private float alliedBaseHealStrength = 0.2f;
     [Tooltip("РљСѓР»РґР°СѓРЅ Р»РµС‡РµРЅРёСЏ СЃРѕСЋР·РЅРѕР№ Р±Р°Р·С‹ (СЃРµРєСѓРЅРґС‹).")]
     [SerializeField, Min(1f)] private float alliedBaseHealCooldown = 30f;
 
     [Header("Shield Visuals")]
-    [Tooltip("Р С’Р СР С—Р В»Р С‘РЎвЂљРЎС“Р Т‘Р В° Р С—РЎС“Р В»РЎРЉРЎРѓР В°РЎвЂ Р С‘Р С‘ Р С—РЎР‚Р С•Р В·РЎР‚Р В°РЎвЂЎР Р…Р С•РЎРѓРЎвЂљР С‘ РЎвЂ°Р С‘РЎвЂљР В° (fallback, Р ВµРЎРѓР В»Р С‘ ShipShieldVisual Р Р…Р Вµ Р Р…Р В°Р В·Р Р…Р В°РЎвЂЎР ВµР Р…).")]
+    [Tooltip("Амплитуда пульсации прозрачности щита (fallback, если ShipShieldVisual не назначен).")]
     [SerializeField, Range(0f, 0.6f)] private float shieldPulseAlpha = 0.12f;
-    [Tooltip("Р РЋР С”Р С•РЎР‚Р С•РЎРѓРЎвЂљРЎРЉ Р С—РЎС“Р В»РЎРЉРЎРѓР В°РЎвЂ Р С‘Р С‘ РЎвЂ°Р С‘РЎвЂљР В° (fallback, Р ВµРЎРѓР В»Р С‘ ShipShieldVisual Р Р…Р Вµ Р Р…Р В°Р В·Р Р…Р В°РЎвЂЎР ВµР Р…).")]
+    [Tooltip("Скорость пульсации щита (fallback, если ShipShieldVisual не назначен).")]
     [SerializeField, Min(0.1f)] private float shieldPulseSpeed = 3.2f;
-    [Tooltip("Р вЂќР С•Р С—Р С•Р В»Р Р…Р С‘РЎвЂљР ВµР В»РЎРЉР Р…Р В°РЎРЏ РЎРЏРЎР‚Р С”Р С•РЎРѓРЎвЂљРЎРЉ РЎвЂ°Р С‘РЎвЂљР В° Р Р† Р СР С•Р СР ВµР Р…РЎвЂљ Р С—Р С•Р С—Р В°Р Т‘Р В°Р Р…Р С‘РЎРЏ (fallback).")]
+    [Tooltip("Дополнительная яркость щита в момент попадания (fallback).")]
     [SerializeField, Range(0f, 2f)] private float shieldHitAlphaBoost = 0.55f;
-    [Tooltip("Р РЋР С‘Р В»Р В° Р С—Р С•Р Т‘Р С”РЎР‚Р В°РЎв‚¬Р С‘Р Р†Р В°Р Р…Р С‘РЎРЏ РЎвЂ°Р С‘РЎвЂљР В° Р С—РЎР‚Р С‘ Р С—Р С•Р С—Р В°Р Т‘Р В°Р Р…Р С‘Р С‘ (fallback).")]
+    [Tooltip("Сила подкрашивания щита при попадании (fallback).")]
     [SerializeField, Range(0f, 1f)] private float shieldHitTintStrength = 0.65f;
-    [Tooltip("Р В¦Р Р†Р ВµРЎвЂљ Р С—Р С•Р Т‘РЎРѓР Р†Р ВµРЎвЂљР С”Р С‘ РЎвЂ°Р С‘РЎвЂљР В° Р С—РЎР‚Р С‘ Р С—Р С•Р С—Р В°Р Т‘Р В°Р Р…Р С‘Р С‘ (fallback).")]
+    [Tooltip("Цвет подсветки щита при попадании (fallback).")]
     [SerializeField] private Color shieldHitTint = new Color(0.72f, 0.95f, 1f, 1f);
 
     private enum LanguageOption
@@ -219,6 +219,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private Sprite squareSprite;
     private Sprite circleSprite;
     private Sprite ringSprite;
+    private Sprite scanPulseSprite;
 
     private int wave = 1;
     private bool gameOver;
@@ -611,3 +612,4 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
 
 }
+

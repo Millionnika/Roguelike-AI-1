@@ -1,6 +1,16 @@
 # Project Memory
 
 ## Последнее изменение
+- Версия: v0.6.121-scanpulse-custom-sprite.fix.
+- В `Assets/Scripts/Runtime/Bootstrap/CombatSceneReferences.cs` добавлена отдельная настраиваемая картинка `ScanPulseSprite` для пульса сканирования и ремонтной ауры.
+- В `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipCatalog.cs` пульс теперь берёт картинку из сцены, если она задана, иначе использует кольцо по умолчанию.
+- В `Assets/Scripts/Visuals/SectorScanPulseVfx.cs` эффект стал sprite-based и принимает внешний sprite override, чтобы ты мог подставить свою плавную картинку.
+- Проверка: изменение не затрагивает щиты и портал, только отдельный пульс сканирования/ауры; живую проверку через Unity Editor в этой сессии не запускал.
+- Изменены файлы: `Assets/Scripts/Runtime/Bootstrap/CombatSceneReferences.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipCatalog.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_AutoPilot.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Visuals/SectorScanPulseVfx.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Следующий шаг: если захочешь, можно отдельно так же перевести на configurable sprite и сам щитовой aura-рендер корабля.
+
+
+## Последнее изменение
 - Версия: v0.6.120-scanpulse-sprite.fix.
 - `Assets/Scripts/Visuals/SectorScanPulseVfx.cs` переведен с `LineRenderer` на один `SpriteRenderer` с кольцом, чтобы убрать расчет точек окружности и снизить стоимость эффекта для автопилота и ремонтной ауры.
 - В `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_AutoPilot.cs` и `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs` пульс теперь получает `ringSprite` из сцены, чтобы визуал был картинкой, а не линиями.

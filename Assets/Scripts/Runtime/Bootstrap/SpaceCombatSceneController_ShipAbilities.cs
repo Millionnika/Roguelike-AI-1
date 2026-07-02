@@ -98,7 +98,7 @@ public partial class SpaceCombatSceneController
             Mathf.Max(2f, radius),
             0.08f,
             44,
-            ringSprite);
+            scanPulseSprite);
     }
 
     private bool TryActivateTeleportBehindTarget(ModuleState module)

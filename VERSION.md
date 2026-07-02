@@ -1,1 +1,1 @@
-v0.6.120-scanpulse-sprite.fix
+v0.6.121-scanpulse-custom-sprite.fix

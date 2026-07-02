@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -31,6 +31,9 @@ public partial class SpaceCombatSceneController
         });
 
         combatSceneReferences?.CacheSharedGraphics(uiFont, squareSprite, circleSprite, ringSprite);
+        scanPulseSprite = combatSceneReferences != null && combatSceneReferences.ScanPulseSprite != null
+            ? combatSceneReferences.ScanPulseSprite
+            : ringSprite;
     }
 
     private void CreateStarterShips()
@@ -48,9 +51,9 @@ public partial class SpaceCombatSceneController
         availableShips.Add(CreateRuntimeShipData(
             "Aegis",
             "Balanced Frigate",
-            "РѓР°Р»Р°РЅСЃРёСЂРѕРІР°РЅРЅС‹Р№ С„СЂРµРіР°С‚",
+            "Балансированный фрегат",
             "Universal hull with reliable capacitor and solid survivability. Good first choice for learning the combat loop.",
-            "РЈРЅРёРІРµСЂСЃР°Р»СЊРЅС‹Р№ РєРѕСЂРїСѓСЃ СЃ РЅР°РґРµР¶РЅРѕР№ СЌРЅРµСЂРіРµС‚РёРєРѕР№ Рё С…РѕСЂРѕС€РµР№ Р¶РёРІСѓС‡РµСЃС‚СЊСЋ.",
+            "Универсальный корпус с надежной энергетикой и хорошей живучестью.",
             ShipClass.Medium,
             6.5f,
             11f,
@@ -72,9 +75,9 @@ public partial class SpaceCombatSceneController
         availableShips.Add(CreateRuntimeShipData(
             "Bulwark",
             "Heavy Cruiser",
-            "РўСЏР¶С‘Р»С‹Р№ РєСЂРµР№СЃРµСЂ",
+            "Тяжёлый крейсер",
             "Slow but durable platform with the best shields and armor. Repairs are stronger and capacitor is deep enough for long fights.",
-            "РњРµРґР»РµРЅРЅС‹Р№, РЅРѕ РѕС‡РµРЅСЊ СѓРїСЂСѓРіРёР№ РєРѕСЂР°Р±Р»СЊ СЃ РјРѕС‰РЅС‹РјРё С‰РёС‚Р°РјРё Рё Р±СЂРѕРЅРµР№.",
+            "Медленный, но очень упругий корабль с мощными щитами и броней.",
             ShipClass.Heavy,
             5.4f,
             8.2f,
@@ -96,9 +99,9 @@ public partial class SpaceCombatSceneController
         availableShips.Add(CreateRuntimeShipData(
             "Raptor",
             "Strike Interceptor",
-            "РЎ‚СЂРµРјРёС‚РµР»СЊРЅС‹Р№ РїРµСЂРµС…РІР°С‚С‡РёРє",
+            "Стремительный перехватчик",
             "Fast hunter with stronger volleys and snappier capacitor recovery. Lower defenses reward mobility and target focus.",
-            "Р‘С‹СЃС‚СЂС‹Р№ РѕС…РѕС‚РЅРёРє СЃ РїРѕРІС‹С€РµРЅРЅС‹Рј СѓСЂРѕРЅРѕРј. РўСЂРµР±СѓРµС‚ РјРѕР±РёР»СЊРЅРѕСЃС‚Рё Рё РїСЂРёРѕСЂРёС‚РµС‚Р° С†РµР»РµР№.",
+            "Быстрый охотник с повышенным уроном. Требует мобильности и приоритета целей.",
             ShipClass.Light,
             8f,
             13.4f,
@@ -179,3 +182,5 @@ public partial class SpaceCombatSceneController
         return data;
     }
 }
+
+
