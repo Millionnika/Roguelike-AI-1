@@ -7,41 +7,39 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class TargetingController : MonoBehaviour
 {
-    [Header("Р’РёР·СѓР°Р» С†РµР»Рё")]
-    [Tooltip("РЎРїСЂР°Р№С‚ СЂР°РјРєРё С†РµР»Рё. Р•СЃР»Рё РїРѕР»Рµ РїСѓСЃС‚РѕРµ, РєРѕРјРїРѕРЅРµРЅС‚ СЃРѕР·РґР°СЃС‚ РїСЂРѕСЃС‚СѓСЋ runtime-СЂР°РјРєСѓ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.")]
+    [Header("Рамка цели")]
+    [Tooltip("Спрайт рамки цели. Если пусто, берётся спрайт из рантайм-генерации.")]
     [SerializeField] private Sprite targetFrameSourceSprite;
-    [Tooltip("Р¦РІРµС‚ СЂР°РјРєРё РІРѕРєСЂСѓРі РІС‹Р±СЂР°РЅРЅРѕР№ С†РµР»Рё.")]
+    [Tooltip("Цвет рамки цели.")]
     [SerializeField] private Color targetFrameColor = new Color(0.45f, 0.75f, 1f, 0.95f);
-    [Tooltip("Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РѕС‚СЃС‚СѓРї СЂР°РјРєРё РѕС‚ РІРёРґРёРјС‹С… РіСЂР°РЅРёС† С†РµР»Рё РІ РјРёСЂРѕРІС‹С… РµРґРёРЅРёС†Р°С…. РћР±С‹С‡РЅРѕ 0.2-0.5.")]
+    [Tooltip("Отступ рамки цели от объекта. Обычно 0.2-0.5.")]
     [SerializeField, Min(0f)] private float targetFramePadding = 0.35f;
-
-    [Header("Р›РёРЅРёСЏ С†РµР»Рё")]
-    [Tooltip("Р¦РІРµС‚ Р»РёРЅРёРё РѕС‚ РєРѕСЂР°Р±Р»СЏ РёРіСЂРѕРєР° РґРѕ РІС‹Р±СЂР°РЅРЅРѕР№ С†РµР»Рё.")]
+    [Header("Линия цели")]
+    [Tooltip("Цвет линии цели в бою.")]
     [SerializeField] private Color targetLineColor = new Color(0.9f, 0.96f, 1f, 1f);
     [SerializeField, Range(0f, 1f)] private float targetLineAlpha = 0.42f;
-    [Tooltip("РўРѕР»С‰РёРЅР° Р»РёРЅРёРё С†РµР»Рё РІ РјРёСЂРѕРІС‹С… РµРґРёРЅРёС†Р°С…. РћР±С‹С‡РЅРѕ 0.02-0.06.")]
+    [Tooltip("Толщина линии цели. Обычно 0.02-0.06.")]
     [SerializeField, Min(0.01f)] private float targetLineWidth = 0.035f;
-    [Tooltip("Sorting Order Р»РёРЅРёРё С†РµР»Рё. РЈРІРµР»РёС‡СЊС‚Рµ Р·РЅР°С‡РµРЅРёРµ, РµСЃР»Рё Р»РёРЅРёСЏ СЃРєСЂС‹РІР°РµС‚СЃСЏ РїРѕРґ СЃРїСЂР°Р№С‚Р°РјРё.")]
+    [Tooltip("Sorting Order линии цели. Поднимайте, если линия перекрывается другими эффектами.")]
     [SerializeField] private int targetLineSortingOrder = 1;
-    [Tooltip("Р•СЃР»Рё РІРєР»СЋС‡РµРЅРѕ, Р»РёРЅРёСЏ С†РµР»Рё РѕС‚РѕР±СЂР°Р¶Р°РµС‚СЃСЏ РїСѓРЅРєС‚РёСЂРѕРј.")]
+    [Tooltip("Пунктир линии цели, если включён.")]
     [SerializeField] private bool targetLineDashed;
-    [Tooltip("Р”Р»РёРЅР° РІРёРґРёРјРѕРіРѕ СЃРµРіРјРµРЅС‚Р° РїСѓРЅРєС‚РёСЂР°. РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїСЂРё РІРєР»СЋС‡РµРЅРЅРѕРј РїСѓРЅРєС‚РёСЂРµ.")]
+    [Tooltip("Длина штриха пунктира.")]
     [SerializeField, Min(0.02f)] private float targetLineDashSize = 0.35f;
-    [Tooltip("Р”Р»РёРЅР° РїСЂРѕРјРµР¶СѓС‚РєР° РјРµР¶РґСѓ СЃРµРіРјРµРЅС‚Р°РјРё РїСѓРЅРєС‚РёСЂР°. РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РїСЂРё РІРєР»СЋС‡РµРЅРЅРѕРј РїСѓРЅРєС‚РёСЂРµ.")]
+    [Tooltip("Длина промежутка пунктира.")]
     [SerializeField, Min(0.01f)] private float targetLineGapSize = 0.2f;
-
-    [Header("Р’С‹Р±РѕСЂ С†РµР»Рё")]
-    [Tooltip("Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РѕС‚СЃС‚СѓРї Р·РѕРЅС‹ РєР»РёРєР° РІРѕРєСЂСѓРі РІРёРґРёРјС‹С… РіСЂР°РЅРёС† С†РµР»Рё РІ РјРёСЂРѕРІС‹С… РµРґРёРЅРёС†Р°С…. РЈРІРµР»РёС‡СЊС‚Рµ, РµСЃР»Рё РїРѕ РјРµР»РєРёРј РІСЂР°РіР°Рј С‚СЂСѓРґРЅРѕ РїРѕРїР°СЃС‚СЊ РјС‹С€СЊСЋ.")]
+    [Header("Выбор цели")]
+    [Tooltip("Отступ клика по миру для выбора цели. Чем больше значение, тем легче попасть по цели.")]
     [SerializeField, Min(0f)] private float targetWorldClickPadding = 0.25f;
-    [Tooltip("Если включено, ближайшая вражеская цель в дальности оружия может выбираться автоматически.")]
+    [Tooltip("Автовыбор цели при наведении курсора/попадании в зону выбора.")]
     [SerializeField] private bool autoTargetEnabled = true;
-    [Header("РџРѕРґСЃРєР°Р·РєР° Р°С‚Р°РєРё")]
+    [Header("Подсказка атаки")]
     [SerializeField] private bool showAttackAssist;
     [SerializeField] private Color attackAssistOkColor = new Color(0.42f, 1f, 0.56f, 0.95f);
     [SerializeField] private Color attackAssistWarningColor = new Color(1f, 0.72f, 0.28f, 0.95f);
     [SerializeField, Min(0.2f)] private float attackAssistTextHeight = 1.4f;
     [SerializeField, Min(2f)] private int attackAssistFontSize = 4;
-    [Header("Р’РёР·СѓР°Р» СЃРµРєС‚РѕСЂР° СЃС‚СЂРµР»СЊР±С‹")]
+    [Header("Дуги оружия")]
     [SerializeField] private bool showWeaponArcVisual = true;
     [SerializeField] private bool showPerWeaponArcVisual = true;
     [SerializeField, Min(16)] private int weaponArcSegments = 72;
@@ -49,6 +47,7 @@ public sealed class TargetingController : MonoBehaviour
     [SerializeField] private Color weaponArcColor = new Color(0.5f, 0.95f, 1f, 1f);
     [SerializeField, Range(0f, 1f)] private float weaponArcAlpha = 0.5f;
     [SerializeField] private int weaponArcSortingOrder = 18;
+    [SerializeField, Min(0.01f)] private float weaponArcRefreshInterval = 0.05f;
 
     private IReadOnlyList<EnemyShip> enemies;
     private IReadOnlyList<EnemyBaseLair> enemyBases;
@@ -76,6 +75,8 @@ public sealed class TargetingController : MonoBehaviour
     private ShipEquipmentState equipmentState;
     private TextMeshPro attackAssistText;
     private LineRenderer weaponArcRenderer;
+    private string lastTargetLockLogName;
+    private float nextWeaponArcRefreshTime;
     private readonly List<LineRenderer> perWeaponArcRenderers = new List<LineRenderer>();
 
     internal EnemyShip TargetEnemy => targetEnemy;
@@ -94,7 +95,7 @@ public sealed class TargetingController : MonoBehaviour
 
             if (targetEnemy != null)
             {
-                return targetEnemy.Id;
+                return string.IsNullOrWhiteSpace(targetEnemy.Type) ? targetEnemy.Id : targetEnemy.Type;
             }
 
             if (targetBase != null)
@@ -169,6 +170,7 @@ public sealed class TargetingController : MonoBehaviour
     internal void SetEquipmentState(ShipEquipmentState state)
     {
         equipmentState = state;
+        nextWeaponArcRefreshTime = 0f;
     }
 
     public void SetCamera(Camera camera)
@@ -196,8 +198,8 @@ public sealed class TargetingController : MonoBehaviour
         targetAllowsWeaponFire = true;
         if (manualTargetSelection)
         {
-            // РџСЂРёРѕСЂРёС‚РµС‚ СЂСѓС‡РЅРѕРіРѕ РІС‹Р±РѕСЂР° РёРіСЂРѕРєР°: Р°РІС‚Рѕ-РѕР±РЅРѕРІР»РµРЅРёСЏ РЅРµ РґРѕР»Р¶РЅС‹ РїРµСЂРµР·Р°РїРёСЃС‹РІР°С‚СЊ С†РµР»СЊ,
-            // РїРѕРєР° РІСЂСѓС‡РЅСѓСЋ РІС‹Р±СЂР°РЅРЅР°СЏ С†РµР»СЊ РµС‰Рµ РІР°Р»РёРґРЅР°.
+            // ��������� ������� ������ ������: ����-���������� �� ������ �������������� ����,
+            // ���� ������� ��������� ���� ��� �������.
             bool manualEnemyAlive = targetEnemy != null && targetEnemy.IsAlive();
             bool manualBaseAlive = targetBase != null && targetBase.IsAlive;
             if (manualEnemyAlive || manualBaseAlive)
@@ -248,7 +250,7 @@ public sealed class TargetingController : MonoBehaviour
         manualTargetSelection = true;
         manualAutoApproachRequested = engageAutoApproach;
         UpdateTargetState();
-        LogTargetLocked(enemy.Id);
+        LogTargetLocked(string.IsNullOrWhiteSpace(enemy.Type) ? enemy.Id : enemy.Type);
         return true;
     }
 
@@ -1052,7 +1054,7 @@ public sealed class TargetingController : MonoBehaviour
         bool inAngle = allowedAngle >= 359.9f || angle <= allowedAngle * 0.5f + 0.1f;
         attackAssistText.color = inRange && inAngle ? attackAssistOkColor : attackAssistWarningColor;
         attackAssistText.text = "R " + distance.ToString("0.0") + "/" + range.ToString("0.0") +
-                                "  A " + angle.ToString("0") + "В°/" + allowedAngle.ToString("0") + "В°";
+                                "  A " + angle.ToString("0") + "°/" + allowedAngle.ToString("0") + "°";
         Vector3 anchor = player.Transform.position;
         attackAssistText.transform.position = new Vector3(anchor.x, anchor.y + attackAssistTextHeight, 0f);
         attackAssistText.gameObject.SetActive(true);
@@ -1130,6 +1132,14 @@ public sealed class TargetingController : MonoBehaviour
             }
             return;
         }
+
+        float now = Time.unscaledTime;
+        if (now < nextWeaponArcRefreshTime)
+        {
+            return;
+        }
+
+        nextWeaponArcRefreshTime = now + Mathf.Max(0.01f, weaponArcRefreshInterval);
 
         EnsureTargetingVisuals();
         if (weaponArcRenderer == null || player == null || player.Transform == null)
@@ -1443,12 +1453,23 @@ public sealed class TargetingController : MonoBehaviour
 
     private void LogTargetLocked(string targetName)
     {
-        if (logMessage == null)
+        if (logMessage == null || string.IsNullOrWhiteSpace(targetName))
         {
             return;
         }
 
-        string prefix = localize != null ? localize("log_target_locked") : "Р¦РµР»СЊ Р·Р°С…РІР°С‡РµРЅР°: ";
+        if (targetName.IndexOf("WarpGate", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return;
+        }
+
+        if (string.Equals(lastTargetLockLogName, targetName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        lastTargetLockLogName = targetName;
+        string prefix = localize != null ? localize("log_target_locked") : "Цель захвачена: ";
         logMessage(prefix + targetName, "info");
     }
 
@@ -1654,3 +1675,6 @@ public sealed class TargetingController : MonoBehaviour
                lowerName.Contains("enginefire");
     }
 }
+
+
+

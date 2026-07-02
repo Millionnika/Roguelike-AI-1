@@ -3,11 +3,6 @@ using UnityEngine;
 
 public partial class SpaceCombatSceneController
 {
-    private const float RepairAuraShieldFraction = 0.025f;
-    private const float RepairAuraArmorFraction = 0.018f;
-    private const float RepairAuraHullFraction = 0.012f;
-    private const float RepairAuraCapacitorFraction = 0.01f;
-
     private bool TryActivateShipAbility(ModuleState module)
     {
         if (module == null || module.ShipAbility == ShipAbilityType.None)
@@ -34,18 +29,24 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
+        ShipDataSO shipData = CurrentEquipmentState != null ? CurrentEquipmentState.ShipData : null;
+
         float capacitorCost = Mathf.Max(0f, module != null ? module.CapPerShot : 0f);
         if (capacitorCost > 0f && !activePlayer.ConsumeCapacitor(capacitorCost))
         {
-            LogMessage("Недостаточно энергии для телепорта", "warning");
+            LogMessage("Недостаточно энергии для ремонта", "warning");
             return false;
         }
 
         float radius = ResolveRepairAuraRadius();
-        float shieldAmount = Mathf.Max(1f, activePlayer.MaxShield * RepairAuraShieldFraction);
-        float armorAmount = Mathf.Max(1f, activePlayer.MaxArmor * RepairAuraArmorFraction);
-        float hullAmount = Mathf.Max(1f, activePlayer.MaxHull * RepairAuraHullFraction);
-        float capacitorAmount = Mathf.Max(1f, activePlayer.MaxCapacitor * RepairAuraCapacitorFraction);
+        float shieldFraction = shipData != null ? shipData.repairAuraShieldFraction : 0.025f;
+        float armorFraction = shipData != null ? shipData.repairAuraArmorFraction : 0.018f;
+        float hullFraction = shipData != null ? shipData.repairAuraHullFraction : 0.012f;
+        float capacitorFraction = shipData != null ? shipData.repairAuraCapacitorFraction : 0.01f;
+        float shieldAmount = Mathf.Max(1f, activePlayer.MaxShield * Mathf.Max(0f, shieldFraction));
+        float armorAmount = Mathf.Max(1f, activePlayer.MaxArmor * Mathf.Max(0f, armorFraction));
+        float hullAmount = Mathf.Max(1f, activePlayer.MaxHull * Mathf.Max(0f, hullFraction));
+        float capacitorAmount = Mathf.Max(1f, activePlayer.MaxCapacitor * Mathf.Max(0f, capacitorFraction));
 
         activePlayer.Shield = Mathf.Min(activePlayer.MaxShield, activePlayer.Shield + shieldAmount);
         activePlayer.Armor = Mathf.Min(activePlayer.MaxArmor, activePlayer.Armor + armorAmount);
@@ -53,7 +54,7 @@ public partial class SpaceCombatSceneController
         activePlayer.Capacitor = Mathf.Min(activePlayer.MaxCapacitor, activePlayer.Capacitor + capacitorAmount);
         activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.12f);
 
-        SpawnRepairAuraPulse(activePlayer.Transform.position, radius);
+        SpawnRepairAuraPulse(activePlayer.Transform.position, radius, shipData);
         return true;
     }
 
@@ -81,7 +82,7 @@ public partial class SpaceCombatSceneController
         return Mathf.Max(2f, weaponRange > 0f ? weaponRange : 6f);
     }
 
-    private void SpawnRepairAuraPulse(Vector3 position, float radius)
+    private void SpawnRepairAuraPulse(Vector3 position, float radius, ShipDataSO shipData)
     {
         if (worldRoot == null)
         {
@@ -91,14 +92,18 @@ public partial class SpaceCombatSceneController
         GameObject pulseObject = new GameObject("RepairAuraPulseVfx");
         pulseObject.transform.SetParent(worldRoot, true);
         SectorScanPulseVfx pulse = pulseObject.AddComponent<SectorScanPulseVfx>();
+        Sprite pulseSprite = shipData != null && shipData.repairAuraPulseSprite != null
+            ? shipData.repairAuraPulseSprite
+            : scanPulseSprite;
+        Color pulseColor = shipData != null ? shipData.repairAuraPulseColor : new Color(0.18f, 1f, 0.42f, 0.72f);
         pulse.Initialize(
             position,
-            new Color(0.18f, 1f, 0.42f, 0.72f),
+            pulseColor,
             0.72f,
             Mathf.Max(2f, radius),
             0.08f,
             44,
-            scanPulseSprite);
+            pulseSprite);
     }
 
     private bool TryActivateTeleportBehindTarget(ModuleState module)

@@ -136,6 +136,20 @@ public sealed class ShipDataSO : ScriptableObject
     [Tooltip("Дополнительный отступ от радиуса цели при телепорте.")]
     [Min(0f)] public float shipAbilitySafetyOffset = 0.8f;
 
+    [Header("Ремонтная аура")]
+    [Tooltip("Доля максимального щита, восстанавливаемая при активации способности.")]
+    [Range(0f, 1f)] public float repairAuraShieldFraction = 0.025f;
+    [Tooltip("Доля максимальной брони, восстанавливаемая при активации способности.")]
+    [Range(0f, 1f)] public float repairAuraArmorFraction = 0.018f;
+    [Tooltip("Доля максимального корпуса, восстанавливаемая при активации способности.")]
+    [Range(0f, 1f)] public float repairAuraHullFraction = 0.012f;
+    [Tooltip("Доля максимальной энергии, восстанавливаемая при активации способности.")]
+    [Range(0f, 1f)] public float repairAuraCapacitorFraction = 0.01f;
+    [Tooltip("Спрайт пульса ремонтной ауры. Если пусто, берётся общий спрайт пульса сцены.")]
+    public Sprite repairAuraPulseSprite;
+    [Tooltip("Цвет пульса ремонтной ауры.")]
+    public Color repairAuraPulseColor = new Color(0.18f, 1f, 0.42f, 0.72f);
+
     [Header("Эффекты двигателя")]
     [Tooltip("Префаб эффекта двигателя для этого корабля. Создаётся на всех точках двигателя внутри объекта Thruster.")]
     public GameObject engineVfxPrefab;
@@ -196,6 +210,10 @@ public sealed class ShipDataSO : ScriptableObject
         shipAbilityCapacitorCost = Mathf.Max(0f, shipAbilityCapacitorCost);
         shipAbilityRangeFactor = Mathf.Clamp(shipAbilityRangeFactor, 0.5f, 1.1f);
         shipAbilitySafetyOffset = Mathf.Max(0f, shipAbilitySafetyOffset);
+        repairAuraShieldFraction = Mathf.Clamp01(repairAuraShieldFraction);
+        repairAuraArmorFraction = Mathf.Clamp01(repairAuraArmorFraction);
+        repairAuraHullFraction = Mathf.Clamp01(repairAuraHullFraction);
+        repairAuraCapacitorFraction = Mathf.Clamp01(repairAuraCapacitorFraction);
         if (string.IsNullOrWhiteSpace(shipAbilityDisplayName))
         {
             shipAbilityDisplayName = "Ability";

@@ -1,6 +1,17 @@
 # Project Memory
 
 ## Последнее изменение
+- Версия: v0.6.122-shipdata-targeting-cleanup.fix.
+- В `Assets/Scripts/Combat/Controllers/TargetingController.cs` восстановлены русские заголовки и подсказки инспектора, чтобы поля снова читались нормально, а не как мусор из кодировки.
+- В `Assets/Scripts/Data/ShipDataSO.cs` перенесены параметры ремонтной ауры корабля: доли восстановления щита, брони, корпуса, энергии, а также sprite/color для пульса навыка.
+- В `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs` ремонтная аура теперь берёт настройки из `ShipDataSO`, а не из жёстких констант; сообщение о нехватке энергии исправлено на ремонт.
+- В `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs` убраны лишние пустые строки, файл стал ровнее и легче читать в редакторе.
+- Проверка: новые поля ShipDataSO и русские заголовки присутствуют; живую проверку в Unity Editor в этой сессии не запускал.
+- Изменены файлы: `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `Assets/Scripts/Data/ShipDataSO.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- Следующий шаг: если нужно, можно отдельно вынести и другие способности кораблей в отдельную структуру или ScriptableObject.
+
+
+## Последнее изменение
 - Версия: v0.6.121-scanpulse-custom-sprite.fix.
 - В `Assets/Scripts/Runtime/Bootstrap/CombatSceneReferences.cs` добавлена отдельная настраиваемая картинка `ScanPulseSprite` для пульса сканирования и ремонтной ауры.
 - В `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipCatalog.cs` пульс теперь берёт картинку из сцены, если она задана, иначе использует кольцо по умолчанию.

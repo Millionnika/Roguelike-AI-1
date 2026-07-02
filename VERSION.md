@@ -1,1 +1,1 @@
-v0.6.121-scanpulse-custom-sprite.fix
+v0.6.122-shipdata-targeting-cleanup.fix
