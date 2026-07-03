@@ -1,3 +1,18 @@
+## Latest update
+- Version: v0.6.124-spacecombat-inspector-utf8.fix.
+- Repaired the remaining broken inspector labels/tooltips in `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs` so Unity shows normal Russian text again in the serialized sections for HUD, data, sector bases, auto-targeting, and allied base heal cooldown.
+- Logic was not changed in this pass; only inspector-facing text was corrected.
+- Verification: exact Unicode codepoint check confirms the strings are stored as Cyrillic in UTF-8.
+- Next step: remove the legacy `Test Loot` block and migrate it to real ship-data-driven loot settings.
+
+﻿## Latest update
+- Version: v0.6.123-shipdata-editor-utf8-cleanup.fix.
+- Added a ShipDataSO inspector section for Ship Ability and Repair Aura so the new tuning fields are visible on all ships in the editor.
+- Repaired the broken replacement-character comment lines in TargetingController.cs.
+- Normalized the excessive blank lines in SpaceCombatSceneController.cs.
+- Verified that Aegis_ShipData.asset already serializes shipAbility and repairAura* values; the missing piece was the custom inspector.
+- Next step: if needed, align the remaining ship presets and visuals in the editor.
+
 # Project Memory
 
 ## Последнее изменение

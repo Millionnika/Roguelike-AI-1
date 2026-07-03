@@ -1,1 +1,1 @@
-v0.6.122-shipdata-targeting-cleanup.fix
+v0.6.124-spacecombat-inspector-utf8.fix
