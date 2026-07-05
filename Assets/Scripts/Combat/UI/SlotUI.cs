@@ -26,6 +26,7 @@ public sealed class SlotUI : MonoBehaviour
     private void Awake()
     {
         EnsureTextReference();
+        UpdateSiblingOrder();
     }
 
     public void AssignReferences(Image icon, TMP_Text keyBind, Image cooldown, Image background)
@@ -35,6 +36,7 @@ public sealed class SlotUI : MonoBehaviour
         cooldownOverlay = cooldown;
         backgroundImage = background;
         NormalizeKeyBindPresentation();
+        UpdateSiblingOrder();
     }
 
     public void Setup(Sprite icon, string keyBind)
@@ -45,12 +47,14 @@ public sealed class SlotUI : MonoBehaviour
     public void Setup(Sprite icon, string keyBind, bool hasItem)
     {
         EnsureTextReference();
+        UpdateSiblingOrder();
 
         if (iconImage != null)
         {
             iconImage.sprite = hasItem ? icon : placeholderIcon;
             iconImage.color = hasItem ? equippedIconColor : emptyIconColor;
             iconImage.enabled = hasItem || iconImage.sprite != null;
+            iconImage.raycastTarget = false;
         }
 
         SetKeyBindText(keyBind);
@@ -58,6 +62,7 @@ public sealed class SlotUI : MonoBehaviour
         if (backgroundImage != null)
         {
             backgroundImage.color = hasItem ? equippedBackgroundColor : emptyBackgroundColor;
+            backgroundImage.raycastTarget = false;
         }
 
         SetCooldown01(0f);
@@ -91,7 +96,7 @@ public sealed class SlotUI : MonoBehaviour
         NormalizeKeyBindPresentation();
     }
 
-private void NormalizeKeyBindPresentation()
+    private void NormalizeKeyBindPresentation()
     {
         if (keyBindText != null)
         {
@@ -109,7 +114,7 @@ private void NormalizeKeyBindPresentation()
         }
     }
 
-private void SetKeyBindText(string keyBind)
+    private void SetKeyBindText(string keyBind)
     {
         string value = (keyBind ?? string.Empty).Trim('[', ']');
         if (keyBindText != null)
@@ -125,9 +130,12 @@ private void SetKeyBindText(string keyBind)
             return;
         }
 
+        UpdateSiblingOrder();
+
         float normalized = Mathf.Clamp01(cooldown01);
         bool isVisible = normalized > 0.001f;
         cooldownOverlay.gameObject.SetActive(isVisible);
+        cooldownOverlay.raycastTarget = false;
         if (!isVisible)
         {
             return;
@@ -142,5 +150,23 @@ private void SetKeyBindText(string keyBind)
         Color overlayColor = cooldownOverlay.color;
         overlayColor.a = 0.75f * normalized;
         cooldownOverlay.color = overlayColor;
+    }
+
+    private void UpdateSiblingOrder()
+    {
+        if (backgroundImage != null)
+        {
+            backgroundImage.transform.SetAsFirstSibling();
+        }
+
+        if (cooldownOverlay != null)
+        {
+            cooldownOverlay.transform.SetAsFirstSibling();
+        }
+
+        if (iconImage != null)
+        {
+            iconImage.transform.SetAsLastSibling();
+        }
     }
 }

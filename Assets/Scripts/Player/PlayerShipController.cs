@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using UnityEngine;
@@ -65,7 +65,21 @@ public sealed class PlayerShipController : MonoBehaviour
             return player;
         }
 
-        GameObject playerObject = new GameObject("PlayerShip");
+        // Если корабль уже есть в сцене, подхватываем его вместо создания дубля.
+        Transform existingPlayerTransform = worldRoot.Find("PlayerShip");
+        if (existingPlayerTransform == null)
+        {
+            GameObject existingPlayerObject = GameObject.Find("PlayerShip");
+            if (existingPlayerObject != null)
+            {
+                existingPlayerTransform = existingPlayerObject.transform;
+            }
+        }
+
+        GameObject playerObject = existingPlayerTransform != null
+            ? existingPlayerTransform.gameObject
+            : new GameObject("PlayerShip");
+
         playerObject.transform.SetParent(worldRoot, false);
 
         TeamMember playerTeam = playerObject.GetComponent<TeamMember>();
@@ -197,12 +211,14 @@ public sealed class PlayerShipController : MonoBehaviour
         equipmentChanged?.Invoke(equipmentState);
     }
 
-    public bool DestroyInstalledWeapon(int slotIndex)
+public bool DestroyInstalledWeapon(int slotIndex)
     {
-        if (equipmentState == null || slotIndex < 0 || slotIndex >= equipmentState.InstalledWeapons.Count)
+        if (equipmentState == null || slotIndex < 0)
         {
             return false;
         }
+
+        EnsureWeaponSlotCapacity(slotIndex);
 
         if (equipmentState.InstalledWeapons[slotIndex] == null)
         {
@@ -229,17 +245,17 @@ public sealed class PlayerShipController : MonoBehaviour
         return true;
     }
 
-    public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
+public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
     {
         if (equipmentState == null ||
             fromSlotIndex < 0 ||
             toSlotIndex < 0 ||
-            fromSlotIndex >= equipmentState.InstalledWeapons.Count ||
-            toSlotIndex >= equipmentState.InstalledWeapons.Count ||
             fromSlotIndex == toSlotIndex)
         {
             return false;
         }
+
+        EnsureWeaponSlotCapacity(Mathf.Max(fromSlotIndex, toSlotIndex));
 
         WeaponDataSO fromWeapon = equipmentState.InstalledWeapons[fromSlotIndex];
         WeaponDataSO toWeapon = equipmentState.InstalledWeapons[toSlotIndex];
@@ -311,6 +327,38 @@ public sealed class PlayerShipController : MonoBehaviour
         appliedSpeedBonus = nextSpeedBonus;
         appliedAccelerationBonus = nextAccelerationBonus;
     }
+
+    private void EnsureWeaponSlotCapacity(int targetIndex)
+    {
+        if (equipmentState == null || targetIndex < 0)
+        {
+            return;
+        }
+
+        EnsureListCapacity(equipmentState.InstalledWeapons, targetIndex, null);
+        EnsureListCapacity(equipmentState.RuntimeWeapons, targetIndex, null);
+        EnsureListCapacity(equipmentState.WeaponTimers, targetIndex, 0f);
+        EnsureListCapacity(equipmentState.WeaponMuzzles, targetIndex, player != null && player.Transform != null ? player.Transform : null);
+
+        if (player != null && player.Transform != null)
+        {
+            RebuildWeaponSlots(targetIndex + 1);
+        }
+    }
+
+    private static void EnsureListCapacity<T>(List<T> list, int targetIndex, T filler)
+    {
+        if (list == null || targetIndex < 0)
+        {
+            return;
+        }
+
+        while (list.Count <= targetIndex)
+        {
+            list.Add(filler);
+        }
+    }
+
 
     private static void ApplyMaxStatDelta(float delta, Action<float> setMax, Func<float> getMax, Action<float> setCurrent, Func<float> getCurrent)
     {
@@ -478,7 +526,7 @@ public sealed class PlayerShipController : MonoBehaviour
                 TriggerDodgeVisual(info.Direction);
             }
 
-            combatLogMessage?.Invoke("Уклонение", "info");
+            combatLogMessage?.Invoke(ResolveDamageSourceName(info.Source), "player_dodge");
             return;
         }
 
@@ -502,8 +550,7 @@ public sealed class PlayerShipController : MonoBehaviour
         {
             string sourceName = ResolveDamageSourceName(info.Source);
             int totalDamage = Mathf.RoundToInt(Mathf.Max(0f, result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage));
-            string prefix = info.WasDodged ? "Уклонение: " : string.Empty;
-            combatLogMessage(prefix + sourceName + " " + totalDamage, "hit");
+            combatLogMessage(sourceName + "|" + totalDamage, "player_damage_in");
         }
     }
 
@@ -564,11 +611,16 @@ public sealed class PlayerShipController : MonoBehaviour
             return;
         }
 
-        if (playerVisualInstance != null)
+        for (int i = player.Transform.childCount - 1; i >= 0; i--)
         {
-            Destroy(playerVisualInstance);
-            playerVisualInstance = null;
+            Transform child = player.Transform.GetChild(i);
+            if (child != null && string.Equals(child.name, "PlayerVisual", StringComparison.Ordinal))
+            {
+                Destroy(child.gameObject);
+            }
         }
+
+        playerVisualInstance = null;
 
         player.BodyRenderer = null;
         player.AuraRenderer = null;
@@ -971,3 +1023,8 @@ public sealed class PlayerShipController : MonoBehaviour
         return shieldVisual;
     }
 }
+
+
+
+
+

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BasicArmor
   m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
   displayName: Basic Armor
-  icon: {fileID: -3287826937294148423, guid: 2df0a35b9180829499920e59fcf103c7, type: 2}
+  icon: {fileID: 3300507662087526389, guid: af8fedabb74c12546a1dd9ef201a8ab6, type: 3}
   category: 1
   rarity: 0
   scrapCost: 10
@@ -21,8 +21,8 @@ MonoBehaviour:
   droppable: 0
   capacitorFlatBonus: 0
   capacitorRechargeRateBonus: 0
-  shieldFlatBonus: 90
+  shieldFlatBonus: 0
   armorFlatBonus: 180
-  hullFlatBonus: 120
+  hullFlatBonus: 0
   speedFlatBonus: 0
   accelerationFlatBonus: 0

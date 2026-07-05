@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Reactor
   m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
   displayName: Reactor
-  icon: {fileID: 0}
+  icon: {fileID: -6357485868288610084, guid: af8fedabb74c12546a1dd9ef201a8ab6, type: 3}
   category: 3
   rarity: 1
   scrapCost: 25

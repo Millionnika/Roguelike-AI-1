@@ -33,6 +33,11 @@ public partial class SpaceCombatSceneController
         AutoPilot.SetButtonVisible(visible);
     }
 
+    private void RefreshAutoPilotButton()
+    {
+        autoPilotController?.RefreshVisuals();
+    }
+
     private void UpdateAutoPilotTarget(PlayerShip activePlayer)
     {
         AutoPilot.UpdateTarget(activePlayer);

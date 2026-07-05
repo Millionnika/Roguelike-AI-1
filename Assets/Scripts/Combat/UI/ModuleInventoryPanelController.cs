@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -8,7 +8,9 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class ModuleInventoryPanelController : MonoBehaviour
 {
-    private const int MinInventorySlots = 30;
+    private const int InventoryColumns = 9;
+    private const int InventoryRows = 5;
+    private const int MinInventorySlots = InventoryColumns * InventoryRows;
 
     [Header("Связь со сценой")]
     [SerializeField] private SpaceCombatSceneController sceneController;
@@ -18,8 +20,10 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
     private readonly List<EquipmentSlotView> inventorySlots = new List<EquipmentSlotView>();
 
     private RectTransform rootRect;
-    private RectTransform weaponsContainer;
-    private RectTransform modulesContainer;
+        private RectTransform weaponsReserveContainer;
+private RectTransform weaponsContainer;
+        private RectTransform modulesReserveContainer;
+private RectTransform modulesContainer;
     private RectTransform inventoryContainer;
     private Image shipPortraitImage;
     private TMP_Text shipNameText;
@@ -133,13 +137,13 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         RefreshShip(ship);
         RefreshStats(state);
 
-        int weaponCount = Mathf.Max(ship != null ? ship.weaponSlotCount : 0, state != null ? state.InstalledWeapons.Count : 0);
-        int moduleCount = Mathf.Max(ship != null ? ship.moduleSlotCount : 0, state != null ? state.InstalledModules.Count : 0);
+        int weaponCount = Mathf.Max(GetMinimumVisibleSlotCount(weaponsContainer, weaponsReserveContainer), Mathf.Max(ship != null ? ship.weaponSlotCount : 0, state != null ? state.InstalledWeapons.Count : 0));
+        int moduleCount = Mathf.Max(GetMinimumVisibleSlotCount(modulesContainer, modulesReserveContainer), Mathf.Max(ship != null ? ship.moduleSlotCount : 0, state != null ? state.InstalledModules.Count : 0));
         int inventoryCount = Mathf.Max(MinInventorySlots, state != null ? state.OwnedModules.Count : 0);
 
-        EnsureSlots(weaponSlots, weaponsContainer, weaponCount, "WeaponSlot");
-        EnsureSlots(moduleSlots, modulesContainer, moduleCount, "ModuleSlot");
-        EnsureSlots(inventorySlots, inventoryContainer, inventoryCount, "InventorySlot");
+        EnsureSlots(weaponSlots, weaponCount, "WeaponSlot", weaponsContainer, weaponsReserveContainer);
+        EnsureSlots(moduleSlots, moduleCount, "ModuleSlot", modulesContainer, modulesReserveContainer);
+        EnsureSlots(inventorySlots, inventoryCount, "InventorySlot", inventoryContainer);
 
         for (int i = 0; i < weaponSlots.Count; i++)
         {
@@ -242,8 +246,10 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
             return false;
         }
 
-        weaponsContainer = FindRect(panel, "WeaponsFrame/Content");
-        modulesContainer = FindRect(panel, "ModulesFrame/Content");
+                weaponsContainer = FindRect(panel, "WeaponsFrame/WeaponsContent");
+        weaponsReserveContainer = FindRect(panel, "WeaponsFrame/WeaponsReserveContent");
+                modulesContainer = FindRect(panel, "ModulesFrame/ModulesContent");
+        modulesReserveContainer = FindRect(panel, "ModulesFrame/ModulesReserveContent");
         inventoryContainer = FindRect(panel, "InventoryFrame/Content");
         shipPortraitImage = FindImage(panel, "ShipFrame/ShipPortrait");
         shipNameText = FindText(panel, "ShipFrame/ShipName");
@@ -306,12 +312,12 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         RectTransform weaponsFrame = CreateFrame(panel.transform, "WeaponsFrame", new Color(0.05f, 0.18f, 0.26f, 0.98f), new Color(0.08f, 0.62f, 0.92f, 1f));
         SetRect(weaponsFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(182f, -50f), new Vector2(492f, -164f));
         CreateFrameLabel(weaponsFrame, "ОРУЖИЕ");
-        weaponsContainer = CreateGridContent(weaponsFrame, "Content", 3, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
+                weaponsContainer = CreateGridContent(weaponsFrame, "WeaponsContent", 3, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
 
         RectTransform modulesFrame = CreateFrame(panel.transform, "ModulesFrame", new Color(0.05f, 0.15f, 0.21f, 0.98f), new Color(0.16f, 0.48f, 0.66f, 1f));
         SetRect(modulesFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(182f, -176f), new Vector2(492f, -290f));
         CreateFrameLabel(modulesFrame, "МОДУЛИ");
-        modulesContainer = CreateGridContent(modulesFrame, "Content", 3, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
+                modulesContainer = CreateGridContent(modulesFrame, "ModulesContent", 3, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
 
         RectTransform statsFrame = CreateFrame(panel.transform, "StatsFrame", new Color(0.11f, 0.11f, 0.12f, 0.98f), new Color(0.5f, 0.5f, 0.5f, 1f));
         SetRect(statsFrame, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(18f, 18f), new Vector2(168f, -176f));
@@ -324,7 +330,7 @@ public sealed class ModuleInventoryPanelController : MonoBehaviour
         RectTransform inventoryFrame = CreateFrame(panel.transform, "InventoryFrame", new Color(0.12f, 0.06f, 0.08f, 0.98f), new Color(1f, 0.18f, 0.2f, 1f));
         SetRect(inventoryFrame, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(512f, -50f), new Vector2(-18f, -290f));
         CreateFrameLabel(inventoryFrame, "ИНВЕНТАРЬ");
-        inventoryContainer = CreateGridContent(inventoryFrame, "Content", 8, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
+        inventoryContainer = CreateGridContent(inventoryFrame, "Content", InventoryColumns, 42f, new Vector2(12f, 12f), new Vector2(-12f, -38f));
 
         hintText = CreateText("Hint", panel.transform, string.Empty, 12, FontStyle.Normal, new Color(0.7f, 0.82f, 0.92f));
         hintText.alignment = TextAlignmentOptions.Center;
@@ -374,6 +380,8 @@ private void RefreshStats(ShipEquipmentState state)
         float capacitorRegenBonus = SumModuleBonus(state, module => module.capacitorRechargeRateBonus);
         float speedBonus = SumModuleBonus(state, module => module.speedFlatBonus);
         float accelerationBonus = SumModuleBonus(state, module => module.accelerationFlatBonus);
+        int weaponSlots = Mathf.Max(ship.weaponSlotCount, state != null && state.InstalledWeapons != null ? state.InstalledWeapons.Count : 0);
+        int moduleSlots = Mathf.Max(ship.moduleSlotCount, state != null && state.InstalledModules != null ? state.InstalledModules.Count : 0);
 
         statsText.text =
             "Скорость: " + FormatStat(ship.maxSpeed, speedBonus, "0.0") + "\n" +
@@ -384,8 +392,8 @@ private void RefreshStats(ShipEquipmentState state)
             "Корпус: " + FormatStat(ship.maxHull, hullBonus, "0") + "\n" +
             "Энергия: " + FormatStat(ship.capacitor, capacitorBonus, "0") + "\n" +
             "Реген. эн.: " + FormatStat(ship.capacitorRechargeRate, capacitorRegenBonus, "0.##") + "\n" +
-            "Оружие: " + Mathf.Max(0, ship.weaponSlotCount) + "\n" +
-            "Модули: " + Mathf.Max(0, ship.moduleSlotCount);
+            "Оружие: " + weaponSlots + "\n" +
+            "Модули: " + moduleSlots;
     }
 
 private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO, float> selector)
@@ -419,19 +427,82 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
         return text + " <color=#61ff8f>(+" + bonus.ToString(format) + ")</color>";
     }
 
-
-    private void EnsureSlots(List<EquipmentSlotView> slots, RectTransform container, int targetCount, string prefix)
+    private static void ConfigureGridLayout(RectTransform container, int columns)
     {
         if (container == null)
         {
             return;
         }
 
-        while (slots.Count < targetCount)
+        GridLayoutGroup grid = container.GetComponent<GridLayoutGroup>();
+        if (grid == null)
         {
-            int index = slots.Count;
-            Transform existing = index < container.childCount ? container.GetChild(index) : null;
-            slots.Add(CreateOrBindSlot(container, existing, prefix + "_" + (index + 1)));
+            return;
+        }
+
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = Mathf.Max(1, columns);
+        grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+        grid.childAlignment = TextAnchor.UpperLeft;
+    }
+
+    private static int GetMinimumVisibleSlotCount(params RectTransform[] containers)
+    {
+        if (containers == null || containers.Length == 0)
+        {
+            return 0;
+        }
+
+        int total = 0;
+        for (int i = 0; i < containers.Length; i++)
+        {
+            RectTransform container = containers[i];
+            if (container != null)
+            {
+                total += Mathf.Max(0, container.childCount);
+            }
+        }
+
+        return total;
+    }
+
+
+    private void EnsureSlots(List<EquipmentSlotView> slots, int targetCount, string prefix, params RectTransform[] containers)
+    {
+        if (slots == null)
+        {
+            return;
+        }
+
+        slots.Clear();
+        if (containers == null || containers.Length == 0)
+        {
+            return;
+        }
+
+        RectTransform fallbackContainer = null;
+        int globalIndex = 0;
+        for (int containerIndex = 0; containerIndex < containers.Length && globalIndex < targetCount; containerIndex++)
+        {
+            RectTransform container = containers[containerIndex];
+            if (container == null)
+            {
+                continue;
+            }
+
+            fallbackContainer = container;
+            for (int i = 0; i < container.childCount && globalIndex < targetCount; i++)
+            {
+                Transform existing = container.GetChild(i);
+                slots.Add(CreateOrBindSlot(container, existing, prefix + "_" + (globalIndex + 1)));
+                globalIndex++;
+            }
+        }
+
+        while (globalIndex < targetCount && fallbackContainer != null)
+        {
+            slots.Add(CreateOrBindSlot(fallbackContainer, null, prefix + "_" + (globalIndex + 1)));
+            globalIndex++;
         }
     }
 
@@ -446,15 +517,20 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
         {
             slotObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             slotObject.transform.SetParent(parent, false);
-            slotObject.GetComponent<RectTransform>().sizeDelta = new Vector2(42f, 42f);
         }
 
         slotObject.name = name;
+        RectTransform slotRect = slotObject.GetComponent<RectTransform>();
+        NormalizeSlotRect(slotRect, parent);
+
         Image background = slotObject.GetComponent<Image>();
         if (background == null)
         {
             background = slotObject.AddComponent<Image>();
         }
+
+        background.sprite = null;
+        background.raycastTarget = true;
 
         Button button = slotObject.GetComponent<Button>();
         if (button == null)
@@ -462,20 +538,27 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             button = slotObject.AddComponent<Button>();
         }
 
+        button.transition = Selectable.Transition.ColorTint;
+        button.targetGraphic = background;
+
         Image icon = FindImage(slotObject.transform, "Icon");
         if (icon == null)
         {
             icon = CreateImage("Icon", slotObject.transform, Color.white);
-            SetRect(icon.rectTransform, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
         }
+
+        icon.gameObject.SetActive(true);
+        NormalizeSlotChildRect(icon.rectTransform, new Vector2(5f, 5f), new Vector2(-5f, -5f));
 
         TMP_Text label = FindText(slotObject.transform, "Label");
         if (label == null)
         {
             label = CreateText("Label", slotObject.transform, string.Empty, 9, FontStyle.Bold, Color.white);
-            label.alignment = TextAlignmentOptions.Center;
-            SetRect(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-2f, -2f));
         }
+
+        label.gameObject.SetActive(true);
+        label.alignment = TextAlignmentOptions.Center;
+        NormalizeSlotChildRect(label.rectTransform, new Vector2(2f, 2f), new Vector2(-2f, -2f));
 
         if (slotObject.GetComponent<Outline>() == null)
         {
@@ -488,7 +571,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             eventTrigger = slotObject.AddComponent<EventTrigger>();
         }
 
-        return new EquipmentSlotView(slotObject.GetComponent<RectTransform>(), background, icon, label, button, eventTrigger);
+        return new EquipmentSlotView(slotRect, background, icon, label, button, eventTrigger);
     }
 
     private void EnsureTrashSlot(Transform panel)
@@ -1333,6 +1416,46 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
         rect.offsetMax = Vector2.zero;
     }
 
+    private static void NormalizeSlotRect(RectTransform rect, RectTransform parent)
+    {
+        if (rect == null)
+        {
+            return;
+        }
+
+        Vector2 targetSize = new Vector2(42f, 42f);
+        GridLayoutGroup grid = parent != null ? parent.GetComponent<GridLayoutGroup>() : null;
+        if (grid != null && grid.cellSize.x > 0f && grid.cellSize.y > 0f)
+        {
+            targetSize = grid.cellSize;
+        }
+
+        rect.localScale = Vector3.one;
+        rect.localRotation = Quaternion.identity;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = targetSize;
+    }
+
+    private static void NormalizeSlotChildRect(RectTransform rect, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        if (rect == null)
+        {
+            return;
+        }
+
+        rect.localScale = Vector3.one;
+        rect.localRotation = Quaternion.identity;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+        rect.anchoredPosition = Vector2.zero;
+    }
+
     private sealed class EquipmentSlotView
     {
         private readonly RectTransform rectTransform;
@@ -1354,7 +1477,7 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
             this.eventTrigger = eventTrigger;
         }
 
-        public void Bind(
+public void Bind(
             bool hasItem,
             Sprite itemIcon,
             string fallbackLabel,
@@ -1368,11 +1491,18 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
             UnityEngine.Events.UnityAction onDrop,
             Color? rarityTint = null)
         {
+            bool isWeaponSlot = rectTransform != null && rectTransform.name.StartsWith("WeaponSlot", StringComparison.OrdinalIgnoreCase);
+            bool isInventorySlot = rectTransform != null && rectTransform.name.StartsWith("InventorySlot", StringComparison.OrdinalIgnoreCase);
+            string placeholderLabel = isWeaponSlot ? "●" : (isInventorySlot ? "?" : "■");
+            Color placeholderColor = isWeaponSlot
+                ? new Color(0.45f, 0.82f, 1f, 0.42f)
+                : new Color(0.58f, 0.92f, 0.78f, 0.42f);
+
             if (background != null)
             {
                 Color baseColor = hasItem
                     ? new Color(0.12f, 0.22f, 0.30f, 1f)
-                    : new Color(0.07f, 0.12f, 0.16f, 1f);
+                    : new Color(0.07f, 0.12f, 0.16f, 0.22f);
                 background.color = hasItem && rarityTint.HasValue
                     ? Color.Lerp(baseColor, rarityTint.Value, 0.32f)
                     : baseColor;
@@ -1380,21 +1510,41 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
 
             if (icon != null)
             {
+                icon.gameObject.SetActive(hasItem && itemIcon != null);
                 icon.sprite = itemIcon;
                 icon.enabled = hasItem && itemIcon != null;
                 icon.color = Color.white;
+                icon.raycastTarget = false;
             }
 
             if (label != null)
             {
-                label.text = hasItem && itemIcon == null ? Shorten(fallbackLabel) : string.Empty;
+                label.gameObject.SetActive(true);
+                label.alignment = TextAlignmentOptions.Center;
+                label.raycastTarget = false;
+                if (hasItem && itemIcon == null)
+                {
+                    label.text = Shorten(fallbackLabel);
+                    label.fontSize = 9f;
+                    label.color = Color.white;
+                }
+                else if (!hasItem)
+                {
+                    label.text = placeholderLabel;
+                    label.fontSize = isWeaponSlot ? 19f : (isInventorySlot ? 15f : 17f);
+                    label.color = placeholderColor;
+                }
+                else
+                {
+                    label.text = string.Empty;
+                }
             }
 
             if (button != null)
             {
                 button.onClick.RemoveAllListeners();
-                button.interactable = interactable;
-                if (onClick != null)
+                button.interactable = true;
+                if (onClick != null && interactable)
                 {
                     button.onClick.AddListener(onClick);
                 }
@@ -1446,3 +1596,4 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
         }
     }
 }
+

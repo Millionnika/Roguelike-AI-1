@@ -17,24 +17,176 @@ internal static class CombatSceneUiBinder
             return false;
         }
 
-        TMP_Text titleText = FindText(panel, "Label");
-        TMP_Text logText = FindText(panel, "Viewport/Content/Text");
-        Transform content = panel.Find("Viewport/Content");
-        RectTransform contentRect = content != null ? content.GetComponent<RectTransform>() : null;
+        TMP_Text titleText = FindCombatLogTitleText(panel);
+        RectTransform viewportRect = FindCombatLogViewportRect(panel);
+        RectTransform contentRect = FindCombatLogContentRect(panel, viewportRect);
+        TMP_Text logText = FindCombatLogBodyText(panel, contentRect, titleText);
+        if (titleText == null || logText == null || contentRect == null || viewportRect == null)
+        {
+            return false;
+        }
+
         ScrollRect scrollRect = panel.GetComponent<ScrollRect>();
         if (scrollRect == null)
         {
             scrollRect = panel.gameObject.AddComponent<ScrollRect>();
         }
 
-        Transform viewport = panel.Find("Viewport");
-        scrollRect.viewport = viewport != null ? viewport.GetComponent<RectTransform>() : null;
-        if (titleText == null || logText == null || contentRect == null || scrollRect.viewport == null)
-        {
-            return false;
-        }
+        scrollRect.viewport = viewportRect;
         combatLogPresenter.Configure(titleText, logText, scrollRect, contentRect);
+        combatLogPresenter.ConfigureFilters(
+            FindButton(panel, "CombatLogFilterAll"),
+            FindButton(panel, "CombatLogFilterOutgoing"),
+            FindButton(panel, "CombatLogFilterIncoming"),
+            FindButton(panel, "CombatLogFilterSystem"));
         return true;
+    }
+
+    private static TMP_Text FindCombatLogTitleText(Transform panel)
+    {
+        TMP_Text titleText = FindText(panel, "Label");
+        if (titleText != null)
+        {
+            return titleText;
+        }
+
+        TMP_Text[] texts = panel.GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < texts.Length; i++)
+        {
+            TMP_Text candidate = texts[i];
+            if (candidate == null)
+            {
+                continue;
+            }
+
+            string lowerName = candidate.name.ToLowerInvariant();
+            if (lowerName.Contains("label") || lowerName.Contains("title"))
+            {
+                return candidate;
+            }
+        }
+
+        for (int i = 0; i < texts.Length; i++)
+        {
+            TMP_Text candidate = texts[i];
+            if (candidate == null)
+            {
+                continue;
+            }
+
+            if (candidate.transform.parent == panel)
+            {
+                return candidate;
+            }
+        }
+
+        return texts.Length > 0 ? texts[0] : null;
+    }
+
+    private static RectTransform FindCombatLogViewportRect(Transform panel)
+    {
+        Transform viewport = panel.Find("Viewport");
+        if (viewport != null)
+        {
+            return viewport.GetComponent<RectTransform>();
+        }
+
+        Mask[] masks = panel.GetComponentsInChildren<Mask>(true);
+        for (int i = 0; i < masks.Length; i++)
+        {
+            if (masks[i] == null || masks[i].transform == panel)
+            {
+                continue;
+            }
+
+            RectTransform rect = masks[i].GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                return rect;
+            }
+        }
+
+        return null;
+    }
+
+    private static RectTransform FindCombatLogContentRect(Transform panel, RectTransform viewportRect)
+    {
+        Transform content = panel.Find("Viewport/Content");
+        if (content != null)
+        {
+            return content.GetComponent<RectTransform>();
+        }
+
+        if (viewportRect == null)
+        {
+            return null;
+        }
+
+        Transform viewportContent = viewportRect.Find("Content");
+        if (viewportContent != null)
+        {
+            return viewportContent.GetComponent<RectTransform>();
+        }
+
+        for (int i = 0; i < viewportRect.childCount; i++)
+        {
+            RectTransform rect = viewportRect.GetChild(i) as RectTransform;
+            if (rect != null)
+            {
+                return rect;
+            }
+        }
+
+        return null;
+    }
+
+    private static TMP_Text FindCombatLogBodyText(Transform panel, RectTransform contentRect, TMP_Text titleText)
+    {
+        TMP_Text logText = FindText(panel, "Viewport/Content/Text");
+        if (logText != null)
+        {
+            return logText;
+        }
+
+        if (contentRect != null)
+        {
+            TMP_Text[] contentTexts = contentRect.GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < contentTexts.Length; i++)
+            {
+                TMP_Text candidate = contentTexts[i];
+                if (candidate != null && candidate != titleText)
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        TMP_Text[] texts = panel.GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < texts.Length; i++)
+        {
+            TMP_Text candidate = texts[i];
+            if (candidate == null || candidate == titleText)
+            {
+                continue;
+            }
+
+            string lowerName = candidate.name.ToLowerInvariant();
+            if (lowerName.Contains("text") || lowerName.Contains("log"))
+            {
+                return candidate;
+            }
+        }
+
+        for (int i = 0; i < texts.Length; i++)
+        {
+            TMP_Text candidate = texts[i];
+            if (candidate != null && candidate != titleText)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     public static void BindGateHint(Transform uiRoot, CombatSceneReferences references)
@@ -64,6 +216,41 @@ internal static class CombatSceneUiBinder
         RectTransform modulePanelRect = panel != null ? panel.GetComponent<RectTransform>() : null;
         references.SetModulePanelRect(modulePanelRect);
         playerModuleController.BindModuleSlots(modulePanelRect);
+
+        if (panel != null)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                Transform slot = panel.Find("ModuleSlot_" + i);
+                if (slot == null)
+                {
+                    continue;
+                }
+
+                Button button = slot.GetComponent<Button>();
+                if (button == null)
+                {
+                    button = slot.gameObject.AddComponent<Button>();
+                }
+
+                int moduleIndex = i;
+                button.onClick.RemoveAllListeners();
+                button.onClick.AddListener(() => playerModuleController.ToggleActivationSlot(moduleIndex));
+            }
+
+            Transform skillSlot = panel.Find("ModuleSlot_5");
+            if (skillSlot != null)
+            {
+                Button skillButton = skillSlot.GetComponent<Button>();
+                if (skillButton == null)
+                {
+                    skillButton = skillSlot.gameObject.AddComponent<Button>();
+                }
+
+                skillButton.onClick.RemoveAllListeners();
+                skillButton.onClick.AddListener(() => playerModuleController.ToggleShipAbilityActivation());
+            }
+        }
     }
 
     public static void BindVirtualJoystick(Transform uiRoot, CombatSceneReferences references)
@@ -92,6 +279,12 @@ internal static class CombatSceneUiBinder
                (uiRoot.Find("OverviewPanel") != null ||
                 uiRoot.Find("StartMenu") != null ||
                 uiRoot.Find("PlayerStatus") != null);
+    }
+
+    private static Button FindButton(Transform root, string path)
+    {
+        Transform child = root != null ? root.Find(path) : null;
+        return child != null ? child.GetComponent<Button>() : null;
     }
 
     private static Image FindImage(Transform root, string path)

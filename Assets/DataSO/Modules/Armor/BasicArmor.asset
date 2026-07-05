@@ -21,8 +21,8 @@ MonoBehaviour:
   droppable: 0
   capacitorFlatBonus: 0
   capacitorRechargeRateBonus: 0
-  shieldFlatBonus: 90
+  shieldFlatBonus: 0
   armorFlatBonus: 180
-  hullFlatBonus: 120
+  hullFlatBonus: 0
   speedFlatBonus: 0
   accelerationFlatBonus: 0

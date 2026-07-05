@@ -32,11 +32,11 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        equipmentState.OwnedModules.Add(module);
+        PlaceOwnedModule(equipmentState.OwnedModules, module, -1);
         NotifyEquipmentStateChanged();
     }
 
-    public bool TryEquipOwnedModule(int ownedIndex)
+public bool TryEquipOwnedModule(int ownedIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null || ownedIndex < 0 || ownedIndex >= state.OwnedModules.Count)
@@ -53,7 +53,7 @@ public partial class SpaceCombatSceneController
         int targetSlot = FindFirstEmptyModuleSlot(state);
         if (targetSlot < 0)
         {
-            targetSlot = 0;
+            targetSlot = Mathf.Max(0, state.InstalledModules.Count);
         }
 
         return TryEquipOwnedModule(ownedIndex, targetSlot);
@@ -62,12 +62,7 @@ public partial class SpaceCombatSceneController
     public bool TryEquipOwnedModule(int ownedIndex, int slotIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
-        if (state == null || ownedIndex < 0 || ownedIndex >= state.OwnedModules.Count)
-        {
-            return false;
-        }
-
-        if (slotIndex < 0 || slotIndex >= state.InstalledModules.Count)
+        if (state == null || ownedIndex < 0 || ownedIndex >= state.OwnedModules.Count || slotIndex < 0)
         {
             return false;
         }
@@ -78,25 +73,29 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
+        EnsureModuleSlotCapacity(state, slotIndex);
+
         ModuleDataSO replacedModule = state.InstalledModules[slotIndex];
-        state.OwnedModules.RemoveAt(ownedIndex);
+        state.OwnedModules[ownedIndex] = null;
         state.InstalledModules[slotIndex] = module;
         if (replacedModule != null)
         {
-            state.OwnedModules.Add(replacedModule);
+            PlaceOwnedModule(state.OwnedModules, replacedModule, ownedIndex);
         }
 
         NotifyEquipmentStateChanged();
         return true;
     }
 
-    public bool TryUnequipModule(int slotIndex)
+public bool TryUnequipModule(int slotIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
-        if (state == null || slotIndex < 0 || slotIndex >= state.InstalledModules.Count)
+        if (state == null || slotIndex < 0)
         {
             return false;
         }
+
+        EnsureModuleSlotCapacity(state, slotIndex);
 
         ModuleDataSO module = state.InstalledModules[slotIndex];
         if (module == null)
@@ -105,18 +104,20 @@ public partial class SpaceCombatSceneController
         }
 
         state.InstalledModules[slotIndex] = null;
-        state.OwnedModules.Add(module);
+        PlaceOwnedModule(state.OwnedModules, module, -1);
         NotifyEquipmentStateChanged();
         return true;
     }
 
-    public bool TryUnequipModuleToInventory(int slotIndex, int ownedIndex)
+public bool TryUnequipModuleToInventory(int slotIndex, int ownedIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
-        if (state == null || slotIndex < 0 || slotIndex >= state.InstalledModules.Count)
+        if (state == null || slotIndex < 0)
         {
             return false;
         }
+
+        EnsureModuleSlotCapacity(state, slotIndex);
 
         ModuleDataSO module = state.InstalledModules[slotIndex];
         if (module == null)
@@ -124,25 +125,24 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
-        int insertIndex = Mathf.Clamp(ownedIndex, 0, state.OwnedModules.Count);
         state.InstalledModules[slotIndex] = null;
-        state.OwnedModules.Insert(insertIndex, module);
+        PlaceOwnedModule(state.OwnedModules, module, ownedIndex);
         NotifyEquipmentStateChanged();
         return true;
     }
 
-    public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
+public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null ||
             fromSlotIndex < 0 ||
             toSlotIndex < 0 ||
-            fromSlotIndex >= state.InstalledModules.Count ||
-            toSlotIndex >= state.InstalledModules.Count ||
             fromSlotIndex == toSlotIndex)
         {
             return false;
         }
+
+        EnsureModuleSlotCapacity(state, Mathf.Max(fromSlotIndex, toSlotIndex));
 
         ModuleDataSO fromModule = state.InstalledModules[fromSlotIndex];
         ModuleDataSO toModule = state.InstalledModules[toSlotIndex];
@@ -162,32 +162,32 @@ public partial class SpaceCombatSceneController
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null ||
             fromOwnedIndex < 0 ||
-            fromOwnedIndex >= state.OwnedModules.Count ||
-            state.OwnedModules[fromOwnedIndex] == null)
+            fromOwnedIndex >= state.OwnedModules.Count)
         {
             return false;
         }
 
-        int targetIndex = Mathf.Clamp(toOwnedIndex, 0, state.OwnedModules.Count - 1);
+        ModuleDataSO fromModule = state.OwnedModules[fromOwnedIndex];
+        if (fromModule == null)
+        {
+            return false;
+        }
+
+        int targetIndex = Mathf.Max(0, toOwnedIndex);
         if (fromOwnedIndex == targetIndex)
         {
             return false;
         }
 
-        ModuleDataSO module = state.OwnedModules[fromOwnedIndex];
-        state.OwnedModules.RemoveAt(fromOwnedIndex);
-        if (targetIndex > fromOwnedIndex)
-        {
-            targetIndex--;
-        }
-
-        targetIndex = Mathf.Clamp(targetIndex, 0, state.OwnedModules.Count);
-        state.OwnedModules.Insert(targetIndex, module);
+        EnsureOwnedInventoryCapacity(state.OwnedModules, targetIndex);
+        ModuleDataSO targetModule = state.OwnedModules[targetIndex];
+        state.OwnedModules[targetIndex] = fromModule;
+        state.OwnedModules[fromOwnedIndex] = targetModule;
         NotifyEquipmentStateChanged();
         return true;
     }
 
-    public bool TrySwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
+public bool TrySwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
     {
         if (playerShipController != null)
         {
@@ -198,12 +198,12 @@ public partial class SpaceCombatSceneController
         if (state == null ||
             fromSlotIndex < 0 ||
             toSlotIndex < 0 ||
-            fromSlotIndex >= state.InstalledWeapons.Count ||
-            toSlotIndex >= state.InstalledWeapons.Count ||
             fromSlotIndex == toSlotIndex)
         {
             return false;
         }
+
+        EnsureWeaponSlotCapacity(state, Mathf.Max(fromSlotIndex, toSlotIndex));
 
         WeaponDataSO fromWeapon = state.InstalledWeapons[fromSlotIndex];
         WeaponDataSO toWeapon = state.InstalledWeapons[toSlotIndex];
@@ -251,15 +251,15 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
-        state.OwnedModules.RemoveAt(ownedIndex);
+        state.OwnedModules[ownedIndex] = null;
         NotifyEquipmentStateChanged();
         return true;
     }
 
-    public bool TryDestroyInstalledWeapon(int slotIndex)
+public bool TryDestroyInstalledWeapon(int slotIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
-        if (state == null || slotIndex < 0 || slotIndex >= state.InstalledWeapons.Count)
+        if (state == null || slotIndex < 0)
         {
             return false;
         }
@@ -268,6 +268,8 @@ public partial class SpaceCombatSceneController
         {
             return playerShipController.DestroyInstalledWeapon(slotIndex);
         }
+
+        EnsureWeaponSlotCapacity(state, slotIndex);
 
         if (state.InstalledWeapons[slotIndex] == null)
         {
@@ -289,13 +291,15 @@ public partial class SpaceCombatSceneController
         return true;
     }
 
-    public bool TryDestroyInstalledModule(int slotIndex)
+public bool TryDestroyInstalledModule(int slotIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
-        if (state == null || slotIndex < 0 || slotIndex >= state.InstalledModules.Count)
+        if (state == null || slotIndex < 0)
         {
             return false;
         }
+
+        EnsureModuleSlotCapacity(state, slotIndex);
 
         if (state.InstalledModules[slotIndex] == null)
         {
@@ -357,5 +361,109 @@ public partial class SpaceCombatSceneController
         }
 
         return -1;
+    }
+
+    private static void EnsureModuleSlotCapacity(ShipEquipmentState state, int targetIndex)
+    {
+        if (state == null || targetIndex < 0 || state.InstalledModules == null)
+        {
+            return;
+        }
+
+        while (state.InstalledModules.Count <= targetIndex)
+        {
+            state.InstalledModules.Add(null);
+        }
+    }
+
+    private static void EnsureWeaponSlotCapacity(ShipEquipmentState state, int targetIndex)
+    {
+        if (state == null || targetIndex < 0 ||
+            state.InstalledWeapons == null ||
+            state.RuntimeWeapons == null ||
+            state.WeaponTimers == null ||
+            state.WeaponMuzzles == null)
+        {
+            return;
+        }
+
+        while (state.InstalledWeapons.Count <= targetIndex)
+        {
+            state.InstalledWeapons.Add(null);
+        }
+
+        while (state.RuntimeWeapons.Count <= targetIndex)
+        {
+            state.RuntimeWeapons.Add(null);
+        }
+
+        while (state.WeaponTimers.Count <= targetIndex)
+        {
+            state.WeaponTimers.Add(0f);
+        }
+
+        while (state.WeaponMuzzles.Count <= targetIndex)
+        {
+            state.WeaponMuzzles.Add(null);
+        }
+    }
+
+
+    private static void PlaceOwnedModule(System.Collections.Generic.List<ModuleDataSO> ownedModules, ModuleDataSO module, int preferredIndex)
+    {
+        if (ownedModules == null || module == null)
+        {
+            return;
+        }
+
+        if (preferredIndex >= 0)
+        {
+            EnsureOwnedInventoryCapacity(ownedModules, preferredIndex);
+            if (ownedModules[preferredIndex] == null)
+            {
+                ownedModules[preferredIndex] = module;
+                return;
+            }
+        }
+
+        int emptyIndex = FindFirstEmptyOwnedSlot(ownedModules);
+        if (emptyIndex >= 0)
+        {
+            ownedModules[emptyIndex] = module;
+            return;
+        }
+
+        ownedModules.Add(module);
+    }
+
+    private static int FindFirstEmptyOwnedSlot(System.Collections.Generic.List<ModuleDataSO> ownedModules)
+    {
+        if (ownedModules == null)
+        {
+            return -1;
+        }
+
+        for (int i = 0; i < ownedModules.Count; i++)
+        {
+            if (ownedModules[i] == null)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static void EnsureOwnedInventoryCapacity(System.Collections.Generic.List<ModuleDataSO> ownedModules, int targetIndex)
+    {
+        if (ownedModules == null || targetIndex < 0)
+        {
+            return;
+        }
+
+        while (ownedModules.Count <= targetIndex)
+        {
+            ownedModules.Add(null);
+        }
     }
 }

@@ -48,7 +48,7 @@ MonoBehaviour:
   projectileDodgeCapacitorCost: 30
   projectileDodgeCooldown: 0.45
   weaponSlotCount: 3
-  moduleSlotCount: 3
+  moduleSlotCount: 5
   damageMultiplier: 1
   repairMultiplier: 1
   shipPrefab: {fileID: 2101523389554617440, guid: 8e1dcd6f50e42a44c92f8f5f5f3b5f1d, type: 3}
@@ -57,9 +57,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a9fd8e4d4723a8c488f366d54f8fa722, type: 2}
   - {fileID: 11400000, guid: a9fd8e4d4723a8c488f366d54f8fa722, type: 2}
   startingModules:
-  - {fileID: 11400000, guid: 6f4d4e7d1d3c4f50a5a49d6c8df8c4e1, type: 2}
+  - {fileID: 11400000, guid: 0f5baf3d946847bfa06d0675ce0a7419, type: 2}
   - {fileID: 11400000, guid: 86deb6aaa00c43d5a1bc955cef82b135, type: 2}
   - {fileID: 11400000, guid: 9ebec036f9d94c9d8a7cbfbfd56a04d4, type: 2}
+  - {fileID: 11400000, guid: 6f4d4e7d1d3c4f50a5a49d6c8df8c4e1, type: 2}
+  - {fileID: 0}
   lootModules: []
   moduleDropChance: 0.18
   shipAbility: 1
@@ -68,6 +70,10 @@ MonoBehaviour:
   shipAbilityCapacitorCost: 85
   shipAbilityRangeFactor: 0.92
   shipAbilitySafetyOffset: 0.8
+  repairAuraRadius: 0
+  repairAuraFollowOwner: 1
+  targetArcAlphaMultiplier: 0.06
+  targetArcColor: {r: 0.72, g: 0.76, b: 0.8, a: 1}
   engineVfxPrefab: {fileID: 2683546806237445005, guid: 7d49c672cd4a762428bbae0492527d89, type: 3}
   engineIdleEmissionRate: 1
   engineMovingEmissionRate: 18

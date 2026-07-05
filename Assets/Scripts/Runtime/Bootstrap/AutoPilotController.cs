@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -121,6 +122,11 @@ internal sealed class AutoPilotController
         }
     }
 
+    internal void RefreshVisuals()
+    {
+        RefreshButton();
+    }
+
     internal void RefreshForPlayer(PlayerShip currentPlayer)
     {
         if (!IsEnabled)
@@ -148,6 +154,12 @@ internal sealed class AutoPilotController
 
         if (owner.AutoPilotRetargetDelayTimerRuntime > 0f)
         {
+            return;
+        }
+
+        if (targetingController.HasPriorityTargetLock)
+        {
+            TryActivateShipAbility();
             return;
         }
 
@@ -452,7 +464,7 @@ internal sealed class AutoPilotController
     {
         TargetingController targetingController = owner.TargetingControllerRuntime;
         IReadOnlyList<EnemyShip> enemies = owner.ActiveEnemies;
-        if (activePlayer == null || activePlayer.Transform == null || targetingController == null)
+        if (activePlayer == null || activePlayer.Transform == null || targetingController == null || targetingController.HasPriorityTargetLock)
         {
             return false;
         }

@@ -38,7 +38,7 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
-        float radius = ResolveRepairAuraRadius();
+        float radius = ResolveRepairAuraRadius(shipData);
         float shieldFraction = shipData != null ? shipData.repairAuraShieldFraction : 0.025f;
         float armorFraction = shipData != null ? shipData.repairAuraArmorFraction : 0.018f;
         float hullFraction = shipData != null ? shipData.repairAuraHullFraction : 0.012f;
@@ -54,12 +54,17 @@ public partial class SpaceCombatSceneController
         activePlayer.Capacitor = Mathf.Min(activePlayer.MaxCapacitor, activePlayer.Capacitor + capacitorAmount);
         activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.12f);
 
-        SpawnRepairAuraPulse(activePlayer.Transform.position, radius, shipData);
+        SpawnRepairAuraPulse(activePlayer.Transform.position, radius, shipData, activePlayer.Transform);
         return true;
     }
 
-    private float ResolveRepairAuraRadius()
+    private float ResolveRepairAuraRadius(ShipDataSO shipData)
     {
+        if (shipData != null && shipData.repairAuraRadius > 0f)
+        {
+            return Mathf.Max(2f, shipData.repairAuraRadius);
+        }
+
         float weaponRange = 0f;
         ShipEquipmentState state = CurrentEquipmentState;
         if (state != null && state.InstalledWeapons != null)
@@ -82,7 +87,7 @@ public partial class SpaceCombatSceneController
         return Mathf.Max(2f, weaponRange > 0f ? weaponRange : 6f);
     }
 
-    private void SpawnRepairAuraPulse(Vector3 position, float radius, ShipDataSO shipData)
+    private void SpawnRepairAuraPulse(Vector3 position, float radius, ShipDataSO shipData, Transform followTransform)
     {
         if (worldRoot == null)
         {
@@ -103,7 +108,8 @@ public partial class SpaceCombatSceneController
             Mathf.Max(2f, radius),
             0.08f,
             44,
-            pulseSprite);
+            pulseSprite,
+            shipData != null && shipData.repairAuraFollowOwner ? followTransform : null);
     }
 
     private bool TryActivateTeleportBehindTarget(ModuleState module)

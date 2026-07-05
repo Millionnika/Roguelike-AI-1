@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Engine
   m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
   displayName: Vector Engine
-  icon: {fileID: -3287826937294148423, guid: 2df0a35b9180829499920e59fcf103c7, type: 2}
+  icon: {fileID: 4806463276367451825, guid: c4d375201ad035d418c8b02e2444571a, type: 3}
   category: 2
   rarity: 1
   scrapCost: 28

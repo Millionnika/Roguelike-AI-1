@@ -220,7 +220,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
             int totalDamage = Mathf.RoundToInt(Mathf.Max(0f, result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage));
             if (totalDamage > 0)
             {
-                sceneController.ReportCombatLog(name + " " + totalDamage, "hit");
+                sceneController.ReportCombatLog(name + "|" + totalDamage, "player_damage_out");
             }
         }
 
@@ -416,3 +416,4 @@ public sealed class EnemyBaseLair : MonoBehaviour
         fallbackSpawnRadius = Mathf.Max(0.2f, fallbackSpawnRadius);
     }
 }
+

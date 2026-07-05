@@ -25,14 +25,23 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
     private Color startColor;
     private float elapsed;
     private float spriteScaleFactor = 1f;
+    private Transform followTarget;
+    private Vector3 followOffset;
 
     public void Initialize(Vector3 center, Color color, float duration, float finalRadius, float width, int sortingOrder, Sprite spriteOverride = null)
+    {
+        Initialize(center, color, duration, finalRadius, width, sortingOrder, spriteOverride, null);
+    }
+
+    public void Initialize(Vector3 center, Color color, float duration, float finalRadius, float width, int sortingOrder, Sprite spriteOverride, Transform followTransform)
     {
         transform.position = new Vector3(center.x, center.y, 0f);
         startColor = color;
         lifetime = Mathf.Max(0.05f, duration);
         endRadius = Mathf.Max(0.2f, finalRadius);
         elapsed = 0f;
+        followTarget = followTransform;
+        followOffset = followTransform != null ? transform.position - followTransform.position : Vector3.zero;
 
         if (spriteOverride != null)
         {
@@ -64,6 +73,11 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
 
     private void Update()
     {
+        if (followTarget != null)
+        {
+            transform.position = new Vector3(followTarget.position.x + followOffset.x, followTarget.position.y + followOffset.y, 0f);
+        }
+
         elapsed += Time.deltaTime;
         float t = Mathf.Clamp01(elapsed / lifetime);
         float eased = 1f - (1f - t) * (1f - t);

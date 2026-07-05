@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
@@ -69,6 +69,32 @@ public partial class SpaceCombatSceneController
             HandleEquipmentMenuInput();
             UpdateHud();
             return;
+        }
+
+        if (worldRoot == null)
+        {
+            GameObject liveWorldRoot = GameObject.Find("SpaceWorld");
+            if (liveWorldRoot != null)
+            {
+                worldRoot = liveWorldRoot.transform;
+            }
+            else if (combatSceneReferences != null)
+            {
+                worldRoot = combatSceneReferences.WorldRoot;
+            }
+        }
+
+        if (playerShipController == null || playerModuleController == null || player == null)
+        {
+            EnsurePlayerShipController();
+            EnsurePlayerModuleController();
+            EnsurePlayerProgressionController();
+
+            if (player == null && availableShips != null && availableShips.Count > 0)
+            {
+                int shipIndex = Mathf.Clamp(selectedShipIndex, 0, availableShips.Count - 1);
+                ApplyShipDefinition(availableShips[shipIndex], false);
+            }
         }
 
         float deltaTime = Time.deltaTime;
@@ -614,8 +640,10 @@ public partial class SpaceCombatSceneController
 
     private void HandleInput(float deltaTime)
     {
+        EnsureServices();
+
         PlayerShip activePlayer = ResolveActivePlayer();
-        if (activePlayer == null || activePlayer.Transform == null)
+        if (activePlayer == null || activePlayer.Transform == null || inputService == null || movementService == null)
         {
             return;
         }
@@ -653,11 +681,6 @@ public partial class SpaceCombatSceneController
                 return;
             }
 
-            if (playerModuleController != null && playerModuleController.TryToggleModuleFromHud(pointerPosition))
-            {
-                ConsumeUiPointerDown();
-                return;
-            }
 
             if (TrySelectTargetFromOverview(pointerPosition))
             {
@@ -810,7 +833,7 @@ public partial class SpaceCombatSceneController
         float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.3f;
         bool tooFar = distance > desiredStandoff + standoffTolerance;
         bool tooClose = combatTarget && distance < desiredStandoff - standoffTolerance;
-        bool canAutoApproachNow = timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
+        bool canAutoApproachNow = autoPilotEnabled || timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
         if (autoPilotEnabled && combatTarget && !manualMoveNow)
         {
             activePlayer.AutopilotMoveSpeedMultiplier = tooClose ? 0.34f : tooFar ? 0.82f : 0.42f;
@@ -914,7 +937,7 @@ public partial class SpaceCombatSceneController
             return Vector3.zero;
         }
 
-        // Уходим коротким шагом: так автопилот не строит длинный маршрут назад и не застревает в oscillation.
+        // РЈС…РѕРґРёРј РєРѕСЂРѕС‚РєРёРј С€Р°РіРѕРј: С‚Р°Рє Р°РІС‚РѕРїРёР»РѕС‚ РЅРµ СЃС‚СЂРѕРёС‚ РґР»РёРЅРЅС‹Р№ РјР°СЂС€СЂСѓС‚ РЅР°Р·Р°Рґ Рё РЅРµ Р·Р°СЃС‚СЂРµРІР°РµС‚ РІ oscillation.
         float retreatStep = Mathf.Clamp(
             Mathf.Max(0f, distanceError) + 0.75f,
             1.1f,
@@ -931,7 +954,7 @@ public partial class SpaceCombatSceneController
             return Vector3.zero;
         }
 
-        // Небольшой боковой манёвр делает полёт менее роботизированным, но не выводит корабль из дуги огня.
+        // РќРµР±РѕР»СЊС€РѕР№ Р±РѕРєРѕРІРѕР№ РјР°РЅС‘РІСЂ РґРµР»Р°РµС‚ РїРѕР»С‘С‚ РјРµРЅРµРµ СЂРѕР±РѕС‚РёР·РёСЂРѕРІР°РЅРЅС‹Рј, РЅРѕ РЅРµ РІС‹РІРѕРґРёС‚ РєРѕСЂР°Р±Р»СЊ РёР· РґСѓРіРё РѕРіРЅСЏ.
         Vector2 normalized = dirToTarget.normalized;
         Vector2 tangent = new Vector2(-normalized.y, normalized.x);
         float side = Mathf.Sin(Time.time * 0.72f) >= 0f ? 1f : -1f;

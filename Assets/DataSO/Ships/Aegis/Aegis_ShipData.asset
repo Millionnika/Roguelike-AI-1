@@ -48,7 +48,7 @@ MonoBehaviour:
   projectileDodgeCapacitorCost: 35
   projectileDodgeCooldown: 0.55
   weaponSlotCount: 3
-  moduleSlotCount: 3
+  moduleSlotCount: 5
   damageMultiplier: 1
   repairMultiplier: 1
   shipPrefab: {fileID: 2101523389554617440, guid: e86f7f022e04de648a0fa89836d72841, type: 3}
@@ -57,17 +57,29 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b42bd98f441922549a4c41e53a9500e0, type: 2}
   - {fileID: 11400000, guid: b42bd98f441922549a4c41e53a9500e0, type: 2}
   startingModules:
-  - {fileID: 11400000, guid: 6f4d4e7d1d3c4f50a5a49d6c8df8c4e1, type: 2}
+  - {fileID: 11400000, guid: 0f5baf3d946847bfa06d0675ce0a7419, type: 2}
   - {fileID: 11400000, guid: 86deb6aaa00c43d5a1bc955cef82b135, type: 2}
   - {fileID: 11400000, guid: 9ebec036f9d94c9d8a7cbfbfd56a04d4, type: 2}
+  - {fileID: 11400000, guid: 6f4d4e7d1d3c4f50a5a49d6c8df8c4e1, type: 2}
+  - {fileID: 0}
   lootModules: []
   moduleDropChance: 0.18
   shipAbility: 2
   shipAbilityDisplayName: Aura
-  shipAbilityCooldown: 3
+  shipAbilityCooldown: 5
   shipAbilityCapacitorCost: 0
   shipAbilityRangeFactor: 1
   shipAbilitySafetyOffset: 0
+  repairAuraShieldFraction: 0.025
+  repairAuraArmorFraction: 0.018
+  repairAuraHullFraction: 0.012
+  repairAuraCapacitorFraction: 0.01
+  repairAuraPulseSprite: {fileID: -6717884257390833292, guid: 9a5e9cbbb9f2b1546b691fa490288b65, type: 3}
+  repairAuraPulseColor: {r: 0.18, g: 1, b: 0.42, a: 0.72}
+  repairAuraRadius: 18.5
+  repairAuraFollowOwner: 1
+  targetArcAlphaMultiplier: 0.06
+  targetArcColor: {r: 0.72, g: 0.76, b: 0.8, a: 1}
   engineVfxPrefab: {fileID: 0}
   engineIdleEmissionRate: 2
   engineMovingEmissionRate: 60

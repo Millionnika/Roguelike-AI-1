@@ -84,6 +84,7 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         string typeName = string.IsNullOrEmpty(shipData.displayName) ? shipData.name : shipData.displayName;
+        bool droneFlight = IsDroneShip(shipData);
         GameObject enemyPrefab = shipData.shipPrefab;
         GameObject enemyObject = poolService.Get(enemyPrefab, enemyRoot);
         if (enemyObject == null)
@@ -113,11 +114,7 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         SpriteRenderer thrusterRenderer = FindChildSpriteRenderer(enemyObject.transform, "Thruster");
-        ShipThrusterEffect thrusterEffect = EnsureThrusterEffect(enemyObject);
-        if (thrusterEffect != null)
-        {
-            thrusterEffect.ConfigureFromShipData(shipData);
-        }
+        ShipThrusterEffect thrusterEffect = ConfigureThrusterEffect(enemyObject, shipData, droneFlight);
 
         float sanitizedLevelScale = Mathf.Max(0.1f, levelScale);
         float shieldValue = Mathf.Max(1f, shipData.maxShield * sanitizedLevelScale);
@@ -157,7 +154,6 @@ public sealed class EnemySpawner : MonoBehaviour
         float retreatDistance = Mathf.Max(1.6f, preferredDistance - distanceTolerance * 1.35f);
         float reengageDistance = Mathf.Max(retreatDistance + 0.2f, preferredDistance + distanceTolerance);
 
-        bool droneFlight = IsDroneShip(shipData);
         float strafeJitterAmplitude = droneFlight ? 0f : Mathf.Max(0.42f, shipData.enemyStrafeJitterAmplitude);
         float strafeJitterFrequency = droneFlight ? 0.1f : Mathf.Max(1.25f, shipData.enemyStrafeJitterFrequency);
         if (droneFlight)
@@ -225,7 +221,7 @@ public sealed class EnemySpawner : MonoBehaviour
             BaseShieldColor = shieldRenderer != null && shieldRenderer.color.a > 0.001f ? shieldRenderer.color : shipData.auraColor
         };
 
-        enemy.ShieldVisual = EnsureShieldVisual(enemyObject, enemy.ShieldRenderer, enemy.BaseShieldColor, enemyIndexForVisualOffset * 0.47f);
+        enemy.ShieldVisual = ConfigureShieldVisual(enemyObject, enemy.ShieldRenderer, enemy.BaseShieldColor, enemyIndexForVisualOffset * 0.47f, droneFlight);
 
         if (compatibleWeapons.Count == 0 && enemyWeapon != null)
         {
@@ -394,7 +390,26 @@ public sealed class EnemySpawner : MonoBehaviour
         return effect;
     }
 
-    private ShipShieldVisual EnsureShieldVisual(GameObject owner, SpriteRenderer renderer, Color baseColor, float pulseOffset)
+    private static ShipThrusterEffect ConfigureThrusterEffect(GameObject shipObject, ShipDataSO shipData, bool lightweightMode)
+    {
+        ShipThrusterEffect effect = EnsureThrusterEffect(shipObject);
+        if (effect == null)
+        {
+            return null;
+        }
+
+        effect.enabled = !lightweightMode;
+        if (lightweightMode)
+        {
+            effect.SetIntensity(0f);
+            return null;
+        }
+
+        effect.ConfigureFromShipData(shipData);
+        return effect;
+    }
+
+    private ShipShieldVisual ConfigureShieldVisual(GameObject owner, SpriteRenderer renderer, Color baseColor, float pulseOffset, bool lightweightMode)
     {
         if (owner == null || renderer == null)
         {
@@ -402,11 +417,22 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         ShipShieldVisual shieldVisual = owner.GetComponentInChildren<ShipShieldVisual>(true);
+        if (lightweightMode)
+        {
+            if (shieldVisual != null)
+            {
+                shieldVisual.enabled = false;
+            }
+
+            return null;
+        }
+
         if (shieldVisual == null)
         {
             shieldVisual = owner.AddComponent<ShipShieldVisual>();
         }
 
+        shieldVisual.enabled = true;
         shieldVisual.Initialize(renderer, shieldHitMaterial, shieldImpactSprite, baseColor, pulseOffset);
         return shieldVisual;
     }

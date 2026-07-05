@@ -1,4 +1,4 @@
-internal sealed class SpaceCombatLocalizationService : ILocalizationService
+﻿internal sealed class SpaceCombatLocalizationService : ILocalizationService
 {
     public string Localize(string key, bool ru)
     {
@@ -170,3 +170,4 @@ internal sealed class SpaceCombatLocalizationService : ILocalizationService
         }
     }
 }
+

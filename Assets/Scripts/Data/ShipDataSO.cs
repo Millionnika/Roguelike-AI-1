@@ -149,6 +149,10 @@ public sealed class ShipDataSO : ScriptableObject
     public Sprite repairAuraPulseSprite;
     [Tooltip("Цвет пульса ремонтной ауры.")]
     public Color repairAuraPulseColor = new Color(0.18f, 1f, 0.42f, 0.72f);
+    [Min(0f)] public float repairAuraRadius = 0f;
+    public bool repairAuraFollowOwner = true;
+    [Range(0f, 1f)] public float targetArcAlphaMultiplier = 0.08f;
+    public Color targetArcColor = new Color(0.72f, 0.76f, 0.8f, 1f);
 
     [Header("Эффекты двигателя")]
     [Tooltip("Префаб эффекта двигателя для этого корабля. Создаётся на всех точках двигателя внутри объекта Thruster.")]
@@ -214,6 +218,8 @@ public sealed class ShipDataSO : ScriptableObject
         repairAuraArmorFraction = Mathf.Clamp01(repairAuraArmorFraction);
         repairAuraHullFraction = Mathf.Clamp01(repairAuraHullFraction);
         repairAuraCapacitorFraction = Mathf.Clamp01(repairAuraCapacitorFraction);
+        repairAuraRadius = Mathf.Max(0f, repairAuraRadius);
+        targetArcAlphaMultiplier = Mathf.Clamp01(targetArcAlphaMultiplier);
         if (string.IsNullOrWhiteSpace(shipAbilityDisplayName))
         {
             shipAbilityDisplayName = "Ability";

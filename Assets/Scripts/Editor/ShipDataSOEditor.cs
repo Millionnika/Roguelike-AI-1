@@ -12,6 +12,7 @@ public sealed class ShipDataSOEditor : Editor
         DrawMovementSection();
         DrawEnemyAiSection();
         DrawSurvivabilitySection();
+        DrawShipAbilitySection();
         DrawLoadoutSection();
         DrawEngineVfxSection();
         DrawVisualSection();
@@ -68,6 +69,31 @@ public sealed class ShipDataSOEditor : Editor
         EditorGUILayout.PropertyField(serializedObject.FindProperty("capacitorRechargeTime"));
         EditorGUILayout.PropertyField(serializedObject.FindProperty("capacitorRechargeRate"));
         EditorGUILayout.PropertyField(serializedObject.FindProperty("scoreReward"));
+        EditorGUILayout.Space(6f);
+    }
+
+    private void DrawShipAbilitySection()
+    {
+        EditorGUILayout.LabelField("Ship Ability", EditorStyles.boldLabel);
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("shipAbility"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("shipAbilityDisplayName"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("shipAbilityCooldown"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("shipAbilityCapacitorCost"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("shipAbilityRangeFactor"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("shipAbilitySafetyOffset"));
+
+        EditorGUILayout.Space(4f);
+        EditorGUILayout.LabelField("Repair Aura", EditorStyles.boldLabel);
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("repairAuraShieldFraction"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("repairAuraArmorFraction"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("repairAuraHullFraction"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("repairAuraCapacitorFraction"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("repairAuraPulseSprite"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("repairAuraPulseColor"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("repairAuraRadius"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("repairAuraFollowOwner"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("targetArcAlphaMultiplier"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("targetArcColor"));
         EditorGUILayout.Space(6f);
     }
 

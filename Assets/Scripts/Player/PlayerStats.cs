@@ -7,6 +7,7 @@ namespace SpaceFrontier.Player
         private const float DefaultEnergyShare = 1f / 3f;
         private const float PassiveCapacitorRegenPerSecond = 1f;
         private const float CapacitorPulseBaseAmount = 4f;
+        private const float LowCapacitorPulseBoost = 1f;
         private const float EnergyMultiplierPerShare = 1.25f;
         private const float EnergyMultiplierMin = 0.75f;
         private const float EnergyMultiplierMax = 1.5f;
@@ -143,11 +144,11 @@ namespace SpaceFrontier.Player
 
             // РћСЃРЅРѕРІРЅРѕР№ РёРјРїСѓР»СЊСЃ СЂРµР°РєС‚РѕСЂР° СѓСЃРєРѕСЂСЏРµС‚СЃСЏ, РєРѕРіРґР° СЌРЅРµСЂРіРёРё РјР°Р»Рѕ, С‡С‚РѕР±С‹ РјРѕРґСѓР»СЊ РЅРµ "РїСЂРѕРІР°Р»РёРІР°Р»СЃСЏ" РІ РЅРѕР»СЊ.
             capacitorPulseTimer += deltaTime;
-            float pulseInterval = Mathf.Max(0.1f, CapacitorRechargeTime / lowCapacitorFactor);
+            float pulseInterval = Mathf.Max(0.1f, CapacitorRechargeTime * 0.5f / lowCapacitorFactor);
             while (capacitorPulseTimer >= pulseInterval)
             {
                 capacitorPulseTimer -= pulseInterval;
-                float pulseAmount = CapacitorPulseBaseAmount * Mathf.Max(0.1f, CapacitorRechargeRate) * lowCapacitorFactor;
+                float pulseAmount = CapacitorPulseBaseAmount * Mathf.Max(0.1f, CapacitorRechargeRate) * lowCapacitorFactor * 1.5f;
                 Capacitor = Mathf.Min(MaxCapacitor, Capacitor + pulseAmount);
                 if (Capacitor >= MaxCapacitor)
                 {
@@ -226,6 +227,9 @@ namespace SpaceFrontier.Player
         }
     }
 }
+
+
+
 
 
 

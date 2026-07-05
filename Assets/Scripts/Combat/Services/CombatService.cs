@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using UnityEngine;
@@ -123,10 +123,10 @@ internal sealed class CombatService : ICombatService
                 continue;
             }
 
-            // РћР±РЅРѕРІР»СЏРµРј РїРѕР·РёС†РёСЋ Рё РїРѕР»СѓС‡Р°РµРј С„Р°РєС‚РёС‡РµСЃРєРѕРµ РїРµСЂРµРјРµС‰РµРЅРёРµ
+            // Обновляем позицию и получаем фактическое перемещение
             UpdateEnemyPosition(enemy, playerPosition, deltaTime, out Vector3 appliedDelta);
 
-            // РџРµСЂРµС…РѕРґ РІ СЂРµР¶РёРј РѕР±Р»С‘С‚Р° С‚РѕР»СЊРєРѕ РµСЃР»Рё РІСЂР°Рі РЅР°С…РѕРґРёС‚СЃСЏ РЅР° Р¶РµР»Р°РµРјРѕР№ РґРёСЃС‚Р°РЅС†РёРё (РІ РїСЂРµРґРµР»Р°С… РґРѕРїСѓСЃРєР°)
+            // Переход в режим облёта только если враг находится на желаемой дистанции (в пределах допуска)
             float distanceToPlayer = Vector3.Distance(enemy.Transform.position, playerPosition);
             if (TryResolveKamikazeImpact(context, enemy, playerPosition, distanceToPlayer))
             {
@@ -138,26 +138,26 @@ internal sealed class CombatService : ICombatService
             bool isAtOptimalDistance = Mathf.Abs(distanceToPlayer - orbitDistance) <= tolerance;
             enemy.PhaseTimer += deltaTime;
 
-            // РЈРїСЂР°РІР»РµРЅРёРµ С„Р°Р·Р°РјРё
+            // Управление фазами
             if (enemy.CombatPhase == EnemyCombatPhase.Attack)
             {
-                // Р•СЃР»Рё РЅР° РѕРїС‚РёРјР°Р»СЊРЅРѕР№ РґРёСЃС‚Р°РЅС†РёРё Рё РЅРµ РѕС‚СЃС‚СѓРїР°РµРј, СЃ РІРµСЂРѕСЏС‚РЅРѕСЃС‚СЊСЋ РїРµСЂРµС…РѕРґРёРј РІ РѕР±Р»С‘С‚
+                // Если на оптимальной дистанции и не отступаем, с вероятностью переходим в облёт
                 bool canStartFlanking = enemy.PhaseTimer >= MinAttackPhaseDuration;
                 float flankChanceThisFrame = AttackToFlankChancePerSecond * deltaTime;
                 if (canStartFlanking && isAtOptimalDistance && !enemy.Retreating && UnityEngine.Random.value < flankChanceThisFrame)
                 {
                     enemy.CombatPhase = EnemyCombatPhase.Flanking;
                     enemy.FlankDirection = UnityEngine.Random.value > 0.5f ? 1f : -1f;
-                    enemy.PhaseTimer = 0f; // СЃР±СЂРѕСЃ С‚Р°Р№РјРµСЂР° РїСЂРё РІС…РѕРґРµ РІ Flanking
+                    enemy.PhaseTimer = 0f; // сброс таймера при входе в Flanking
                 }
-                // Р•СЃР»Рё СЃР»РёС€РєРѕРј РґР°Р»РµРєРѕ РёР»Рё СЃР»РёС€РєРѕРј Р±Р»РёР·РєРѕ, РѕСЃС‚Р°С‘РјСЃСЏ РІ Р°С‚Р°РєРµ (РґРІРёРіР°РµРјСЃСЏ Рє РѕРїС‚РёРјР°Р»СЊРЅРѕР№ РґРёСЃС‚Р°РЅС†РёРё)
+                // Если слишком далеко или слишком близко, остаёмся в атаке (двигаемся к оптимальной дистанции)
             }
             else // Flanking
             {
-                // РЈРІРµР»РёС‡РёРІР°РµРј С‚Р°Р№РјРµСЂ С„Р°Р·С‹
-                // РњР°РєСЃРёРјР°Р»СЊРЅРѕРµ РІСЂРµРјСЏ РѕР±Р»С‘С‚Р° (СЃРµРєСѓРЅРґС‹)
+                // Увеличиваем таймер фазы
+                // Максимальное время облёта (секунды)
                 float maxFlankingDuration = MaxFlankingPhaseDuration;
-                // Р•СЃР»Рё РІС‹С€РµР» Р·Р° РїСЂРµРґРµР»С‹ РѕРїС‚РёРјР°Р»СЊРЅРѕР№ РґРёСЃС‚Р°РЅС†РёРё, РёР»Рё РѕС‚СЃС‚СѓРїР°РµРј, РёР»Рё С‚Р°Р№РјРµСЂ РїСЂРµРІС‹СЃРёР» Р»РёРјРёС‚, РІРѕР·РІСЂР°С‰Р°РµРјСЃСЏ РІ Р°С‚Р°РєСѓ
+                // Если вышел за пределы оптимальной дистанции, или отступаем, или таймер превысил лимит, возвращаемся в атаку
                 if (!isAtOptimalDistance || enemy.Retreating || enemy.PhaseTimer >= maxFlankingDuration)
                 {
                     enemy.CombatPhase = EnemyCombatPhase.Attack;
@@ -165,8 +165,8 @@ internal sealed class CombatService : ICombatService
                 }
             }
 
-            // РћСЂРёРµРЅС‚Р°С†РёСЏ РІСЂР°РіР° РїРѕ РЅР°РїСЂР°РІР»РµРЅРёСЋ С„Р°РєС‚РёС‡РµСЃРєРѕРіРѕ РїРµСЂРµРјРµС‰РµРЅРёСЏ (РєР°Рє Сѓ РёРіСЂРѕРєР°)
-            // Р’ С„Р°Р·Рµ Flanking РѕСЂРёРµРЅС‚Р°С†РёСЏ СѓР¶Рµ РІС‹РїРѕР»РЅРµРЅР° РІ UpdateEnemyPosition, РЅРѕ РјРѕР¶РЅРѕ РґРѕРїРѕР»РЅРёС‚РµР»СЊРЅРѕ СЃРєРѕСЂСЂРµРєС‚РёСЂРѕРІР°С‚СЊ
+            // Ориентация врага по направлению фактического перемещения (как у игрока)
+            // В фазе Flanking ориентация уже выполнена в UpdateEnemyPosition, но можно дополнительно скорректировать
             if (enemy.CombatPhase == EnemyCombatPhase.Attack)
             {
                 Vector3 toPlayerDir = playerPosition - enemy.Transform.position;
@@ -310,7 +310,7 @@ internal sealed class CombatService : ICombatService
             return;
         }
 
-        // Р•СЃР»Рё РІСЂР°Рі С‚РѕР»СЊРєРѕ С‡С‚Рѕ Р·Р°СЃРїР°РІРЅРµРЅ Рё РЅРµ РїРѕРІС‘СЂРЅСѓС‚, СЃСЂР°Р·Сѓ РѕСЂРёРµРЅС‚РёСЂСѓРµРј РµРіРѕ РЅР° РёРіСЂРѕРєР°
+        // Если враг только что заспавнен и не повёрнут, сразу ориентируем его на игрока
         if (enemy.Transform.rotation == Quaternion.identity)
         {
             Vector3 toPlayer = playerPosition - enemy.Transform.position;
@@ -324,16 +324,16 @@ internal sealed class CombatService : ICombatService
         float durabilityPercent = GetDurabilityPercent(enemy);
         bool lowDurability = durabilityPercent <= Mathf.Clamp01(enemy.LowDurabilityRetreatThreshold);
 
-        // Р–РµР»Р°РµРјР°СЏ РґРёСЃС‚Р°РЅС†РёСЏ Р·Р°РІРёСЃРёС‚ РѕС‚ С„Р°Р·С‹ Р±РѕСЏ
+        // Желаемая дистанция зависит от фазы боя
         float desiredDistance;
         if (enemy.CombatPhase == EnemyCombatPhase.Attack)
         {
-            // Р’ Р°С‚Р°РєРµ СЃС‚СЂРµРјРёРјСЃСЏ Рє РґРёСЃС‚Р°РЅС†РёРё СЌС„С„РµРєС‚РёРІРЅРѕР№ СЃС‚СЂРµР»СЊР±С‹ (РЅРѕ РЅРµ РґР°Р»СЊС€Рµ РѕСЂР±РёС‚Р°Р»СЊРЅРѕР№)
+            // В атаке стремимся к дистанции эффективной стрельбы (но не дальше орбитальной)
             desiredDistance = Mathf.Min(enemy.OrbitDistance, enemy.PrimaryWeaponRange * 0.8f);
         }
         else
         {
-            // Р’ РѕР±Р»С‘С‚Рµ РёСЃРїРѕР»СЊР·СѓРµРј РѕСЂР±РёС‚Р°Р»СЊРЅСѓСЋ РґРёСЃС‚Р°РЅС†РёСЋ
+            // В облёте используем орбитальную дистанцию
             desiredDistance = enemy.OrbitDistance;
         }
         desiredDistance = Mathf.Max(0.1f, desiredDistance);
@@ -367,7 +367,7 @@ internal sealed class CombatService : ICombatService
             float panicSpeed = enemy.DriftSpeed * Mathf.Max(1f, enemy.RetreatSpeedMultiplier) * retreatBoost;
             float retreatError = Mathf.Max(0f, desiredDistance - currentDistance);
             radialSpeed = Mathf.Max(panicSpeed * 0.55f, retreatError * responsiveness);
-            // РњРёРЅРёРјР°Р»СЊРЅР°СЏ СЃРєРѕСЂРѕСЃС‚СЊ РѕС‚СЃС‚СѓРїР»РµРЅРёСЏ, С‡С‚РѕР±С‹ РЅРµ РѕСЃС‚Р°РЅР°РІР»РёРІР°С‚СЊСЃСЏ
+            // Минимальная скорость отступления, чтобы не останавливаться
             radialSpeed = Mathf.Max(radialSpeed, enemy.DriftSpeed * 0.3f);
         }
         else if (outOfFireRange)
@@ -388,7 +388,7 @@ internal sealed class CombatService : ICombatService
         }
         else if (currentDistance > desiredDistance + holdTolerance)
         {
-            // Р’СЂР°Рі РґР°Р»СЊС€Рµ Р¶РµР»Р°РµРјРѕР№ РґРёСЃС‚Р°РЅС†РёРё, РЅРѕ РІРЅСѓС‚СЂРё РґРёСЃС‚Р°РЅС†РёРё Р°С‚Р°РєРё
+            // Враг дальше желаемой дистанции, но внутри дистанции атаки
             float farError = currentDistance - (desiredDistance + holdTolerance);
             radialSpeed = -Mathf.Clamp(
                 farError * responsiveness,
@@ -397,14 +397,14 @@ internal sealed class CombatService : ICombatService
         }
         else
         {
-            // Р’СЂР°Рі РЅР°С…РѕРґРёС‚СЃСЏ РІ РїСЂРµРґРµР»Р°С… holdTolerance РѕС‚ Р¶РµР»Р°РµРјРѕР№ РґРёСЃС‚Р°РЅС†РёРё.
-            // Р”РѕР±Р°РІРёРј РЅРµР±РѕР»СЊС€РѕРµ РєРѕР»РµР±Р°С‚РµР»СЊРЅРѕРµ РґРІРёР¶РµРЅРёРµ РІРїРµСЂС‘Рґ/РЅР°Р·Р°Рґ, С‡С‚РѕР±С‹ РЅРµ СЃС‚РѕСЏС‚СЊ РЅР° РјРµСЃС‚Рµ.
+            // Враг находится в пределах holdTolerance от желаемой дистанции.
+            // Добавим небольшое колебательное движение вперёд/назад, чтобы не стоять на месте.
             float oscillation = Mathf.Sin(Time.time * 2f + enemy.StrafeJitterPhase) * 0.5f;
             radialSpeed = oscillation * enemy.DriftSpeed * 0.15f;
         }
 
         float maxRetreat = enemy.DriftSpeed * Mathf.Max(1.2f, enemy.RetreatSpeedMultiplier) * (lowDurability ? Mathf.Max(1f, enemy.LowDurabilityRetreatSpeedMultiplier) : 1f);
-        // РћРіСЂР°РЅРёС‡РёРј РјР°РєСЃРёРјР°Р»СЊРЅСѓСЋ СЃРєРѕСЂРѕСЃС‚СЊ РѕС‚СЃС‚СѓРїР»РµРЅРёСЏ, С‡С‚РѕР±С‹ РёРіСЂРѕРє РјРѕРі РґРѕРіРЅР°С‚СЊ
+        // Ограничим максимальную скорость отступления, чтобы игрок мог догнать
         maxRetreat = Mathf.Min(maxRetreat, enemy.DriftSpeed * 1.5f);
         float maxApproach = enemy.DriftSpeed * 1.25f;
         radialSpeed = Mathf.Clamp(radialSpeed, -maxApproach, maxRetreat);
@@ -413,49 +413,49 @@ internal sealed class CombatService : ICombatService
         float jitterFrequency = Mathf.Max(0.1f, enemy.StrafeJitterFrequency);
         float jitter = Mathf.Sin(Time.time * jitterFrequency + enemy.StrafeJitterPhase) * jitterAmplitude;
         
-        // Р‘Р°Р·РѕРІР°СЏ СЃРєРѕСЂРѕСЃС‚СЊ РѕСЂР±РёС‚С‹ (РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ РІ С„Р°Р·Рµ Flanking)
+        // Базовая скорость орбиты (используется в фазе Flanking)
         float orbitSpeed = enemy.OrbitSpeed * enemy.FlankDirection;
-        // Р•СЃР»Рё РІСЂР°Рі РІ С„Р°Р·Рµ Flanking, СѓРІРµР»РёС‡РёРІР°РµРј СЃРєРѕСЂРѕСЃС‚СЊ РѕСЂР±РёС‚С‹ РґР»СЏ Р°РєС‚РёРІРЅРѕРіРѕ РѕР±Р»С‘С‚Р°
+        // Если враг в фазе Flanking, увеличиваем скорость орбиты для активного облёта
         if (enemy.CombatPhase == EnemyCombatPhase.Flanking)
         {
             orbitSpeed *= 2.5f;
         }
         
-        // Р’РѕР·РІСЂР°С‰Р°РµРј РЅРѕСЂРјР°Р»СЊРЅРѕРµ РґРІРёР¶РµРЅРёРµ
+        // Возвращаем нормальное движение
         Vector3 tangent = new Vector3(-radialDirection.y, radialDirection.x, 0f);
         
         Vector3 moveDelta;
         if (enemy.Retreating)
         {
-            // РЈР¶Рµ РѕРіСЂР°РЅРёС‡РёР»Рё СЃРєРѕСЂРѕСЃС‚СЊ РІС‹С€Рµ, РїСЂРѕСЃС‚Рѕ РїСЂРёРјРµРЅСЏРµРј
+            // Уже ограничили скорость выше, просто применяем
             moveDelta = radialDirection * radialSpeed * deltaTime;
         }
         else if (enemy.CombatPhase == EnemyCombatPhase.Attack)
         {
-            // Р’ С„Р°Р·Рµ Р°С‚Р°РєРё РґРІРёР¶РµРјСЃСЏ РїСЂСЏРјРѕ Рє РёРіСЂРѕРєСѓ (СЂР°РґРёР°Р»СЊРЅРѕ), РґРѕР±Р°РІР»СЏРµРј Р±РѕРєРѕРІРѕРµ РґРІРёР¶РµРЅРёРµ РґР»СЏ Р¶РёРІРѕСЃС‚Рё
+            // В фазе атаки движемся прямо к игроку (радиально), добавляем боковое движение для живости
             float attackSway = Mathf.Sin(Time.time * (jitterFrequency * 0.7f) + enemy.StrafeJitterPhase * 1.7f) * 0.22f;
-            float tangentScale = enemy.FlankDirection * 0.16f + jitter * 0.28f + attackSway; // выраженный, но контролируемый стрейф
-            // РњРёРЅРёРјР°Р»СЊРЅР°СЏ СЂР°РґРёР°Р»СЊРЅР°СЏ СЃРєРѕСЂРѕСЃС‚СЊ, С‡С‚РѕР±С‹ РЅРµ СЃС‚РѕСЏС‚СЊ РЅР° РјРµСЃС‚Рµ
+            float tangentScale = enemy.FlankDirection * 0.16f + jitter * 0.28f + attackSway; // ����������, �� �������������� ������
+            // Минимальная радиальная скорость, чтобы не стоять на месте
             float minRadialSpeed = enemy.DriftSpeed * 0.1f;
             float effectiveRadialSpeed = Mathf.Abs(radialSpeed) < minRadialSpeed ? Mathf.Sign(radialSpeed) * minRadialSpeed : radialSpeed;
             moveDelta = (radialDirection * effectiveRadialSpeed + tangent * enemy.DriftSpeed * tangentScale) * deltaTime;
         }
         else
         {
-            // Р’ РѕР±Р»РµС‚Рµ РґРІРёР¶РµРјСЃСЏ РїРѕ РґСѓРіРµ, СЃРѕС…СЂР°РЅСЏСЏ РѕСЂР±РёС‚Р°Р»СЊРЅСѓСЋ РґРёСЃС‚Р°РЅС†РёСЋ, РёСЃРїРѕР»СЊР·СѓРµРј orbitSpeed
+            // В облете движемся по дуге, сохраняя орбитальную дистанцию, используем orbitSpeed
             float distError = currentDistance - enemy.OrbitDistance;
             Vector3 radialCorrection = radialDirection * (-distError * responsiveness * 0.2f);
             moveDelta = (tangent * orbitSpeed + radialCorrection) * deltaTime;
             
-            // РњРµРґР»РµРЅРЅРѕ РјРµРЅСЏРµРј OrbitAngle, С‡С‚РѕР±С‹ РІСЂР°РіРё СЂР°СЃРїСЂРµРґРµР»СЏР»РёСЃСЊ РїРѕ РѕРєСЂСѓР¶РЅРѕСЃС‚Рё
+            // Медленно меняем OrbitAngle, чтобы враги распределялись по окружности
             enemy.OrbitAngle += orbitSpeed * 0.5f * deltaTime;
         }
 
-        // Р—Р°РїРѕРјРёРЅР°РµРј РїРѕР·РёС†РёСЋ РґРѕ РїРµСЂРµРјРµС‰РµРЅРёСЏ
+        // Запоминаем позицию до перемещения
         Vector3 beforePos = enemy.Transform.position;
-        // РџСЂРёРјРµРЅСЏРµРј РїРµСЂРµРјРµС‰РµРЅРёРµ СЃ СѓС‡С‘С‚РѕРј РєРѕР»Р»РёР·РёР№
+        // Применяем перемещение с учётом коллизий
         MoveEnemyWithBaseCollision(enemy, moveDelta);
-        // Р’С‹С‡РёСЃР»СЏРµРј С„Р°РєС‚РёС‡РµСЃРєРѕРµ РїРµСЂРµРјРµС‰РµРЅРёРµ
+        // Вычисляем фактическое перемещение
         appliedDelta = enemy.Transform.position - beforePos;
     }
 
@@ -480,7 +480,7 @@ internal sealed class CombatService : ICombatService
         enemy.StrafeJitterFrequency = 0.1f;
         enemy.DriftSpeed *= Mathf.Max(1.15f, enemy.KamikazeApproachMultiplier);
         enemy.KamikazeApproachMultiplier = 1.25f;
-        context?.LogMessage?.Invoke(enemy.Id + ": режим камикадзе", "warning");
+        context?.LogMessage?.Invoke(enemy.Id + ": ����� ���������", "warning");
     }
 
     private static float GetDurabilityPercent(EnemyShip enemy)
@@ -525,7 +525,7 @@ internal sealed class CombatService : ICombatService
         enemy.Armor = 0f;
         enemy.Hull = 0f;
         enemy.AttackFlashTimer = 1f;
-        context.LogMessage?.Invoke(enemy.Id + ": таран", "warning");
+        context.LogMessage?.Invoke(enemy.Id + ": �����", "warning");
         return true;
     }
 
@@ -773,7 +773,7 @@ internal sealed class CombatService : ICombatService
                 continue;
             }
 
-            if (module.Type == ModuleType.Afterburner)
+            if (module.Type == ModuleType.Afterburner && module.EffectRemaining > 0f)
             {
                 afterburnerActive = true;
                 context.Player.SpeedMultiplier = module.SpeedBonus;
@@ -831,9 +831,7 @@ internal sealed class CombatService : ICombatService
             float capacitorPerShot = Mathf.Max(0f, weapon.Data != null ? weapon.Data.capacitorPerShot : 0f);
             if (capacitorPerShot > 0f && !context.Player.ConsumeCapacitor(capacitorPerShot))
             {
-                weaponControlModule.Active = false;
                 context.UpdateModuleVisual?.Invoke(weaponControlModule);
-                context.LogMessage?.Invoke(context.Localize("log_cap_dry") + weaponControlModule.Name + context.Localize("log_offline"), "critical");
                 continue;
             }
 
@@ -882,8 +880,8 @@ internal sealed class CombatService : ICombatService
             return;
         }
 
-        // Наведение считается от pivot крепления, а не от Muzzle.
-        // Muzzle смещён вперёд и при повороте сам двигается вокруг pivot, что даёт ложное "кружение".
+        // ��������� ��������� �� pivot ���������, � �� �� Muzzle.
+        // Muzzle ������ ����� � ��� �������� ��� ��������� ������ pivot, ��� ��� ������ "��������".
         Vector2 origin = mount.position;
         Vector2 toTarget = (Vector2)targetWorldPosition - origin;
         if (toTarget.sqrMagnitude <= 0.0001f)
@@ -1131,7 +1129,7 @@ internal sealed class CombatService : ICombatService
             return Vector2.zero;
         }
 
-        // Двойной выстрел должен идти параллельно в цель, а не расходиться веером.
+        // ������� ������� ������ ���� ����������� � ����, � �� ����������� ������.
         Vector2 normalizedDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
         Vector2 perpendicular = new Vector2(-normalizedDirection.y, normalizedDirection.x);
         float normalizedIndex = shotIndex - (totalShots - 1) * 0.5f;
@@ -1383,7 +1381,19 @@ internal sealed class CombatService : ICombatService
     {
         context.LogMessage?.Invoke(enemy.Id + context.Localize("log_destroyed"), "warning");
         int reward = enemy.ScoreValue > 0 ? enemy.ScoreValue : 40;
-        context.Player.AddExperience(reward + context.Wave * 8);
+        reward += Mathf.Max(0, context.Wave * 8);
+
+        float playerShare = 1f;
+        if (enemy.TotalDamageContributed > 0f)
+        {
+            playerShare = Mathf.Clamp01(enemy.PlayerDamageContributed / enemy.TotalDamageContributed);
+            playerShare = Mathf.Max(0.2f, playerShare);
+        }
+
+        int playerReward = reward > 0
+            ? Mathf.Clamp(Mathf.CeilToInt(reward * playerShare), 1, reward)
+            : 0;
+        context.Player.AddExperience(playerReward);
         if (enemy.Transform != null)
         {
             context.SpawnScrapPickup?.Invoke(enemy.Transform.position, enemy);
@@ -1413,4 +1423,5 @@ internal sealed class CombatService : ICombatService
         }
     }
 }
+
 

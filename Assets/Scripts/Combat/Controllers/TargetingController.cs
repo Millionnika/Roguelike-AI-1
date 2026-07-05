@@ -61,6 +61,7 @@ public sealed class TargetingController : MonoBehaviour
     private bool targetAllowsWeaponFire = true;
     private bool manualTargetSelection;
     private bool manualAutoApproachRequested;
+    private bool priorityTargetLock;
     private GameObject targetFrameObject;
     private SpriteRenderer targetFrameRenderer;
     private Sprite runtimeTargetFrameSprite;
@@ -73,12 +74,15 @@ public sealed class TargetingController : MonoBehaviour
     private string lastTargetLockLogName;
     private float nextWeaponArcRefreshTime;
     private readonly List<LineRenderer> perWeaponArcRenderers = new List<LineRenderer>();
+    private readonly List<LineRenderer> targetWeaponArcRenderers = new List<LineRenderer>();
 
     internal EnemyShip TargetEnemy => targetEnemy;
     public EnemyBaseLair TargetBase => targetBase;
     public bool AutoTargetEnabled => autoTargetEnabled;
     public bool HasPlayerTarget => TryGetPlayerTargetPosition(out _);
     public bool TargetAllowsWeaponFire => targetAllowsWeaponFire;
+    public bool HasPriorityTargetLock => priorityTargetLock && HasLockedHostileTarget;
+    public bool HasLockedHostileTarget => (targetEnemy != null && targetEnemy.IsAlive()) || (targetBase != null && targetBase.IsAlive);
     public string CurrentTargetLabel
     {
         get
@@ -191,6 +195,15 @@ public sealed class TargetingController : MonoBehaviour
         targetTransformOverride = null;
         targetLabelOverride = string.Empty;
         targetAllowsWeaponFire = true;
+        if (HasPriorityTargetLock)
+        {
+            bool keepingLockedEnemy = targetEnemy != null && targetEnemy.IsAlive() && targetEnemy == enemy;
+            if (!keepingLockedEnemy)
+            {
+                return;
+            }
+        }
+
         if (manualTargetSelection)
         {
             // Если цель выбрана вручную, не переписываем её, пока текущая цель жива.
@@ -222,6 +235,7 @@ public sealed class TargetingController : MonoBehaviour
         targetAllowsWeaponFire = true;
         manualTargetSelection = false;
         manualAutoApproachRequested = false;
+        priorityTargetLock = false;
         UpdateTargetState();
         SetTargetingVisualsActive(false);
     }
@@ -433,6 +447,36 @@ public sealed class TargetingController : MonoBehaviour
     }
 
     public bool HasManualTargetSelection => manualTargetSelection;
+    public bool IsPriorityLockedTarget(Transform targetTransform)
+    {
+        if (!HasPriorityTargetLock || targetTransform == null)
+        {
+            return false;
+        }
+
+        return TryGetCurrentTargetTransform(out Transform currentTarget) && currentTarget == targetTransform;
+    }
+
+    public bool TryLockCurrentTarget()
+    {
+        UpdateTargetState();
+        if (!HasLockedHostileTarget)
+        {
+            priorityTargetLock = false;
+            return false;
+        }
+
+        priorityTargetLock = true;
+        manualTargetSelection = true;
+        manualAutoApproachRequested = false;
+        return true;
+    }
+
+    public void ClearPriorityTargetLock()
+    {
+        priorityTargetLock = false;
+    }
+
     public bool ManualAutoApproachRequested => manualAutoApproachRequested;
     public void ClearManualAutoApproachRequest()
     {
@@ -459,6 +503,11 @@ public sealed class TargetingController : MonoBehaviour
         float rangeSqr = clampedRange * clampedRange;
 
         UpdateTargetState();
+
+        if (HasPriorityTargetLock)
+        {
+            return;
+        }
 
         if (manualTargetSelection)
         {
@@ -759,6 +808,7 @@ public sealed class TargetingController : MonoBehaviour
             targetAllowsWeaponFire = true;
             manualTargetSelection = false;
             manualAutoApproachRequested = false;
+            priorityTargetLock = false;
         }
 
         if (targetEnemy != null && !targetEnemy.IsAlive())
@@ -767,6 +817,7 @@ public sealed class TargetingController : MonoBehaviour
             targetAllowsWeaponFire = true;
             manualTargetSelection = false;
             manualAutoApproachRequested = false;
+            priorityTargetLock = false;
         }
         if (targetBase != null && !targetBase.IsAlive)
         {
@@ -774,6 +825,7 @@ public sealed class TargetingController : MonoBehaviour
             targetAllowsWeaponFire = true;
             manualTargetSelection = false;
             manualAutoApproachRequested = false;
+            priorityTargetLock = false;
         }
 
         if (enemies == null)
@@ -848,6 +900,7 @@ public sealed class TargetingController : MonoBehaviour
 
         UpdateAttackAssist(targetBounds.center);
         UpdateWeaponArcVisual();
+        UpdateTargetWeaponArcVisuals();
     }
 
     private Color GetResolvedTargetLineColor()
@@ -887,6 +940,14 @@ public sealed class TargetingController : MonoBehaviour
             }
         }
         perWeaponArcRenderers.Clear();
+        for (int i = 0; i < targetWeaponArcRenderers.Count; i++)
+        {
+            if (targetWeaponArcRenderers[i] != null)
+            {
+                Destroy(targetWeaponArcRenderers[i].gameObject);
+            }
+        }
+        targetWeaponArcRenderers.Clear();
     }
 
     private bool TrySelectTargetAtWorldPoint(Transform targetTransform, Vector3 worldPosition, out float distanceSqr)
@@ -1017,6 +1078,13 @@ public sealed class TargetingController : MonoBehaviour
             if (perWeaponArcRenderers[i] != null)
             {
                 perWeaponArcRenderers[i].gameObject.SetActive(active && showWeaponArcVisual && showPerWeaponArcVisual);
+            }
+        }
+        for (int i = 0; i < targetWeaponArcRenderers.Count; i++)
+        {
+            if (targetWeaponArcRenderers[i] != null)
+            {
+                targetWeaponArcRenderers[i].gameObject.SetActive(active && showWeaponArcVisual);
             }
         }
     }
@@ -1331,6 +1399,79 @@ public sealed class TargetingController : MonoBehaviour
         }
     }
 
+    private void UpdateTargetWeaponArcVisuals()
+    {
+        if (!showWeaponArcVisual)
+        {
+            SetTargetWeaponArcCount(0);
+            return;
+        }
+
+        if (targetEnemy != null && targetEnemy.IsAlive() && targetEnemy.Transform != null)
+        {
+            DrawTargetWeaponArcVisuals(targetEnemy.WeaponInstances);
+            return;
+        }
+
+        if (targetBase != null && targetBase.IsAlive)
+        {
+            BaseDefenseBattery battery = targetBase.GetComponent<BaseDefenseBattery>();
+            if (battery != null)
+            {
+                DrawTargetWeaponArcVisuals(battery.RuntimeWeapons);
+                return;
+            }
+        }
+
+        SetTargetWeaponArcCount(0);
+    }
+
+    private void DrawTargetWeaponArcVisuals(IReadOnlyList<WeaponInstance> weapons)
+    {
+        ShipDataSO targetShipData = ResolveCurrentTargetShipData();
+        int count = 0;
+        if (weapons != null)
+        {
+            for (int i = 0; i < weapons.Count; i++)
+            {
+                WeaponInstance weapon = weapons[i];
+                if (weapon != null && ShouldRenderWeaponArc(weapon.Data))
+                {
+                    count++;
+                }
+            }
+        }
+
+        SetTargetWeaponArcCount(count);
+        if (count == 0 || weapons == null)
+        {
+            return;
+        }
+
+        int rendererIndex = 0;
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            WeaponInstance weapon = weapons[i];
+            if (weapon == null || !ShouldRenderWeaponArc(weapon.Data))
+            {
+                continue;
+            }
+
+            LineRenderer renderer = targetWeaponArcRenderers[rendererIndex++];
+            if (renderer == null)
+            {
+                continue;
+            }
+
+            Vector2 center = weapon.GetMuzzlePosition();
+            Vector2 forward = weapon.GetArcCenterDirection();
+            float range = Mathf.Max(0.1f, weapon.EffectiveMaxRange);
+            float angle = Mathf.Clamp(weapon.Data.firingAngle, 1f, 360f);
+            ApplyTargetArcStyle(renderer, weapon.Data, targetShipData);
+            DrawArcRendererGeometry(renderer, center, forward, range, angle, weapon.Data);
+        }
+    }
+
     private void SetPerWeaponArcCount(int count)
     {
         Transform parent = GetVisualParent();
@@ -1356,7 +1497,43 @@ public sealed class TargetingController : MonoBehaviour
         }
     }
 
+    private void SetTargetWeaponArcCount(int count)
+    {
+        Transform parent = GetVisualParent();
+        while (targetWeaponArcRenderers.Count < count)
+        {
+            GameObject arcObject = new GameObject("TargetWeaponArcVisual_" + targetWeaponArcRenderers.Count);
+            arcObject.transform.SetParent(parent, false);
+            LineRenderer renderer = arcObject.AddComponent<LineRenderer>();
+            renderer.useWorldSpace = true;
+            renderer.alignment = LineAlignment.View;
+            renderer.textureMode = LineTextureMode.Stretch;
+            renderer.numCapVertices = 2;
+            renderer.material = GetTargetingMaterial();
+            targetWeaponArcRenderers.Add(renderer);
+        }
+
+        for (int i = 0; i < targetWeaponArcRenderers.Count; i++)
+        {
+            if (targetWeaponArcRenderers[i] != null)
+            {
+                targetWeaponArcRenderers[i].gameObject.SetActive(i < count);
+            }
+        }
+    }
+
     private void DrawArcRenderer(LineRenderer renderer, Vector2 center, Vector2 forward, float range, float allowedAngle, WeaponDataSO weaponData)
+    {
+        DrawArcRenderer(renderer, center, forward, range, allowedAngle, weaponData, 1f, 0);
+    }
+
+    private void DrawArcRenderer(LineRenderer renderer, Vector2 center, Vector2 forward, float range, float allowedAngle, WeaponDataSO weaponData, float alphaMultiplier, int sortingOrderOffset)
+    {
+        ApplyArcStyle(renderer, weaponData, alphaMultiplier, sortingOrderOffset);
+        DrawArcRendererGeometry(renderer, center, forward, range, allowedAngle, weaponData);
+    }
+
+    private void DrawArcRendererGeometry(LineRenderer renderer, Vector2 center, Vector2 forward, float range, float allowedAngle, WeaponDataSO weaponData)
     {
         if (renderer == null || !ShouldRenderWeaponArc(weaponData))
         {
@@ -1365,7 +1542,6 @@ public sealed class TargetingController : MonoBehaviour
 
         float clampedAngle = Mathf.Clamp(allowedAngle, 1f, 360f);
         int segments = GetWeaponArcSegments(weaponData);
-        ApplyArcStyle(renderer, weaponData);
         renderer.gameObject.SetActive(true);
 
         if (clampedAngle >= 359.5f)
@@ -1426,6 +1602,11 @@ public sealed class TargetingController : MonoBehaviour
 
     private static void ApplyArcStyle(LineRenderer renderer, WeaponDataSO weaponData)
     {
+        ApplyArcStyle(renderer, weaponData, 1f, 0);
+    }
+
+    private static void ApplyArcStyle(LineRenderer renderer, WeaponDataSO weaponData, float alphaMultiplier, int sortingOrderOffset)
+    {
         if (renderer == null)
         {
             return;
@@ -1435,9 +1616,11 @@ public sealed class TargetingController : MonoBehaviour
             ? Mathf.Max(0.005f, weaponData.arcVisual.lineWidth)
             : 0.03f;
         Color arcColor = ResolveArcColor(weaponData);
+        arcColor.a = Mathf.Clamp01(arcColor.a * Mathf.Max(0f, alphaMultiplier));
         int sortingOrder = weaponData != null && weaponData.arcVisual != null
             ? weaponData.arcVisual.sortingOrder
             : 18;
+        sortingOrder += sortingOrderOffset;
 
         renderer.startWidth = lineWidth;
         renderer.endWidth = lineWidth;
@@ -1482,6 +1665,45 @@ public sealed class TargetingController : MonoBehaviour
             forward = arcForward.sqrMagnitude > 0.0001f ? arcForward.normalized : Vector2.up;
             return;
         }
+    }
+
+    private ShipDataSO ResolveCurrentTargetShipData()
+    {
+        if (targetEnemy != null && targetEnemy.IsAlive())
+        {
+            return targetEnemy.SourceShipData;
+        }
+
+        if (targetBase != null && targetBase.IsAlive)
+        {
+            return targetBase.SpawnShipData;
+        }
+
+        return null;
+    }
+
+    private static void ApplyTargetArcStyle(LineRenderer renderer, WeaponDataSO weaponData, ShipDataSO shipData)
+    {
+        if (renderer == null)
+        {
+            return;
+        }
+
+        float lineWidth = weaponData != null && weaponData.arcVisual != null
+            ? Mathf.Max(0.005f, weaponData.arcVisual.lineWidth)
+            : 0.03f;
+        float alphaMultiplier = shipData != null ? Mathf.Clamp01(shipData.targetArcAlphaMultiplier) : 0.08f;
+        Color arcColor = shipData != null ? shipData.targetArcColor : new Color(0.72f, 0.76f, 0.8f, 1f);
+        arcColor.a = Mathf.Clamp01(arcColor.a * alphaMultiplier);
+        int sortingOrder = weaponData != null && weaponData.arcVisual != null
+            ? weaponData.arcVisual.sortingOrder - 6
+            : 12;
+
+        renderer.startWidth = lineWidth;
+        renderer.endWidth = lineWidth;
+        renderer.startColor = arcColor;
+        renderer.endColor = arcColor;
+        renderer.sortingOrder = sortingOrder;
     }
 
     private void LogTargetLocked(string targetName)
@@ -1708,6 +1930,4 @@ public sealed class TargetingController : MonoBehaviour
                lowerName.Contains("enginefire");
     }
 }
-
-
 

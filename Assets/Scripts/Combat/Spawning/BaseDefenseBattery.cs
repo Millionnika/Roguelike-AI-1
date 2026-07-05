@@ -22,6 +22,8 @@ public sealed class BaseDefenseBattery : MonoBehaviour
     private Transform currentTarget;
     private TeamMember teamMember;
 
+    public IReadOnlyList<WeaponInstance> RuntimeWeapons => runtimeWeapons;
+
     public void ConfigureFaction(CombatFaction ownerFaction)
     {
         faction = ownerFaction;

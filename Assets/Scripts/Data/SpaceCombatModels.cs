@@ -6,10 +6,12 @@ using UnityEngine.UI;
 
 internal enum ModuleType
 {
+    Empty,
     Weapon,
     ShieldRep,
     ArmorRep,
     Afterburner,
+    Reactor,
     ShipAbility
 }
 
@@ -78,6 +80,8 @@ internal sealed class EnemyShip
     public float Damage;
     public int ScoreValue;
     public int ScrapDropAmount;
+    public float PlayerDamageContributed;
+    public float TotalDamageContributed;
     public float DriftSpeed;
     public float HitFlashTimer;
     public float AttackFlashTimer;
@@ -137,12 +141,22 @@ internal sealed class ModuleState
     public float EffectRemaining;
     public WeaponDataSO WeaponData;
     public ShipAbilityType ShipAbility;
+    public Sprite Icon;
 
     public Image SlotImage;
+    public Image SlotIcon;
     public Image CooldownOverlay;
     public TMP_Text SlotTitle;
     public TMP_Text SlotKey;
     public TMP_Text CooldownText;
+
+    public string LastVisualName;
+    public Sprite LastVisualIcon;
+    public bool LastVisualActive;
+    public bool LastVisualOnCooldown;
+    public int LastVisualCooldownSeconds = int.MinValue;
+    public float LastVisualCooldownFill = -1f;
+    public bool LastVisualShowArmedState;
 }
 
 public sealed class ShipEquipmentState
