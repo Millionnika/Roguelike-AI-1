@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
@@ -42,11 +42,6 @@ public sealed class TargetingController : MonoBehaviour
     [Header("Дуги оружия")]
     [SerializeField] private bool showWeaponArcVisual = true;
     [SerializeField] private bool showPerWeaponArcVisual = true;
-    [SerializeField, Min(16)] private int weaponArcSegments = 72;
-    [SerializeField, Min(0.005f)] private float weaponArcLineWidth = 0.03f;
-    [SerializeField] private Color weaponArcColor = new Color(0.5f, 0.95f, 1f, 1f);
-    [SerializeField, Range(0f, 1f)] private float weaponArcAlpha = 0.5f;
-    [SerializeField] private int weaponArcSortingOrder = 18;
     [SerializeField, Min(0.01f)] private float weaponArcRefreshInterval = 0.05f;
 
     private IReadOnlyList<EnemyShip> enemies;
@@ -198,8 +193,8 @@ public sealed class TargetingController : MonoBehaviour
         targetAllowsWeaponFire = true;
         if (manualTargetSelection)
         {
-            // ��������� ������� ������ ������: ����-���������� �� ������ �������������� ����,
-            // ���� ������� ��������� ���� ��� �������.
+            // Если цель выбрана вручную, не переписываем её, пока текущая цель жива.
+            // Автопилот не должен сбрасывать ручную цель раньше времени.
             bool manualEnemyAlive = targetEnemy != null && targetEnemy.IsAlive();
             bool manualBaseAlive = targetBase != null && targetBase.IsAlive;
             if (manualEnemyAlive || manualBaseAlive)
@@ -973,7 +968,6 @@ public sealed class TargetingController : MonoBehaviour
             weaponArcRenderer.alignment = LineAlignment.View;
             weaponArcRenderer.textureMode = LineTextureMode.Stretch;
             weaponArcRenderer.numCapVertices = 2;
-            weaponArcRenderer.sortingOrder = weaponArcSortingOrder;
             weaponArcRenderer.material = GetTargetingMaterial();
         }
     }
@@ -1147,7 +1141,7 @@ public sealed class TargetingController : MonoBehaviour
             return;
         }
 
-        if (!TryGetWeaponArcSpec(out float range, out float allowedAngle))
+        if (!TryGetWeaponArcSpec(out float range, out float allowedAngle, out WeaponDataSO visualWeapon))
         {
             weaponArcRenderer.gameObject.SetActive(false);
             return;
@@ -1155,13 +1149,8 @@ public sealed class TargetingController : MonoBehaviour
 
         GetWeaponArcAnchor(out Vector2 center, out Vector2 forward);
         float clampedAngle = Mathf.Clamp(allowedAngle, 1f, 360f);
-        int segments = Mathf.Max(16, weaponArcSegments);
-        weaponArcRenderer.startWidth = weaponArcLineWidth;
-        weaponArcRenderer.endWidth = weaponArcLineWidth;
-        Color arcColor = ResolveArcColor();
-        weaponArcRenderer.startColor = arcColor;
-        weaponArcRenderer.endColor = arcColor;
-        weaponArcRenderer.sortingOrder = weaponArcSortingOrder;
+        int segments = GetWeaponArcSegments(visualWeapon);
+        ApplyArcStyle(weaponArcRenderer, visualWeapon);
         weaponArcRenderer.gameObject.SetActive(true);
 
         if (clampedAngle >= 359.5f)
@@ -1198,10 +1187,11 @@ public sealed class TargetingController : MonoBehaviour
         weaponArcRenderer.SetPosition(totalPoints - 1, new Vector3(center.x, center.y, 0f));
     }
 
-    private bool TryGetWeaponArcSpec(out float range, out float allowedAngle)
+    private bool TryGetWeaponArcSpec(out float range, out float allowedAngle, out WeaponDataSO visualWeapon)
     {
         range = 0f;
         allowedAngle = 360f;
+        visualWeapon = null;
         if (equipmentState == null || equipmentState.InstalledWeapons == null)
         {
             return false;
@@ -1213,16 +1203,15 @@ public sealed class TargetingController : MonoBehaviour
         for (int i = 0; i < equipmentState.InstalledWeapons.Count; i++)
         {
             WeaponDataSO weapon = equipmentState.InstalledWeapons[i];
-            if (weapon == null)
+            if (!ShouldRenderWeaponArc(weapon))
             {
                 continue;
             }
 
-            float weaponRange = weapon.maxRange > 0f
-                ? weapon.maxRange
-                : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
+            float weaponRange = GetWeaponBaseRange(weapon);
             maxRange = Mathf.Max(maxRange, weaponRange);
             maxAngle = Mathf.Max(maxAngle, Mathf.Clamp(weapon.firingAngle, 0f, 360f));
+            visualWeapon ??= weapon;
             hasWeapon = true;
         }
 
@@ -1250,7 +1239,7 @@ public sealed class TargetingController : MonoBehaviour
             for (int i = 0; i < equipmentState.RuntimeWeapons.Count; i++)
             {
                 WeaponInstance runtimeWeapon = equipmentState.RuntimeWeapons[i];
-                if (runtimeWeapon != null && runtimeWeapon.Data != null)
+                if (runtimeWeapon != null && ShouldRenderWeaponArc(runtimeWeapon.Data))
                 {
                     count++;
                 }
@@ -1260,7 +1249,7 @@ public sealed class TargetingController : MonoBehaviour
         {
             for (int i = 0; i < equipmentState.InstalledWeapons.Count; i++)
             {
-                if (equipmentState.InstalledWeapons[i] != null)
+                if (ShouldRenderWeaponArc(equipmentState.InstalledWeapons[i]))
                 {
                     count++;
                 }
@@ -1279,7 +1268,7 @@ public sealed class TargetingController : MonoBehaviour
             for (int i = 0; i < equipmentState.RuntimeWeapons.Count; i++)
             {
                 WeaponInstance runtimeWeapon = equipmentState.RuntimeWeapons[i];
-                if (runtimeWeapon == null || runtimeWeapon.Data == null)
+                if (runtimeWeapon == null || !ShouldRenderWeaponArc(runtimeWeapon.Data))
                 {
                     continue;
                 }
@@ -1304,7 +1293,7 @@ public sealed class TargetingController : MonoBehaviour
 
                 float range = runtimeWeapon.GetEffectiveMaxRange(player != null ? player.BonusWeaponRange : 0f);
                 float angle = Mathf.Clamp(runtimeWeapon.Data.firingAngle, 1f, 360f);
-                DrawArcRenderer(renderer, center, forward, Mathf.Max(0.1f, range), angle);
+                DrawArcRenderer(renderer, center, forward, Mathf.Max(0.1f, range), angle, runtimeWeapon.Data);
             }
         }
         else if (equipmentState.InstalledWeapons != null)
@@ -1312,7 +1301,7 @@ public sealed class TargetingController : MonoBehaviour
             for (int i = 0; i < equipmentState.InstalledWeapons.Count; i++)
             {
                 WeaponDataSO weapon = equipmentState.InstalledWeapons[i];
-                if (weapon == null)
+                if (!ShouldRenderWeaponArc(weapon))
                 {
                     continue;
                 }
@@ -1335,9 +1324,9 @@ public sealed class TargetingController : MonoBehaviour
                     forward = slotForward.sqrMagnitude > 0.0001f ? slotForward.normalized : (Vector2)player.Transform.up;
                 }
 
-                float baseRange = weapon.maxRange > 0f ? weapon.maxRange : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
+                float baseRange = GetWeaponBaseRange(weapon);
                 float range = baseRange + Mathf.Max(0f, player != null ? player.BonusWeaponRange : 0f);
-                DrawArcRenderer(renderer, center, forward, Mathf.Max(0.1f, range), Mathf.Clamp(weapon.firingAngle, 1f, 360f));
+                DrawArcRenderer(renderer, center, forward, Mathf.Max(0.1f, range), Mathf.Clamp(weapon.firingAngle, 1f, 360f), weapon);
             }
         }
     }
@@ -1354,7 +1343,6 @@ public sealed class TargetingController : MonoBehaviour
             renderer.alignment = LineAlignment.View;
             renderer.textureMode = LineTextureMode.Stretch;
             renderer.numCapVertices = 2;
-            renderer.sortingOrder = weaponArcSortingOrder;
             renderer.material = GetTargetingMaterial();
             perWeaponArcRenderers.Add(renderer);
         }
@@ -1368,21 +1356,16 @@ public sealed class TargetingController : MonoBehaviour
         }
     }
 
-    private void DrawArcRenderer(LineRenderer renderer, Vector2 center, Vector2 forward, float range, float allowedAngle)
+    private void DrawArcRenderer(LineRenderer renderer, Vector2 center, Vector2 forward, float range, float allowedAngle, WeaponDataSO weaponData)
     {
-        if (renderer == null)
+        if (renderer == null || !ShouldRenderWeaponArc(weaponData))
         {
             return;
         }
 
         float clampedAngle = Mathf.Clamp(allowedAngle, 1f, 360f);
-        int segments = Mathf.Max(16, weaponArcSegments);
-        renderer.startWidth = weaponArcLineWidth;
-        renderer.endWidth = weaponArcLineWidth;
-        Color arcColor = ResolveArcColor();
-        renderer.startColor = arcColor;
-        renderer.endColor = arcColor;
-        renderer.sortingOrder = weaponArcSortingOrder;
+        int segments = GetWeaponArcSegments(weaponData);
+        ApplyArcStyle(renderer, weaponData);
         renderer.gameObject.SetActive(true);
 
         if (clampedAngle >= 359.5f)
@@ -1417,10 +1400,60 @@ public sealed class TargetingController : MonoBehaviour
         renderer.SetPosition(totalPoints - 1, new Vector3(center.x, center.y, 0f));
     }
 
-    private Color ResolveArcColor()
+    private static bool ShouldRenderWeaponArc(WeaponDataSO weaponData)
     {
-        Color color = weaponArcColor;
-        color.a = Mathf.Clamp01(weaponArcAlpha);
+        return weaponData != null && weaponData.arcVisual != null && weaponData.arcVisual.enabled;
+    }
+
+    private static float GetWeaponBaseRange(WeaponDataSO weaponData)
+    {
+        if (weaponData == null)
+        {
+            return 0f;
+        }
+
+        return weaponData.maxRange > 0f
+            ? weaponData.maxRange
+            : (weaponData.projectileMaxDistance > 0f ? weaponData.projectileMaxDistance : 6f);
+    }
+
+    private static int GetWeaponArcSegments(WeaponDataSO weaponData)
+    {
+        return weaponData != null && weaponData.arcVisual != null
+            ? Mathf.Max(16, weaponData.arcVisual.segments)
+            : 72;
+    }
+
+    private static void ApplyArcStyle(LineRenderer renderer, WeaponDataSO weaponData)
+    {
+        if (renderer == null)
+        {
+            return;
+        }
+
+        float lineWidth = weaponData != null && weaponData.arcVisual != null
+            ? Mathf.Max(0.005f, weaponData.arcVisual.lineWidth)
+            : 0.03f;
+        Color arcColor = ResolveArcColor(weaponData);
+        int sortingOrder = weaponData != null && weaponData.arcVisual != null
+            ? weaponData.arcVisual.sortingOrder
+            : 18;
+
+        renderer.startWidth = lineWidth;
+        renderer.endWidth = lineWidth;
+        renderer.startColor = arcColor;
+        renderer.endColor = arcColor;
+        renderer.sortingOrder = sortingOrder;
+    }
+
+    private static Color ResolveArcColor(WeaponDataSO weaponData)
+    {
+        Color color = weaponData != null && weaponData.arcVisual != null
+            ? weaponData.arcVisual.color
+            : new Color(0.5f, 0.95f, 1f, 1f);
+        color.a = weaponData != null && weaponData.arcVisual != null
+            ? Mathf.Clamp01(weaponData.arcVisual.alpha)
+            : 0.5f;
         return color;
     }
 

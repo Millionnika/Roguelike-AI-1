@@ -1,1 +1,1 @@
-v0.6.124-spacecombat-inspector-utf8.fix
+﻿v0.6.125-autopilot-weapon-arc-refactor.fix

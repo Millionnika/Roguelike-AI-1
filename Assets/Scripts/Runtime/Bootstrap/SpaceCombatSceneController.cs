@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
@@ -95,15 +95,14 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private CombatSceneReferences combatSceneReferences;
     [Header("Данные")]
     [Tooltip("Список кораблей, доступных игроку для выбора в стартовом меню.")]
- Ð¸Ð³ÑÐ¾ÐºÑ Ð´Ð»Ñ Ð²ÑÐ±Ð¾ÑÐ° Ð² ÑÑÐ°ÑÑÐ¾Ð²Ð¾Ð¼ Ð¼ÐµÐ½Ñ.")]
+    [SerializeField] private List<ShipDataSO> availableShips = new List<ShipDataSO>();
     [Tooltip("Ручной таймлайн для тестирования боя. Используется как резервный вариант, если RunManager не имеет выбранной EncounterSO с WaveTimelineSO.")]
-    [Tooltip("Ð ÑÑÐ½Ð¾Ð¹ ÑÐ°Ð¹Ð¼Ð»Ð°Ð¹Ð½ Ð´Ð»Ñ ÑÐµÑÑÐ¸ÑÐ¾Ð²Ð°Ð½Ð¸Ñ Ð±Ð¾Ñ. ÐÑÐ¿Ð¾Ð»ÑÐ·ÑÐµÑÑÑ ÐºÐ°Ðº ÑÐµÐ·ÐµÑÐ²Ð½ÑÐ¹ Ð²Ð°ÑÐ¸Ð°Ð½Ñ, ÐµÑÐ»Ð¸ RunManager Ð½Ðµ Ð¸Ð¼ÐµÐµÑ Ð²ÑÐ±ÑÐ°Ð½Ð½Ð¾Ð¹ EncounterSO Ñ WaveTimelineSO.")]
     [SerializeField] public WaveTimelineSO currentTimeline;
     [SerializeField, HideInInspector] private List<EncounterSO> testNextEncounters = new List<EncounterSO>();
     [Header("Фон")]
     [Tooltip("Legacy-настройки слоев фона. Используются только как резерв для BackgroundController, чтобы не потерять старые настройки сцены при переносе.")]
+    [SerializeField] private List<BackgroundLayerConfig> backgroundLayers = new List<BackgroundLayerConfig>();
     [Header("Базы и цель сектора")]
-    [Header("ÐÐ°Ð·Ñ Ð¸ ÑÐµÐ»Ñ ÑÐµÐºÑÐ¾ÑÐ°")]
     [Tooltip("Префаб пиратской базы.")]
     [SerializeField] private GameObject pirateBasePrefab;
     [Tooltip("Префаб рейдерской базы.")]
@@ -147,8 +146,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [Tooltip("Вертикальный оффсет world-текста отсчета над порталом.")]
     [SerializeField, Min(0f)] private float homePortalCountdownTextHeight = 2.8f;
     [Tooltip("Размер world-текста отсчета портала.")]
+    [SerializeField, Min(0.2f)] private float homePortalCountdownTextSize = 5.2f;
     [Header("Автоприцел игрока")]
-    [Header("ÐÐ²ÑÐ¾Ð¿ÑÐ¸ÑÐµÐ» Ð¸Ð³ÑÐ¾ÐºÐ°")]
     [Tooltip("Если игрок не выбрал цель вручную, корабль автоматически берет ближайшую цель в радиусе поражения.")]
     [SerializeField] private bool autoAcquireTargetInWeaponRange = true;
     [Tooltip("Если включено, корпус корабля автоматически доворачивается в сторону выбранной цели. По умолчанию выключено, чтобы сохранить приоритет ручного управления.")]
@@ -160,8 +159,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [Tooltip("Скорость плавного доворота корпуса игрока к цели (град/сек).")]
     [SerializeField, Min(10f)] private float playerAimTurnSpeed = 140f;
     [Tooltip("Сила лечения союзной базы за тик.")]
+    [SerializeField, Range(0f, 1f)] private float alliedBaseHealStrength = 0.2f;
     [Tooltip("Кулдаун лечения союзной базы (секунды).")]
-    [Tooltip("ÐÑÐ»Ð´Ð°ÑÐ½ Ð»ÐµÑÐµÐ½Ð¸Ñ ÑÐ¾ÑÐ·Ð½Ð¾Ð¹ Ð±Ð°Ð·Ñ (ÑÐµÐºÑÐ½Ð´Ñ).")]
     [SerializeField, Min(1f)] private float alliedBaseHealCooldown = 30f;
     [Header("Shield Visuals")]
     [Tooltip("Амплитуда пульсации прозрачности щита (fallback, если ShipShieldVisual не назначен).")]
@@ -263,6 +262,34 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     internal IReadOnlyList<EnemyBaseLair> ActiveEnemyBases => activeEnemyBases;
     internal IReadOnlyList<AlliedRepairBase> ActiveAlliedBases => activeAlliedBases;
     internal Transform ActivePortalTransform => gateTransform != null && gateTransform.gameObject.activeInHierarchy ? gateTransform : null;
+    internal TargetingController TargetingControllerRuntime => targetingController;
+    internal PlayerModuleController PlayerModuleControllerRuntime => playerModuleController;
+    internal IMovementService MovementServiceRuntime => movementService;
+    internal Transform WorldRootRuntime => worldRoot;
+    internal Sprite ScanPulseSpriteRuntime => scanPulseSprite;
+    internal float SectorPatrolAggroRadiusRuntime => SectorPatrolAggroRadius;
+    internal float AutoApproachInputGraceRuntime => autoApproachInputGrace;
+    internal float TimeSinceManualMoveInputRuntime
+    {
+        get => timeSinceManualMoveInput;
+        set => timeSinceManualMoveInput = value;
+    }
+    internal bool SuppressPointerMovementUntilReleaseRuntime
+    {
+        get => suppressPointerMovementUntilRelease;
+        set => suppressPointerMovementUntilRelease = value;
+    }
+    internal bool AutoApproachCommandActive
+    {
+        get => autoApproachCommandActive;
+        set => autoApproachCommandActive = value;
+    }
+    internal float AutoPilotRetargetDelayTimerRuntime
+    {
+        get => autoPilotRetargetDelayTimer;
+        set => autoPilotRetargetDelayTimer = value;
+    }
+    internal PlayerShip ResolveActivePlayerForAutoPilot() => ResolveActivePlayer();
 #if UNITY_EDITOR
 #endif
     private void LogMessage(string message, string kind = "info")

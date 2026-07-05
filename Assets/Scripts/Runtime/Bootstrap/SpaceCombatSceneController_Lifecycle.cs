@@ -36,17 +36,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         combatCameraController?.SetTarget(currentPlayer != null ? currentPlayer.Transform : null);
         combatAudioController?.SetPlayerTransform(currentPlayer != null ? currentPlayer.Transform : null);
 
-        if (autoPilotEnabled)
-        {
-            autoApproachCommandActive = false;
-            movementService?.ResetState();
-            playerModuleController?.EnableAutopilotCombatModules();
-            targetingController?.ClearManualAutoApproachRequest();
-            if (currentPlayer != null)
-            {
-                UpdateAutoPilotTarget(currentPlayer);
-            }
-        }
+        autoPilotController?.RefreshForPlayer(currentPlayer);
     }
 
     private void Awake()
@@ -148,7 +138,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private string Localize(string key)
     {
-        return localizationService.Localize(key, currentLanguage == LanguageOption.RU);
+        // Р вЂєР С•Р С”Р В°Р В»Р С‘Р В·Р В°РЎвЂ Р С‘РЎРЏ Р Р…Р Вµ Р Т‘Р С•Р В»Р В¶Р Р…Р В° Р В»Р С•Р СР В°РЎвЂљРЎРЉ Р В±Р С•Р ВµР Р†Р С•Р в„– РЎвЂ Р С‘Р С”Р В», Р ВµРЎРѓР В»Р С‘ РЎРѓР ВµРЎР‚Р Р†Р С‘РЎРѓ Р ВµРЎвЂ°РЎвЂ Р Р…Р Вµ Р С—Р С•Р Т‘Р Р…РЎРЏР В»РЎРѓРЎРЏ.
+        localizationService ??= new SpaceCombatLocalizationService();
+        return localizationService != null
+            ? localizationService.Localize(key, currentLanguage == LanguageOption.RU)
+            : key;
     }
 
     private void ApplyPerformanceSettings()
@@ -226,13 +220,43 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         int totalDamage = Mathf.RoundToInt(Mathf.Max(0f, result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage));
         if (totalDamage > 0)
         {
-            ReportCombatLog(enemy.Id + " " + totalDamage, "hit");
+            string targetName = string.IsNullOrWhiteSpace(enemy.Type) ? enemy.Id : enemy.Type;
+            if (info.SourceFaction == CombatFaction.Player)
+            {
+                enemy.TotalDamageContributed += totalDamage;
+                if (IsPlayerDamageSource(info))
+                {
+                    enemy.PlayerDamageContributed += totalDamage;
+                    ReportCombatLog(targetName + "|" + totalDamage, "player_damage_out");
+                }
+                else
+                {
+                    ReportCombatLog(targetName + "|" + totalDamage, "ally_damage_out");
+                }
+            }
         }
     }
 
     internal void ReportCombatLog(string message, string kind = "info")
     {
         LogMessage(message, kind);
+    }
+
+    private bool IsPlayerDamageSource(DamageInfo info)
+    {
+        if (info.Source == null || player == null || player.Transform == null)
+        {
+            return false;
+        }
+
+        Transform sourceTransform = info.Source.transform;
+        if (sourceTransform == null)
+        {
+            return false;
+        }
+
+        Transform playerTransform = player.Transform;
+        return sourceTransform == playerTransform || sourceTransform.IsChildOf(playerTransform);
     }
 
     private void NotifyEquipmentStateChanged()
@@ -244,3 +268,6 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         RefreshEquipmentUi();
     }
 }
+
+
+
