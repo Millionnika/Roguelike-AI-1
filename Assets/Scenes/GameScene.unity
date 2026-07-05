@@ -8083,7 +8083,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &175561622
 RectTransform:
   m_ObjectHideFlags: 0
@@ -21760,7 +21760,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &510798041
 RectTransform:
   m_ObjectHideFlags: 0
@@ -29938,7 +29938,7 @@ MonoBehaviour:
   guaranteedFirstKillModulePickupPrefab: {fileID: 494221603881980090, guid: ad1078704715aef4ea39f9080d6f5bb1, type: 3}
   sectorObjectiveController: {fileID: 675292953}
   shieldHitMaterial: {fileID: 2100000, guid: 71a9d536da93c3e4e83865c153fe07dc, type: 2}
-  startDirectlyFromExternalMenu: 1
+  startDirectlyFromExternalMenu: 0
   mainMenuSceneName: MainMenuScene
   combatSceneReferences: {fileID: 675292952}
   availableShips:
@@ -29971,9 +29971,9 @@ MonoBehaviour:
   enemyBaseSpawnCycleInterval: 8
   enemyBaseSpawnStartDelay: 2
   alliedRepairBasePrefab: {fileID: 3094615717209441759, guid: 665785481a9450649aaaab1d5aa13f6c, type: 3}
-  spawnAlliedRepairBase: 0
+  spawnAlliedRepairBase: 1
   alliedBaseSpawnRadius: 14
-  forceHomeSectorSafeZone: 0
+  forceHomeSectorSafeZone: 1
   homePortalSpawnRadius: 18
   homePortalInteractDistance: 4.5
   homePortalCountdownDuration: 3
@@ -78429,7 +78429,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1581747108
 RectTransform:
   m_ObjectHideFlags: 0
