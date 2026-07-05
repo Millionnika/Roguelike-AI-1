@@ -386,7 +386,22 @@ public sealed class CombatLogPresenter : MonoBehaviour
 
         if (scrollRect != null)
         {
-            scrollRect.gameObject.SetActive(expanded);
+            GameObject scrollObject = scrollRect.gameObject;
+            bool scrollIsPanelRoot = panelRect != null && scrollObject == panelRect.gameObject;
+            if (!scrollIsPanelRoot)
+            {
+                scrollObject.SetActive(expanded);
+            }
+        }
+
+        if (scrollRect != null && scrollRect.viewport != null)
+        {
+            scrollRect.viewport.gameObject.SetActive(expanded);
+        }
+
+        if (contentRect != null)
+        {
+            contentRect.gameObject.SetActive(expanded);
         }
 
         if (panelBackground != null)
