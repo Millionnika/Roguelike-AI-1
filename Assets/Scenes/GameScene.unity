@@ -30410,7 +30410,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ef55845464781484e987a32d8c387c97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EncounterFlowController
-  runPreset: {fileID: 0}
+  runPreset: {fileID: 11400000, guid: 38bebd538e0308443ab1921d1c25d736, type: 2}
   runManager: {fileID: 0}
   runMapDirector: {fileID: 0}
   runEventDirector: {fileID: 0}

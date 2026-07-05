@@ -255,12 +255,23 @@ public partial class SpaceCombatSceneController
         }
 
         TrySnapPlayerToCurrentSector();
+        bool isHomeSector = IsHomeSectorActive();
         SpawnSectorBases();
-        BeginAutoPilotSectorAnalysis();
-        BeginCurrentEncounterObjective();
+        if (!isHomeSector)
+        {
+            BeginAutoPilotSectorAnalysis();
+            BeginCurrentEncounterObjective();
+        }
+        else
+        {
+            sectorObjectiveController?.CleanupObjective();
+        }
         encounterStartHullPercent = player != null ? player.HullPercent : 1f;
         LogMessage(Localize("log_launch") + availableShips[selectedShipIndex].displayName);
-        LogMessage(Localize("log_sector_scan"));
+        if (!isHomeSector)
+        {
+            LogMessage(Localize("log_sector_scan"));
+        }
 
         if (autoPilotEnabled && player != null && player.Transform != null)
         {
