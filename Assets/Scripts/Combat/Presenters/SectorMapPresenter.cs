@@ -325,14 +325,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
             Image image = buttonObject.GetComponent<Image>();
             image.sprite = GetCircleSprite();
-            image.type = Image.Type.Simple;
             image.color = ResolveNodeColor(node);
-
-            Sprite nodeIcon = ResolveNodeIcon(node);
-            if (nodeIcon != null)
-            {
-                CreateNodeIconOverlay(buttonObject.transform, nodeIcon);
-            }
 
             Button button = buttonObject.GetComponent<Button>();
             bool clickable = reachableSet.Contains(node) && node.encounter != null && !node.visited && !node.completed && !node.locked;
@@ -360,24 +353,6 @@ public sealed class SectorMapPresenter : MonoBehaviour
             lRect.sizeDelta = new Vector2(nodeSize * 4f, 38f);
             lRect.anchoredPosition = new Vector2(0f, -nodeSize * 0.55f);
         }
-    }
-
-    private void CreateNodeIconOverlay(Transform parent, Sprite icon)
-    {
-        if (parent == null || icon == null)
-        {
-            return;
-        }
-
-        Image iconImage = CreateImage("Icon", parent, Color.white);
-        iconImage.sprite = icon;
-        iconImage.preserveAspect = true;
-        iconImage.raycastTarget = false;
-
-        RectTransform rect = iconImage.rectTransform;
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(nodeSize * 0.58f, nodeSize * 0.58f);
-        rect.anchoredPosition = Vector2.zero;
     }
 
     private Color ResolveNodeColor(SectorMapNode node)
@@ -759,24 +734,21 @@ public sealed class SectorMapPresenter : MonoBehaviour
             return runtimeCircleSprite;
         }
 
-        const int size = 64;
+        const int size = 32;
         Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
         texture.name = "SectorMapNodeCircle";
         Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
         float radius = size * 0.46f;
-        float edge = 1.75f;
         for (int y = 0; y < size; y++)
         {
             for (int x = 0; x < size; x++)
             {
                 float d = Vector2.Distance(new Vector2(x, y), center);
-                float a = 1f - Mathf.SmoothStep(radius - edge, radius + edge, d);
+                float a = d <= radius ? 1f : 0f;
                 texture.SetPixel(x, y, new Color(1f, 1f, 1f, a));
             }
         }
 
-        texture.filterMode = FilterMode.Bilinear;
-        texture.wrapMode = TextureWrapMode.Clamp;
         texture.Apply();
         runtimeCircleSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
         runtimeCircleSprite.name = "SectorMapNodeCircle";

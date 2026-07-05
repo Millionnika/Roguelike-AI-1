@@ -23,12 +23,12 @@ public sealed class CombatSceneReferences : MonoBehaviour
     [SerializeField] private RectTransform joystickAreaRect;
     [SerializeField] private Image joystickKnobImage;
 
-    [Header("Shared Graphics")]
+    [Header("Общая графика")]
     [SerializeField] private Font uiFont;
     [SerializeField] private Sprite squareSprite;
     [SerializeField] private Sprite circleSprite;
     [SerializeField] private Sprite ringSprite;
-    [SerializeField, Tooltip("Картинка для пульса сканирования и ремонтной ауры. Если пусто, используется кольцо по умолчанию.")]
+    [SerializeField, Tooltip("Картинка для пульса сканирования сектора и общей ремонтной ауры. Если поле пустое, используется кольцо по умолчанию.")]
     private Sprite scanPulseSprite;
 
     public Camera MainCamera => mainCamera;
