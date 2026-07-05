@@ -34,6 +34,7 @@ public partial class SpaceCombatSceneController
         scanPulseSprite = combatSceneReferences != null && combatSceneReferences.ScanPulseSprite != null
             ? combatSceneReferences.ScanPulseSprite
             : ringSprite;
+        scanPulseRadius = combatSceneReferences != null ? combatSceneReferences.ScanPulseRadius : 0f;
     }
 
     private void CreateStarterShips()

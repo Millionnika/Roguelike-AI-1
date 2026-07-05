@@ -520,7 +520,7 @@ internal sealed class AutoPilotController
             activePlayer.Transform.position,
             new Color(0.25f, 0.85f, 1f, 0.46f),
             Mathf.Max(0.35f, duration),
-            owner.SectorPatrolAggroRadiusRuntime,
+            owner.ScanPulseRadiusRuntime,
             0.08f,
             41,
             owner.ScanPulseSpriteRuntime);

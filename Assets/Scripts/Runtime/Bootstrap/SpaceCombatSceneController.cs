@@ -210,6 +210,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private Sprite circleSprite;
     private Sprite ringSprite;
     private Sprite scanPulseSprite;
+    private float scanPulseRadius;
     private int wave = 1;
     private bool gameOver;
     private bool gameStarted;
@@ -267,6 +268,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     internal IMovementService MovementServiceRuntime => movementService;
     internal Transform WorldRootRuntime => worldRoot;
     internal Sprite ScanPulseSpriteRuntime => scanPulseSprite;
+    internal float ScanPulseRadiusRuntime => scanPulseRadius > 0f ? scanPulseRadius : SectorPatrolAggroRadius;
     internal float SectorPatrolAggroRadiusRuntime => SectorPatrolAggroRadius;
     internal float AutoApproachInputGraceRuntime => autoApproachInputGrace;
     internal float TimeSinceManualMoveInputRuntime
