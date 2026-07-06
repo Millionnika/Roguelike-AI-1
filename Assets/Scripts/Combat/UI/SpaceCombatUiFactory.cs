@@ -4,13 +4,17 @@ using UnityEngine.UI;
 
 internal sealed class SpaceCombatUiFactory : ISpaceCombatUiFactory
 {
+    private const int MinimumReadableFontSize = 12;
+
     public Image CreateImage(string objectName, Transform parent, Sprite squareSprite, Color color)
     {
         GameObject go = new GameObject(objectName, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
         Image image = go.GetComponent<Image>();
         image.sprite = squareSprite;
-        image.type = Image.Type.Simple;
+        image.type = squareSprite != null && squareSprite.border.sqrMagnitude > 0f
+            ? Image.Type.Sliced
+            : Image.Type.Simple;
         image.color = color;
         return image;
     }
@@ -31,12 +35,14 @@ internal sealed class SpaceCombatUiFactory : ISpaceCombatUiFactory
         go.transform.SetParent(parent, false);
         TMP_Text text = go.GetComponent<TMP_Text>();
         text.text = content;
-        text.fontSize = fontSize;
+        text.fontSize = Mathf.Max(fontSize, MinimumReadableFontSize);
         text.fontStyle = fontStyle == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal;
         text.color = color;
         text.alignment = TextAlignmentOptions.MidlineLeft;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Overflow;
+        text.outlineWidth = 0.12f;
+        text.outlineColor = new Color(0f, 0f, 0f, 0.78f);
         text.raycastTarget = false;
         return text;
     }

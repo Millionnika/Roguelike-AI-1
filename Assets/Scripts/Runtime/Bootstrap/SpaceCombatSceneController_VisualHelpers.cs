@@ -9,6 +9,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 {
     private Sprite CreateFilledSprite(int width, int height, Func<int, int, int, Color> generator)
     {
+        return CreateFilledSprite(width, height, generator, Vector4.zero);
+    }
+
+    private Sprite CreateFilledSprite(int width, int height, Func<int, int, int, Color> generator, Vector4 border)
+    {
         Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
         for (int y = 0; y < height; y++)
         {
@@ -21,7 +26,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         texture.filterMode = FilterMode.Point;
         texture.wrapMode = TextureWrapMode.Clamp;
         texture.Apply();
-        return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f);
+        return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
     }
 
     private string NextEnemyId()

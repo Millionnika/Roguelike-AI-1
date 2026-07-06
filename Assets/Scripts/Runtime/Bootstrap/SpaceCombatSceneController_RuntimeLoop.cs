@@ -201,6 +201,7 @@ public partial class SpaceCombatSceneController
 
         gameStarted = true;
         gameOver = false;
+        playerDeathExplosionSpawned = false;
         gamePaused = false;
         pauseSettingsOpened = false;
         pendingConfirmAction = ConfirmAction.None;
@@ -636,6 +637,7 @@ public partial class SpaceCombatSceneController
 
         gameStarted = false;
         gameOver = false;
+        playerDeathExplosionSpawned = false;
         gamePaused = false;
         EnsurePlayerProgressionController();
         playerProgressionController?.ResetRunState();
@@ -1332,6 +1334,12 @@ public partial class SpaceCombatSceneController
     {
         if (!player.IsAlive())
         {
+            if (!playerDeathExplosionSpawned && player.Transform != null)
+            {
+                playerDeathExplosionSpawned = true;
+                ShipDeathExplosionVfx.Spawn(player.Transform.position, ResolvePlayerVisualRadius(player));
+            }
+
             gameOver = true;
             ShowGameOverPanel(true);
             LogMessage(Localize("log_hull_breach"), "critical");
@@ -1343,6 +1351,24 @@ public partial class SpaceCombatSceneController
         player.UpdatePassiveRecovery(deltaTime);
         player.HitFlashTimer = Mathf.Max(0f, player.HitFlashTimer - deltaTime * 3.6f);
         player.ThrusterPulse += deltaTime * (2.4f + player.Velocity.magnitude * 0.4f);
+    }
+
+    private static float ResolvePlayerVisualRadius(PlayerShip activePlayer)
+    {
+        if (activePlayer == null || activePlayer.Transform == null)
+        {
+            return 1f;
+        }
+
+        SpriteRenderer renderer = activePlayer.Transform.GetComponentInChildren<SpriteRenderer>(true);
+        if (renderer != null)
+        {
+            Bounds bounds = renderer.bounds;
+            return Mathf.Max(bounds.extents.x, bounds.extents.y, 0.7f);
+        }
+
+        Vector3 scale = activePlayer.Transform.lossyScale;
+        return Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), 0.7f);
     }
 
     private void UpdateCombat(float deltaTime)

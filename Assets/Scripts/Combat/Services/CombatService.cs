@@ -1396,6 +1396,7 @@ internal sealed class CombatService : ICombatService
         context.Player.AddExperience(playerReward);
         if (enemy.Transform != null)
         {
+            ShipDeathExplosionVfx.Spawn(enemy.Transform.position, ResolveEnemyVisualRadius(enemy));
             context.SpawnScrapPickup?.Invoke(enemy.Transform.position, enemy);
         }
         context.Enemies.Remove(enemy);
@@ -1421,6 +1422,28 @@ internal sealed class CombatService : ICombatService
         {
             levelUpRequested = true;
         }
+    }
+
+    private static float ResolveEnemyVisualRadius(EnemyShip enemy)
+    {
+        if (enemy == null)
+        {
+            return 0.8f;
+        }
+
+        if (enemy.BodyRenderer != null)
+        {
+            Bounds bounds = enemy.BodyRenderer.bounds;
+            return Mathf.Max(bounds.extents.x, bounds.extents.y, 0.55f);
+        }
+
+        if (enemy.Transform != null)
+        {
+            Vector3 scale = enemy.Transform.lossyScale;
+            return Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), 0.55f);
+        }
+
+        return 0.8f;
     }
 }
 

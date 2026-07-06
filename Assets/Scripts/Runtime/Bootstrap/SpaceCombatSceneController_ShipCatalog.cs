@@ -7,7 +7,7 @@ public partial class SpaceCombatSceneController
     private void CreateSprites()
     {
         uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        squareSprite = CreateFilledSprite(2, 2, (x, y, size) => Color.white);
+        squareSprite = CreateFilledSprite(8, 8, (x, y, size) => Color.white, new Vector4(2f, 2f, 2f, 2f));
         circleSprite = CreateFilledSprite(64, 64, (x, y, size) =>
         {
             Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);

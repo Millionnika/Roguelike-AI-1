@@ -851,6 +851,7 @@ private void CreateStatusLabel(Transform parent)
         go.transform.SetParent(parent, false);
         Image image = go.GetComponent<Image>();
         image.color = color;
+        image.type = Image.Type.Simple;
         return image;
     }
 
@@ -860,9 +861,13 @@ private void CreateStatusLabel(Transform parent)
         go.transform.SetParent(parent, false);
         TMP_Text text = go.GetComponent<TMP_Text>();
         text.text = content;
-        text.fontSize = size;
+        text.fontSize = IsCompactHudText(name) ? size : Mathf.Max(size, 12);
         text.fontStyle = style;
         text.color = Color.white;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Overflow;
+        text.outlineWidth = 0.12f;
+        text.outlineColor = new Color(0f, 0f, 0f, 0.78f);
         return text;
     }
 
@@ -872,7 +877,7 @@ private void CreateStatusLabel(Transform parent)
         go.transform.SetParent(parent, false);
         TMP_Text text = go.GetComponent<TMP_Text>();
         text.text = content;
-        text.fontSize = size;
+        text.fontSize = IsCompactHudText(name) ? size : Mathf.Max(size, 12);
         text.fontStyle = style == FontStyle.Bold
             ? FontStyles.Bold
             : style == FontStyle.Italic
@@ -881,7 +886,16 @@ private void CreateStatusLabel(Transform parent)
                     ? FontStyles.Bold | FontStyles.Italic
                     : FontStyles.Normal;
         text.color = color;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Overflow;
+        text.outlineWidth = 0.12f;
+        text.outlineColor = new Color(0f, 0f, 0f, 0.78f);
         return text;
+    }
+
+    private static bool IsCompactHudText(string name)
+    {
+        return name == "Key" || name == "Label";
     }
 
     private static void AddOutline(GameObject target, Color color)

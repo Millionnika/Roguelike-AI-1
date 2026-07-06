@@ -1,0 +1,924 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+public partial class SpaceCombatSceneController
+{
+    private void RefreshLocalizedTexts()
+    {
+        combatHudPresenter?.RefreshLocalizedTexts();
+        pauseMenuPresenter?.RefreshLocalizedTexts();
+        perkSelectionPresenter?.RefreshLocalizedTexts();
+        gameOverPresenter?.RefreshLocalizedTexts();
+        confirmationDialogPresenter?.RefreshLocalizedTexts();
+        RefreshAutoPilotButton();
+
+        RefreshStartMenuPresenter();
+    }
+
+    private void ShowStartMenu(bool show)
+    {
+        if (show)
+        {
+            startMenuPresenter?.Show();
+            RefreshStartMenuPresenter();
+        }
+        else
+        {
+            startMenuPresenter?.Hide();
+        }
+    }
+
+    private void RefreshStartMenuPresenter()
+    {
+        if (startMenuPresenter == null)
+        {
+            return;
+        }
+
+        startMenuPresenter.Refresh(
+            availableShips,
+            selectedShipIndex,
+            false,
+            currentLanguage == LanguageOption.RU,
+            selectedFpsIndex,
+            useVirtualJoystick,
+            Mathf.RoundToInt(masterVolume * 100f));
+    }
+
+    private void BuildHud()
+    {
+        EnsureEventSystemForHud();
+        Transform uiRoot = ResolveInspectorUiRoot();
+        GameObject canvasObject = uiRoot.gameObject;
+        hudCanvas = canvasObject.GetComponent<Canvas>();
+        if (hudCanvas == null)
+        {
+            hudCanvas = canvasObject.AddComponent<Canvas>();
+        }
+        hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+        bool hasAuthoredHud = HasAuthoredInspectorHud(uiRoot);
+        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+        if (scaler == null)
+        {
+            scaler = canvasObject.AddComponent<CanvasScaler>();
+        }
+        if (!hasAuthoredHud)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1400f, 900f);
+            scaler.matchWidthOrHeight = 0.6f;
+        }
+
+        if (canvasObject.GetComponent<GraphicRaycaster>() == null)
+        {
+            canvasObject.AddComponent<GraphicRaycaster>();
+        }
+
+        combatSceneReferences?.SetHudCanvas(hudCanvas);
+
+        if (CombatSceneUiBinder.HasAuthoredInspectorHud(uiRoot))
+        {
+            EnsureCombatHudPresenter();
+            EnsureCombatLogPresenter();
+            combatHudPresenter.BindOrBuild(uiRoot);
+            equipmentUiController = combatHudPresenter.EquipmentUiController;
+            statusText = combatHudPresenter.StatusText;
+            combatSceneReferences?.SetStatusText(statusText);
+            EnsurePauseMenuPresenter();
+            pauseMenuPresenter.Bind(uiRoot);
+            BindAutoPilotButton(uiRoot);
+            CreateEquipmentMenuButton(uiRoot);
+            EnsurePerkSelectionPresenter();
+            perkSelectionPresenter.Bind(uiRoot);
+            EnsureGameOverPresenter();
+            gameOverPresenter.Bind(uiRoot);
+            EnsureConfirmationDialogPresenter();
+            confirmationDialogPresenter.Bind(uiRoot);
+            EnsureStartMenuPresenter();
+            startMenuPresenter.Bind(uiRoot, availableShips);
+            if (!CombatSceneUiBinder.BindCombatLogPanel(uiRoot, combatLogPresenter, combatSceneReferences))
+            {
+                CreateCombatLogPanel(uiRoot);
+            }
+            CombatSceneUiBinder.BindGateHint(uiRoot, combatSceneReferences);
+            CombatSceneUiBinder.BindModulePanel(uiRoot, playerModuleController, combatSceneReferences);
+            CombatSceneUiBinder.BindVirtualJoystick(uiRoot, combatSceneReferences);
+            gateHintText = combatSceneReferences != null ? combatSceneReferences.GateHintText : null;
+            statusText = combatSceneReferences != null ? combatSceneReferences.StatusText : statusText;
+            joystickHintText = combatSceneReferences != null ? combatSceneReferences.JoystickHintText : null;
+            joystickRootObject = combatSceneReferences != null ? combatSceneReferences.JoystickRootObject : null;
+            modulePanelRect = combatSceneReferences != null ? combatSceneReferences.ModulePanelRect : null;
+            joystickAreaRect = combatSceneReferences != null ? combatSceneReferences.JoystickAreaRect : null;
+            joystickKnobImage = combatSceneReferences != null ? combatSceneReferences.JoystickKnobImage : null;
+            EnsureMinimapController();
+            minimapController?.Initialize(player, uiRoot);
+            return;
+        }
+
+        Image rootBackground = CreateImage("Frame", uiRoot, new Color(0.01f, 0.015f, 0.02f, 0f));
+        RectTransform rootRect = rootBackground.rectTransform;
+        rootRect.anchorMin = Vector2.zero;
+        rootRect.anchorMax = Vector2.one;
+        rootRect.offsetMin = Vector2.zero;
+        rootRect.offsetMax = Vector2.zero;
+
+        EnsureCombatHudPresenter();
+        combatHudPresenter.BindOrBuild(uiRoot);
+        equipmentUiController = combatHudPresenter.EquipmentUiController;
+        statusText = combatHudPresenter.StatusText;
+        CreateCombatLogPanel(uiRoot);
+        CreateGateHint(uiRoot);
+        CreateModuleHud(uiRoot);
+        EnsurePauseMenuPresenter();
+        pauseMenuPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
+        BindAutoPilotButton(uiRoot);
+        CreateEquipmentMenuButton(uiRoot);
+        CreateStatusLabel(uiRoot);
+        EnsurePerkSelectionPresenter();
+        perkSelectionPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
+        EnsureGameOverPresenter();
+        gameOverPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
+        EnsureConfirmationDialogPresenter();
+        confirmationDialogPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
+        EnsureStartMenuPresenter();
+        startMenuPresenter.Build(uiRoot, availableShips);
+        if (useVirtualJoystick)
+        {
+            CreateVirtualJoystick(uiRoot);
+        }
+
+        EnsureMinimapController();
+        minimapController?.Initialize(player, uiRoot);
+        if (combatSceneReferences != null)
+        {
+            combatSceneReferences.SetGateHintText(gateHintText);
+            combatSceneReferences.SetStatusText(statusText);
+            combatSceneReferences.SetJoystickHintText(joystickHintText);
+            combatSceneReferences.SetJoystickRootObject(joystickRootObject);
+            combatSceneReferences.SetModulePanelRect(modulePanelRect);
+            combatSceneReferences.SetJoystickAreaRect(joystickAreaRect);
+            combatSceneReferences.SetJoystickKnobImage(joystickKnobImage);
+        }
+    }
+
+    private static void EnsureEventSystemForHud()
+    {
+        EventSystem eventSystem = FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include);
+        if (eventSystem == null)
+        {
+            GameObject eventSystemObject = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            eventSystem = eventSystemObject.GetComponent<EventSystem>();
+        }
+
+        if (eventSystem != null && eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+        {
+            eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
+        }
+    }
+
+    private Transform ResolveInspectorUiRoot()
+    {
+        GameObject inspectorUi = FindSceneGameObject("InspectorUI");
+        if (inspectorUi != null)
+        {
+            inspectorUi.SetActive(true);
+            return inspectorUi.transform;
+        }
+
+        GameObject canvasObject = new GameObject("InspectorUI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        return canvasObject.transform;
+    }
+
+    private static GameObject FindSceneGameObject(string objectName)
+    {
+        GameObject activeObject = GameObject.Find(objectName);
+        if (activeObject != null)
+        {
+            return activeObject;
+        }
+
+        GameObject[] allObjects = Resources.FindObjectsOfTypeAll<GameObject>();
+        for (int i = 0; i < allObjects.Length; i++)
+        {
+            GameObject candidate = allObjects[i];
+            if (candidate == null || candidate.name != objectName || !candidate.scene.IsValid())
+            {
+                continue;
+            }
+
+            return candidate;
+        }
+
+        return null;
+    }
+
+    private static bool HasAuthoredInspectorHud(Transform uiRoot)
+    {
+        return uiRoot != null &&
+               (uiRoot.Find("OverviewPanel") != null ||
+                uiRoot.Find("StartMenu") != null ||
+                uiRoot.Find("PlayerStatus") != null ||
+                uiRoot.Find("ModulePanel") != null ||
+                uiRoot.Find("EquipmentPanel") != null ||
+                uiRoot.Find("CombatLog") != null);
+    }
+
+    private void BindCombatLogPanel(Transform uiRoot)
+    {
+        Transform panel = uiRoot.Find("CombatLog");
+        if (panel == null)
+        {
+            CreateCombatLogPanel(uiRoot);
+            return;
+        }
+
+        TMP_Text titleText = FindText(panel, "Label");
+        TMP_Text logText = FindText(panel, "Viewport/Content/Text");
+        Transform content = panel.Find("Viewport/Content");
+        RectTransform contentRect = content != null ? content.GetComponent<RectTransform>() : null;
+        ScrollRect scrollRect = panel.GetComponent<ScrollRect>();
+        if (scrollRect == null)
+        {
+            scrollRect = panel.gameObject.AddComponent<ScrollRect>();
+        }
+
+        Transform viewport = panel.Find("Viewport");
+        scrollRect.viewport = viewport != null ? viewport.GetComponent<RectTransform>() : null;
+        if (titleText == null || logText == null || contentRect == null || scrollRect.viewport == null)
+        {
+            CreateCombatLogPanel(uiRoot);
+            return;
+        }
+        EnsureCombatLogPresenter();
+        combatLogPresenter.Configure(titleText, logText, scrollRect, contentRect);
+    }
+
+    private void BindGateHint(Transform uiRoot)
+    {
+        Transform panel = uiRoot.Find("GateHint");
+        if (panel == null)
+        {
+            CreateGateHint(uiRoot);
+            panel = uiRoot.Find("GateHint");
+        }
+        gateHintText = FindText(panel, "Text");
+    }
+
+    private void BindModulePanel(Transform uiRoot)
+    {
+        Transform panel = uiRoot.Find("ModulePanel");
+        modulePanelRect = panel != null ? panel.GetComponent<RectTransform>() : null;
+        EnsurePlayerModuleController();
+        playerModuleController.BindModuleSlots(modulePanelRect);
+    }
+
+    private void BindVirtualJoystick(Transform uiRoot)
+    {
+        Transform root = uiRoot.Find("VirtualJoystick");
+        joystickRootObject = root != null ? root.gameObject : null;
+        Transform baseTransform = root != null ? root.Find("Base") : null;
+        joystickAreaRect = baseTransform != null ? baseTransform.GetComponent<RectTransform>() : null;
+        joystickKnobImage = FindImage(baseTransform, "Knob");
+        joystickHintText = FindText(baseTransform, "Hint");
+    }
+
+    private static Image FindImage(Transform root, string path)
+    {
+        Transform child = root != null ? root.Find(path) : null;
+        return child != null ? child.GetComponent<Image>() : null;
+    }
+
+    private static TMP_Text FindText(Transform root, string path)
+    {
+        Transform child = root != null ? root.Find(path) : null;
+        return child != null ? child.GetComponent<TMP_Text>() : null;
+    }
+
+    private void CreateCombatLogPanel(Transform parent)
+    {
+        Image panel = CreateImage("CombatLog", parent, new Color(0f, 0.03f, 0.06f, 0.82f));
+        RectTransform rect = panel.rectTransform;
+        rect.anchorMin = new Vector2(0f, 0f);
+        rect.anchorMax = new Vector2(0f, 0f);
+        rect.pivot = new Vector2(0f, 0f);
+        rect.sizeDelta = new Vector2(360f, 200f);
+        rect.anchoredPosition = new Vector2(14f, 14f);
+        AddOutline(panel.gameObject, new Color(0.16f, 0.34f, 0.48f, 1f));
+
+        TMP_Text titleText = CreateText("Label", panel.transform, "COMBAT LOG", 16, FontStyle.Bold, new Color(0.52f, 0.8f, 1f));
+        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -8f), new Vector2(-10f, -30f));
+
+        GameObject viewportObject = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+        viewportObject.transform.SetParent(panel.transform, false);
+        Image viewportImage = viewportObject.GetComponent<Image>();
+        viewportImage.color = new Color(0f, 0f, 0f, 0.01f);
+        viewportImage.raycastTarget = true;
+        Mask viewportMask = viewportObject.GetComponent<Mask>();
+        viewportMask.showMaskGraphic = false;
+        RectTransform viewportRect = viewportObject.GetComponent<RectTransform>();
+        SetAnchoredRect(viewportRect, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 10f), new Vector2(-10f, -36f));
+
+        RectTransform contentRect = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
+        contentRect.SetParent(viewportRect, false);
+        contentRect.anchorMin = new Vector2(0f, 1f);
+        contentRect.anchorMax = new Vector2(1f, 1f);
+        contentRect.pivot = new Vector2(0f, 1f);
+        contentRect.anchoredPosition = Vector2.zero;
+        contentRect.sizeDelta = new Vector2(0f, 160f);
+
+        TMP_Text logText = CreateText("Text", contentRect, string.Empty, 13, FontStyle.Normal, new Color(0.74f, 0.86f, 1f));
+        logText.alignment = TextAlignmentOptions.TopLeft;
+        logText.textWrappingMode = TextWrappingModes.Normal;
+        logText.overflowMode = TextOverflowModes.Overflow;
+        SetAnchoredRect(logText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, new Vector2(0f, -160f));
+
+        ScrollRect scrollRect = panel.gameObject.AddComponent<ScrollRect>();
+        scrollRect.viewport = viewportRect;
+        scrollRect.content = contentRect;
+        EnsureCombatLogPresenter();
+        combatLogPresenter.Configure(titleText, logText, scrollRect, contentRect);
+    }
+
+    private void CreateGateHint(Transform parent)
+    {
+        Image panel = CreateImage("GateHint", parent, new Color(0.04f, 0.11f, 0.17f, 0.88f));
+        RectTransform rect = panel.rectTransform;
+        rect.anchorMin = new Vector2(0f, 0f);
+        rect.anchorMax = new Vector2(0f, 0f);
+        rect.pivot = new Vector2(0f, 0f);
+        rect.sizeDelta = new Vector2(470f, 34f);
+        rect.anchoredPosition = new Vector2(20f, 226f);
+        AddOutline(panel.gameObject, new Color(0.38f, 0.77f, 1f, 1f));
+
+        gateHintText = CreateText("Text", panel.transform, "Warp gate inactive", 14, FontStyle.Bold, new Color(0.76f, 0.9f, 1f));
+        SetAnchoredRect(gateHintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(10f, 6f), new Vector2(-10f, -6f));
+        panel.gameObject.SetActive(false);
+    }
+
+    private void CreateModuleHud(Transform parent)
+    {
+        RectTransform root = new GameObject("ModulePanel", typeof(RectTransform)).GetComponent<RectTransform>();
+        root.SetParent(parent, false);
+        modulePanelRect = root;
+        root.anchorMin = new Vector2(1f, 0f);
+        root.anchorMax = new Vector2(1f, 0f);
+        root.pivot = new Vector2(1f, 0f);
+        root.sizeDelta = new Vector2(360f, 100f);
+        root.anchoredPosition = new Vector2(-310f, 18f);
+
+        for (int i = 0; i < 4; i++)
+        {
+            Image slot = CreateImage("ModuleSlot_" + i, root, new Color(0.05f, 0.1f, 0.14f, 0.92f));
+            RectTransform slotRect = slot.rectTransform;
+            slotRect.anchorMin = new Vector2(0f, 0f);
+            slotRect.anchorMax = new Vector2(0f, 0f);
+            slotRect.pivot = new Vector2(0f, 0f);
+            slotRect.sizeDelta = new Vector2(78f, 78f);
+            slotRect.anchoredPosition = new Vector2(i * 88f, 10f);
+            AddOutline(slot.gameObject, new Color(0.19f, 0.36f, 0.48f, 1f));
+            slot.gameObject.AddComponent<Button>();
+
+            TMP_Text key = CreateText("Key", slot.transform, string.Empty, 6, FontStyle.Bold, Color.white);
+            SetAnchoredRect(key.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f), new Vector2(0f, -28f));
+
+            TMP_Text label = CreateText("Label", slot.transform, string.Empty, 8, FontStyle.Bold, new Color(0.84f, 0.92f, 1f));
+            label.alignment = TextAlignmentOptions.Center;
+            SetAnchoredRect(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(6f, 24f), new Vector2(-6f, -24f));
+
+        }
+
+        EnsurePlayerModuleController();
+        playerModuleController.BindModuleSlots(modulePanelRect);
+    }
+
+    private void CreateVirtualJoystick(Transform parent)
+    {
+        joystickRootObject = new GameObject("VirtualJoystick", typeof(RectTransform));
+        joystickRootObject.transform.SetParent(parent, false);
+        RectTransform root = joystickRootObject.GetComponent<RectTransform>();
+        root.anchorMin = Vector2.zero;
+        root.anchorMax = Vector2.one;
+        root.offsetMin = Vector2.zero;
+        root.offsetMax = Vector2.zero;
+
+        Image baseImage = CreateImage("Base", joystickRootObject.transform, new Color(0.08f, 0.15f, 0.22f, 0.45f));
+        joystickAreaRect = baseImage.rectTransform;
+        joystickAreaRect.anchorMin = new Vector2(0f, 0f);
+        joystickAreaRect.anchorMax = new Vector2(0f, 0f);
+        joystickAreaRect.pivot = new Vector2(0f, 0f);
+        joystickAreaRect.sizeDelta = new Vector2(170f, 170f);
+        joystickAreaRect.anchoredPosition = new Vector2(26f, 26f);
+        AddOutline(baseImage.gameObject, new Color(0.32f, 0.62f, 0.86f, 0.95f));
+        joystickKnobImage = CreateImage("Knob", baseImage.transform, new Color(0.62f, 0.86f, 1f, 0.8f));
+        RectTransform knobRect = joystickKnobImage.rectTransform;
+        knobRect.anchorMin = new Vector2(0.5f, 0.5f);
+        knobRect.anchorMax = new Vector2(0.5f, 0.5f);
+        knobRect.pivot = new Vector2(0.5f, 0.5f);
+        knobRect.sizeDelta = new Vector2(74f, 74f);
+        knobRect.anchoredPosition = Vector2.zero;
+
+        joystickHintText = CreateText("Hint", baseImage.transform, Localize("joystick_hint"), 15, FontStyle.Bold, new Color(0.9f, 0.97f, 1f));
+        joystickHintText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(joystickHintText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -26f), new Vector2(0f, -46f));
+    }
+
+private void CreateStatusLabel(Transform parent)
+    {
+        statusText = CreateText("StatusLabel", parent, "Move: WASD  Select: LMB  Modules: 1-5  Skill: 6  Warp: G", 15, FontStyle.Bold, new Color(0.88f, 0.94f, 1f));
+        if (statusText != null)
+        {
+            RectTransform rect = statusText.rectTransform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(24f, 24f);
+            rect.sizeDelta = new Vector2(520f, 28f);
+        }
+    }
+
+    private void CreateEquipmentMenuButton(Transform parent)
+    {
+        Transform existing = parent.Find("EquipmentMenuButton");
+        if (existing != null)
+        {
+            Button existingButton = existing.GetComponent<Button>();
+            if (existingButton == null)
+            {
+                existingButton = existing.gameObject.AddComponent<Button>();
+            }
+
+            existingButton.onClick.RemoveAllListeners();
+            existingButton.onClick.AddListener(ToggleEquipmentMenu);
+            if (existing.Find("Label") is Transform labelTransform)
+            {
+                TMP_Text label = labelTransform.GetComponent<TMP_Text>();
+                if (label != null)
+                {
+                    label.text = "LOADOUT";
+                }
+            }
+
+            return;
+        }
+
+        UiButtonView button = CreateMenuButton(parent, "EquipmentMenuButton", new Vector2(1f, 1f), new Vector2(-122f, -64f), new Vector2(110f, 40f));
+        if (button.Label != null)
+        {
+            button.Label.text = "LOADOUT";
+            button.Label.fontSize = 16f;
+        }
+
+        Button buttonComponent = button.Rect.GetComponent<Button>();
+        buttonComponent.onClick.RemoveAllListeners();
+        buttonComponent.onClick.AddListener(ToggleEquipmentMenu);
+    }
+
+    private void EnsureEncounterChoiceUi()
+    {
+        if (encounterChoicePresenter != null && encounterChoicePresenter.HasPanel)
+        {
+            return;
+        }
+
+        if (hudCanvas == null)
+        {
+            return;
+        }
+
+        EnsureEncounterChoicePresenter();
+        GameObject panelObject = new GameObject("EncounterChoicePanel", typeof(RectTransform));
+        panelObject.transform.SetParent(hudCanvas.transform, false);
+        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
+        StretchToParent(rootRect);
+
+        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
+        StretchToParent(dim.rectTransform);
+
+        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
+        RectTransform panelRect = panel.rectTransform;
+        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = new Vector2(560f, 360f);
+        AddOutline(panel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
+
+        TMP_Text titleText = CreateText("Title", panel.transform, "Выберите следующую локацию", 28, FontStyle.Bold, Color.white);
+        titleText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
+
+        TMP_Text bodyText = CreateText("Body", panel.transform, string.Empty, 16, FontStyle.Normal, new Color(0.74f, 0.86f, 0.96f));
+        bodyText.alignment = TextAlignmentOptions.Center;
+        bodyText.textWrappingMode = TextWrappingModes.Normal;
+        SetAnchoredRect(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(34f, -76f), new Vector2(-34f, -124f));
+
+        List<Button> buttons = new List<Button>();
+        List<TMP_Text> labels = new List<TMP_Text>();
+        for (int i = 0; i < 3; i++)
+        {
+            UiButtonView buttonView = CreateMenuButton(
+                panel.transform,
+                "encounter_choice_" + (i + 1),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 48f - i * 72f),
+                new Vector2(450f, 58f));
+
+            if (buttonView.Label != null)
+            {
+                buttonView.Label.fontSize = 17f;
+                buttonView.Label.textWrappingMode = TextWrappingModes.Normal;
+            }
+
+            buttons.Add(buttonView.Rect.GetComponent<Button>());
+            labels.Add(buttonView.Label);
+        }
+
+        encounterChoicePresenter.Configure(panelObject, titleText, bodyText, buttons, labels);
+    }
+
+    private void EnsureNonCombatUi()
+    {
+        if (nonCombatEncounterPresenter != null && nonCombatEncounterPresenter.HasPanel)
+        {
+            return;
+        }
+
+        if (hudCanvas == null)
+        {
+            return;
+        }
+
+        EnsureNonCombatEncounterPresenter();
+        GameObject panelObject = new GameObject("NonCombatEncounterPanel", typeof(RectTransform));
+        panelObject.transform.SetParent(hudCanvas.transform, false);
+        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
+        StretchToParent(rootRect);
+
+        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
+        StretchToParent(dim.rectTransform);
+
+        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
+        RectTransform panelRect = panel.rectTransform;
+        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = new Vector2(560f, 320f);
+        AddOutline(panel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
+
+        TMP_Text titleText = CreateText("Title", panel.transform, "Локация", 28, FontStyle.Bold, Color.white);
+        titleText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
+
+        TMP_Text bodyText = CreateText("Body", panel.transform, string.Empty, 17, FontStyle.Normal, new Color(0.82f, 0.92f, 1f));
+        bodyText.alignment = TextAlignmentOptions.Center;
+        bodyText.textWrappingMode = TextWrappingModes.Normal;
+        SetAnchoredRect(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(38f, -84f), new Vector2(-38f, -214f));
+
+        UiButtonView actionButtonView = CreateMenuButton(
+            panel.transform,
+            "non_combat_action",
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0f, -112f),
+            new Vector2(250f, 56f));
+        actionButtonView.Label.text = "Продолжить";
+
+        nonCombatEncounterPresenter.Configure(
+            panelObject,
+            titleText,
+            bodyText,
+            actionButtonView.Rect.GetComponent<Button>(),
+            actionButtonView.Label);
+    }
+
+    private void EnsureRewardChoiceUi()
+    {
+        if (rewardChoicePresenter != null && rewardChoicePresenter.HasPanel)
+        {
+            return;
+        }
+
+        if (hudCanvas == null)
+        {
+            return;
+        }
+
+        EnsureRewardChoicePresenter();
+        GameObject panelObject = new GameObject("RewardChoicePanel", typeof(RectTransform));
+        panelObject.transform.SetParent(hudCanvas.transform, false);
+        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
+        StretchToParent(rootRect);
+
+        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
+        StretchToParent(dim.rectTransform);
+
+        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
+        RectTransform panelRect = panel.rectTransform;
+        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = new Vector2(590f, 330f);
+        AddOutline(panel.gameObject, new Color(0.38f, 0.54f, 0.22f, 1f));
+
+        TMP_Text titleText = CreateText("Title", panel.transform, "Выберите награду", 28, FontStyle.Bold, Color.white);
+        titleText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
+
+        List<Button> buttons = new List<Button>();
+        List<TMP_Text> labels = new List<TMP_Text>();
+        for (int i = 0; i < 3; i++)
+        {
+            UiButtonView buttonView = CreateMenuButton(
+                panel.transform,
+                "reward_choice_" + (i + 1),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 56f - i * 78f),
+                new Vector2(480f, 66f));
+
+            if (buttonView.Label != null)
+            {
+                buttonView.Label.fontSize = 16f;
+                buttonView.Label.textWrappingMode = TextWrappingModes.Normal;
+            }
+
+            buttons.Add(buttonView.Rect.GetComponent<Button>());
+            labels.Add(buttonView.Label);
+        }
+
+        rewardChoicePresenter.Configure(panelObject, titleText, buttons, labels);
+    }
+
+    private UiButtonView CreateMenuButton(Transform parent, string id, Vector2 anchor, Vector2 anchoredPosition, Vector2 size)
+    {
+        Image buttonImage = CreateImage(id, parent, new Color(0.08f, 0.16f, 0.22f, 0.98f));
+        buttonImage.gameObject.AddComponent<Button>();
+        RectTransform rect = buttonImage.rectTransform;
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = anchoredPosition;
+        AddOutline(buttonImage.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
+        EnsureButtonScaleAnimator(buttonImage.gameObject);
+
+        TMP_Text label = CreateText("Label", buttonImage.transform, id, 20, FontStyle.Bold, Color.white);
+        label.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+
+        return new UiButtonView
+        {
+            Id = id,
+            Rect = rect,
+            Background = buttonImage,
+            Label = label
+        };
+    }
+
+    private void HandlePausedInput()
+    {
+        if (HandleConfirmationInput())
+        {
+            return;
+        }
+
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            ResumeRun();
+            return;
+        }
+
+        if (startMenuPresenter != null && startMenuPresenter.IsVisible)
+        {
+            HandleStartMenuInput();
+            return;
+        }
+
+        Vector2 pointerPosition;
+        if (!TryGetPrimaryPointerDown(out pointerPosition))
+        {
+            return;
+        }
+
+        pauseMenuPresenter?.HandlePointerDown(pointerPosition);
+    }
+
+    private void HandleGameOverInput()
+    {
+        if (HandleConfirmationInput())
+        {
+            return;
+        }
+
+        Vector2 pointerPosition;
+        if (!TryGetPrimaryPointerDown(out pointerPosition))
+        {
+            return;
+        }
+
+        gameOverPresenter?.TickInput(pointerPosition);
+    }
+
+    private void ShowGameOverPanel(bool show)
+    {
+        if (show)
+        {
+            gameOverPresenter?.Show();
+        }
+        else
+        {
+            gameOverPresenter?.Hide();
+        }
+    }
+
+    private void ShowPauseMenu(bool show)
+    {
+        if (show)
+        {
+            pauseMenuPresenter?.Show();
+        }
+        else
+        {
+            pauseMenuPresenter?.Hide();
+        }
+
+        if (!show)
+        {
+            pauseSettingsOpened = false;
+        }
+    }
+
+    private void OpenPauseSettings()
+    {
+        ShowPauseMenu(false);
+        pauseSettingsOpened = true;
+        ShowStartMenu(true);
+        startMenuPresenter?.SetPage(StartMenuPage.Settings);
+    }
+
+    private void HandleStartMenuBackRequested()
+    {
+        if (pauseSettingsOpened && gamePaused)
+        {
+            pauseSettingsOpened = false;
+            ShowStartMenu(false);
+            ShowPauseMenu(true);
+        }
+        else
+        {
+            startMenuPresenter?.SetPage(StartMenuPage.Main);
+        }
+    }
+
+    private void ExitGame()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    private void RequestConfirmation(ConfirmAction action, string bodyText)
+    {
+        EnsureConfirmationDialogPresenter();
+        if (hudCanvas != null)
+        {
+            confirmationDialogPresenter.Build(hudCanvas.transform, uiFactory, uiFont, squareSprite);
+        }
+
+        pendingConfirmAction = action;
+        confirmationDialogPresenter?.Show(Localize("confirm_title"), bodyText, ExecutePendingConfirmation, CancelPendingConfirmation);
+    }
+
+    private bool HandleConfirmationInput()
+    {
+        if (pendingConfirmAction == ConfirmAction.None || confirmationDialogPresenter == null || !confirmationDialogPresenter.IsVisible)
+        {
+            return false;
+        }
+
+        Vector2 pointerPosition;
+        if (!TryGetPrimaryPointerDown(out pointerPosition))
+        {
+            return true;
+        }
+
+        return confirmationDialogPresenter.HandlePointerDown(pointerPosition);
+    }
+
+    private void CancelPendingConfirmation()
+    {
+        pendingConfirmAction = ConfirmAction.None;
+    }
+
+    private void ExecutePendingConfirmation()
+    {
+        ConfirmAction action = pendingConfirmAction;
+        pendingConfirmAction = ConfirmAction.None;
+
+        if (action == ConfirmAction.ReturnToMainMenu)
+        {
+            ReturnToMainMenu();
+        }
+        else if (action == ConfirmAction.ExitGame)
+        {
+            ExitGame();
+        }
+    }
+
+    private static void EnsureButtonScaleAnimator(GameObject buttonObject)
+    {
+        if (buttonObject == null)
+        {
+            return;
+        }
+
+        if (buttonObject.GetComponent<UIButtonScaleAnimator>() == null)
+        {
+            buttonObject.AddComponent<UIButtonScaleAnimator>();
+        }
+    }
+
+    private static Image CreateImage(string name, Transform parent, Color color)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        Image image = go.GetComponent<Image>();
+        image.color = color;
+        return image;
+    }
+
+    private static TMP_Text CreateText(string name, Transform parent, string content, int size, FontStyles style)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        TMP_Text text = go.GetComponent<TMP_Text>();
+        text.text = content;
+        text.fontSize = size;
+        text.fontStyle = style;
+        text.color = Color.white;
+        return text;
+    }
+
+    private static TMP_Text CreateText(string name, Transform parent, string content, int size, FontStyle style, Color color)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        TMP_Text text = go.GetComponent<TMP_Text>();
+        text.text = content;
+        text.fontSize = size;
+        text.fontStyle = style == FontStyle.Bold
+            ? FontStyles.Bold
+            : style == FontStyle.Italic
+                ? FontStyles.Italic
+                : style == FontStyle.BoldAndItalic
+                    ? FontStyles.Bold | FontStyles.Italic
+                    : FontStyles.Normal;
+        text.color = color;
+        return text;
+    }
+
+    private static void AddOutline(GameObject target, Color color)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        Outline outline = target.GetComponent<Outline>();
+        if (outline == null)
+        {
+            outline = target.AddComponent<Outline>();
+        }
+
+        outline.effectColor = color;
+        outline.effectDistance = new Vector2(1f, -1f);
+    }
+
+    private static void SetAnchoredRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        if (rect == null)
+        {
+            return;
+        }
+
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = offsetMin;
+        rect.offsetMax = offsetMax;
+    }
+
+    private void StretchToParent(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+    }
+}

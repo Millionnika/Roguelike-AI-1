@@ -240,6 +240,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private bool postCombatPortalOpen;
     private bool equipmentMenuOpen;
     private bool firstEnemyModuleDropGranted;
+    private bool playerDeathExplosionSpawned;
     [SerializeField, Min(0.5f)] private float postCombatCompletionDelay = 6f;
     private float lastOverviewClickTime = -999f;
     private Vector2 lastOverviewClickPosition;
