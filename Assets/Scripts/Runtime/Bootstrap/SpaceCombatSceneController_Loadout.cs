@@ -320,14 +320,34 @@ public bool TryDestroyInstalledModule(int slotIndex)
     {
         if (moduleInventoryPanelController != null)
         {
+            if (show)
+            {
+                CloseAlliedBaseInteractionMenu();
+            }
+
             moduleInventoryPanelController.SetVisible(show);
+            return;
         }
+
+        if (show)
+        {
+            CloseAlliedBaseInteractionMenu();
+        }
+
+        if (!show)
+        {
+            equipmentMenuOpen = false;
+            return;
+        }
+
+        equipmentMenuOpen = true;
     }
 
     public void ToggleEquipmentMenu()
     {
         if (moduleInventoryPanelController != null)
         {
+            CloseAlliedBaseInteractionMenu();
             moduleInventoryPanelController.ToggleVisible();
             return;
         }

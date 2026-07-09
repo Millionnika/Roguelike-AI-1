@@ -1,1 +1,1 @@
-﻿v0.6.125-autopilot-weapon-arc-refactor.fix
+v0.6.126-allied-base-interaction-ui.fix

@@ -173,6 +173,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float shieldHitTintStrength = 0.65f;
     [Tooltip("Цвет подсветки щита при попадании (fallback).")]
     [SerializeField] private Color shieldHitTint = new Color(0.72f, 0.95f, 1f, 1f);
+    [Header("Союзная база")]
+    [Tooltip("Дистанция, на которой появляется кнопка взаимодействия со станцией.")]
+    [SerializeField, Min(1f)] private float alliedBaseInteractDistance = 4.5f;
+    [Tooltip("Вертикальный сдвиг кнопки взаимодействия над станцией в мировых единицах.")]
+    [SerializeField, Min(0f)] private float alliedBaseButtonWorldOffset = 2.6f;
     private enum LanguageOption
     {
         RU,
@@ -233,6 +238,27 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private float homePortalCountdownTimer = -1f;
     private bool homePortalTransitionTriggered;
     private TextMeshPro homePortalCountdownWorldText;
+    private GameObject alliedBaseInteractionButtonObject;
+    private RectTransform alliedBaseInteractionButtonRect;
+    private Button alliedBaseInteractionButton;
+    private TMP_Text alliedBaseInteractionButtonLabel;
+    private GameObject alliedBaseInteractionMenuObject;
+    private RectTransform alliedBaseInteractionMenuRect;
+    private Image alliedBaseInteractionMenuDimmer;
+    private Image alliedBaseInteractionMenuPanel;
+    private TMP_Text alliedBaseInteractionMenuTitleText;
+    private TMP_Text alliedBaseInteractionMenuInfoText;
+    private Button alliedBaseInteractionCloseButton;
+    private Button alliedBaseInteractionBuyButton;
+    private Button alliedBaseInteractionSellButton;
+    private Image alliedBaseInteractionListViewportImage;
+    private ScrollRect alliedBaseInteractionListViewport;
+    private RectTransform alliedBaseInteractionListContent;
+    private bool alliedBaseInteractionMenuOpen;
+    private bool alliedBaseInteractionBuyMode = true;
+    private AlliedRepairBase alliedBaseInteractionTarget;
+    private readonly List<ModuleDataSO> alliedBaseInteractionCatalog = new List<ModuleDataSO>();
+    private readonly List<GameObject> alliedBaseInteractionRows = new List<GameObject>();
     private bool autoApproachCommandActive;
     private float autoPilotRetargetDelayTimer;
     private float postCombatCompletionTimer = -1f;

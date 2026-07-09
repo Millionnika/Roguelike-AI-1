@@ -95,6 +95,7 @@ public partial class SpaceCombatSceneController
             pauseMenuPresenter.Bind(uiRoot);
             BindAutoPilotButton(uiRoot);
             CreateEquipmentMenuButton(uiRoot);
+            BindAlliedBaseInteractionUi(uiRoot);
             EnsurePerkSelectionPresenter();
             perkSelectionPresenter.Bind(uiRoot);
             EnsureGameOverPresenter();
@@ -140,6 +141,7 @@ public partial class SpaceCombatSceneController
         pauseMenuPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
         BindAutoPilotButton(uiRoot);
         CreateEquipmentMenuButton(uiRoot);
+        BindAlliedBaseInteractionUi(uiRoot);
         CreateStatusLabel(uiRoot);
         EnsurePerkSelectionPresenter();
         perkSelectionPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
@@ -227,7 +229,9 @@ public partial class SpaceCombatSceneController
                 uiRoot.Find("PlayerStatus") != null ||
                 uiRoot.Find("ModulePanel") != null ||
                 uiRoot.Find("EquipmentPanel") != null ||
-                uiRoot.Find("CombatLog") != null);
+                uiRoot.Find("CombatLog") != null ||
+                uiRoot.Find("AlliedBaseInteractButton") != null ||
+                uiRoot.Find("BaseInteractionMenu") != null);
     }
 
     private void BindCombatLogPanel(Transform uiRoot)

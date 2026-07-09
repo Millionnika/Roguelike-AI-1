@@ -64,6 +64,13 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        if (IsAlliedBaseInteractionMenuVisible())
+        {
+            HandleAlliedBaseInteractionInput();
+            UpdateHud();
+            return;
+        }
+
         if (moduleInventoryPanelController != null && moduleInventoryPanelController.IsVisible())
         {
             HandleEquipmentMenuInput();
@@ -194,6 +201,7 @@ public partial class SpaceCombatSceneController
         }
 
         ShowStartMenu(false);
+        CloseAlliedBaseInteractionMenu();
         if (encounterFlowController != null)
         {
             encounterFlowController.ResetEncounterCompletionState();
@@ -318,6 +326,7 @@ public partial class SpaceCombatSceneController
             IsNonCombatPanelVisible() ||
             IsEncounterChoicePanelVisible() ||
             IsSectorMapPanelVisible() ||
+            IsAlliedBaseInteractionMenuVisible() ||
             IsEquipmentMenuVisible() ||
             IsLevelUpPending();
 
@@ -586,6 +595,7 @@ public partial class SpaceCombatSceneController
     {
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
         activeAlliedBases.Clear();
+        CloseAlliedBaseInteractionMenu();
         ResetSectorRuntimeState();
         autoPilotRetargetDelayTimer = autoPilotEnabled ? 0.9f : 0f;
         postCombatCompletionPending = false;
@@ -643,6 +653,7 @@ public partial class SpaceCombatSceneController
         playerProgressionController?.ResetRunState();
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
         activeAlliedBases.Clear();
+        CloseAlliedBaseInteractionMenu();
         ResetSectorRuntimeState();
         ShowPauseMenu(false);
         ShowGameOverPanel(false);
@@ -1207,6 +1218,11 @@ public partial class SpaceCombatSceneController
         }
 
         if (playerModuleController != null && playerModuleController.IsModulePanelBlocked(screenPosition))
+        {
+            return true;
+        }
+
+        if (IsAlliedBaseInteractionMenuVisible())
         {
             return true;
         }
@@ -1837,6 +1853,7 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         bool levelUpPending = IsLevelUpPending();
         pauseMenuPresenter?.SetHudButtonVisible(gameStarted && !gameOver && !gamePaused && !levelUpPending);
         SetAutoPilotButtonVisible(gameStarted && !gameOver && !gamePaused && !levelUpPending);
+        UpdateAlliedBaseInteractionUi();
 
         string shipName = (availableShips != null && availableShips.Count > 0 && selectedShipIndex >= 0 && selectedShipIndex < availableShips.Count)
             ? availableShips[selectedShipIndex].displayName

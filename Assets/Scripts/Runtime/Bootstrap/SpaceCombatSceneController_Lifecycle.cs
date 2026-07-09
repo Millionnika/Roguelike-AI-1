@@ -117,6 +117,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         backgroundController?.Cleanup();
         minimapController?.Cleanup();
         sectorObjectiveController?.CleanupObjective();
+        CloseAlliedBaseInteractionMenu();
         CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
         activeAlliedBases.Clear();
         ResetSectorRuntimeState();
