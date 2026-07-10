@@ -251,14 +251,10 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private Button alliedBaseInteractionCloseButton;
     private Button alliedBaseInteractionBuyButton;
     private Button alliedBaseInteractionSellButton;
-    private Image alliedBaseInteractionListViewportImage;
-    private ScrollRect alliedBaseInteractionListViewport;
-    private RectTransform alliedBaseInteractionListContent;
     private bool alliedBaseInteractionMenuOpen;
     private bool alliedBaseInteractionBuyMode = true;
     private AlliedRepairBase alliedBaseInteractionTarget;
     private readonly List<ModuleDataSO> alliedBaseInteractionCatalog = new List<ModuleDataSO>();
-    private readonly List<GameObject> alliedBaseInteractionRows = new List<GameObject>();
     private bool autoApproachCommandActive;
     private float autoPilotRetargetDelayTimer;
     private float postCombatCompletionTimer = -1f;

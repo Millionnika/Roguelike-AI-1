@@ -8,16 +8,6 @@ using UnityEngine.UI;
 
 public partial class SpaceCombatSceneController
 {
-    private const float AlliedBaseTradePanelWidth = 760f;
-    private const float AlliedBaseTradePanelHeight = 520f;
-    private const float AlliedBaseTradeButtonWidth = 124f;
-    private const float AlliedBaseTradeButtonHeight = 34f;
-    private const float AlliedBaseTradeListSide = 18f;
-    private const float AlliedBaseTradeListBottom = 18f;
-    private const float AlliedBaseTradeRowHeight = 44f;
-    private const float AlliedBaseTradeRowSpacing = 8f;
-    private const float AlliedBaseTradeRowInset = 14f;
-
     private void BindAlliedBaseInteractionUi(Transform uiRoot)
     {
         if (uiRoot == null)
@@ -113,7 +103,6 @@ public partial class SpaceCombatSceneController
 
         if (existing == null)
         {
-            CreateAlliedBaseInteractionMenu(uiRoot);
             return;
         }
 
@@ -125,76 +114,25 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        alliedBaseInteractionMenuRect.anchorMin = Vector2.zero;
-        alliedBaseInteractionMenuRect.anchorMax = Vector2.one;
-        alliedBaseInteractionMenuRect.offsetMin = Vector2.zero;
-        alliedBaseInteractionMenuRect.offsetMax = Vector2.zero;
-
         alliedBaseInteractionMenuDimmer = FindImage(existing, "Dimmer");
-        if (alliedBaseInteractionMenuDimmer == null)
+        if (alliedBaseInteractionMenuDimmer != null)
         {
-            alliedBaseInteractionMenuDimmer = CreateImage("Dimmer", existing, new Color(0f, 0f, 0f, 0.58f));
-            StretchToParent(alliedBaseInteractionMenuDimmer.rectTransform);
+            Button dimmerButton = alliedBaseInteractionMenuDimmer.gameObject.GetComponent<Button>();
+            if (dimmerButton != null)
+            {
+                dimmerButton.onClick.RemoveAllListeners();
+                dimmerButton.onClick.AddListener(CloseAlliedBaseInteractionMenu);
+            }
         }
-        else
-        {
-            StretchToParent(alliedBaseInteractionMenuDimmer.rectTransform);
-        }
-
-        Button dimmerButton = alliedBaseInteractionMenuDimmer.gameObject.GetComponent<Button>();
-        if (dimmerButton == null)
-        {
-            dimmerButton = alliedBaseInteractionMenuDimmer.gameObject.AddComponent<Button>();
-        }
-        dimmerButton.transition = Selectable.Transition.None;
-        dimmerButton.targetGraphic = alliedBaseInteractionMenuDimmer;
-        dimmerButton.onClick.RemoveAllListeners();
-        dimmerButton.onClick.AddListener(CloseAlliedBaseInteractionMenu);
 
         alliedBaseInteractionMenuPanel = FindImage(existing, "Panel");
         if (alliedBaseInteractionMenuPanel == null)
         {
-            alliedBaseInteractionMenuPanel = CreateImage("Panel", existing, new Color(0.04f, 0.08f, 0.12f, 0.98f));
+            return;
         }
-
-        RectTransform panelRect = alliedBaseInteractionMenuPanel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(AlliedBaseTradePanelWidth, AlliedBaseTradePanelHeight);
-        panelRect.anchoredPosition = Vector2.zero;
-        AddOutline(alliedBaseInteractionMenuPanel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
 
         alliedBaseInteractionMenuTitleText = FindText(existing, "Panel/Title");
-        if (alliedBaseInteractionMenuTitleText == null)
-        {
-            alliedBaseInteractionMenuTitleText = CreateText("Title", alliedBaseInteractionMenuPanel.transform, "БАЗА", 28, FontStyle.Bold, Color.white);
-        }
-        alliedBaseInteractionMenuTitleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(
-            alliedBaseInteractionMenuTitleText.rectTransform,
-            new Vector2(0f, 1f),
-            new Vector2(1f, 1f),
-            new Vector2(24f, -22f),
-            new Vector2(-24f, -56f));
-
         alliedBaseInteractionCloseButton = FindButton(existing, "Panel/CloseButton");
-        if (alliedBaseInteractionCloseButton == null)
-        {
-            UiButtonView closeButtonView = CreateMenuButton(
-                alliedBaseInteractionMenuPanel.transform,
-                "CloseButton",
-                new Vector2(1f, 1f),
-                new Vector2(-56f, -40f),
-                new Vector2(86f, 34f));
-            alliedBaseInteractionCloseButton = closeButtonView.Rect.GetComponent<Button>();
-            if (closeButtonView.Label != null)
-            {
-                closeButtonView.Label.text = "X";
-                closeButtonView.Label.fontSize = 18f;
-            }
-        }
-
         if (alliedBaseInteractionCloseButton != null)
         {
             alliedBaseInteractionCloseButton.onClick.RemoveAllListeners();
@@ -202,22 +140,6 @@ public partial class SpaceCombatSceneController
         }
 
         alliedBaseInteractionBuyButton = FindButton(existing, "Panel/BuyButton");
-        if (alliedBaseInteractionBuyButton == null)
-        {
-            UiButtonView buyButtonView = CreateMenuButton(
-                alliedBaseInteractionMenuPanel.transform,
-                "BuyButton",
-                new Vector2(0f, 1f),
-                new Vector2(38f, -42f),
-                new Vector2(AlliedBaseTradeButtonWidth, AlliedBaseTradeButtonHeight));
-            alliedBaseInteractionBuyButton = buyButtonView.Rect.GetComponent<Button>();
-            if (buyButtonView.Label != null)
-            {
-                buyButtonView.Label.text = "КУПИТЬ";
-                buyButtonView.Label.fontSize = 16f;
-            }
-        }
-
         if (alliedBaseInteractionBuyButton != null)
         {
             alliedBaseInteractionBuyButton.onClick.RemoveAllListeners();
@@ -225,22 +147,6 @@ public partial class SpaceCombatSceneController
         }
 
         alliedBaseInteractionSellButton = FindButton(existing, "Panel/SellButton");
-        if (alliedBaseInteractionSellButton == null)
-        {
-            UiButtonView sellButtonView = CreateMenuButton(
-                alliedBaseInteractionMenuPanel.transform,
-                "SellButton",
-                new Vector2(0f, 1f),
-                new Vector2(180f, -42f),
-                new Vector2(AlliedBaseTradeButtonWidth, AlliedBaseTradeButtonHeight));
-            alliedBaseInteractionSellButton = sellButtonView.Rect.GetComponent<Button>();
-            if (sellButtonView.Label != null)
-            {
-                sellButtonView.Label.text = "ПРОДАТЬ";
-                sellButtonView.Label.fontSize = 16f;
-            }
-        }
-
         if (alliedBaseInteractionSellButton != null)
         {
             alliedBaseInteractionSellButton.onClick.RemoveAllListeners();
@@ -248,186 +154,6 @@ public partial class SpaceCombatSceneController
         }
 
         alliedBaseInteractionMenuInfoText = FindText(existing, "Panel/InfoText");
-        if (alliedBaseInteractionMenuInfoText == null)
-        {
-            alliedBaseInteractionMenuInfoText = CreateText("InfoText", alliedBaseInteractionMenuPanel.transform, string.Empty, 14, FontStyle.Bold, new Color(0.78f, 0.9f, 1f));
-        }
-        alliedBaseInteractionMenuInfoText.alignment = TextAlignmentOptions.Center;
-        alliedBaseInteractionMenuInfoText.textWrappingMode = TextWrappingModes.NoWrap;
-        alliedBaseInteractionMenuInfoText.overflowMode = TextOverflowModes.Ellipsis;
-        SetAnchoredRect(
-            alliedBaseInteractionMenuInfoText.rectTransform,
-            new Vector2(0f, 1f),
-            new Vector2(1f, 1f),
-            new Vector2(28f, -86f),
-            new Vector2(-28f, -116f));
-
-        alliedBaseInteractionListViewportImage = FindImage(existing, "Panel/ListViewport");
-        if (alliedBaseInteractionListViewportImage == null)
-        {
-            alliedBaseInteractionListViewportImage = CreateImage("ListViewport", alliedBaseInteractionMenuPanel.transform, new Color(0.02f, 0.04f, 0.06f, 0.92f));
-        }
-        RectTransform viewportRect = alliedBaseInteractionListViewportImage.rectTransform;
-        viewportRect.anchorMin = new Vector2(0f, 0f);
-        viewportRect.anchorMax = new Vector2(1f, 0f);
-        viewportRect.pivot = new Vector2(0.5f, 0f);
-        viewportRect.offsetMin = new Vector2(18f, 18f);
-        viewportRect.offsetMax = new Vector2(-18f, 402f);
-        AddOutline(alliedBaseInteractionListViewportImage.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-        Mask mask = alliedBaseInteractionListViewportImage.gameObject.GetComponent<Mask>();
-        if (mask == null)
-        {
-            mask = alliedBaseInteractionListViewportImage.gameObject.AddComponent<Mask>();
-        }
-        mask.showMaskGraphic = false;
-        alliedBaseInteractionListViewportImage.raycastTarget = true;
-
-        alliedBaseInteractionListViewport = alliedBaseInteractionListViewportImage.gameObject.GetComponent<ScrollRect>();
-        if (alliedBaseInteractionListViewport == null)
-        {
-            alliedBaseInteractionListViewport = alliedBaseInteractionListViewportImage.gameObject.AddComponent<ScrollRect>();
-        }
-        alliedBaseInteractionListViewport.horizontal = false;
-        alliedBaseInteractionListViewport.vertical = true;
-        alliedBaseInteractionListViewport.movementType = ScrollRect.MovementType.Clamped;
-        alliedBaseInteractionListViewport.scrollSensitivity = 24f;
-
-        alliedBaseInteractionListContent = FindRect(existing, "Panel/ListViewport/Content");
-        if (alliedBaseInteractionListContent == null)
-        {
-            alliedBaseInteractionListContent = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
-            alliedBaseInteractionListContent.SetParent(alliedBaseInteractionListViewportImage.transform, false);
-        }
-        alliedBaseInteractionListContent.anchorMin = new Vector2(0f, 1f);
-        alliedBaseInteractionListContent.anchorMax = new Vector2(1f, 1f);
-        alliedBaseInteractionListContent.pivot = new Vector2(0.5f, 1f);
-        alliedBaseInteractionListContent.anchoredPosition = Vector2.zero;
-        alliedBaseInteractionListContent.sizeDelta = new Vector2(0f, 0f);
-        alliedBaseInteractionListViewport.viewport = viewportRect;
-        alliedBaseInteractionListViewport.content = alliedBaseInteractionListContent;
-
-        alliedBaseInteractionMenuObject.SetActive(false);
-    }
-
-    private void CreateAlliedBaseInteractionMenu(Transform uiRoot)
-    {
-        GameObject root = new GameObject("BaseInteractionMenu", typeof(RectTransform));
-        root.transform.SetParent(uiRoot, false);
-        alliedBaseInteractionMenuObject = root;
-        alliedBaseInteractionMenuRect = root.GetComponent<RectTransform>();
-        StretchToParent(alliedBaseInteractionMenuRect);
-
-        alliedBaseInteractionMenuDimmer = CreateImage("Dimmer", alliedBaseInteractionMenuRect, new Color(0f, 0f, 0f, 0.58f));
-        StretchToParent(alliedBaseInteractionMenuDimmer.rectTransform);
-        Button dimmerButton = alliedBaseInteractionMenuDimmer.gameObject.AddComponent<Button>();
-        dimmerButton.transition = Selectable.Transition.None;
-        dimmerButton.targetGraphic = alliedBaseInteractionMenuDimmer;
-        dimmerButton.onClick.AddListener(CloseAlliedBaseInteractionMenu);
-
-        alliedBaseInteractionMenuPanel = CreateImage("Panel", alliedBaseInteractionMenuRect, new Color(0.04f, 0.08f, 0.12f, 0.98f));
-        RectTransform panelRect = alliedBaseInteractionMenuPanel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(AlliedBaseTradePanelWidth, AlliedBaseTradePanelHeight);
-        panelRect.anchoredPosition = Vector2.zero;
-        AddOutline(alliedBaseInteractionMenuPanel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-        alliedBaseInteractionMenuTitleText = CreateText("Title", alliedBaseInteractionMenuPanel.transform, "БАЗА", 28, FontStyle.Bold, Color.white);
-        alliedBaseInteractionMenuTitleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(
-            alliedBaseInteractionMenuTitleText.rectTransform,
-            new Vector2(0f, 1f),
-            new Vector2(1f, 1f),
-            new Vector2(24f, -22f),
-            new Vector2(-24f, -56f));
-
-        UiButtonView closeButtonView = CreateMenuButton(
-            alliedBaseInteractionMenuPanel.transform,
-            "CloseButton",
-            new Vector2(1f, 1f),
-            new Vector2(-56f, -40f),
-            new Vector2(86f, 34f));
-        alliedBaseInteractionCloseButton = closeButtonView.Rect.GetComponent<Button>();
-        if (closeButtonView.Label != null)
-        {
-            closeButtonView.Label.text = "X";
-            closeButtonView.Label.fontSize = 18f;
-        }
-        alliedBaseInteractionCloseButton.onClick.RemoveAllListeners();
-        alliedBaseInteractionCloseButton.onClick.AddListener(CloseAlliedBaseInteractionMenu);
-
-        UiButtonView buyButtonView = CreateMenuButton(
-            alliedBaseInteractionMenuPanel.transform,
-            "BuyButton",
-            new Vector2(0f, 1f),
-            new Vector2(38f, -42f),
-            new Vector2(AlliedBaseTradeButtonWidth, AlliedBaseTradeButtonHeight));
-        alliedBaseInteractionBuyButton = buyButtonView.Rect.GetComponent<Button>();
-        if (buyButtonView.Label != null)
-        {
-            buyButtonView.Label.text = "КУПИТЬ";
-            buyButtonView.Label.fontSize = 16f;
-        }
-        alliedBaseInteractionBuyButton.onClick.RemoveAllListeners();
-        alliedBaseInteractionBuyButton.onClick.AddListener(() => SetAlliedBaseInteractionBuyMode(true));
-
-        UiButtonView sellButtonView = CreateMenuButton(
-            alliedBaseInteractionMenuPanel.transform,
-            "SellButton",
-            new Vector2(0f, 1f),
-            new Vector2(180f, -42f),
-            new Vector2(AlliedBaseTradeButtonWidth, AlliedBaseTradeButtonHeight));
-        alliedBaseInteractionSellButton = sellButtonView.Rect.GetComponent<Button>();
-        if (sellButtonView.Label != null)
-        {
-            sellButtonView.Label.text = "ПРОДАТЬ";
-            sellButtonView.Label.fontSize = 16f;
-        }
-        alliedBaseInteractionSellButton.onClick.RemoveAllListeners();
-        alliedBaseInteractionSellButton.onClick.AddListener(() => SetAlliedBaseInteractionBuyMode(false));
-
-        alliedBaseInteractionMenuInfoText = CreateText("InfoText", alliedBaseInteractionMenuPanel.transform, string.Empty, 14, FontStyle.Bold, new Color(0.78f, 0.9f, 1f));
-        alliedBaseInteractionMenuInfoText.alignment = TextAlignmentOptions.Center;
-        alliedBaseInteractionMenuInfoText.textWrappingMode = TextWrappingModes.NoWrap;
-        alliedBaseInteractionMenuInfoText.overflowMode = TextOverflowModes.Ellipsis;
-        SetAnchoredRect(
-            alliedBaseInteractionMenuInfoText.rectTransform,
-            new Vector2(0f, 1f),
-            new Vector2(1f, 1f),
-            new Vector2(28f, -86f),
-            new Vector2(-28f, -116f));
-
-        alliedBaseInteractionListViewportImage = CreateImage("ListViewport", alliedBaseInteractionMenuPanel.transform, new Color(0.02f, 0.04f, 0.06f, 0.92f));
-        RectTransform viewportRect = alliedBaseInteractionListViewportImage.rectTransform;
-        viewportRect.anchorMin = new Vector2(0f, 0f);
-        viewportRect.anchorMax = new Vector2(1f, 0f);
-        viewportRect.pivot = new Vector2(0.5f, 0f);
-        viewportRect.offsetMin = new Vector2(AlliedBaseTradeListSide, AlliedBaseTradeListBottom);
-        viewportRect.offsetMax = new Vector2(-AlliedBaseTradeListSide, 402f);
-        AddOutline(alliedBaseInteractionListViewportImage.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-        Mask mask = alliedBaseInteractionListViewportImage.gameObject.AddComponent<Mask>();
-        mask.showMaskGraphic = false;
-        alliedBaseInteractionListViewportImage.raycastTarget = true;
-
-        alliedBaseInteractionListViewport = alliedBaseInteractionListViewportImage.gameObject.AddComponent<ScrollRect>();
-        alliedBaseInteractionListViewport.horizontal = false;
-        alliedBaseInteractionListViewport.vertical = true;
-        alliedBaseInteractionListViewport.movementType = ScrollRect.MovementType.Clamped;
-        alliedBaseInteractionListViewport.scrollSensitivity = 24f;
-        alliedBaseInteractionListViewport.viewport = viewportRect;
-
-        alliedBaseInteractionListContent = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
-        alliedBaseInteractionListContent.SetParent(alliedBaseInteractionListViewportImage.transform, false);
-        alliedBaseInteractionListContent.anchorMin = new Vector2(0f, 1f);
-        alliedBaseInteractionListContent.anchorMax = new Vector2(1f, 1f);
-        alliedBaseInteractionListContent.pivot = new Vector2(0.5f, 1f);
-        alliedBaseInteractionListContent.anchoredPosition = Vector2.zero;
-        alliedBaseInteractionListContent.sizeDelta = Vector2.zero;
-        alliedBaseInteractionListViewport.content = alliedBaseInteractionListContent;
-
         alliedBaseInteractionMenuObject.SetActive(false);
     }
 
@@ -534,10 +260,6 @@ public partial class SpaceCombatSceneController
         UpdateAlliedBaseInteractionMenuInfoText();
         RebuildAlliedBaseInteractionRows();
         UpdateAlliedBaseInteractionMenuTabVisuals();
-        if (alliedBaseInteractionListViewport != null)
-        {
-            alliedBaseInteractionListViewport.verticalNormalizedPosition = 1f;
-        }
     }
 
     private void UpdateAlliedBaseInteractionMenuInfoText()
@@ -584,18 +306,9 @@ public partial class SpaceCombatSceneController
 
     private void RebuildAlliedBaseInteractionRows()
     {
-        ClearAlliedBaseInteractionRows();
-
         List<TradeRowDescriptor> rows = alliedBaseInteractionBuyMode
             ? BuildAlliedBaseBuyRows()
             : BuildAlliedBaseSellRows();
-
-        float rowStep = AlliedBaseTradeRowHeight + AlliedBaseTradeRowSpacing;
-        float totalHeight = AlliedBaseTradeRowInset * 2f + Mathf.Max(1, rows.Count) * AlliedBaseTradeRowHeight + Mathf.Max(0, rows.Count - 1) * AlliedBaseTradeRowSpacing;
-        if (alliedBaseInteractionListContent != null)
-        {
-            alliedBaseInteractionListContent.sizeDelta = new Vector2(0f, totalHeight);
-        }
 
         if (rows.Count == 0)
         {
@@ -608,74 +321,96 @@ public partial class SpaceCombatSceneController
             });
         }
 
-        for (int i = 0; i < rows.Count; i++)
+        string frameName = alliedBaseInteractionBuyMode ? "ShopFrame" : "InventoryFrame";
+        List<RectTransform> slots = GetPhysicalTradeSlots(frameName);
+        for (int i = 0; i < slots.Count; i++)
         {
-            TradeRowDescriptor descriptor = rows[i];
-            UiButtonView row = CreateMenuButton(
-                alliedBaseInteractionListContent != null ? alliedBaseInteractionListContent : alliedBaseInteractionMenuPanel.transform,
-                "TradeRow_" + i,
-                new Vector2(0.5f, 1f),
-                new Vector2(0f, -AlliedBaseTradeRowInset - i * rowStep),
-                new Vector2(AlliedBaseTradePanelWidth - AlliedBaseTradeListSide * 2f, AlliedBaseTradeRowHeight));
+            TradeRowDescriptor descriptor = i < rows.Count ? rows[i] : null;
+            ApplyPhysicalTradeSlot(slots[i], descriptor);
+        }
+    }
 
-            row.Rect.anchorMin = new Vector2(0f, 1f);
-            row.Rect.anchorMax = new Vector2(1f, 1f);
-            row.Rect.pivot = new Vector2(0.5f, 1f);
-            row.Rect.sizeDelta = new Vector2(-AlliedBaseTradeRowInset * 2f, AlliedBaseTradeRowHeight);
-            row.Rect.anchoredPosition = new Vector2(0f, -AlliedBaseTradeRowInset - i * rowStep);
-
-            if (row.Label != null)
-            {
-                row.Label.text = descriptor.Label;
-                row.Label.fontSize = 16f;
-                row.Label.textWrappingMode = TextWrappingModes.NoWrap;
-                row.Label.overflowMode = TextOverflowModes.Ellipsis;
-            }
-
-            Outline outline = row.Rect.GetComponent<Outline>();
-            if (outline != null)
-            {
-                outline.effectColor = descriptor.OutlineColor;
-            }
-
-            if (!descriptor.Interactable)
-            {
-                Button button = row.Rect.GetComponent<Button>();
-                if (button != null)
-                {
-                    button.interactable = false;
-                    button.onClick.RemoveAllListeners();
-                }
-                if (row.Background != null)
-                {
-                    row.Background.color = new Color(0.07f, 0.08f, 0.1f, 0.95f);
-                }
-                if (row.Label != null)
-                {
-                    row.Label.color = new Color(0.76f, 0.82f, 0.86f, 0.8f);
-                }
-            }
-            else
-            {
-                Button button = row.Rect.GetComponent<Button>();
-                if (button != null)
-                {
-                    button.interactable = true;
-                    button.onClick.RemoveAllListeners();
-                    if (descriptor.OnClick != null)
-                    {
-                        button.onClick.AddListener(() => descriptor.OnClick.Invoke());
-                    }
-                }
-            }
-
-            alliedBaseInteractionRows.Add(row.Rect.gameObject);
+    private List<RectTransform> GetPhysicalTradeSlots(string frameName)
+    {
+        List<RectTransform> slots = new List<RectTransform>();
+        if (alliedBaseInteractionMenuPanel == null)
+        {
+            return slots;
         }
 
-        if (alliedBaseInteractionListContent != null && rows.Count > 0)
+        Transform content = alliedBaseInteractionMenuPanel.transform.Find(frameName + "/Content");
+        if (content == null)
         {
-            float contentHeight = AlliedBaseTradeRowInset * 2f + rows.Count * AlliedBaseTradeRowHeight + Mathf.Max(0, rows.Count - 1) * AlliedBaseTradeRowSpacing;
-            alliedBaseInteractionListContent.sizeDelta = new Vector2(0f, contentHeight);
+            return slots;
+        }
+
+        for (int i = 0; i < content.childCount; i++)
+        {
+            RectTransform slot = content.GetChild(i) as RectTransform;
+            if (slot != null && slot.name.StartsWith(frameName == "ShopFrame" ? "ShopSlot_" : "InventorySlot_", StringComparison.OrdinalIgnoreCase))
+            {
+                slots.Add(slot);
+            }
+        }
+
+        slots.Sort((left, right) => ExtractSlotIndex(left.name).CompareTo(ExtractSlotIndex(right.name)));
+        return slots;
+    }
+
+    private static int ExtractSlotIndex(string slotName)
+    {
+        int separator = slotName.LastIndexOf('_');
+        return separator >= 0 && int.TryParse(slotName.Substring(separator + 1), out int index) ? index : int.MaxValue;
+    }
+
+    private void ApplyPhysicalTradeSlot(RectTransform slot, TradeRowDescriptor descriptor)
+    {
+        if (slot == null)
+        {
+            return;
+        }
+
+        TMP_Text label = FindText(slot, "Label");
+        Image icon = FindImage(slot, "Icon");
+        Button button = slot.GetComponent<Button>();
+        Image background = slot.GetComponent<Image>();
+        Outline outline = slot.GetComponent<Outline>();
+
+        bool hasItem = descriptor != null && descriptor.Interactable;
+        if (label != null)
+        {
+            label.text = hasItem ? descriptor.Label : string.Empty;
+            label.fontSize = 11f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.color = hasItem ? Color.white : new Color(0.58f, 0.65f, 0.7f, 0.32f);
+        }
+
+        if (icon != null)
+        {
+            icon.sprite = descriptor != null ? descriptor.Icon : null;
+            icon.enabled = icon.sprite != null;
+            icon.raycastTarget = false;
+        }
+
+        if (background != null)
+        {
+            background.color = hasItem ? new Color(0.07f, 0.12f, 0.16f, 0.22f) : new Color(0.05f, 0.07f, 0.09f, 0.12f);
+        }
+
+        if (outline != null)
+        {
+            outline.effectColor = hasItem ? descriptor.OutlineColor : new Color(0.2f, 0.25f, 0.28f, 0.35f);
+        }
+
+        if (button != null)
+        {
+            button.onClick.RemoveAllListeners();
+            button.interactable = hasItem;
+            if (hasItem && descriptor.OnClick != null)
+            {
+                button.onClick.AddListener(() => descriptor.OnClick.Invoke());
+            }
         }
     }
 
@@ -697,6 +432,7 @@ public partial class SpaceCombatSceneController
             {
                 Label = displayName + "  - " + cost + " Scrap",
                 OnClick = () => TryBuyModuleFromBase(module),
+                Icon = module.icon,
                 OutlineColor = GetRarityColor(module.rarity),
                 Interactable = true
             });
@@ -729,6 +465,7 @@ public partial class SpaceCombatSceneController
             {
                 Label = "[УСТ.] " + displayName + "  + " + refund + " Scrap",
                 OnClick = () => TrySellInstalledModuleFromBase(slotIndex),
+                Icon = module.icon,
                 OutlineColor = GetRarityColor(module.rarity),
                 Interactable = true
             });
@@ -749,26 +486,13 @@ public partial class SpaceCombatSceneController
             {
                 Label = "[ИНВ.] " + displayName + "  + " + refund + " Scrap",
                 OnClick = () => TrySellOwnedModuleFromBase(ownedIndex),
+                Icon = module.icon,
                 OutlineColor = GetRarityColor(module.rarity),
                 Interactable = true
             });
         }
 
         return rows;
-    }
-
-    private void ClearAlliedBaseInteractionRows()
-    {
-        for (int i = 0; i < alliedBaseInteractionRows.Count; i++)
-        {
-            GameObject row = alliedBaseInteractionRows[i];
-            if (row != null)
-            {
-                Destroy(row);
-            }
-        }
-
-        alliedBaseInteractionRows.Clear();
     }
 
     private bool TryBuyModuleFromBase(ModuleDataSO module)
@@ -1082,6 +806,7 @@ public partial class SpaceCombatSceneController
     {
         public string Label;
         public Action OnClick;
+        public Sprite Icon;
         public Color OutlineColor;
         public bool Interactable = true;
     }
