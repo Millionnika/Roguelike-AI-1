@@ -1152,6 +1152,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         Transform rowsRoot = FindDescendant(panel, "EnemyRows");
         BindOverviewRowViews(rowsRoot);
+        EnsureOverviewScrollBinding(panel);
     }
 
     private void BindPlayerStatusPanel(Transform uiRoot)
