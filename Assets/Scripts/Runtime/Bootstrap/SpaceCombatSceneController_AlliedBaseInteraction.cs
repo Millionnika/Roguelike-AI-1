@@ -173,6 +173,20 @@ public partial class SpaceCombatSceneController
         }
 
         alliedBaseInteractionMenuInfoText = FindText(existing, "Panel/InfoText");
+        if (alliedBaseInteractionMenuInfoText != null)
+        {
+            alliedBaseInteractionMenuInfoText.fontSize = 15f;
+            alliedBaseInteractionMenuInfoText.alignment = TextAlignmentOptions.Center;
+            alliedBaseInteractionMenuInfoText.textWrappingMode = TextWrappingModes.NoWrap;
+            alliedBaseInteractionMenuInfoText.overflowMode = TextOverflowModes.Ellipsis;
+            SetAnchoredRect(
+                alliedBaseInteractionMenuInfoText.rectTransform,
+                new Vector2(0f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(28f, -432f),
+                new Vector2(-28f, -400f));
+            alliedBaseInteractionMenuInfoText.transform.SetAsLastSibling();
+        }
         alliedBaseInteractionMenuObject.SetActive(false);
     }
 
@@ -196,6 +210,7 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        alliedBaseTradeTooltipRect.sizeDelta = new Vector2(360f, 210f);
         alliedBaseTradeTooltipOriginalParent = alliedBaseTradeTooltipRect.parent;
         alliedBaseTradeTooltipOriginalSiblingIndex = alliedBaseTradeTooltipRect.GetSiblingIndex();
         alliedBaseTradeTooltipRect.SetParent(alliedBaseInteractionMenuPanel.transform, false);
@@ -436,10 +451,17 @@ public partial class SpaceCombatSceneController
         if (label != null)
         {
             label.text = hasItem ? descriptor.Label : string.Empty;
-            label.fontSize = 11f;
+            label.fontSize = 10f;
+            label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.color = hasItem ? Color.white : new Color(0.58f, 0.65f, 0.7f, 0.32f);
+            SetAnchoredRect(
+                label.rectTransform,
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0f),
+                new Vector2(1f, 1f),
+                new Vector2(-1f, 16f));
         }
 
         if (icon != null)
@@ -527,11 +549,15 @@ public partial class SpaceCombatSceneController
         }
         if (alliedBaseTradeTooltipRarity != null)
         {
+            alliedBaseTradeTooltipRarity.textWrappingMode = TextWrappingModes.Normal;
+            alliedBaseTradeTooltipRarity.overflowMode = TextOverflowModes.Overflow;
             alliedBaseTradeTooltipRarity.text = GetRarityLabel(module.rarity) + "  |  " + (isBuy ? "Цена покупки: " : "Продажа: ") + price + " лома";
             alliedBaseTradeTooltipRarity.color = rarityColor;
         }
         if (alliedBaseTradeTooltipStats != null)
         {
+            alliedBaseTradeTooltipStats.textWrappingMode = TextWrappingModes.Normal;
+            alliedBaseTradeTooltipStats.overflowMode = TextOverflowModes.Overflow;
             alliedBaseTradeTooltipStats.text = BuildTradeModuleComparisonText(module);
         }
 
@@ -597,13 +623,14 @@ public partial class SpaceCombatSceneController
     {
         System.Text.StringBuilder builder = new System.Text.StringBuilder(220);
         ModuleDataSO equipped = FindInstalledModuleForCategory(module.category);
-        builder.AppendLine("Сравнение с экипированным:");
-        builder.AppendLine(equipped != null ? GetModuleDisplayName(equipped) : "Нет модуля этой категории");
+        builder.AppendLine("СРАВНЕНИЕ:");
+        builder.Append("Новый: ").AppendLine(GetModuleDisplayName(module));
+        builder.Append("Сейчас: ").AppendLine(equipped != null ? GetModuleDisplayName(equipped) : "нет модуля");
         AppendTradeDifference(builder, "Щиты", module.shieldFlatBonus, equipped != null ? equipped.shieldFlatBonus : 0f);
         AppendTradeDifference(builder, "Броня", module.armorFlatBonus, equipped != null ? equipped.armorFlatBonus : 0f);
         AppendTradeDifference(builder, "Корпус", module.hullFlatBonus, equipped != null ? equipped.hullFlatBonus : 0f);
         AppendTradeDifference(builder, "Энергия", module.capacitorFlatBonus, equipped != null ? equipped.capacitorFlatBonus : 0f);
-        AppendTradeDifference(builder, "Импульс энергии", module.capacitorRechargeRateBonus, equipped != null ? equipped.capacitorRechargeRateBonus : 0f);
+        AppendTradeDifference(builder, "Импульс", module.capacitorRechargeRateBonus, equipped != null ? equipped.capacitorRechargeRateBonus : 0f);
         AppendTradeDifference(builder, "Скорость", module.speedFlatBonus, equipped != null ? equipped.speedFlatBonus : 0f);
         AppendTradeDifference(builder, "Ускорение", module.accelerationFlatBonus, equipped != null ? equipped.accelerationFlatBonus : 0f);
         return builder.ToString();
@@ -617,7 +644,9 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        builder.Append(label).Append(": ").Append(difference >= 0f ? "+" : string.Empty).Append(difference.ToString("0.##")).AppendLine();
+        builder.Append(label).Append(": ").Append(value.ToString("0.##"));
+        builder.Append(" / ").Append(equippedValue.ToString("0.##"));
+        builder.Append("  Δ").Append(difference >= 0f ? "+" : string.Empty).Append(difference.ToString("0.##")).AppendLine();
     }
 
     private static string GetRarityLabel(ModuleRarity rarity)

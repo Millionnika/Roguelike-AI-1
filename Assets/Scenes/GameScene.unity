@@ -56938,8 +56938,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -101}
-  m_SizeDelta: {x: -56, y: -30}
+  m_AnchoredPosition: {x: 0, y: -416}
+  m_SizeDelta: {x: -56, y: 32}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &991524389
 MonoBehaviour:
@@ -117471,9 +117471,9 @@ RectTransform:
   - {fileID: 1251396726}
   - {fileID: 1747367373}
   - {fileID: 1085420680}
-  - {fileID: 991524388}
   - {fileID: 1872162904}
   - {fileID: 1945382067}
+  - {fileID: 991524388}
   m_Father: {fileID: 117454932}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
