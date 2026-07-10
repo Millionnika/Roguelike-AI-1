@@ -21,10 +21,15 @@ public sealed class CombatCameraController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float zoomSmoothing = 10f;
     [Tooltip("Сглаживание следования камеры за игроком. Больше значение - камера быстрее догоняет цель.")]
     [SerializeField, Min(0.1f)] private float followSmoothing = 6f;
+    [Tooltip("Maximum camera offset toward the selected combat target in world units.")]
+    [SerializeField, Min(0f)] private float combatTargetOffset = 2.2f;
+    [Tooltip("Smoothing for camera movement toward and away from the selected target.")]
+    [SerializeField, Min(0.1f)] private float combatTargetOffsetSmoothing = 5f;
     [Tooltip("Упреждение камеры по скорости цели. 0 = камера смотрит точно на корабль, 1 = сильнее смещается по направлению движения.")]
     [SerializeField, Range(0f, 1f)] private float velocityLookAhead = 0.15f;
 
     private Transform target;
+    private Transform combatTarget;
     private float targetOrthographicSize;
 
     public Camera CurrentCamera => targetCamera;
@@ -43,6 +48,8 @@ public sealed class CombatCameraController : MonoBehaviour
         scrollUnitsPerNotch = Mathf.Max(1f, scrollUnitsPerNotch);
         zoomSmoothing = Mathf.Max(0.1f, zoomSmoothing);
         followSmoothing = Mathf.Max(0.1f, followSmoothing);
+        combatTargetOffset = Mathf.Max(0f, combatTargetOffset);
+        combatTargetOffsetSmoothing = Mathf.Max(0.1f, combatTargetOffsetSmoothing);
     }
 
     public void Initialize(Camera camera)
@@ -55,6 +62,11 @@ public sealed class CombatCameraController : MonoBehaviour
     public void SetTarget(Transform newTarget)
     {
         target = newTarget;
+    }
+
+    public void SetCombatTarget(Transform newTarget)
+    {
+        combatTarget = newTarget;
     }
 
     public void Tick(float deltaTime)
@@ -87,11 +99,23 @@ public sealed class CombatCameraController : MonoBehaviour
 
         Vector3 current = target.position;
         Vector3 lookAhead = new Vector3(targetVelocity.x, targetVelocity.y, 0f) * velocityLookAhead;
-        Vector3 targetPosition = new Vector3(current.x, current.y, -10f) + new Vector3(lookAhead.x, lookAhead.y, 0f);
+        Vector3 combatLookAhead = Vector3.zero;
+        if (combatTarget != null && combatTarget != target && combatTarget.gameObject.activeInHierarchy)
+        {
+            Vector2 toCombatTarget = (Vector2)combatTarget.position - (Vector2)current;
+            float targetDistance = toCombatTarget.magnitude;
+            if (targetDistance > 0.05f)
+            {
+                float distanceInfluence = Mathf.Clamp01(targetDistance / 2.5f);
+                combatLookAhead = (Vector3)(toCombatTarget / targetDistance) * combatTargetOffset * distanceInfluence;
+            }
+        }
+
+        Vector3 targetPosition = new Vector3(current.x, current.y, -10f) + new Vector3(lookAhead.x, lookAhead.y, 0f) + combatLookAhead;
         targetCamera.transform.position = Vector3.Lerp(
             targetCamera.transform.position,
             targetPosition,
-            followSmoothing * Mathf.Max(0f, deltaTime));
+            (followSmoothing + combatTargetOffsetSmoothing * (combatLookAhead.sqrMagnitude > 0.001f ? 1f : 0.5f)) * Mathf.Max(0f, deltaTime));
     }
 
     public void ResetCamera()

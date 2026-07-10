@@ -130,6 +130,10 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         if (combatCameraController != null)
         {
             combatCameraController.SetTarget(player != null ? player.Transform : null);
+            combatCameraController.SetCombatTarget(
+                targetingController != null && targetingController.TryGetCurrentTargetTransform(out Transform currentCombatTarget)
+                    ? currentCombatTarget
+                    : null);
             combatCameraController.LateTick(Time.deltaTime, player != null ? player.Velocity : Vector2.zero);
             mainCamera = combatCameraController.CurrentCamera;
         }
