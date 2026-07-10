@@ -131,6 +131,15 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField, Min(0f)] private float enemyBaseSpawnStartDelay = 2f;
     [Tooltip("Префаб союзной ремонтной базы.")]
     [SerializeField] private GameObject alliedRepairBasePrefab;
+    [Tooltip("Заготовка названий союзных станций. Стартовая станция всегда называется Пилигрим.")]
+    [SerializeField] private List<string> alliedStationNames = new List<string>
+    {
+        "Атлас",
+        "Маяк",
+        "Орион",
+        "Северный Предел",
+        "Гелиос"
+    };
     [Tooltip("Создавать ли союзную ремонтную базу в секторе.")]
     [SerializeField] private bool spawnAlliedRepairBase = true;
     [Tooltip("Дистанция союзной базы от игрока при старте сектора.")]

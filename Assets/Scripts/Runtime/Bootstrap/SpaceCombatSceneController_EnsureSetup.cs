@@ -764,6 +764,12 @@ public partial class SpaceCombatSceneController
     {
         availableShips ??= new List<ShipDataSO>();
         availableShips.RemoveAll(ship => ship == null);
+        alliedStationNames ??= new List<string>();
+        alliedStationNames.RemoveAll(string.IsNullOrWhiteSpace);
+        if (alliedStationNames.Count == 0)
+        {
+            alliedStationNames.AddRange(new[] { "Атлас", "Маяк", "Орион", "Северный Предел", "Гелиос" });
+        }
         backgroundLayers ??= new List<BackgroundLayerConfig>();
         if (shieldHitMaterial == null)
         {

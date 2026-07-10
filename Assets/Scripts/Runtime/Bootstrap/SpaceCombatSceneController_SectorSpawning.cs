@@ -153,7 +153,7 @@ public partial class SpaceCombatSceneController
         {
             if (spawnAlliedRepairBase || alliedRepairBasePrefab != null)
             {
-                SpawnAlliedRepairBase(player.Transform.position);
+                SpawnAlliedRepairBase(player.Transform.position, true);
             }
             SpawnHomePortal(player.Transform.position);
             return;
@@ -212,7 +212,7 @@ public partial class SpaceCombatSceneController
 
         if (spawnAlliedRepairBase)
         {
-            SpawnAlliedRepairBase(player.Transform.position);
+            SpawnAlliedRepairBase(player.Transform.position, false);
         }
     }
 
@@ -314,7 +314,7 @@ public partial class SpaceCombatSceneController
         }
     }
 
-    private void SpawnAlliedRepairBase(Vector3 center)
+    private void SpawnAlliedRepairBase(Vector3 center, bool isHomeStation)
     {
         if (alliedRepairBasePrefab == null)
         {
@@ -329,7 +329,7 @@ public partial class SpaceCombatSceneController
 
         Vector3 position = center + new Vector3(dir.x, dir.y, 0f).normalized * Mathf.Max(4f, alliedBaseSpawnRadius);
         GameObject instance = Instantiate(alliedRepairBasePrefab, position, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
-        instance.name = alliedRepairBasePrefab.name + "_Sector_Allied";
+        instance.name = isHomeStation ? "Пилигрим" : GetRandomAlliedStationName();
         alliedRepairBaseInstance = instance.GetComponent<AlliedRepairBase>();
         if (alliedRepairBaseInstance != null)
         {
@@ -342,6 +342,17 @@ public partial class SpaceCombatSceneController
                 activeAlliedBases.Add(alliedRepairBaseInstance);
             }
         }
+    }
+
+    private string GetRandomAlliedStationName()
+    {
+        if (alliedStationNames == null || alliedStationNames.Count == 0)
+        {
+            return "Атлас";
+        }
+
+        string stationName = alliedStationNames[UnityEngine.Random.Range(0, alliedStationNames.Count)];
+        return string.IsNullOrWhiteSpace(stationName) ? "Атлас" : stationName.Trim();
     }
 
     private Vector3 FindBaseSpawnPosition(Vector3 center, List<Vector3> usedPositions, float minRadius, float maxRadius)

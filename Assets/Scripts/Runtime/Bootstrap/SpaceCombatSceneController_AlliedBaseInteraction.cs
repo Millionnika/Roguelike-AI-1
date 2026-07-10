@@ -15,6 +15,13 @@ public partial class SpaceCombatSceneController
     private TMP_Text alliedBaseTradeTooltipTitle;
     private TMP_Text alliedBaseTradeTooltipRarity;
     private TMP_Text alliedBaseTradeTooltipStats;
+    private Image alliedBaseTradeCompareIcon;
+    private TMP_Text alliedBaseTradeCompareTitle;
+    private TMP_Text alliedBaseTradeCompareRarity;
+    private TMP_Text alliedBaseTradeCompareStats;
+    private GameObject alliedBaseShipFrameObject;
+    private Button alliedBaseShipsButton;
+    private bool alliedBaseShipMode;
     private Transform alliedBaseTradeTooltipOriginalParent;
     private int alliedBaseTradeTooltipOriginalSiblingIndex;
 
@@ -162,15 +169,25 @@ public partial class SpaceCombatSceneController
         if (alliedBaseInteractionBuyButton != null)
         {
             alliedBaseInteractionBuyButton.onClick.RemoveAllListeners();
-            alliedBaseInteractionBuyButton.onClick.AddListener(() => SetAlliedBaseInteractionBuyMode(true));
+            alliedBaseInteractionBuyButton.onClick.AddListener(() =>
+            {
+                alliedBaseShipMode = false;
+                SetAlliedBaseInteractionBuyMode(true);
+            });
         }
 
         alliedBaseInteractionSellButton = FindButton(existing, "Panel/SellButton");
         if (alliedBaseInteractionSellButton != null)
         {
             alliedBaseInteractionSellButton.onClick.RemoveAllListeners();
-            alliedBaseInteractionSellButton.onClick.AddListener(() => SetAlliedBaseInteractionBuyMode(false));
+            alliedBaseInteractionSellButton.onClick.AddListener(() =>
+            {
+                alliedBaseShipMode = false;
+                SetAlliedBaseInteractionBuyMode(false);
+            });
         }
+
+        BindAlliedBaseShipTab(existing);
 
         alliedBaseInteractionMenuInfoText = FindText(existing, "Panel/InfoText");
         if (alliedBaseInteractionMenuInfoText != null)
@@ -190,6 +207,48 @@ public partial class SpaceCombatSceneController
         alliedBaseInteractionMenuObject.SetActive(false);
     }
 
+    private void BindAlliedBaseShipTab(Transform menuRoot)
+    {
+        Transform panel = menuRoot != null ? menuRoot.Find("Panel") : null;
+        if (panel == null)
+        {
+            return;
+        }
+
+        Transform buttonTransform = panel.Find("ShipsButton");
+        if (buttonTransform == null)
+        {
+            UiButtonView buttonView = CreateMenuButton(panel, "ShipsButton", new Vector2(0.5f, 0f), new Vector2(0f, 50f), new Vector2(112f, 34f));
+            buttonTransform = buttonView.Rect;
+            buttonView.Label.text = "\u041a\u041e\u0420\u0410\u0411\u041b\u0418";
+        }
+
+        alliedBaseShipsButton = buttonTransform.GetComponent<Button>();
+        if (alliedBaseShipsButton != null)
+        {
+            alliedBaseShipsButton.onClick.RemoveAllListeners();
+            alliedBaseShipsButton.onClick.AddListener(() =>
+            {
+                alliedBaseShipMode = true;
+                RefreshAlliedBaseInteractionMenu();
+            });
+        }
+
+        Transform frame = panel.Find("ShipFrame");
+        if (frame == null)
+        {
+            Image frameImage = CreateImage("ShipFrame", panel, new Color(0.03f, 0.07f, 0.1f, 0.98f));
+            frame = frameImage.transform;
+            SetAnchoredRect(frameImage.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(24f, 72f), new Vector2(-24f, -82f));
+            AddOutline(frame.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
+            TMP_Text title = CreateText("ShipFrameTitle", frame, "\u0412\u042b\u0411\u041e\u0420 \u041a\u041e\u0420\u0410\u0411\u041b\u042f", 18, FontStyle.Bold, Color.white);
+            SetAnchoredRect(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -34f), new Vector2(-18f, -10f));
+        }
+
+        alliedBaseShipFrameObject = frame.gameObject;
+        alliedBaseShipFrameObject.SetActive(false);
+    }
+
     private void BindAlliedBaseTradeTooltip()
     {
         GameObject tooltipObject = FindSceneGameObject("Tooltip");
@@ -204,13 +263,53 @@ public partial class SpaceCombatSceneController
         alliedBaseTradeTooltipTitle = FindText(tooltipObject.transform, "Title");
         alliedBaseTradeTooltipRarity = FindText(tooltipObject.transform, "Rarity");
         alliedBaseTradeTooltipStats = FindText(tooltipObject.transform, "Bonuses");
+        alliedBaseTradeCompareIcon = FindImage(tooltipObject.transform, "CompareIcon");
+        alliedBaseTradeCompareTitle = FindText(tooltipObject.transform, "CompareTitle");
+        alliedBaseTradeCompareRarity = FindText(tooltipObject.transform, "CompareRarity");
+        alliedBaseTradeCompareStats = FindText(tooltipObject.transform, "CompareStats");
 
         if (alliedBaseTradeTooltipRect == null || alliedBaseInteractionMenuPanel == null)
         {
             return;
         }
 
-        alliedBaseTradeTooltipRect.sizeDelta = new Vector2(360f, 210f);
+        alliedBaseTradeTooltipRect.sizeDelta = new Vector2(560f, 250f);
+        if (alliedBaseTradeCompareIcon == null)
+        {
+            alliedBaseTradeCompareIcon = CreateImage("CompareIcon", tooltipObject.transform, Color.white);
+        }
+        if (alliedBaseTradeCompareTitle == null)
+        {
+            alliedBaseTradeCompareTitle = CreateText("CompareTitle", tooltipObject.transform, string.Empty, 15, FontStyle.Bold, Color.white);
+        }
+        if (alliedBaseTradeCompareRarity == null)
+        {
+            alliedBaseTradeCompareRarity = CreateText("CompareRarity", tooltipObject.transform, string.Empty, 12, FontStyle.Normal, Color.white);
+        }
+        if (alliedBaseTradeCompareStats == null)
+        {
+            alliedBaseTradeCompareStats = CreateText("CompareStats", tooltipObject.transform, string.Empty, 12, FontStyle.Normal, Color.white);
+        }
+
+        SetAnchoredRect(alliedBaseTradeTooltipIcon?.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -78f), new Vector2(76f, -18f));
+        SetAnchoredRect(alliedBaseTradeTooltipTitle?.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(86f, -30f), new Vector2(-16f, -8f));
+        SetAnchoredRect(alliedBaseTradeTooltipRarity?.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(86f, -58f), new Vector2(-16f, -32f));
+        SetAnchoredRect(alliedBaseTradeTooltipStats?.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(16f, 14f), new Vector2(-16f, -84f));
+        SetAnchoredRect(alliedBaseTradeCompareIcon?.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(32f, -78f), new Vector2(92f, -18f));
+        SetAnchoredRect(alliedBaseTradeCompareTitle?.rectTransform, new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(102f, -30f), new Vector2(-16f, -8f));
+        SetAnchoredRect(alliedBaseTradeCompareRarity?.rectTransform, new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(102f, -58f), new Vector2(-16f, -32f));
+        SetAnchoredRect(alliedBaseTradeCompareStats?.rectTransform, new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(16f, 14f), new Vector2(-16f, -84f));
+        TMP_Text[] tooltipTexts = { alliedBaseTradeTooltipTitle, alliedBaseTradeTooltipRarity, alliedBaseTradeTooltipStats, alliedBaseTradeCompareTitle, alliedBaseTradeCompareRarity, alliedBaseTradeCompareStats };
+        foreach (TMP_Text text in tooltipTexts)
+        {
+            if (text == null)
+            {
+                continue;
+            }
+
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.overflowMode = TextOverflowModes.Overflow;
+        }
         alliedBaseTradeTooltipOriginalParent = alliedBaseTradeTooltipRect.parent;
         alliedBaseTradeTooltipOriginalSiblingIndex = alliedBaseTradeTooltipRect.GetSiblingIndex();
         alliedBaseTradeTooltipRect.SetParent(alliedBaseInteractionMenuPanel.transform, false);
@@ -329,8 +428,80 @@ public partial class SpaceCombatSceneController
         alliedBaseInteractionMenuObject.SetActive(true);
         alliedBaseInteractionMenuRect?.SetAsLastSibling();
         UpdateAlliedBaseInteractionMenuInfoText();
-        RebuildAlliedBaseInteractionRows();
+        if (alliedBaseShipMode)
+        {
+            ShowAlliedBaseShipTab();
+        }
+        else
+        {
+            ShowAlliedBaseTradeTab();
+            RebuildAlliedBaseInteractionRows();
+        }
         UpdateAlliedBaseInteractionMenuTabVisuals();
+    }
+
+    private void ShowAlliedBaseTradeTab()
+    {
+        SetTradeFrameVisible("ShopFrame", alliedBaseInteractionBuyMode);
+        SetTradeFrameVisible("InventoryFrame", !alliedBaseInteractionBuyMode);
+        if (alliedBaseShipFrameObject != null)
+        {
+            alliedBaseShipFrameObject.SetActive(false);
+        }
+    }
+
+    private void ShowAlliedBaseShipTab()
+    {
+        SetTradeFrameVisible("ShopFrame", false);
+        SetTradeFrameVisible("InventoryFrame", false);
+        if (alliedBaseShipFrameObject == null)
+        {
+            return;
+        }
+
+        alliedBaseShipFrameObject.SetActive(true);
+        Transform frame = alliedBaseShipFrameObject.transform;
+        for (int i = frame.childCount - 1; i >= 0; i--)
+        {
+            Transform child = frame.GetChild(i);
+            if (child.name.StartsWith("ShipCard_", StringComparison.Ordinal))
+            {
+                UnityEngine.Object.Destroy(child.gameObject);
+            }
+        }
+
+        if (availableShips == null)
+        {
+            return;
+        }
+
+        float cardWidth = 150f;
+        float startX = -((availableShips.Count - 1) * cardWidth) * 0.5f;
+        for (int i = 0; i < availableShips.Count; i++)
+        {
+            ShipDataSO ship = availableShips[i];
+            if (ship == null)
+            {
+                continue;
+            }
+
+            UiButtonView card = CreateMenuButton(frame, "ShipCard_" + i, new Vector2(0.5f, 0.5f), new Vector2(startX + i * cardWidth, 20f), new Vector2(136f, 128f));
+            card.Label.text = ship.displayName;
+            card.Label.fontSize = 13f;
+            card.Label.textWrappingMode = TextWrappingModes.Normal;
+            card.Label.alignment = TextAlignmentOptions.Center;
+            int shipIndex = i;
+            card.Rect.GetComponent<Button>().onClick.AddListener(() => SelectShip(shipIndex));
+        }
+    }
+
+    private void SetTradeFrameVisible(string frameName, bool visible)
+    {
+        Transform frame = alliedBaseInteractionMenuPanel != null ? alliedBaseInteractionMenuPanel.transform.Find(frameName) : null;
+        if (frame != null)
+        {
+            frame.gameObject.SetActive(visible);
+        }
     }
 
     private void UpdateAlliedBaseInteractionMenuInfoText()
@@ -347,7 +518,7 @@ public partial class SpaceCombatSceneController
             ? encounterFlowController.RunManager.Resources.Scrap
             : 0;
 
-        alliedBaseInteractionMenuInfoText.text = targetName + "  |  Лом: " + scrap + "  |  " + (alliedBaseInteractionBuyMode ? "КУПИТЬ" : "ПРОДАТЬ");
+        alliedBaseInteractionMenuInfoText.text = targetName + "  |  Лом: " + scrap + "  |  " + (alliedBaseShipMode ? "КОРАБЛИ" : (alliedBaseInteractionBuyMode ? "КУПИТЬ" : "ПРОДАТЬ"));
     }
 
     private void UpdateAlliedBaseInteractionMenuTabVisuals()
@@ -371,6 +542,17 @@ public partial class SpaceCombatSceneController
                 image.color = alliedBaseInteractionBuyMode
                     ? new Color(0.08f, 0.16f, 0.22f, 0.98f)
                     : new Color(0.11f, 0.2f, 0.25f, 0.98f);
+            }
+        }
+
+        if (alliedBaseShipsButton != null)
+        {
+            Image image = alliedBaseShipsButton.targetGraphic as Image;
+            if (image != null)
+            {
+                image.color = alliedBaseShipMode
+                    ? new Color(0.11f, 0.2f, 0.25f, 0.98f)
+                    : new Color(0.08f, 0.16f, 0.22f, 0.98f);
             }
         }
     }
@@ -469,6 +651,8 @@ public partial class SpaceCombatSceneController
             icon.sprite = descriptor != null ? descriptor.Icon : null;
             icon.enabled = icon.sprite != null;
             icon.gameObject.SetActive(icon.sprite != null);
+            icon.color = Color.white;
+            icon.preserveAspect = true;
             icon.raycastTarget = false;
         }
 
@@ -540,7 +724,9 @@ public partial class SpaceCombatSceneController
         {
             alliedBaseTradeTooltipIcon.sprite = module.icon;
             alliedBaseTradeTooltipIcon.enabled = module.icon != null;
-            alliedBaseTradeTooltipIcon.gameObject.SetActive(true);
+            alliedBaseTradeTooltipIcon.color = module.icon != null ? Color.white : Color.clear;
+            alliedBaseTradeTooltipIcon.preserveAspect = true;
+            alliedBaseTradeTooltipIcon.gameObject.SetActive(module.icon != null);
         }
         if (alliedBaseTradeTooltipTitle != null)
         {
@@ -558,7 +744,31 @@ public partial class SpaceCombatSceneController
         {
             alliedBaseTradeTooltipStats.textWrappingMode = TextWrappingModes.Normal;
             alliedBaseTradeTooltipStats.overflowMode = TextOverflowModes.Overflow;
-            alliedBaseTradeTooltipStats.text = BuildTradeModuleComparisonText(module);
+            alliedBaseTradeTooltipStats.text = BuildTradeModuleStatsText(module);
+        }
+
+        ModuleDataSO equipped = FindInstalledModuleForCategory(module.category);
+        if (alliedBaseTradeCompareIcon != null)
+        {
+            alliedBaseTradeCompareIcon.sprite = equipped != null ? equipped.icon : null;
+            alliedBaseTradeCompareIcon.enabled = equipped != null && equipped.icon != null;
+            alliedBaseTradeCompareIcon.color = equipped != null && equipped.icon != null ? Color.white : Color.clear;
+            alliedBaseTradeCompareIcon.preserveAspect = true;
+            alliedBaseTradeCompareIcon.gameObject.SetActive(equipped != null && equipped.icon != null);
+        }
+        if (alliedBaseTradeCompareTitle != null)
+        {
+            alliedBaseTradeCompareTitle.text = equipped != null ? GetModuleDisplayName(equipped) : "Нет надетого предмета";
+            alliedBaseTradeCompareTitle.color = equipped != null ? GetRarityColor(equipped.rarity) : new Color(0.65f, 0.72f, 0.78f, 1f);
+        }
+        if (alliedBaseTradeCompareRarity != null)
+        {
+            alliedBaseTradeCompareRarity.text = equipped != null ? "НАДЕТО  |  " + GetRarityLabel(equipped.rarity) : "НАДЕТО  |  пусто";
+            alliedBaseTradeCompareRarity.color = equipped != null ? GetRarityColor(equipped.rarity) : new Color(0.65f, 0.72f, 0.78f, 1f);
+        }
+        if (alliedBaseTradeCompareStats != null)
+        {
+            alliedBaseTradeCompareStats.text = BuildTradeModuleEquippedStatsText(module, equipped);
         }
 
         PositionAlliedBaseTradeTooltip(source);
@@ -634,6 +844,58 @@ public partial class SpaceCombatSceneController
         AppendTradeDifference(builder, "Скорость", module.speedFlatBonus, equipped != null ? equipped.speedFlatBonus : 0f);
         AppendTradeDifference(builder, "Ускорение", module.accelerationFlatBonus, equipped != null ? equipped.accelerationFlatBonus : 0f);
         return builder.ToString();
+    }
+
+    private string BuildTradeModuleStatsText(ModuleDataSO module)
+    {
+        System.Text.StringBuilder builder = new System.Text.StringBuilder(180);
+        AppendTradeStat(builder, "Щиты", module.shieldFlatBonus);
+        AppendTradeStat(builder, "Броня", module.armorFlatBonus);
+        AppendTradeStat(builder, "Корпус", module.hullFlatBonus);
+        AppendTradeStat(builder, "Энергия", module.capacitorFlatBonus);
+        AppendTradeStat(builder, "Импульс", module.capacitorRechargeRateBonus);
+        AppendTradeStat(builder, "Скорость", module.speedFlatBonus);
+        AppendTradeStat(builder, "Ускорение", module.accelerationFlatBonus);
+        return builder.ToString();
+    }
+
+    private string BuildTradeModuleEquippedStatsText(ModuleDataSO module, ModuleDataSO equipped)
+    {
+        if (equipped == null)
+        {
+            return "Нет предмета для сравнения";
+        }
+
+        System.Text.StringBuilder builder = new System.Text.StringBuilder(220);
+        AppendTradeComparisonStat(builder, "Щиты", module.shieldFlatBonus, equipped.shieldFlatBonus);
+        AppendTradeComparisonStat(builder, "Броня", module.armorFlatBonus, equipped.armorFlatBonus);
+        AppendTradeComparisonStat(builder, "Корпус", module.hullFlatBonus, equipped.hullFlatBonus);
+        AppendTradeComparisonStat(builder, "Энергия", module.capacitorFlatBonus, equipped.capacitorFlatBonus);
+        AppendTradeComparisonStat(builder, "Импульс", module.capacitorRechargeRateBonus, equipped.capacitorRechargeRateBonus);
+        AppendTradeComparisonStat(builder, "Скорость", module.speedFlatBonus, equipped.speedFlatBonus);
+        AppendTradeComparisonStat(builder, "Ускорение", module.accelerationFlatBonus, equipped.accelerationFlatBonus);
+        return builder.ToString();
+    }
+
+    private static void AppendTradeStat(System.Text.StringBuilder builder, string label, float value)
+    {
+        if (Mathf.Abs(value) < 0.001f)
+        {
+            return;
+        }
+
+        builder.Append(label).Append(": ").Append(value.ToString("0.##")).AppendLine();
+    }
+
+    private static void AppendTradeComparisonStat(System.Text.StringBuilder builder, string label, float newValue, float equippedValue)
+    {
+        float difference = newValue - equippedValue;
+        string marker = difference > 0.001f ? "▲" : difference < -0.001f ? "▼" : "=";
+        string color = difference > 0.001f ? "#6CFF9A" : difference < -0.001f ? "#FF7777" : "#C6D0D8";
+        builder.Append("<color=").Append(color).Append(">")
+            .Append(marker).Append(" ").Append(label).Append(": ")
+            .Append(equippedValue.ToString("0.##")).Append("  (новый ")
+            .Append(newValue.ToString("0.##")).Append(")</color>").AppendLine();
     }
 
     private static void AppendTradeDifference(System.Text.StringBuilder builder, string label, float value, float equippedValue)

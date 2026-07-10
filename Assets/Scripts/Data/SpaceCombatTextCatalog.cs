@@ -12,6 +12,7 @@
             case "target_none_name": return ru ? "нет" : "none";
             case "ship_none": return ru ? "Корабль: нет" : "Ship: none";
             case "capacitor": return ru ? "Энергия: " : "Capacitor: ";
+            case "scrap": return ru ? "Лом: " : "Scrap: ";
             case "ship_label": return ru ? "Корабль: " : "Ship: ";
             case "target_label": return ru ? "Цель: " : "Target: ";
             case "level_label": return ru ? "Уровень: " : "Level: ";

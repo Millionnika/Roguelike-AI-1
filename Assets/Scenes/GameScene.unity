@@ -6470,6 +6470,7 @@ MonoBehaviour:
   minOrthographicSize: 4
   maxOrthographicSize: 28
   zoomStep: 24
+  cameraMovementSmoothing: 3.5
   scrollUnitsPerNotch: 40
   zoomSmoothing: 10
   followSmoothing: 6
@@ -103974,12 +103975,12 @@ GameObject:
   - component: {fileID: 1638275299}
   - component: {fileID: 1638275298}
   m_Layer: 0
-  m_Name: ShipText
+  m_Name: ScrapText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1638275297
 RectTransform:
   m_ObjectHideFlags: 0
@@ -104019,7 +104020,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041A\u043E\u0440\u0430\u0431\u043B\u044C: AeXia"
+  m_text: "\u041B\u043E\u043C: 0"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 0}
@@ -104029,7 +104030,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.88, g: 0.92, b: 1, a: 1}
+  m_fontColor: {r: 1, g: 0.78, b: 0.18, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

@@ -156,7 +156,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         if (targetDisplayText != null) targetDisplayText.text = Localize("target_label") + targetDisplayName;
         if (shipText != null) shipText.text = Localize("ship_label") + context.ShipName;
-        if (scrapText != null) scrapText.text = "Лом: " + Mathf.Max(0, context.Scrap);
+        if (scrapText != null) scrapText.text = Localize("scrap") + Mathf.Max(0, context.Scrap);
         if (objectiveText != null)
         {
             bool showObjective = context.HasObjective && !string.IsNullOrWhiteSpace(context.ObjectiveProgressText);
@@ -1312,9 +1312,9 @@ public sealed class CombatHudPresenter : MonoBehaviour
         shipText = CreateText("ShipText", panel.transform, "Корабль: нет", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
         SetAnchoredRect(shipText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, 26f), new Vector2(-10f, 50f));
         shipText.gameObject.SetActive(false);
-        scrapText = CreateText("ScrapText", panel.transform, "Лом: 0", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
+        scrapText = CreateText("ScrapText", panel.transform, "Лом: 0", 15, FontStyle.Bold, new Color(1f, 0.78f, 0.18f, 1f));
         SetAnchoredRect(scrapText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, 0f), new Vector2(-10f, 24f));
-        scrapText.gameObject.SetActive(false);
+        scrapText.gameObject.SetActive(true);
         levelText = CreateText("LevelText", panel.transform, "Уровень: 1", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
         SetAnchoredRect(levelText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, -24f), new Vector2(-10f, 0f));
         levelText.gameObject.SetActive(false);

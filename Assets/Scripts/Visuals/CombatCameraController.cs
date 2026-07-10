@@ -21,10 +21,12 @@ public sealed class CombatCameraController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float zoomSmoothing = 10f;
     [Tooltip("Сглаживание следования камеры за игроком. Больше значение - камера быстрее догоняет цель.")]
     [SerializeField, Min(0.1f)] private float followSmoothing = 6f;
-    [Tooltip("Maximum camera offset toward the selected combat target in world units.")]
+    [Tooltip("Максимальное смещение камеры к выбранной цели в мировых единицах.")]
     [SerializeField, Min(0f)] private float combatTargetOffset = 2.2f;
-    [Tooltip("Smoothing for camera movement toward and away from the selected target.")]
+    [Tooltip("Плавность смещения камеры к выбранной цели и обратно.")]
     [SerializeField, Min(0.1f)] private float combatTargetOffsetSmoothing = 5f;
+    [Tooltip("Общая плавность перемещения камеры за кораблём. Меньшее значение даёт более мягкое движение.")]
+    [SerializeField, Min(0.1f)] private float cameraMovementSmoothing = 3.5f;
     [Tooltip("Упреждение камеры по скорости цели. 0 = камера смотрит точно на корабль, 1 = сильнее смещается по направлению движения.")]
     [SerializeField, Range(0f, 1f)] private float velocityLookAhead = 0.15f;
 
@@ -50,6 +52,7 @@ public sealed class CombatCameraController : MonoBehaviour
         followSmoothing = Mathf.Max(0.1f, followSmoothing);
         combatTargetOffset = Mathf.Max(0f, combatTargetOffset);
         combatTargetOffsetSmoothing = Mathf.Max(0.1f, combatTargetOffsetSmoothing);
+        cameraMovementSmoothing = Mathf.Max(0.1f, cameraMovementSmoothing);
     }
 
     public void Initialize(Camera camera)
@@ -115,7 +118,7 @@ public sealed class CombatCameraController : MonoBehaviour
         targetCamera.transform.position = Vector3.Lerp(
             targetCamera.transform.position,
             targetPosition,
-            (followSmoothing + combatTargetOffsetSmoothing * (combatLookAhead.sqrMagnitude > 0.001f ? 1f : 0.5f)) * Mathf.Max(0f, deltaTime));
+            (cameraMovementSmoothing + combatTargetOffsetSmoothing * (combatLookAhead.sqrMagnitude > 0.001f ? 1f : 0.5f)) * Mathf.Max(0f, deltaTime));
     }
 
     public void ResetCamera()
