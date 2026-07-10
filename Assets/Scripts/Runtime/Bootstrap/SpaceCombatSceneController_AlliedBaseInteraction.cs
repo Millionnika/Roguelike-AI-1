@@ -3,11 +3,21 @@ using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public partial class SpaceCombatSceneController
 {
+    private RectTransform alliedBaseTradeTooltipRect;
+    private Image alliedBaseTradeTooltipBackground;
+    private Image alliedBaseTradeTooltipIcon;
+    private TMP_Text alliedBaseTradeTooltipTitle;
+    private TMP_Text alliedBaseTradeTooltipRarity;
+    private TMP_Text alliedBaseTradeTooltipStats;
+    private Transform alliedBaseTradeTooltipOriginalParent;
+    private int alliedBaseTradeTooltipOriginalSiblingIndex;
+
     private void BindAlliedBaseInteractionUi(Transform uiRoot)
     {
         if (uiRoot == null)
@@ -131,12 +141,21 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        BindAlliedBaseTradeTooltip();
+
         alliedBaseInteractionMenuTitleText = FindText(existing, "Panel/Title");
         alliedBaseInteractionCloseButton = FindButton(existing, "Panel/CloseButton");
         if (alliedBaseInteractionCloseButton != null)
         {
             alliedBaseInteractionCloseButton.onClick.RemoveAllListeners();
             alliedBaseInteractionCloseButton.onClick.AddListener(CloseAlliedBaseInteractionMenu);
+            alliedBaseInteractionCloseButton.transition = Selectable.Transition.ColorTint;
+            ColorBlock closeColors = alliedBaseInteractionCloseButton.colors;
+            closeColors.normalColor = Color.white;
+            closeColors.highlightedColor = new Color(1f, 0.12f, 0.12f, 1f);
+            closeColors.pressedColor = new Color(0.72f, 0.03f, 0.03f, 1f);
+            closeColors.selectedColor = new Color(1f, 0.12f, 0.12f, 1f);
+            alliedBaseInteractionCloseButton.colors = closeColors;
         }
 
         alliedBaseInteractionBuyButton = FindButton(existing, "Panel/BuyButton");
@@ -155,6 +174,37 @@ public partial class SpaceCombatSceneController
 
         alliedBaseInteractionMenuInfoText = FindText(existing, "Panel/InfoText");
         alliedBaseInteractionMenuObject.SetActive(false);
+    }
+
+    private void BindAlliedBaseTradeTooltip()
+    {
+        GameObject tooltipObject = FindSceneGameObject("Tooltip");
+        if (tooltipObject == null)
+        {
+            return;
+        }
+
+        alliedBaseTradeTooltipRect = tooltipObject.GetComponent<RectTransform>();
+        alliedBaseTradeTooltipBackground = tooltipObject.GetComponent<Image>();
+        alliedBaseTradeTooltipIcon = FindImage(tooltipObject.transform, "Icon");
+        alliedBaseTradeTooltipTitle = FindText(tooltipObject.transform, "Title");
+        alliedBaseTradeTooltipRarity = FindText(tooltipObject.transform, "Rarity");
+        alliedBaseTradeTooltipStats = FindText(tooltipObject.transform, "Bonuses");
+
+        if (alliedBaseTradeTooltipRect == null || alliedBaseInteractionMenuPanel == null)
+        {
+            return;
+        }
+
+        alliedBaseTradeTooltipOriginalParent = alliedBaseTradeTooltipRect.parent;
+        alliedBaseTradeTooltipOriginalSiblingIndex = alliedBaseTradeTooltipRect.GetSiblingIndex();
+        alliedBaseTradeTooltipRect.SetParent(alliedBaseInteractionMenuPanel.transform, false);
+        alliedBaseTradeTooltipRect.SetAsLastSibling();
+        if (alliedBaseTradeTooltipBackground != null)
+        {
+            alliedBaseTradeTooltipBackground.raycastTarget = false;
+        }
+        HideAlliedBaseTradeTooltip();
     }
 
     private void HandleAlliedBaseInteractionInput()
@@ -189,6 +239,12 @@ public partial class SpaceCombatSceneController
 
     private void CloseAlliedBaseInteractionMenu()
     {
+        HideAlliedBaseTradeTooltip();
+        if (alliedBaseTradeTooltipRect != null && alliedBaseTradeTooltipOriginalParent != null)
+        {
+            alliedBaseTradeTooltipRect.SetParent(alliedBaseTradeTooltipOriginalParent, false);
+            alliedBaseTradeTooltipRect.SetSiblingIndex(Mathf.Min(alliedBaseTradeTooltipOriginalSiblingIndex, alliedBaseTradeTooltipRect.parent.childCount - 1));
+        }
         alliedBaseInteractionMenuOpen = false;
         SetAlliedBaseInteractionMenuVisible(false);
         UpdateGameplayTimeScale();
@@ -276,7 +332,7 @@ public partial class SpaceCombatSceneController
             ? encounterFlowController.RunManager.Resources.Scrap
             : 0;
 
-        alliedBaseInteractionMenuInfoText.text = targetName + "  |  Scrap: " + scrap + "  |  " + (alliedBaseInteractionBuyMode ? "КУПИТЬ" : "ПРОДАТЬ");
+        alliedBaseInteractionMenuInfoText.text = targetName + "  |  Лом: " + scrap + "  |  " + (alliedBaseInteractionBuyMode ? "КУПИТЬ" : "ПРОДАТЬ");
     }
 
     private void UpdateAlliedBaseInteractionMenuTabVisuals()
@@ -390,6 +446,7 @@ public partial class SpaceCombatSceneController
         {
             icon.sprite = descriptor != null ? descriptor.Icon : null;
             icon.enabled = icon.sprite != null;
+            icon.gameObject.SetActive(icon.sprite != null);
             icon.raycastTarget = false;
         }
 
@@ -412,6 +469,167 @@ public partial class SpaceCombatSceneController
                 button.onClick.AddListener(() => descriptor.OnClick.Invoke());
             }
         }
+
+        BindAlliedBaseTradeSlotHover(slot, descriptor);
+    }
+
+    private void BindAlliedBaseTradeSlotHover(RectTransform slot, TradeRowDescriptor descriptor)
+    {
+        EventTrigger trigger = slot != null ? slot.GetComponent<EventTrigger>() : null;
+        if (trigger == null)
+        {
+            return;
+        }
+
+        trigger.triggers.Clear();
+        if (descriptor == null || !descriptor.Interactable || descriptor.Module == null)
+        {
+            return;
+        }
+
+        EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        enter.callback.AddListener(_ => ShowAlliedBaseTradeTooltip(descriptor.Module, descriptor.Price, descriptor.IsBuy, slot));
+        trigger.triggers.Add(enter);
+
+        EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        exit.callback.AddListener(_ => HideAlliedBaseTradeTooltip());
+        trigger.triggers.Add(exit);
+    }
+
+    private void ShowAlliedBaseTradeTooltip(ModuleDataSO module, int price, bool isBuy, RectTransform source)
+    {
+        if (module == null || alliedBaseTradeTooltipRect == null)
+        {
+            return;
+        }
+
+        if (alliedBaseInteractionMenuPanel != null && alliedBaseTradeTooltipRect.parent != alliedBaseInteractionMenuPanel.transform)
+        {
+            alliedBaseTradeTooltipRect.SetParent(alliedBaseInteractionMenuPanel.transform, false);
+        }
+        alliedBaseTradeTooltipRect.gameObject.SetActive(true);
+        alliedBaseTradeTooltipRect.SetAsLastSibling();
+        Color rarityColor = GetRarityColor(module.rarity);
+        if (alliedBaseTradeTooltipBackground != null)
+        {
+            alliedBaseTradeTooltipBackground.color = new Color(0.03f, 0.06f, 0.08f, 0.98f);
+        }
+        if (alliedBaseTradeTooltipIcon != null)
+        {
+            alliedBaseTradeTooltipIcon.sprite = module.icon;
+            alliedBaseTradeTooltipIcon.enabled = module.icon != null;
+            alliedBaseTradeTooltipIcon.gameObject.SetActive(true);
+        }
+        if (alliedBaseTradeTooltipTitle != null)
+        {
+            alliedBaseTradeTooltipTitle.text = GetModuleDisplayName(module);
+            alliedBaseTradeTooltipTitle.color = rarityColor;
+        }
+        if (alliedBaseTradeTooltipRarity != null)
+        {
+            alliedBaseTradeTooltipRarity.text = GetRarityLabel(module.rarity) + "  |  " + (isBuy ? "Цена покупки: " : "Продажа: ") + price + " лома";
+            alliedBaseTradeTooltipRarity.color = rarityColor;
+        }
+        if (alliedBaseTradeTooltipStats != null)
+        {
+            alliedBaseTradeTooltipStats.text = BuildTradeModuleComparisonText(module);
+        }
+
+        PositionAlliedBaseTradeTooltip(source);
+    }
+
+    private void HideAlliedBaseTradeTooltip()
+    {
+        if (alliedBaseTradeTooltipRect != null)
+        {
+            alliedBaseTradeTooltipRect.gameObject.SetActive(false);
+        }
+    }
+
+    private void PositionAlliedBaseTradeTooltip(RectTransform source)
+    {
+        if (alliedBaseTradeTooltipRect == null || source == null)
+        {
+            return;
+        }
+
+        RectTransform parent = alliedBaseTradeTooltipRect.parent as RectTransform;
+        Canvas canvas = parent != null ? parent.GetComponentInParent<Canvas>() : null;
+        Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        Vector3[] corners = new Vector3[4];
+        source.GetWorldCorners(corners);
+        Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+        if (parent == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPoint, camera, out Vector2 localPoint))
+        {
+            return;
+        }
+
+        Rect bounds = parent.rect;
+        Vector2 topLeft = new Vector2(bounds.xMin, bounds.yMax);
+        Vector2 position = localPoint - topLeft + new Vector2(12f, -8f);
+        Vector2 size = alliedBaseTradeTooltipRect.sizeDelta;
+        position.x = Mathf.Clamp(position.x, 8f, Mathf.Max(8f, bounds.width - size.x - 8f));
+        position.y = Mathf.Clamp(position.y, Mathf.Min(-8f, -bounds.height + size.y + 8f), -8f);
+        alliedBaseTradeTooltipRect.anchoredPosition = position;
+    }
+
+    private ModuleDataSO FindInstalledModuleForCategory(ModuleCategory category)
+    {
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < state.InstalledModules.Count; i++)
+        {
+            ModuleDataSO module = state.InstalledModules[i];
+            if (module != null && module.category == category)
+            {
+                return module;
+            }
+        }
+
+        return null;
+    }
+
+    private string BuildTradeModuleComparisonText(ModuleDataSO module)
+    {
+        System.Text.StringBuilder builder = new System.Text.StringBuilder(220);
+        ModuleDataSO equipped = FindInstalledModuleForCategory(module.category);
+        builder.AppendLine("Сравнение с экипированным:");
+        builder.AppendLine(equipped != null ? GetModuleDisplayName(equipped) : "Нет модуля этой категории");
+        AppendTradeDifference(builder, "Щиты", module.shieldFlatBonus, equipped != null ? equipped.shieldFlatBonus : 0f);
+        AppendTradeDifference(builder, "Броня", module.armorFlatBonus, equipped != null ? equipped.armorFlatBonus : 0f);
+        AppendTradeDifference(builder, "Корпус", module.hullFlatBonus, equipped != null ? equipped.hullFlatBonus : 0f);
+        AppendTradeDifference(builder, "Энергия", module.capacitorFlatBonus, equipped != null ? equipped.capacitorFlatBonus : 0f);
+        AppendTradeDifference(builder, "Импульс энергии", module.capacitorRechargeRateBonus, equipped != null ? equipped.capacitorRechargeRateBonus : 0f);
+        AppendTradeDifference(builder, "Скорость", module.speedFlatBonus, equipped != null ? equipped.speedFlatBonus : 0f);
+        AppendTradeDifference(builder, "Ускорение", module.accelerationFlatBonus, equipped != null ? equipped.accelerationFlatBonus : 0f);
+        return builder.ToString();
+    }
+
+    private static void AppendTradeDifference(System.Text.StringBuilder builder, string label, float value, float equippedValue)
+    {
+        float difference = value - equippedValue;
+        if (Mathf.Abs(difference) < 0.001f)
+        {
+            return;
+        }
+
+        builder.Append(label).Append(": ").Append(difference >= 0f ? "+" : string.Empty).Append(difference.ToString("0.##")).AppendLine();
+    }
+
+    private static string GetRarityLabel(ModuleRarity rarity)
+    {
+        switch (rarity)
+        {
+            case ModuleRarity.Uncommon: return "Необычный";
+            case ModuleRarity.Rare: return "Редкий";
+            case ModuleRarity.Epic: return "Эпический";
+            case ModuleRarity.Prototype: return "Прототип";
+            default: return "Обычный";
+        }
     }
 
     private List<TradeRowDescriptor> BuildAlliedBaseBuyRows()
@@ -427,12 +645,14 @@ public partial class SpaceCombatSceneController
             }
 
             int cost = Mathf.Max(0, module.scrapCost);
-            string displayName = GetModuleDisplayName(module);
             rows.Add(new TradeRowDescriptor
             {
-                Label = displayName + "  - " + cost + " Scrap",
+                Label = "-" + cost + " лом",
                 OnClick = () => TryBuyModuleFromBase(module),
                 Icon = module.icon,
+                Module = module,
+                Price = cost,
+                IsBuy = true,
                 OutlineColor = GetRarityColor(module.rarity),
                 Interactable = true
             });
@@ -460,12 +680,14 @@ public partial class SpaceCombatSceneController
 
             int slotIndex = i;
             int refund = GetModuleSaleValue(module);
-            string displayName = GetModuleDisplayName(module);
             rows.Add(new TradeRowDescriptor
             {
-                Label = "[УСТ.] " + displayName + "  + " + refund + " Scrap",
+                Label = "+" + refund + " лом",
                 OnClick = () => TrySellInstalledModuleFromBase(slotIndex),
                 Icon = module.icon,
+                Module = module,
+                Price = refund,
+                IsBuy = false,
                 OutlineColor = GetRarityColor(module.rarity),
                 Interactable = true
             });
@@ -481,12 +703,14 @@ public partial class SpaceCombatSceneController
 
             int ownedIndex = i;
             int refund = GetModuleSaleValue(module);
-            string displayName = GetModuleDisplayName(module);
             rows.Add(new TradeRowDescriptor
             {
-                Label = "[ИНВ.] " + displayName + "  + " + refund + " Scrap",
+                Label = "+" + refund + " лом",
                 OnClick = () => TrySellOwnedModuleFromBase(ownedIndex),
                 Icon = module.icon,
+                Module = module,
+                Price = refund,
+                IsBuy = false,
                 OutlineColor = GetRarityColor(module.rarity),
                 Interactable = true
             });
@@ -497,6 +721,7 @@ public partial class SpaceCombatSceneController
 
     private bool TryBuyModuleFromBase(ModuleDataSO module)
     {
+        HideAlliedBaseTradeTooltip();
         if (module == null || !module.droppable)
         {
             return false;
@@ -524,6 +749,7 @@ public partial class SpaceCombatSceneController
 
     private bool TrySellOwnedModuleFromBase(int ownedIndex)
     {
+        HideAlliedBaseTradeTooltip();
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null || ownedIndex < 0 || ownedIndex >= state.OwnedModules.Count)
         {
@@ -547,6 +773,7 @@ public partial class SpaceCombatSceneController
 
     private bool TrySellInstalledModuleFromBase(int slotIndex)
     {
+        HideAlliedBaseTradeTooltip();
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null || slotIndex < 0 || slotIndex >= state.InstalledModules.Count)
         {
@@ -807,6 +1034,9 @@ public partial class SpaceCombatSceneController
         public string Label;
         public Action OnClick;
         public Sprite Icon;
+        public ModuleDataSO Module;
+        public int Price;
+        public bool IsBuy;
         public Color OutlineColor;
         public bool Interactable = true;
     }

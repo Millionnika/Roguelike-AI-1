@@ -175,7 +175,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private Color shieldHitTint = new Color(0.72f, 0.95f, 1f, 1f);
     [Header("Союзная база")]
     [Tooltip("Дистанция, на которой появляется кнопка взаимодействия со станцией.")]
-    [SerializeField, Min(1f)] private float alliedBaseInteractDistance = 4.5f;
+    [SerializeField, Min(1f)] private float alliedBaseInteractDistance = 8f;
     [Tooltip("Вертикальный сдвиг кнопки взаимодействия над станцией в мировых единицах.")]
     [SerializeField, Min(0f)] private float alliedBaseButtonWorldOffset = 2.6f;
     private enum LanguageOption
