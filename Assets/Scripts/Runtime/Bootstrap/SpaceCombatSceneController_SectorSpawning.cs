@@ -21,6 +21,11 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
+        if (HasReachedActiveEnemyCap())
+        {
+            return false;
+        }
+
         if (sectorPatrol && CountSectorPatrolEnemies() >= MaxSectorPatrolEnemies)
         {
             return false;
@@ -42,6 +47,21 @@ public partial class SpaceCombatSceneController
         targetingController?.SetEquipmentState(CurrentEquipmentState);
 
         return true;
+    }
+
+    private bool HasReachedActiveEnemyCap()
+    {
+        int activeEnemyCount = 0;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy != null && enemy.IsAlive())
+            {
+                activeEnemyCount++;
+            }
+        }
+
+        return activeEnemyCount >= Mathf.Max(1, maxActiveEnemiesPerSector);
     }
 
     private void SpawnEnemyFromTimeline(ShipDataSO shipData, Vector3 position)

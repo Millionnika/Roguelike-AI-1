@@ -111,6 +111,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField, Min(1)] private int minEnemyBasesPerSector = 1;
     [Tooltip("Максимум вражеских баз в секторе.")]
     [SerializeField, Min(1)] private int maxEnemyBasesPerSector = 3;
+    [Tooltip("Общий максимум живых врагов в секторе. Новые спавны блокируются, пока число не уменьшится.")]
+    [SerializeField, Min(1)] private int maxActiveEnemiesPerSector = 16;
     [Tooltip("Минимальная дистанция спавна вражеских баз от игрока.")]
     [SerializeField, Min(4f)] private float enemyBaseSpawnRadiusMin = 18f;
     [Tooltip("Максимальная дистанция спавна вражеских баз от игрока.")]
