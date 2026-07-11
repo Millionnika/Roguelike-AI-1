@@ -46,6 +46,10 @@ public sealed class EnemyBaseLair : MonoBehaviour
     [Min(0.25f)] [SerializeField] private float continuousSpawnIntervalSeconds = 8f;
     [Tooltip("Стартовая задержка перед первым циклом непрерывного спавна.")]
     [Min(0f)] [SerializeField] private float continuousSpawnStartDelay = 2f;
+    [Tooltip("Максимальное количество циклов подкреплений этой базы за сектор.")]
+    [Min(1)] [SerializeField] private int continuousSpawnMaxCycles = 3;
+    [Tooltip("Дополнительная пауза после каждого цикла подкреплений. Создаёт заметные окна для атаки базы.")]
+    [Min(0f)] [SerializeField] private float continuousSpawnPauseAfterCycle = 4f;
 
     [Header("Кого спавнить")]
     [Tooltip("ShipData врага. Приоритетнее prefab, потому что создаёт полноценного врага через контроллер сцены.")]
@@ -71,6 +75,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
     private bool spawnTriggered;
     private bool destroyedHandled;
     private Coroutine continuousSpawnRoutine;
+    private int continuousSpawnCyclesCompleted;
 
     public bool IsAlive => !destroyedHandled && durabilityState.Hull > 0.01f;
     public ShipDurabilityState CurrentDurability => durabilityState;
@@ -270,6 +275,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
         continuousSpawnCount = Mathf.Max(1, countPerCycle);
         continuousSpawnIntervalSeconds = Mathf.Max(0.25f, intervalSeconds);
         continuousSpawnStartDelay = Mathf.Max(0f, startDelaySeconds);
+        continuousSpawnCyclesCompleted = 0;
 
         if (!continuousSpawnEnabled)
         {
@@ -283,6 +289,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
     public void EnableContinuousSpawn()
     {
         continuousSpawnEnabled = true;
+        continuousSpawnCyclesCompleted = 0;
         TryStartContinuousSpawn();
     }
 
@@ -319,7 +326,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
             yield return new WaitForSeconds(continuousSpawnStartDelay);
         }
 
-        while (!destroyedHandled && IsAlive)
+        while (!destroyedHandled && IsAlive && continuousSpawnCyclesCompleted < continuousSpawnMaxCycles)
         {
             int spawnCount = Mathf.Max(1, continuousSpawnCount);
             for (int i = 0; i < spawnCount; i++)
@@ -327,8 +334,18 @@ public sealed class EnemyBaseLair : MonoBehaviour
                 SpawnOneEnemy(i);
             }
 
+            continuousSpawnCyclesCompleted++;
+            if (continuousSpawnCyclesCompleted >= continuousSpawnMaxCycles)
+            {
+                break;
+            }
+
             float wait = Mathf.Max(0.25f, continuousSpawnIntervalSeconds * BaseShipSpawnIntervalMultiplier);
             yield return new WaitForSeconds(wait);
+            if (continuousSpawnPauseAfterCycle > 0f)
+            {
+                yield return new WaitForSeconds(continuousSpawnPauseAfterCycle);
+            }
         }
 
         continuousSpawnRoutine = null;
@@ -413,6 +430,8 @@ public sealed class EnemyBaseLair : MonoBehaviour
         continuousSpawnCount = Mathf.Max(1, continuousSpawnCount);
         continuousSpawnIntervalSeconds = Mathf.Max(0.25f, continuousSpawnIntervalSeconds);
         continuousSpawnStartDelay = Mathf.Max(0f, continuousSpawnStartDelay);
+        continuousSpawnMaxCycles = Mathf.Max(1, continuousSpawnMaxCycles);
+        continuousSpawnPauseAfterCycle = Mathf.Max(0f, continuousSpawnPauseAfterCycle);
         fallbackSpawnRadius = Mathf.Max(0.2f, fallbackSpawnRadius);
     }
 }
