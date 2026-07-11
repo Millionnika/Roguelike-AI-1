@@ -11,6 +11,7 @@ using UnityEngine.UI;
 public partial class SpaceCombatSceneController
 {
     private static readonly List<RaycastResult> UiRaycastResults = new List<RaycastResult>(16);
+    private bool autoApproachNavigationTargetActive;
 
     private void Update()
     {
@@ -221,6 +222,7 @@ public partial class SpaceCombatSceneController
         enemySpawnSequence = 0;
         targetingController?.ClearTarget();
         autoApproachCommandActive = false;
+        autoApproachNavigationTargetActive = false;
         postCombatCompletionPending = false;
         postCombatCompletionTimer = -1f;
         postCombatPortalOpen = false;
@@ -790,6 +792,12 @@ public partial class SpaceCombatSceneController
         {
             activePlayer.SuppressMovementRotation = false;
             activePlayer.AutopilotMoveSpeedMultiplier = 1f;
+            if (autoApproachNavigationTargetActive && autoApproachCommandActive && activePlayer.MoveCommandActive)
+            {
+                // Keep the last navigation point if a portal/base briefly loses its target override.
+                return;
+            }
+
             if (autoApproachCommandActive && activePlayer.MoveCommandActive)
             {
                 activePlayer.MoveCommandActive = false;
@@ -806,6 +814,10 @@ public partial class SpaceCombatSceneController
 
         float distance = toTarget.magnitude;
         bool combatTarget = targetingController.TargetEnemy != null || targetingController.TargetBase != null;
+        if (combatTarget)
+        {
+            autoApproachNavigationTargetActive = false;
+        }
         if (combatTarget && !hasWeaponEnvelope)
         {
             activePlayer.SuppressMovementRotation = false;
@@ -830,6 +842,7 @@ public partial class SpaceCombatSceneController
             if (autoApproachCommandActive)
             {
                 autoApproachCommandActive = false;
+                autoApproachNavigationTargetActive = false;
             }
 
             if (targetingController.ManualAutoApproachRequested)
@@ -889,6 +902,7 @@ public partial class SpaceCombatSceneController
                 {
                     activePlayer.MoveCommandActive = false;
                     autoApproachCommandActive = false;
+                    autoApproachNavigationTargetActive = false;
                     if (inRange && inArc)
                     {
                         targetingController.ClearManualAutoApproachRequest();
@@ -908,6 +922,7 @@ public partial class SpaceCombatSceneController
             {
                 activePlayer.MoveCommandActive = false;
                 autoApproachCommandActive = false;
+                autoApproachNavigationTargetActive = false;
                 targetingController.ClearManualAutoApproachRequest();
             }
         }
@@ -918,6 +933,7 @@ public partial class SpaceCombatSceneController
         {
             activePlayer.MoveCommandActive = false;
             autoApproachCommandActive = false;
+            autoApproachNavigationTargetActive = false;
             if (combatTarget ? inRange && inArc : !tooFar)
             {
                 targetingController.ClearManualAutoApproachRequest();
@@ -1174,6 +1190,7 @@ public partial class SpaceCombatSceneController
         }
 
         bool combatTarget = targetingController.TargetEnemy != null || targetingController.TargetBase != null;
+        autoApproachNavigationTargetActive = !combatTarget;
         Vector2 toTarget = (Vector2)(targetTransform.position - activePlayer.Transform.position);
         if (toTarget.sqrMagnitude <= 0.0001f)
         {
