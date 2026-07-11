@@ -120,6 +120,10 @@ public partial class SpaceCombatSceneController
         enemy.PatrolAngle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
         enemy.PatrolAngularSpeed = UnityEngine.Random.Range(0.32f, 0.62f) * (UnityEngine.Random.value > 0.5f ? 1f : -1f);
         enemy.PatrolAggroRadius = SectorPatrolAggroRadius;
+        enemy.PatrolVelocity = Vector3.zero;
+        enemy.PatrolAcceleration = 2.8f;
+        enemy.PatrolTurnSpeed = 105f;
+        enemy.PatrolMoveSmoothTime = 0.38f;
         enemy.Retreating = false;
         enemy.CombatPhase = EnemyCombatPhase.Attack;
         enemy.PhaseTimer = 0f;

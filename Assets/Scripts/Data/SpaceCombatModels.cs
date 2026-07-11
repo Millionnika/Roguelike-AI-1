@@ -103,6 +103,10 @@ internal sealed class EnemyShip
     public float PatrolAngle;
     public float PatrolAngularSpeed;
     public float PatrolAggroRadius;
+    public Vector3 PatrolVelocity;
+    public float PatrolAcceleration = 3.2f;
+    public float PatrolTurnSpeed = 120f;
+    public float PatrolMoveSmoothTime = 0.32f;
     public Color BaseBodyColor = Color.white;
     public Color BaseShieldColor = Color.white;
 

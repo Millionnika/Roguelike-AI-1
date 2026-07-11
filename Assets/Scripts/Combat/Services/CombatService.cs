@@ -254,9 +254,10 @@ internal sealed class CombatService : ICombatService
             return;
         }
 
+        float safeDeltaTime = Mathf.Max(0f, deltaTime);
         float radius = Mathf.Max(0.5f, enemy.PatrolRadius);
         float angularSpeed = Mathf.Abs(enemy.PatrolAngularSpeed) > 0.001f ? enemy.PatrolAngularSpeed : 0.45f;
-        enemy.PatrolAngle += angularSpeed * Mathf.Max(0f, deltaTime);
+        enemy.PatrolAngle += angularSpeed * safeDeltaTime;
 
         Vector3 targetPosition = enemy.PatrolCenter + new Vector3(
             Mathf.Cos(enemy.PatrolAngle) * radius,
@@ -264,8 +265,17 @@ internal sealed class CombatService : ICombatService
             0f);
         Vector3 toTarget = targetPosition - enemy.Transform.position;
         float patrolSpeed = Mathf.Max(0.2f, enemy.DriftSpeed * 0.45f);
-        Vector3 moveDelta = Vector3.ClampMagnitude(toTarget, patrolSpeed * Mathf.Max(0f, deltaTime));
+        Vector3 desiredVelocity = toTarget.sqrMagnitude > 0.0001f
+            ? toTarget.normalized * patrolSpeed
+            : Vector3.zero;
 
+        float acceleration = Mathf.Max(0.1f, enemy.PatrolAcceleration) * patrolSpeed;
+        enemy.PatrolVelocity = Vector3.MoveTowards(
+            enemy.PatrolVelocity,
+            desiredVelocity,
+            acceleration * safeDeltaTime);
+
+        Vector3 moveDelta = enemy.PatrolVelocity * safeDeltaTime;
         Vector3 beforePosition = enemy.Transform.position;
         MoveEnemyWithBaseCollision(enemy, moveDelta);
         Vector3 appliedDelta = enemy.Transform.position - beforePosition;
@@ -278,11 +288,11 @@ internal sealed class CombatService : ICombatService
             0f,
             0f,
             Mathf.Atan2(appliedDelta.y, appliedDelta.x) * Mathf.Rad2Deg - 90f);
-        float turnSpeedDeg = Mathf.Max(1f, enemy.DistanceResponsiveness) * 260f;
+        float turnSpeedDeg = Mathf.Max(10f, enemy.PatrolTurnSpeed);
         enemy.Transform.rotation = Quaternion.RotateTowards(
             enemy.Transform.rotation,
             targetRotation,
-            turnSpeedDeg * Mathf.Max(0f, deltaTime));
+            turnSpeedDeg * safeDeltaTime);
     }
 
     private static void UpdateEnemyPosition(EnemyShip enemy, Vector3 playerPosition, float deltaTime, out Vector3 appliedDelta)
