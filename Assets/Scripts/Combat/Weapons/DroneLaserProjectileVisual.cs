@@ -45,7 +45,7 @@ public sealed class DroneLaserProjectileVisual : MonoBehaviour
             Vector3 direction = target - origin;
             if (direction.sqrMagnitude > 0.0001f)
             {
-                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
+                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
             }
         }
     }
