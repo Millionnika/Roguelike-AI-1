@@ -42,6 +42,7 @@ MonoBehaviour:
   requiredClass: 0
   icon: {fileID: 7811212676235371354, guid: af8fedabb74c12546a1dd9ef201a8ab6, type: 3}
   visualPrefab: {fileID: 658024884894187045, guid: 7f210feeba566b644b0afdcfceba0718, type: 3}
+  enemyProjectileVisualPrefab: {fileID: 5364176229209357493, guid: 9790e3270f75aef4eb4433106add042d, type: 3}
   impactVfxPrefab: {fileID: 0}
   impactVfxLifetime: 0.75
   impactVfxScale: 1

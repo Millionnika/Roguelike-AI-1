@@ -101,7 +101,9 @@ public sealed class WeaponDataSO : ScriptableObject
     [Tooltip("РРєРѕРЅРєР° РѕСЂСѓР¶РёСЏ РґР»СЏ UI.")]
     public Sprite icon;
     [Tooltip("РЎС‚Р°С‚РёС‡РЅС‹Р№ РІРёР·СѓР°Р» РЅР° СЃР»РѕС‚Рµ РѕСЂСѓР¶РёСЏ (РЅРµ РїСЂРµС„Р°Р± Р»РµС‚СЏС‰РµРіРѕ СЃРЅР°СЂСЏРґР°).")]
-    public GameObject visualPrefab;
+    public GameObject visualPrefab;    [Tooltip("Отдельный физический визуал для вражеских лазеров. Используется только дронами и не меняет урон оружия.")]
+    public GameObject enemyProjectileVisualPrefab;
+
     [Tooltip("Визуальные настройки дуги этого оружия.")]
     public WeaponArcVisualSettings arcVisual = new WeaponArcVisualSettings();
 

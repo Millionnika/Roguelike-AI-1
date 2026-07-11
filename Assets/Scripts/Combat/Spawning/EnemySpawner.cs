@@ -17,7 +17,7 @@ public sealed class EnemySpawner : MonoBehaviour
     [Min(1f)]
     [SerializeField] private float eliteDurabilityMultiplier = 1.6f;
     [Min(1f)]
-    [SerializeField] private float eliteSizeMultiplier = 1.22f;
+    [SerializeField] private float eliteSizeMultiplier = 1.35f;
     [Min(1f)]
     [SerializeField] private float eliteDamageMultiplier = 1.25f;
     [Min(1)]
