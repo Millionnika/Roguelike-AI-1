@@ -17,9 +17,19 @@ public sealed class EnemySpawner : MonoBehaviour
     [Min(1f)]
     [SerializeField] private float eliteDurabilityMultiplier = 1.6f;
     [Min(1f)]
+    [SerializeField] private float eliteSizeMultiplier = 1.22f;
+    [Min(1f)]
     [SerializeField] private float eliteDamageMultiplier = 1.25f;
     [Min(1)]
     [SerializeField] private int eliteRewardMultiplier = 2;
+    [Min(1f)]
+    [SerializeField] private float eliteSkillCooldown = 8f;
+    [Min(0.5f)]
+    [SerializeField] private float eliteSkillRange = 7f;
+    [Min(0.5f)]
+    [SerializeField] private float eliteSkillRadius = 2.4f;
+    [Min(0.1f)]
+    [SerializeField] private float eliteSkillDamageMultiplier = 1.1f;
 
     [Header("Настройка визуала врагов")]
     [Tooltip("Материал для визуала щита врага. Если не назначен, будет использован материал SpriteRenderer из префаба корабля.")]
@@ -233,9 +243,14 @@ public sealed class EnemySpawner : MonoBehaviour
             KamikazeEnabled = isKamikazeVariant,
             IsKamikaze = isKamikazeVariant,
             KamikazeHealthThreshold = 0.5f,
-            KamikazeImpactRadius = isKamikazeVariant ? 0.95f : 0f,
+            KamikazeImpactRadius = isKamikazeVariant ? 2.1f : 0f,
             KamikazeImpactDamage = isKamikazeVariant ? Mathf.Max(enemyDamage * 1.8f, hullValue * 0.22f) : 0f,
             KamikazeApproachMultiplier = isKamikazeVariant ? 1.9f : 1f,
+            EliteSkillTimer = isElite ? Random.Range(2.5f, 5.5f) : 0f,
+            EliteSkillCooldown = Mathf.Max(1f, eliteSkillCooldown),
+            EliteSkillRange = Mathf.Max(0.5f, eliteSkillRange),
+            EliteSkillRadius = Mathf.Max(0.5f, eliteSkillRadius),
+            EliteSkillDamage = isElite ? enemyDamage * Mathf.Max(0.1f, eliteSkillDamageMultiplier) : 0f,
             AttackCooldown = weaponCooldown,
             AttackTimer = Random.Range(0f, 0.7f),
             Damage = enemyDamage,
@@ -255,6 +270,16 @@ public sealed class EnemySpawner : MonoBehaviour
             BaseBodyColor = bodyRenderer != null ? bodyRenderer.color : Color.white,
             BaseShieldColor = shieldRenderer != null && shieldRenderer.color.a > 0.001f ? shieldRenderer.color : shipData.auraColor
         };
+
+        Vector3 prefabScale = enemyPrefab.transform.localScale;
+        enemyObject.transform.localScale = prefabScale * (isElite ? Mathf.Max(1f, eliteSizeMultiplier) : 1f);
+        EnemyRoleVisual roleVisual = enemyObject.GetComponent<EnemyRoleVisual>();
+        if (roleVisual == null)
+        {
+            roleVisual = enemyObject.AddComponent<EnemyRoleVisual>();
+        }
+        roleVisual.Configure(bodyRenderer, isElite, isKamikazeVariant);
+        enemy.RoleVisual = roleVisual;
 
         enemy.ShieldVisual = ConfigureShieldVisual(enemyObject, enemy.ShieldRenderer, enemy.BaseShieldColor, enemyIndexForVisualOffset * 0.47f, droneFlight);
 

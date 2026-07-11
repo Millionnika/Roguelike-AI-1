@@ -118,6 +118,7 @@ internal sealed class CombatService : ICombatService
             enemy.AttackFlashTimer = Mathf.Max(0f, enemy.AttackFlashTimer - deltaTime * 4f);
             enemy.HitFlashTimer = Mathf.Max(0f, enemy.HitFlashTimer - deltaTime * 4f);
             TryActivateKamikazePhase(context, enemy);
+            TryUseEliteSkill(context, enemy, playerPosition, deltaTime);
 
             if (TryUpdateSectorPatrol(enemy, playerPosition, deltaTime))
             {
@@ -435,7 +436,7 @@ internal sealed class CombatService : ICombatService
         {
             // Р’ С„Р°Р·Рµ Р°С‚Р°РєРё РґРІРёР¶РµРјСЃСЏ РїСЂСЏРјРѕ Рє РёРіСЂРѕРєСѓ (СЂР°РґРёР°Р»СЊРЅРѕ), РґРѕР±Р°РІР»СЏРµРј Р±РѕРєРѕРІРѕРµ РґРІРёР¶РµРЅРёРµ РґР»СЏ Р¶РёРІРѕСЃС‚Рё
             float attackSway = Mathf.Sin(Time.time * (jitterFrequency * 0.7f) + enemy.StrafeJitterPhase * 1.7f) * 0.22f;
-            float tangentScale = enemy.FlankDirection * 0.16f + jitter * 0.28f + attackSway; // выраженный, но контролируемый стрейф
+            float tangentScale = enemy.FlankDirection * 0.16f + jitter * 0.28f + attackSway; // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
             // РњРёРЅРёРјР°Р»СЊРЅР°СЏ СЂР°РґРёР°Р»СЊРЅР°СЏ СЃРєРѕСЂРѕСЃС‚СЊ, С‡С‚РѕР±С‹ РЅРµ СЃС‚РѕСЏС‚СЊ РЅР° РјРµСЃС‚Рµ
             float minRadialSpeed = enemy.DriftSpeed * 0.1f;
             float effectiveRadialSpeed = Mathf.Abs(radialSpeed) < minRadialSpeed ? Mathf.Sign(radialSpeed) * minRadialSpeed : radialSpeed;
@@ -481,7 +482,7 @@ internal sealed class CombatService : ICombatService
         enemy.StrafeJitterFrequency = 0.1f;
         enemy.DriftSpeed *= Mathf.Max(1.15f, enemy.KamikazeApproachMultiplier);
         enemy.KamikazeApproachMultiplier = 1.25f;
-        context?.LogMessage?.Invoke(enemy.Id + ": режим камикадзе", "warning");
+        context?.LogMessage?.Invoke(enemy.Id + ": пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ", "warning");
     }
 
     private static float GetDurabilityPercent(EnemyShip enemy)
@@ -526,9 +527,44 @@ internal sealed class CombatService : ICombatService
         enemy.Armor = 0f;
         enemy.Hull = 0f;
         enemy.AttackFlashTimer = 1f;
-        context.LogMessage?.Invoke(enemy.Id + ": таран", "warning");
+        context.LogMessage?.Invoke(enemy.Id + ": пїЅпїЅпїЅпїЅпїЅ", "warning");
         return true;
     }
+    private void TryUseEliteSkill(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float deltaTime)
+    {
+        if (context == null || context.Player == null || enemy == null || !enemy.IsElite || enemy.Transform == null)
+        {
+            return;
+        }
+
+        enemy.EliteSkillTimer -= Mathf.Max(0f, deltaTime);
+        if (enemy.EliteSkillTimer > 0f)
+        {
+            return;
+        }
+
+        float distanceToPlayer = Vector3.Distance(enemy.Transform.position, playerPosition);
+        if (distanceToPlayer > Mathf.Max(0.5f, enemy.EliteSkillRange))
+        {
+            return;
+        }
+
+        Vector3 direction = playerPosition - enemy.Transform.position;
+        DamageInfo pulseDamage = BuildDamageInfo(
+            amount: Mathf.Max(1f, enemy.EliteSkillDamage),
+            sourceFaction: CombatFaction.Enemy,
+            sourceObject: enemy.Transform.gameObject,
+            weaponData: null,
+            hitPoint: playerPosition,
+            direction: direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.up);
+
+        ApplyDamageToPlayer(context, pulseDamage, enemy.Id + " ELITE");
+        MissileExplosionVfx.Spawn(enemy.Transform.position, Mathf.Max(0.8f, enemy.EliteSkillRadius));
+        enemy.AttackFlashTimer = 1f;
+        enemy.EliteSkillTimer = Mathf.Max(1f, enemy.EliteSkillCooldown);
+        context.LogMessage?.Invoke(enemy.Id + ": elite pulse", "warning");
+    }
+
 
     private static void MoveEnemyWithBaseCollision(EnemyShip enemy, Vector3 delta)
     {
@@ -881,8 +917,8 @@ internal sealed class CombatService : ICombatService
             return;
         }
 
-        // Наведение считается от pivot крепления, а не от Muzzle.
-        // Muzzle смещён вперёд и при повороте сам двигается вокруг pivot, что даёт ложное "кружение".
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ pivot пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅ пїЅпїЅ пїЅпїЅ Muzzle.
+        // Muzzle пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ pivot, пїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ".
         Vector2 origin = mount.position;
         Vector2 toTarget = (Vector2)targetWorldPosition - origin;
         if (toTarget.sqrMagnitude <= 0.0001f)
@@ -1131,7 +1167,7 @@ internal sealed class CombatService : ICombatService
             return Vector2.zero;
         }
 
-        // Двойной выстрел должен идти параллельно в цель, а не расходиться веером.
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ, пїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ.
         Vector2 normalizedDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
         Vector2 perpendicular = new Vector2(-normalizedDirection.y, normalizedDirection.x);
         float normalizedIndex = shotIndex - (totalShots - 1) * 0.5f;

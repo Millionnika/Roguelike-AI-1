@@ -54,6 +54,7 @@ internal sealed class EnemyShip
     public SpriteRenderer TargetRenderer;
     public SpriteRenderer ThrusterRenderer;
     public ShipThrusterEffect ThrusterEffect;
+    public EnemyRoleVisual RoleVisual;
     public Quaternion BaseBodyLocalRotation = Quaternion.identity;
     public float OrbitDistance;
     public float OrbitAngle;
@@ -77,6 +78,11 @@ internal sealed class EnemyShip
     public float KamikazeImpactRadius;
     public float KamikazeImpactDamage;
     public float KamikazeApproachMultiplier = 1f;
+    public float EliteSkillTimer;
+    public float EliteSkillCooldown;
+    public float EliteSkillRange;
+    public float EliteSkillRadius;
+    public float EliteSkillDamage;
     public float AttackCooldown;
     public float AttackTimer;
     public float Damage;
