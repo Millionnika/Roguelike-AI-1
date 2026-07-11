@@ -1018,16 +1018,24 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 overviewScrollRect = panel.gameObject.AddComponent<ScrollRect>();
             }
 
+        }
+
+        if (overviewScrollRect != null)
+        {
             overviewScrollRect.horizontal = false;
             overviewScrollRect.vertical = true;
             overviewScrollRect.viewport = viewport;
             overviewScrollRect.content = rowsRect;
             overviewScrollRect.movementType = ScrollRect.MovementType.Clamped;
-            overviewScrollRect.scrollSensitivity = 24f;
+            overviewScrollRect.inertia = true;
+            overviewScrollRect.decelerationRate = 0.135f;
+            overviewScrollRect.scrollSensitivity = 0f;
         }
-        else if (overviewScrollRect.content == null)
+
+        Image viewportImage = viewport.GetComponent<Image>();
+        if (viewportImage != null)
         {
-            overviewScrollRect.content = rowsRect;
+            viewportImage.raycastTarget = true;
         }
 
         EnsureOverviewRowsContentLayout(rowsRect);
@@ -1300,7 +1308,9 @@ public sealed class CombatHudPresenter : MonoBehaviour
         overviewScrollRect.viewport = viewport;
         overviewScrollRect.content = overviewRowsRoot;
         overviewScrollRect.movementType = ScrollRect.MovementType.Clamped;
-        overviewScrollRect.scrollSensitivity = 24f;
+        overviewScrollRect.inertia = true;
+        overviewScrollRect.decelerationRate = 0.135f;
+        overviewScrollRect.scrollSensitivity = 0f;
 
         overviewRows.Clear();
 
