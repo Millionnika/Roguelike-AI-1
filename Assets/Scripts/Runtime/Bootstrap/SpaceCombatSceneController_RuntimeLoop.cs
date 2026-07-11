@@ -1419,7 +1419,12 @@ public partial class SpaceCombatSceneController
     private void UpdateCombat(float deltaTime)
     {
         Vector3 targetPoint = Vector3.zero;
-        bool hasPlayerTarget = targetingController != null && targetingController.TryGetPlayerTargetPosition(out targetPoint);
+        Transform playerTargetTransform = null;
+        bool hasPlayerTarget = targetingController != null && targetingController.TryGetCurrentTargetTransform(out playerTargetTransform);
+        if (hasPlayerTarget && playerTargetTransform != null)
+        {
+            targetPoint = playerTargetTransform.position;
+        }
         float targetRadius = 0f;
         if (targetingController != null)
         {
@@ -1442,6 +1447,7 @@ public partial class SpaceCombatSceneController
             TargetEnemy = targetingController != null ? targetingController.TargetEnemy : null,
             HasPlayerTarget = hasPlayerTarget,
             TargetAllowsWeaponFire = targetingController == null || targetingController.TargetAllowsWeaponFire,
+            PlayerTargetTransform = playerTargetTransform,
             PlayerTargetPosition = targetPoint,
             PlayerTargetRadius = targetRadius,
             ProjectileRoot = projectileRoot,

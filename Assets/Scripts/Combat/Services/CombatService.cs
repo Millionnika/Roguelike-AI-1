@@ -12,6 +12,7 @@ internal sealed class CombatUpdateContext
     public EnemyShip TargetEnemy;
     public bool HasPlayerTarget;
     public bool TargetAllowsWeaponFire;
+    public Transform PlayerTargetTransform;
     public Vector3 PlayerTargetPosition;
     public float PlayerTargetRadius;
     public Transform ProjectileRoot;
@@ -1026,6 +1027,7 @@ internal sealed class CombatService : ICombatService
             sourceOwner: weapon.OwnerObject,
             sourceFaction: ownerFaction,
             sourceWeaponData: weapon.Data,
+            preferredTargetTransform: ownerFaction == CombatFaction.Player ? context.PlayerTargetTransform : null,
             startDirection: shotDirection,
             preferredTargetPoint: fallbackTargetPosition,
             projectileDamage: shotDamage,

@@ -41,6 +41,7 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     private float missileExplosionEdgeDamageMultiplier;
     private Vector2 preferredTargetPoint;
     private Transform missileTarget;
+    private bool hasExplicitMissileTarget;
     private GameObject impactVfxPrefab;
     private float impactVfxLifetime;
     private float impactVfxScale = 1f;
@@ -58,6 +59,7 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         GameObject sourceOwner,
         CombatFaction sourceFaction,
         WeaponDataSO sourceWeaponData,
+        Transform preferredTargetTransform,
         Vector2 startDirection,
         Vector2 preferredTargetPoint,
         float projectileDamage,
@@ -95,7 +97,8 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         previousPosition = transform.position;
         activeProjectile = true;
         missileTimer = 0f;
-        missileTarget = null;
+        missileTarget = preferredTargetTransform;
+        hasExplicitMissileTarget = missileTarget != null;
         this.preferredTargetPoint = preferredTargetPoint;
 
         EnsurePhysicsComponents();
@@ -120,7 +123,7 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             : 0f;
         missileExplosionEdgeDamageMultiplier = weaponData != null ? Mathf.Clamp01(weaponData.missileExplosionEdgeDamageMultiplier) : 0.5f;
         missileSpeedCurrent = isMissile ? speed * missileLaunchSpeedMultiplier : speed;
-        if (isMissile)
+        if (isMissile && !hasExplicitMissileTarget)
         {
             AcquireMissileTarget();
         }
@@ -197,7 +200,7 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     private void UpdateMissileMotion(float deltaTime)
     {
         missileTimer += Mathf.Max(0f, deltaTime);
-        if (missileTarget == null || !missileTarget.gameObject.activeInHierarchy)
+        if (!hasExplicitMissileTarget && (missileTarget == null || !missileTarget.gameObject.activeInHierarchy))
         {
             AcquireMissileTarget();
         }
@@ -345,6 +348,11 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         if (targetTeamMember == null)
         {
             if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Projectile ignored {other.name}: no TeamMember.");
+            return;
+        }
+
+        if (isMissile && hasExplicitMissileTarget && targetTeamMember != ResolveLockedMissileTarget())
+        {
             return;
         }
 
@@ -792,6 +800,19 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         Transform hierarchyRoot = other.transform.root;
         TeamMember rootMember = hierarchyRoot != null ? hierarchyRoot.GetComponent<TeamMember>() : null;
         return rootMember != null ? rootMember : other.GetComponentInParent<TeamMember>();
+    }
+
+    private TeamMember ResolveLockedMissileTarget()
+    {
+        if (missileTarget == null)
+        {
+            return null;
+        }
+
+        Transform root = missileTarget.root;
+        return missileTarget.GetComponent<TeamMember>() ??
+               missileTarget.GetComponentInParent<TeamMember>() ??
+               (root != null ? root.GetComponent<TeamMember>() : null);
     }
 
     private static IDamageable ResolveDamageable(Collider2D other)
