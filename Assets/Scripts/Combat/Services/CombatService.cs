@@ -331,7 +331,7 @@ internal sealed class CombatService : ICombatService
         if (enemy.CombatPhase == EnemyCombatPhase.Attack)
         {
             // В атаке стремимся к дистанции эффективной стрельбы (но не дальше орбитальной)
-            desiredDistance = Mathf.Min(enemy.OrbitDistance, enemy.PrimaryWeaponRange * 0.8f);
+            desiredDistance = Mathf.Min(enemy.OrbitDistance, enemy.PrimaryWeaponRange * Mathf.Clamp(enemy.WeaponRangeHoldFactor, 0.5f, 0.97f));
         }
         else
         {
@@ -982,6 +982,16 @@ internal sealed class CombatService : ICombatService
                 firedAny = true;
             }
         }
+        if (firedAny && ownerFaction == CombatFaction.Enemy && mode == FireMode.Beam)
+        {
+            string sourceId = sourceEnemyId ?? string.Empty;
+            string ownerName = weapon.OwnerObject != null ? weapon.OwnerObject.name : string.Empty;
+            if (sourceId.IndexOf("dron", System.StringComparison.OrdinalIgnoreCase) >= 0 || ownerName.IndexOf("dron", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                SpawnDroneLaserShot(weapon.GetMuzzlePosition(), fallbackTargetPosition);
+            }
+        }
+
 
         if (firedAny)
         {
@@ -990,6 +1000,24 @@ internal sealed class CombatService : ICombatService
 
         return firedAny;
     }
+    private static void SpawnDroneLaserShot(Vector3 origin, Vector3 target)
+    {
+        GameObject effectObject = new GameObject("DroneLaserShotVfx");
+        LineRenderer beam = effectObject.AddComponent<LineRenderer>();
+        beam.positionCount = 2;
+        beam.useWorldSpace = true;
+        beam.startWidth = 0.045f;
+        beam.endWidth = 0.018f;
+        beam.startColor = new Color(0.35f, 0.95f, 1f, 0.95f);
+        beam.endColor = new Color(0.7f, 1f, 1f, 0.15f);
+        beam.sortingOrder = 4500;
+        beam.material = new Material(Shader.Find("Sprites/Default"));
+        beam.SetPosition(0, origin);
+        beam.SetPosition(1, target);
+        UnityEngine.Object.Destroy(effectObject, 0.1f);
+    }
+
+
 
     private bool SpawnProjectile(
         CombatUpdateContext context,

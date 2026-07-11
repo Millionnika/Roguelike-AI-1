@@ -31,6 +31,12 @@ public sealed class EnemySpawner : MonoBehaviour
     [Min(0.1f)]
     [SerializeField] private float eliteSkillDamageMultiplier = 1.1f;
 
+    [Header("Префабы элитных вариантов")]
+    [Tooltip("Необязательный override-префаб элитного Dron_L1. Если пусто, используется базовый префаб с runtime-аурой.")]
+    [SerializeField] private GameObject eliteDronePrefab;
+    [Tooltip("Необязательный override-префаб элитного E1. Если пусто, используется базовый префаб с runtime-аурой.")]
+    [SerializeField] private GameObject eliteE1Prefab;
+
     [Header("Настройка визуала врагов")]
     [Tooltip("Материал для визуала щита врага. Если не назначен, будет использован материал SpriteRenderer из префаба корабля.")]
     [SerializeField] private Material shieldHitMaterial;
@@ -109,7 +115,7 @@ public sealed class EnemySpawner : MonoBehaviour
         bool droneFlight = IsDroneShip(shipData);
         bool isKamikazeVariant = droneFlight && Random.value < Mathf.Clamp01(droneKamikazeChance);
         bool isElite = Random.value < Mathf.Clamp01(eliteChance);
-        GameObject enemyPrefab = shipData.shipPrefab;
+        GameObject enemyPrefab = ResolveElitePrefab(shipData, shipData.shipPrefab, isElite);
         GameObject enemyObject = poolService.Get(enemyPrefab, enemyRoot);
         if (enemyObject == null)
         {
@@ -201,9 +207,9 @@ public sealed class EnemySpawner : MonoBehaviour
             }
             else
             {
-                preferredDistance = Mathf.Max(3.2f, weaponRange * 0.62f);
-                retreatDistance = Mathf.Max(2.5f, preferredDistance - 0.55f);
-                reengageDistance = Mathf.Max(3.7f, preferredDistance + 0.65f);
+                preferredDistance = Mathf.Max(4.5f, weaponRange * 0.9f);
+                retreatDistance = Mathf.Max(3.8f, preferredDistance - 0.8f);
+                reengageDistance = Mathf.Max(weaponRange * 0.94f, preferredDistance + 0.7f);
             }
             distanceTolerance = isKamikazeVariant ? 0.18f : 0.35f;
             strafeJitterAmplitude = 0f;
@@ -232,6 +238,7 @@ public sealed class EnemySpawner : MonoBehaviour
                 ? (isKamikazeVariant ? 0.55f : Random.Range(1.05f, 1.35f))
                 : Random.Range(1.8f, 2.35f),
             PrimaryWeaponRange = weaponRange,
+            WeaponRangeHoldFactor = droneFlight && !isKamikazeVariant ? 0.94f : 0.8f,
             HoldDistanceTolerance = distanceTolerance,
             OutOfRangeApproachFactor = shipData.enemyOutOfRangeApproachFactor,
             LowDurabilityRetreatThreshold = droneFlight ? 0f : shipData.enemyLowDurabilityRetreatThreshold,
@@ -353,6 +360,26 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         return enemy;
+    }
+
+    private GameObject ResolveElitePrefab(ShipDataSO shipData, GameObject fallbackPrefab, bool isElite)
+    {
+        if (!isElite || shipData == null)
+        {
+            return fallbackPrefab;
+        }
+
+        if (IsDroneShip(shipData) && eliteDronePrefab != null)
+        {
+            return eliteDronePrefab;
+        }
+
+        if (IsE1Ship(shipData) && eliteE1Prefab != null)
+        {
+            return eliteE1Prefab;
+        }
+
+        return fallbackPrefab;
     }
 
     private static bool IsE1Ship(ShipDataSO shipData)

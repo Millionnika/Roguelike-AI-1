@@ -64,6 +64,7 @@ internal sealed class EnemyShip
     public float DistanceResponsiveness;
     public float RetreatSpeedMultiplier;
     public float PrimaryWeaponRange;
+    public float WeaponRangeHoldFactor = 0.8f;
     public float HoldDistanceTolerance;
     public float OutOfRangeApproachFactor = 0.95f;
     public float LowDurabilityRetreatThreshold = 0.35f;
