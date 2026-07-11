@@ -1095,6 +1095,18 @@ public partial class SpaceCombatSceneController
         return moveInput.sqrMagnitude > 1f ? moveInput.normalized : moveInput;
     }
 
+    internal bool HandleOverviewPointerClick(Vector2 screenPosition, bool engageAutoApproach)
+    {
+        bool selected = combatHudPresenter != null &&
+                        combatHudPresenter.TrySelectTargetFromOverview(screenPosition, targetingController, engageAutoApproach);
+        if (selected && engageAutoApproach)
+        {
+            ApplyOverviewAutoApproach();
+        }
+
+        return selected;
+    }
+
     private bool TrySelectTargetFromOverview(Vector2 screenPosition)
     {
         bool engageAutoApproach = IsOverviewDoubleClick(screenPosition);

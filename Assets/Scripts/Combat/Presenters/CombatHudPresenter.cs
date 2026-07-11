@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -915,7 +916,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
             AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 0), 2f);
             AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 1), 2f);
             AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 2), 2f);
-            overviewRows.Add(new OverviewRowView
+            OverviewRowView overviewRow = new OverviewRowView
             {
                 RootTransform = rowRect,
                 RootText = FindText(rowTransform, "RowText"),
@@ -924,8 +925,40 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 HullFill = FindIndexedFill(rowTransform, "BarBg", 2),
                 LockButtonRect = lockButtonRect,
                 LockButtonText = FindText(lockButtonRect, "Label")
-            });
+            };
+            overviewRows.Add(overviewRow);
+            BindOverviewNavigationTrigger(rowTransform, overviewRow);
         }
+    }
+
+    private void BindOverviewNavigationTrigger(Transform rowTransform, OverviewRowView row)
+    {
+        if (rowTransform == null || row == null)
+        {
+            return;
+        }
+
+        EventTrigger trigger = rowTransform.GetComponent<EventTrigger>();
+        if (trigger == null)
+        {
+            trigger = rowTransform.gameObject.AddComponent<EventTrigger>();
+        }
+
+        EventTrigger.Entry clickEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+        clickEntry.callback.AddListener(eventData =>
+        {
+            if (row.Kind != OverviewRowKind.AlliedBase && row.Kind != OverviewRowKind.Portal)
+            {
+                return;
+            }
+
+            PointerEventData pointerEvent = eventData as PointerEventData;
+            if (pointerEvent != null && sceneController != null)
+            {
+                sceneController.HandleOverviewPointerClick(pointerEvent.position, pointerEvent.clickCount >= 2);
+            }
+        });
+        trigger.triggers.Add(clickEntry);
     }
 
     private static void CollectOverviewRows(Transform root, List<Transform> results)
