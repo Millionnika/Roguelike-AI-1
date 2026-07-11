@@ -982,7 +982,7 @@ internal sealed class CombatService : ICombatService
                 firedAny = true;
             }
         }
-        if (firedAny && ownerFaction == CombatFaction.Enemy && mode == FireMode.Beam)
+        if (ownerFaction == CombatFaction.Enemy && mode == FireMode.Beam)
         {
             string sourceId = sourceEnemyId ?? string.Empty;
             string ownerName = weapon.OwnerObject != null ? weapon.OwnerObject.name : string.Empty;

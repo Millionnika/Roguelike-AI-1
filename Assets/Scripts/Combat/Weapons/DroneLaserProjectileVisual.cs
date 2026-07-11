@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed class DroneLaserProjectileVisual : MonoBehaviour
 {
-    [SerializeField, Min(0.01f)] private float travelDuration = 0.1f;
+    [SerializeField, Min(0.01f)] private float travelDuration = 0.22f;
     [SerializeField] private bool rotateToTravelDirection = true;
     [SerializeField] private Color tint = new Color(0.18f, 0.9f, 1f, 1f);
 
