@@ -780,7 +780,8 @@ internal sealed class CombatService : ICombatService
                 shotDirection,
                 shotDamage,
                 playerPosition,
-                enemy.Id);
+                enemy.Id,
+                isDroneVisual: enemy.IsDrone);
 
             firedAny |= fired;
         }
@@ -951,7 +952,8 @@ internal sealed class CombatService : ICombatService
         string sourceEnemyId,
         float bonusRange = 0f,
         int extraProjectileCount = 0,
-        float missileExplosionRadiusBonus = 0f)
+        float missileExplosionRadiusBonus = 0f,
+        bool isDroneVisual = false)
     {
         if (weapon == null || weapon.Data == null)
         {
@@ -982,14 +984,9 @@ internal sealed class CombatService : ICombatService
                 firedAny = true;
             }
         }
-        if (ownerFaction == CombatFaction.Enemy && mode == FireMode.Beam)
+        if (isDroneVisual && ownerFaction == CombatFaction.Enemy && mode == FireMode.Beam)
         {
-            string sourceId = sourceEnemyId ?? string.Empty;
-            string ownerName = weapon.OwnerObject != null ? weapon.OwnerObject.name : string.Empty;
-            if (sourceId.IndexOf("dron", System.StringComparison.OrdinalIgnoreCase) >= 0 || ownerName.IndexOf("dron", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                DroneLaserProjectileVisual.Spawn(weapon.Data.enemyProjectileVisualPrefab, weapon.GetMuzzlePosition(), fallbackTargetPosition);
-            }
+            DroneLaserProjectileVisual.Spawn(weapon.Data.enemyProjectileVisualPrefab, weapon.GetMuzzlePosition(), fallbackTargetPosition);
         }
 
 

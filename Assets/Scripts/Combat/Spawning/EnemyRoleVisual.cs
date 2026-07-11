@@ -20,7 +20,7 @@ public sealed class EnemyRoleVisual : MonoBehaviour
 
         if (isElite)
         {
-            eliteAuraRenderer = EnsureRenderer("EliteAura", new Color(1f, 0.64f, 0.06f, 0.52f), 2.2f);
+            eliteAuraRenderer = EnsureRenderer("EliteOutline", new Color(1f, 0.66f, 0.04f, 0.9f), 1.16f);
         }
         else
         {
@@ -43,9 +43,9 @@ public sealed class EnemyRoleVisual : MonoBehaviour
         {
             float pulse = 0.75f + Mathf.Sin(Time.time * 4.2f) * 0.2f;
             Color color = eliteAuraRenderer.color;
-            color.a = 0.3f + pulse * 0.24f;
+            color.a = 0.68f + pulse * 0.2f;
             eliteAuraRenderer.color = color;
-            eliteAuraRenderer.transform.localScale = Vector3.one * (1.72f + pulse * 0.16f);
+            eliteAuraRenderer.transform.localScale = Vector3.one * (1.1f + pulse * 0.06f);
         }
 
         if (isKamikaze && kamikazeWarningRenderer != null)

@@ -220,6 +220,7 @@ public sealed class EnemySpawner : MonoBehaviour
             Id = enemyId,
             Type = typeName,
             IsElite = isElite,
+            IsDrone = droneFlight,
             IsKamikazeVariant = isKamikazeVariant,
             Transform = enemyObject.transform,
             BodyRenderer = bodyRenderer,
