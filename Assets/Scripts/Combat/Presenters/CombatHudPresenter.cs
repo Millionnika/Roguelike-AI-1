@@ -999,8 +999,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 viewport.sizeDelta = rowsRect.sizeDelta;
                 viewport.anchoredPosition = rowsRect.anchoredPosition;
 
-                Image viewportImage = viewport.GetComponent<Image>();
-                viewportImage.color = new Color(0f, 0f, 0f, 0.01f);
+                Image createdViewportImage = viewport.GetComponent<Image>();
+                createdViewportImage.color = new Color(0f, 0f, 0f, 0.01f);
                 Mask viewportMask = viewport.GetComponent<Mask>();
                 viewportMask.showMaskGraphic = false;
             }
