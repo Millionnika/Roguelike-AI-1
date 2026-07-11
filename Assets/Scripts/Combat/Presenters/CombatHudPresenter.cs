@@ -912,6 +912,9 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
             EnsureOverviewRowLayout(rowTransform);
             RectTransform lockButtonRect = EnsureOverviewLockButton(rowTransform);
+            AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 0), 2f);
+            AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 1), 2f);
+            AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 2), 2f);
             overviewRows.Add(new OverviewRowView
             {
                 RootTransform = rowRect,
@@ -1446,9 +1449,9 @@ public sealed class CombatHudPresenter : MonoBehaviour
         {
             RootTransform = rowRect,
             RootText = text,
-            ShieldFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -24f), new Color(0.23f, 0.62f, 1f)),
-            ArmorFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -32f), new Color(0.72f, 0.72f, 0.75f)),
-            HullFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -40f), new Color(0.86f, 0.31f, 0.31f)),
+            ShieldFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -22f), new Color(0.23f, 0.62f, 1f)),
+            ArmorFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -30f), new Color(0.72f, 0.72f, 0.75f)),
+            HullFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -38f), new Color(0.86f, 0.31f, 0.31f)),
             LockButtonRect = lockRect,
             LockButtonText = lockText
         };
@@ -1472,6 +1475,20 @@ public sealed class CombatHudPresenter : MonoBehaviour
         fillRect.sizeDelta = new Vector2(110f, 0f);
         fillRect.anchoredPosition = Vector2.zero;
         return fill;
+    }
+
+    private static void AdjustOverviewBarPosition(Image fill, float yOffset)
+    {
+        if (fill == null || fill.transform.parent == null)
+        {
+            return;
+        }
+
+        RectTransform backgroundRect = fill.transform.parent as RectTransform;
+        if (backgroundRect != null)
+        {
+            backgroundRect.anchoredPosition += new Vector2(0f, yOffset);
+        }
     }
 
     private static RectTransform CreateEquipmentRow(Transform parent, string objectName)
