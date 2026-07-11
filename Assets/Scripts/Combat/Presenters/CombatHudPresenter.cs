@@ -443,7 +443,16 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         if (hasEnemyTarget)
         {
-            if (targetNameText != null) targetNameText.text = string.IsNullOrWhiteSpace(targetEnemy.Type) ? targetEnemy.Id : targetEnemy.Type;
+            if (targetNameText != null)
+            {
+                string targetName = string.IsNullOrWhiteSpace(targetEnemy.Type) ? targetEnemy.Id : targetEnemy.Type;
+                string rolePrefix = targetEnemy.IsElite ? "ELITE  " : string.Empty;
+                if (targetEnemy.IsKamikazeVariant)
+                {
+                    rolePrefix += "KAMIKAZE  ";
+                }
+                targetNameText.text = rolePrefix + targetName;
+            }
             if (targetDistanceText != null && player.Transform != null && targetEnemy.Transform != null)
             {
                 targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetEnemy.Transform.position).ToString("0.0") + " km";
@@ -663,7 +672,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
             overviewRows[i].DisplayName = GetCompactOverviewDisplayName(entry);
             if (overviewRows[i].RootText != null)
             {
-                overviewRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", overviewRows[i].DisplayName, GetOverviewTypeLabel(entry.Kind), entry.Distance);
+                overviewRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", overviewRows[i].DisplayName, GetOverviewTypeLabel(entry), entry.Distance);
             }
 
             float shieldPercent = 0f;
@@ -712,7 +721,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 bool locked = targetingController != null && targetingController.IsPriorityLockedTarget(entry.TargetTransform);
                 background.color = selected
                     ? (locked ? new Color(0.08f, 0.38f, 0.26f, 1f) : new Color(0.12f, 0.3f, 0.42f, 1f))
-                    : GetOverviewRowColor(entry.Kind);
+                    : GetOverviewRowColor(entry);
 
                 if (overviewRows[i].LockButtonRect != null)
                 {
@@ -741,7 +750,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
             if (overviewRows[i].RootText != null)
             {
-                overviewRows[i].RootText.color = GetOverviewRowTextColor(entry.Kind, selected);
+                overviewRows[i].RootText.color = GetOverviewRowTextColor(entry, selected);
             }
         }
 
@@ -776,8 +785,22 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
     }
 
-    private static string GetOverviewTypeLabel(OverviewRowKind kind)
+    private static string GetOverviewTypeLabel(OverviewRowEntry entry)
     {
+        OverviewRowKind kind = entry != null ? entry.Kind : OverviewRowKind.Empty;
+        if (kind == OverviewRowKind.Enemy && entry.Enemy != null)
+        {
+            if (entry.Enemy.IsElite && entry.Enemy.IsKamikazeVariant)
+            {
+                return "ELITE-K";
+            }
+            if (entry.Enemy.IsKamikazeVariant)
+            {
+                return "KAMIKAZE";
+            }
+            return entry.Enemy.IsElite ? "ELITE" : "ENEMY";
+        }
+
         switch (kind)
         {
             case OverviewRowKind.AlliedBase:
@@ -802,7 +825,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         if (entry.Kind == OverviewRowKind.Enemy)
         {
-            return entry.DisplayName;
+            return entry.Enemy != null && entry.Enemy.IsElite ? "ELITE " + entry.DisplayName : entry.DisplayName;
         }
 
         string compactName = entry.DisplayName;
@@ -832,8 +855,14 @@ public sealed class CombatHudPresenter : MonoBehaviour
         return compactName;
     }
 
-    private static Color GetOverviewRowColor(OverviewRowKind kind)
+    private static Color GetOverviewRowColor(OverviewRowEntry entry)
     {
+        OverviewRowKind kind = entry != null ? entry.Kind : OverviewRowKind.Empty;
+        if (kind == OverviewRowKind.Enemy && entry.Enemy != null && entry.Enemy.IsElite)
+        {
+            return new Color(0.28f, 0.18f, 0.05f, 0.98f);
+        }
+
         switch (kind)
         {
             case OverviewRowKind.AlliedBase:
@@ -849,11 +878,17 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
     }
 
-    private static Color GetOverviewRowTextColor(OverviewRowKind kind, bool selected)
+    private static Color GetOverviewRowTextColor(OverviewRowEntry entry, bool selected)
     {
         if (selected)
         {
             return new Color(0.97f, 0.99f, 1f, 1f);
+        }
+
+        OverviewRowKind kind = entry != null ? entry.Kind : OverviewRowKind.Empty;
+        if (kind == OverviewRowKind.Enemy && entry.Enemy != null && entry.Enemy.IsElite)
+        {
+            return new Color(1f, 0.83f, 0.34f, 1f);
         }
 
         switch (kind)

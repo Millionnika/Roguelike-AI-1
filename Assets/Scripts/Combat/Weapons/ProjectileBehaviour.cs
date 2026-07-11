@@ -53,13 +53,13 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     private readonly List<Collider2D> ignoredOwnerColliders = new List<Collider2D>();
     private readonly List<Collider2D> projectileColliders = new List<Collider2D>();
 
+    // Explicit missile targets are supplied by the combat service for player-fired projectiles.
     internal void Initialize(
         IPoolService runtimePoolService,
         GameObject sourcePrefab,
         GameObject sourceOwner,
         CombatFaction sourceFaction,
         WeaponDataSO sourceWeaponData,
-        Transform preferredTargetTransform,
         Vector2 startDirection,
         Vector2 preferredTargetPoint,
         float projectileDamage,
@@ -73,7 +73,8 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         float sourceProjectileTrailScale,
         bool sourceDetachTrailOnDespawn,
         float sourceDetachedTrailLifetime,
-        float sourceMissileExplosionRadiusBonus = 0f)
+        float sourceMissileExplosionRadiusBonus = 0f,
+        Transform preferredTargetTransform = null)
     {
         poolService = runtimePoolService;
         prefabKey = sourcePrefab;

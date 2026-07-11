@@ -9,6 +9,18 @@ public sealed class EnemySpawner : MonoBehaviour
     private const float E1EnemyAttackCooldownMultiplier = 2f;
     private const float RuntimeMuzzleForwardOffset = 0.32f;
 
+    [Header("Настройка ролей врагов")]
+    [Range(0f, 1f)]
+    [SerializeField] private float droneKamikazeChance = 0.35f;
+    [Range(0f, 1f)]
+    [SerializeField] private float eliteChance = 0.12f;
+    [Min(1f)]
+    [SerializeField] private float eliteDurabilityMultiplier = 1.6f;
+    [Min(1f)]
+    [SerializeField] private float eliteDamageMultiplier = 1.25f;
+    [Min(1)]
+    [SerializeField] private int eliteRewardMultiplier = 2;
+
     [Header("Настройка визуала врагов")]
     [Tooltip("Материал для визуала щита врага. Если не назначен, будет использован материал SpriteRenderer из префаба корабля.")]
     [SerializeField] private Material shieldHitMaterial;
@@ -85,6 +97,8 @@ public sealed class EnemySpawner : MonoBehaviour
 
         string typeName = string.IsNullOrEmpty(shipData.displayName) ? shipData.name : shipData.displayName;
         bool droneFlight = IsDroneShip(shipData);
+        bool isKamikazeVariant = droneFlight && Random.value < Mathf.Clamp01(droneKamikazeChance);
+        bool isElite = Random.value < Mathf.Clamp01(eliteChance);
         GameObject enemyPrefab = shipData.shipPrefab;
         GameObject enemyObject = poolService.Get(enemyPrefab, enemyRoot);
         if (enemyObject == null)
@@ -134,6 +148,15 @@ public sealed class EnemySpawner : MonoBehaviour
             ? Mathf.Max(1f, enemyWeapon.damage * Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale * EnemyDamageCurveMultiplier)
             : Mathf.Max(6f, 10f * sanitizedLevelScale);
 
+        if (isElite)
+        {
+            float durabilityMultiplier = Mathf.Max(1f, eliteDurabilityMultiplier);
+            shieldValue *= durabilityMultiplier;
+            armorValue *= durabilityMultiplier;
+            hullValue *= durabilityMultiplier;
+            enemyDamage *= Mathf.Max(1f, eliteDamageMultiplier);
+        }
+
         float weaponCooldown = enemyWeapon != null
             ? Mathf.Max(0.05f, enemyWeapon.cooldown > 0f ? enemyWeapon.cooldown : enemyWeapon.fireRate)
             : Random.Range(1.15f, 1.8f);
@@ -160,18 +183,28 @@ public sealed class EnemySpawner : MonoBehaviour
         {
             enemyMoveSpeed *= 1.75f;
             weaponCooldown *= 0.82f;
-            preferredDistance = Mathf.Min(preferredDistance, 1.35f);
-            retreatDistance = Mathf.Min(retreatDistance, 0.65f);
-            reengageDistance = Mathf.Min(reengageDistance, 1.35f);
-            distanceTolerance = Mathf.Min(distanceTolerance, 0.22f);
+            if (isKamikazeVariant)
+            {
+                preferredDistance = 0.8f;
+                retreatDistance = 0.45f;
+                reengageDistance = 0.9f;
+            }
+            else
+            {
+                preferredDistance = Mathf.Max(3.2f, weaponRange * 0.62f);
+                retreatDistance = Mathf.Max(2.5f, preferredDistance - 0.55f);
+                reengageDistance = Mathf.Max(3.7f, preferredDistance + 0.65f);
+            }
+            distanceTolerance = isKamikazeVariant ? 0.18f : 0.35f;
             strafeJitterAmplitude = 0f;
             strafeJitterFrequency = 0.1f;
         }
-
         EnemyShip enemy = new EnemyShip
         {
             Id = enemyId,
             Type = typeName,
+            IsElite = isElite,
+            IsKamikazeVariant = isKamikazeVariant,
             Transform = enemyObject.transform,
             BodyRenderer = bodyRenderer,
             ShieldRenderer = shieldRenderer,
@@ -185,7 +218,9 @@ public sealed class EnemySpawner : MonoBehaviour
             RetreatDistance = retreatDistance,
             ReengageDistance = reengageDistance,
             DistanceResponsiveness = Random.Range(1.25f, 1.75f),
-            RetreatSpeedMultiplier = droneFlight ? Random.Range(0.55f, 0.9f) : Random.Range(1.8f, 2.35f),
+            RetreatSpeedMultiplier = droneFlight
+                ? (isKamikazeVariant ? 0.55f : Random.Range(1.05f, 1.35f))
+                : Random.Range(1.8f, 2.35f),
             PrimaryWeaponRange = weaponRange,
             HoldDistanceTolerance = distanceTolerance,
             OutOfRangeApproachFactor = shipData.enemyOutOfRangeApproachFactor,
@@ -195,17 +230,17 @@ public sealed class EnemySpawner : MonoBehaviour
             StrafeJitterAmplitude = strafeJitterAmplitude,
             StrafeJitterFrequency = strafeJitterFrequency,
             StrafeJitterPhase = Random.Range(0f, Mathf.PI * 2f),
-            KamikazeEnabled = droneFlight,
-            IsKamikaze = false,
+            KamikazeEnabled = isKamikazeVariant,
+            IsKamikaze = isKamikazeVariant,
             KamikazeHealthThreshold = 0.5f,
-            KamikazeImpactRadius = droneFlight ? 0.95f : 0f,
-            KamikazeImpactDamage = droneFlight ? Mathf.Max(enemyDamage * 1.8f, hullValue * 0.22f) : 0f,
-            KamikazeApproachMultiplier = droneFlight ? 1.9f : 1f,
+            KamikazeImpactRadius = isKamikazeVariant ? 0.95f : 0f,
+            KamikazeImpactDamage = isKamikazeVariant ? Mathf.Max(enemyDamage * 1.8f, hullValue * 0.22f) : 0f,
+            KamikazeApproachMultiplier = isKamikazeVariant ? 1.9f : 1f,
             AttackCooldown = weaponCooldown,
             AttackTimer = Random.Range(0f, 0.7f),
             Damage = enemyDamage,
-            ScoreValue = shipData.scoreReward > 0 ? shipData.scoreReward : 40,
-            ScrapDropAmount = shipData.scrapDropAmount,
+            ScoreValue = Mathf.Max(1, (shipData.scoreReward > 0 ? shipData.scoreReward : 40) * (isElite ? Mathf.Max(1, eliteRewardMultiplier) : 1)),
+            ScrapDropAmount = Mathf.Max(0, shipData.scrapDropAmount * (isElite ? Mathf.Max(1, eliteRewardMultiplier) : 1)),
             DriftSpeed = enemyMoveSpeed,
             MaxShield = shieldValue,
             Shield = shieldValue,

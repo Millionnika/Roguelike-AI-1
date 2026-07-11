@@ -40,6 +40,8 @@ internal enum EnemyCombatPhase
 
 internal sealed class EnemyShip
 {
+    public bool IsElite;
+    public bool IsKamikazeVariant;
     public EnemyCombatPhase CombatPhase = EnemyCombatPhase.Attack;
     public float PhaseTimer;
     public float FlankDirection = 1f;
