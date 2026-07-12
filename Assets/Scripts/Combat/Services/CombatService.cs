@@ -23,6 +23,8 @@ internal sealed class CombatUpdateContext
     public Action<ModuleState> UpdateModuleVisual;
     public Action<WeaponDataSO, Vector3, CombatFaction> PlayWeaponShot;
     public Action<Vector3, EnemyShip> SpawnScrapPickup;
+    public Action<Vector2, float> CameraShake;
+
 }
 
 internal readonly struct CombatUpdateResult
@@ -534,6 +536,7 @@ internal sealed class CombatService : ICombatService
             direction: direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.up);
 
         ApplyDamageToPlayer(context, impactDamage, enemy.Id);
+        context.CameraShake?.Invoke(direction, 1f);
         enemy.Shield = 0f;
         enemy.Armor = 0f;
         enemy.Hull = 0f;

@@ -12,7 +12,18 @@ internal sealed class PoolService : IPoolService
     }
 
     private readonly Dictionary<int, Pool> pools = new Dictionary<int, Pool>();
-    private Transform globalRoot;
+    private Transform globalRoot;    private static bool shuttingDown;
+
+    internal PoolService()
+    {
+        shuttingDown = false;
+    }
+
+    internal static void MarkShuttingDown()
+    {
+        shuttingDown = true;
+    }
+
 
     public void InitializePool(GameObject prefab, int initialCount)
     {
@@ -64,7 +75,7 @@ internal sealed class PoolService : IPoolService
         return created;
     }
 
-    public void Return(GameObject prefab, GameObject instance)
+public void Return(GameObject prefab, GameObject instance)
     {
         if (prefab == null)
         {
@@ -77,7 +88,19 @@ internal sealed class PoolService : IPoolService
             return;
         }
 
+        if (shuttingDown || !Application.isPlaying || instance.transform == null)
+        {
+            UnityEngine.Object.Destroy(instance);
+            return;
+        }
+
         Pool pool = GetOrCreatePool(prefab);
+        if (pool == null || pool.Root == null)
+        {
+            UnityEngine.Object.Destroy(instance);
+            return;
+        }
+
         instance.SetActive(false);
         instance.transform.SetParent(pool.Root, false);
         pool.Inactive.Push(instance);

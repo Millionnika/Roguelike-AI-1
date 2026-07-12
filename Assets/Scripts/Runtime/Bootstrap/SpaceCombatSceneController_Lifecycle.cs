@@ -109,6 +109,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private void OnDestroy()
     {
+        PoolService.MarkShuttingDown();
         if (equipmentUiController != null)
         {
             equipmentUiController.Bind(null);

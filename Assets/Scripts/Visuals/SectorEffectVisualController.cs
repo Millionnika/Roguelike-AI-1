@@ -7,9 +7,15 @@ public sealed class SectorEffectVisualController : MonoBehaviour
     [Header("Общие настройки")]
     [SerializeField, Min(0.5f)] private float gravityVisualRadius = 12f;
     [SerializeField, Min(0.5f)] private float blackHoleRadius = 10f;
-    [SerializeField, Min(1)] private int meteorCount = 24;
+    [SerializeField, Min(1)] private int meteorCount = 48;
     [SerializeField, Min(0.1f)] private float meteorSpeed = 5.5f;
-    [SerializeField, Min(0.1f)] private float meteorFieldRadius = 32f;
+    [SerializeField, Min(0.1f)] private float meteorFieldRadius = 60f;
+
+    [Header("Урон метеоритов")]
+    [SerializeField, Min(0f)] private float meteorDamage = 24f;
+    [SerializeField, Min(0.1f)] private float meteorContactRadius = 0.9f;
+    [SerializeField, Min(0.05f)] private float meteorDamageInterval = 0.65f;
+    private float meteorDamageTimer;
 
     private readonly List<Transform> meteorites = new List<Transform>();
     private SectorEffectType activeEffect;
@@ -49,7 +55,7 @@ public sealed class SectorEffectVisualController : MonoBehaviour
         }
     }
 
-    public void ClearVisual()
+public void ClearVisual()
     {
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
@@ -57,16 +63,19 @@ public sealed class SectorEffectVisualController : MonoBehaviour
         }
 
         meteorites.Clear();
+        meteorDamageTimer = 0f;
         activeEffect = SectorEffectType.None;
     }
 
-    private void Update()
+private void Update()
     {
         if (activeEffect != SectorEffectType.MeteorStorm)
         {
             return;
         }
 
+        float deltaTime = Time.deltaTime;
+        meteorDamageTimer -= deltaTime;
         for (int i = meteorites.Count - 1; i >= 0; i--)
         {
             Transform meteor = meteorites[i];
@@ -76,10 +85,54 @@ public sealed class SectorEffectVisualController : MonoBehaviour
                 continue;
             }
 
-            meteor.Translate(Vector3.right * meteorSpeed * Time.deltaTime, Space.World);
+            meteor.Translate(Vector3.right * meteorSpeed * deltaTime, Space.World);
             if (Vector2.Distance(meteor.position, fieldCenter) > meteorFieldRadius * 1.5f)
             {
                 meteor.position = fieldCenter + new Vector3(-meteorFieldRadius, Random.Range(-meteorFieldRadius, meteorFieldRadius), 0f);
+            }
+        }
+
+        if (meteorDamageTimer <= 0f)
+        {
+            ApplyMeteorContactDamage();
+            meteorDamageTimer = Mathf.Max(0.05f, meteorDamageInterval);
+        }
+    }
+
+    private void ApplyMeteorContactDamage()
+    {
+        if (meteorDamage <= 0f || meteorites.Count == 0)
+        {
+            return;
+        }
+
+        ShipDamageReceiver[] receivers = FindObjectsOfType<ShipDamageReceiver>();
+        for (int receiverIndex = 0; receiverIndex < receivers.Length; receiverIndex++)
+        {
+            ShipDamageReceiver receiver = receivers[receiverIndex];
+            if (receiver == null || !receiver.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            for (int meteorIndex = 0; meteorIndex < meteorites.Count; meteorIndex++)
+            {
+                Transform meteor = meteorites[meteorIndex];
+                if (meteor == null || Vector2.Distance(receiver.transform.position, meteor.position) > meteorContactRadius)
+                {
+                    continue;
+                }
+
+                Vector2 direction = (receiver.transform.position - meteor.position).normalized;
+                receiver.TakeDamage(new DamageInfo
+                {
+                    Amount = meteorDamage,
+                    SourceFaction = CombatFaction.Neutral,
+                    Source = gameObject,
+                    HitPoint = receiver.transform.position,
+                    Direction = direction.sqrMagnitude > 0.0001f ? direction : Vector2.up
+                });
+                break;
             }
         }
     }
@@ -108,7 +161,7 @@ public sealed class SectorEffectVisualController : MonoBehaviour
         root.AddComponent<BlackHoleRotation>();
     }
 
-    private void BuildMeteorStorm()
+private void BuildMeteorStorm()
     {
         GameObject root = new GameObject("MeteorField");
         root.transform.SetParent(transform, false);
@@ -122,9 +175,9 @@ public sealed class SectorEffectVisualController : MonoBehaviour
                 Random.Range(-meteorFieldRadius, meteorFieldRadius),
                 Random.Range(-meteorFieldRadius, meteorFieldRadius),
                 0f);
-            float scale = Random.Range(0.18f, 0.42f);
+            float scale = Random.Range(0.3f, 0.7f);
             CreateSprite(meteor.transform, "Rock", GetCircleSprite(), new Color(0.64f, 0.47f, 0.34f, 1f), scale, 5);
-            CreateSprite(meteor.transform, "Trail", GetStreakSprite(), new Color(1f, 0.42f, 0.15f, 0.65f), scale * 2.2f, 4);
+            CreateSprite(meteor.transform, "Trail", GetStreakSprite(), new Color(1f, 0.42f, 0.15f, 0.72f), scale * 2.6f, 4);
             meteorites.Add(meteor.transform);
         }
     }

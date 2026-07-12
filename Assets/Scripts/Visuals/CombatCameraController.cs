@@ -30,7 +30,15 @@ public sealed class CombatCameraController : MonoBehaviour
     [Tooltip("Упреждение камеры по скорости цели. 0 = камера смотрит точно на корабль, 1 = сильнее смещается по направлению движения.")]
     [SerializeField, Range(0f, 1f)] private float velocityLookAhead = 0.15f;
 
+    [Header("Взрывная отдача")]
+    [SerializeField, Min(0f)] private float explosionShakeAmplitude = 0.42f;
+    [SerializeField, Min(0.01f)] private float explosionShakeDuration = 0.24f;
+    [SerializeField, Min(1f)] private float explosionShakeFrequency = 28f;
+    private Vector2 explosionShakeImpulse;
+    private float explosionShakeTimer;
+
     private Transform target;
+
     private Transform combatTarget;
     private float targetOrthographicSize;
 
@@ -67,7 +75,14 @@ public sealed class CombatCameraController : MonoBehaviour
         target = newTarget;
     }
 
-    public void SetCombatTarget(Transform newTarget)
+        public void AddExplosionShake(Vector2 direction, float strength = 1f)
+    {
+        Vector2 normalized = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
+        explosionShakeImpulse += normalized * Mathf.Max(0f, strength) * Mathf.Max(0f, explosionShakeAmplitude);
+        explosionShakeTimer = Mathf.Max(explosionShakeTimer, Mathf.Max(0.01f, explosionShakeDuration));
+    }
+
+public void SetCombatTarget(Transform newTarget)
     {
         combatTarget = newTarget;
     }
@@ -93,7 +108,7 @@ public sealed class CombatCameraController : MonoBehaviour
             zoomSmoothing * Mathf.Max(0f, deltaTime));
     }
 
-    public void LateTick(float deltaTime, Vector2 targetVelocity)
+public void LateTick(float deltaTime, Vector2 targetVelocity)
     {
         if (target == null || targetCamera == null)
         {
@@ -115,6 +130,18 @@ public sealed class CombatCameraController : MonoBehaviour
         }
 
         Vector3 targetPosition = new Vector3(current.x, current.y, -10f) + new Vector3(lookAhead.x, lookAhead.y, 0f) + combatLookAhead;
+        if (explosionShakeTimer > 0f)
+        {
+            float falloff = Mathf.Clamp01(explosionShakeTimer / Mathf.Max(0.01f, explosionShakeDuration));
+            Vector2 noise = new Vector2(
+                Mathf.Sin(Time.time * explosionShakeFrequency),
+                Mathf.Cos(Time.time * explosionShakeFrequency * 1.37f)) * explosionShakeAmplitude * 0.35f * falloff;
+            Vector2 impulse = explosionShakeImpulse * falloff;
+            targetPosition += new Vector3(noise.x + impulse.x, noise.y + impulse.y, 0f);
+            explosionShakeTimer -= Mathf.Max(0f, deltaTime);
+            explosionShakeImpulse = Vector2.Lerp(explosionShakeImpulse, Vector2.zero, Mathf.Clamp01(deltaTime * 12f));
+        }
+
         targetCamera.transform.position = Vector3.Lerp(
             targetCamera.transform.position,
             targetPosition,

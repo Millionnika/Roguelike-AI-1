@@ -35,6 +35,7 @@ public sealed class MinimapController : MonoBehaviour
     [SerializeField] private Color portalMarkerColor = new Color(0.48f, 0.94f, 1f, 0.98f);
 
     private PlayerShip player;
+    private Transform boundUiRoot;
     private SpaceCombatSceneController sceneController;
     private Camera minimapCamera;
     private RenderTexture minimapRenderTexture;
@@ -48,8 +49,13 @@ public sealed class MinimapController : MonoBehaviour
     private Sprite markerSprite;
     private readonly List<Image> enemyMarkers = new List<Image>(32);
     private readonly List<Image> baseMarkers = new List<Image>(8);
-    private Image portalMarker;    private Image playerMarker;
+    private readonly List<Image> alliedBaseMarkers = new List<Image>(4);
+    private Image portalMarker;
+    private Image playerMarker;
+
     private Sprite playerMarkerSprite;
+    private Sprite portalMarkerSprite;
+    [SerializeField] private Color alliedBaseMarkerColor = new Color(0.2f, 1f, 0.42f, 0.98f);
 
 
     public void Initialize(PlayerShip playerShip, Transform uiRoot)
@@ -58,10 +64,11 @@ public sealed class MinimapController : MonoBehaviour
         BindUi(uiRoot);
     }
 
-        public void RefreshForSector(PlayerShip playerShip, Transform uiRoot)
+public void RefreshForSector(PlayerShip playerShip, Transform uiRoot)
     {
         ResetMarkerPool();
         player = playerShip;
+        sceneController = FindAnyObjectByType<SpaceCombatSceneController>();
         BindUi(uiRoot);
     }
 
@@ -70,13 +77,25 @@ public void SetPlayer(PlayerShip playerShip)
         player = playerShip;
     }
 
-    public void BindUi(Transform uiRoot)
+public void BindUi(Transform uiRoot)
     {
+        boundUiRoot = uiRoot;
         EnsureMinimap(uiRoot);
     }
 
-    public void Tick()
+public void Tick()
     {
+        sceneController ??= FindAnyObjectByType<SpaceCombatSceneController>();
+        if (player == null && sceneController != null)
+        {
+            player = sceneController.ResolveActivePlayerForAutoPilot();
+        }
+
+        if (minimapCamera == null || markerLayerRect == null)
+        {
+            EnsureMinimap(boundUiRoot);
+        }
+
         if (!minimapEnabled || minimapCamera == null || player == null || player.Transform == null)
         {
             return;
@@ -273,18 +292,31 @@ public void SetPlayer(PlayerShip playerShip)
         return layer;
     }
 
-    private void EnsureMarkerAssets()
+private void EnsureMarkerAssets()
     {
-        if (markerSprite != null)
+        if (markerSprite != null && playerMarkerSprite != null && portalMarkerSprite != null)
         {
             return;
         }
 
-        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        texture.SetPixel(0, 0, Color.white);
-        texture.Apply();
-        markerSprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
-        markerSprite.name = "MinimapMarkerSprite_Runtime";
+        Texture2D squareTexture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        squareTexture.SetPixel(0, 0, Color.white);
+        squareTexture.Apply();
+        markerSprite = Sprite.Create(squareTexture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
+        markerSprite.name = "MinimapSquareMarkerSprite_Runtime";
+
+        Texture2D circleTexture = new Texture2D(17, 17, TextureFormat.RGBA32, false);
+        for (int y = 0; y < 17; y++)
+        {
+            for (int x = 0; x < 17; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x, y), new Vector2(8f, 8f));
+                circleTexture.SetPixel(x, y, distance <= 7.2f ? Color.white : Color.clear);
+            }
+        }
+        circleTexture.Apply();
+        portalMarkerSprite = Sprite.Create(circleTexture, new Rect(0f, 0f, 17f, 17f), new Vector2(0.5f, 0.5f), 17f);
+        portalMarkerSprite.name = "MinimapPortalCircleSprite_Runtime";
 
         Texture2D triangleTexture = new Texture2D(17, 17, TextureFormat.RGBA32, false);
         for (int y = 0; y < 17; y++)
@@ -301,10 +333,9 @@ public void SetPlayer(PlayerShip playerShip)
         triangleTexture.Apply();
         playerMarkerSprite = Sprite.Create(triangleTexture, new Rect(0f, 0f, 17f, 17f), new Vector2(0.5f, 0.5f), 17f);
         playerMarkerSprite.name = "MinimapPlayerTriangleSprite_Runtime";
-
     }
 
-    private void UpdateMarkers(Vector3 playerPosition)
+private void UpdateMarkers(Vector3 playerPosition)
     {
         if (markerLayerRect == null || player == null || player.Transform == null)
         {
@@ -312,7 +343,7 @@ public void SetPlayer(PlayerShip playerShip)
             return;
         }
 
-                playerMarker ??= EnsurePlayerMarker();
+        playerMarker ??= EnsurePlayerMarker();
         playerMarker.gameObject.SetActive(true);
         SetMarker(playerMarker.rectTransform, Vector2.zero, 13f);
         float playerAngle = Mathf.Atan2(player.Transform.up.y, player.Transform.up.x) * Mathf.Rad2Deg - 90f;
@@ -324,15 +355,16 @@ public void SetPlayer(PlayerShip playerShip)
             return;
         }
 
-sceneController ??= FindAnyObjectByType<SpaceCombatSceneController>();
+        sceneController ??= FindAnyObjectByType<SpaceCombatSceneController>();
         if (sceneController == null)
         {
-            SetAllMarkerInactive();
+            SetEntityMarkersInactive();
             return;
         }
 
         IReadOnlyList<EnemyShip> enemies = sceneController.ActiveEnemies;
-        IReadOnlyList<EnemyBaseLair> bases = sceneController.ActiveEnemyBases;
+        IReadOnlyList<EnemyBaseLair> enemyBases = sceneController.ActiveEnemyBases;
+        IReadOnlyList<AlliedRepairBase> alliedBases = sceneController.ActiveAlliedBases;
         Transform portal = sceneController.ActivePortalTransform;
 
         int aliveEnemyCount = 0;
@@ -347,41 +379,63 @@ sceneController ??= FindAnyObjectByType<SpaceCombatSceneController>();
                 }
 
                 Image marker = EnsureMarker(enemyMarkers, aliveEnemyCount, "EnemyMarker_");
+                marker.sprite = markerSprite;
+                marker.color = enemyMarkerColor;
                 float dist = Vector2.Distance(playerPosition, enemy.Transform.position);
                 float t = 1f - Mathf.Clamp01(dist / Mathf.Max(1f, minimapOrthoSize));
-                float size = Mathf.Lerp(enemyMarkerMinSize, enemyMarkerMaxSize, t);
-                marker.color = enemyMarkerColor;
-                SetMarker(marker.rectTransform, (Vector2)(enemy.Transform.position - playerPosition), size);
+                SetMarker(marker.rectTransform, (Vector2)(enemy.Transform.position - playerPosition), Mathf.Lerp(enemyMarkerMinSize, enemyMarkerMaxSize, t));
                 aliveEnemyCount++;
             }
         }
         SetMarkersActive(enemyMarkers, aliveEnemyCount);
 
-        int aliveBaseCount = 0;
-        if (bases != null)
+        int aliveEnemyBaseCount = 0;
+        if (enemyBases != null)
         {
-            for (int i = 0; i < bases.Count; i++)
+            for (int i = 0; i < enemyBases.Count; i++)
             {
-                EnemyBaseLair baseLair = bases[i];
+                EnemyBaseLair baseLair = enemyBases[i];
                 if (baseLair == null || !baseLair.IsAlive)
                 {
                     continue;
                 }
 
-                Image marker = EnsureMarker(baseMarkers, aliveBaseCount, "BaseMarker_");
+                Image marker = EnsureMarker(baseMarkers, aliveEnemyBaseCount, "EnemyBaseMarker_");
+                marker.sprite = markerSprite;
                 marker.color = baseMarkerColor;
                 SetMarker(marker.rectTransform, (Vector2)(baseLair.transform.position - playerPosition), baseMarkerSize * GetMarkerScale(baseLair.transform.position - playerPosition));
-                aliveBaseCount++;
+                aliveEnemyBaseCount++;
             }
         }
-        SetMarkersActive(baseMarkers, aliveBaseCount);
+        SetMarkersActive(baseMarkers, aliveEnemyBaseCount);
+
+        int aliveAlliedBaseCount = 0;
+        if (alliedBases != null)
+        {
+            for (int i = 0; i < alliedBases.Count; i++)
+            {
+                AlliedRepairBase alliedBase = alliedBases[i];
+                if (alliedBase == null || alliedBase.transform == null || !alliedBase.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                Image marker = EnsureMarker(alliedBaseMarkers, aliveAlliedBaseCount, "AlliedBaseMarker_");
+                marker.sprite = markerSprite;
+                marker.color = alliedBaseMarkerColor;
+                SetMarker(marker.rectTransform, (Vector2)(alliedBase.transform.position - playerPosition), baseMarkerSize * 1.15f * GetMarkerScale(alliedBase.transform.position - playerPosition));
+                aliveAlliedBaseCount++;
+            }
+        }
+        SetMarkersActive(alliedBaseMarkers, aliveAlliedBaseCount);
 
         if (portal != null)
         {
             portalMarker ??= EnsureSingleMarker("PortalMarker");
+            portalMarker.sprite = portalMarkerSprite;
             portalMarker.color = portalMarkerColor;
             portalMarker.gameObject.SetActive(true);
-            SetMarker(portalMarker.rectTransform, (Vector2)(portal.position - playerPosition), portalMarkerSize * GetMarkerScale(portal.position - playerPosition));
+            SetMarker(portalMarker.rectTransform, (Vector2)(portal.position - playerPosition), portalMarkerSize * 1.1f * GetMarkerScale(portal.position - playerPosition));
         }
         else if (portalMarker != null)
         {
@@ -473,14 +527,16 @@ private void SetMarker(RectTransform rect, Vector2 worldDelta, float size)
         rect.sizeDelta = new Vector2(clampedSize, clampedSize);
     }
 
-        private void ResetMarkerPool()
+private void ResetMarkerPool()
     {
         for (int i = 0; i < enemyMarkers.Count; i++) if (enemyMarkers[i] != null) Destroy(enemyMarkers[i].gameObject);
         for (int i = 0; i < baseMarkers.Count; i++) if (baseMarkers[i] != null) Destroy(baseMarkers[i].gameObject);
+        for (int i = 0; i < alliedBaseMarkers.Count; i++) if (alliedBaseMarkers[i] != null) Destroy(alliedBaseMarkers[i].gameObject);
         if (portalMarker != null) Destroy(portalMarker.gameObject);
         if (playerMarker != null) Destroy(playerMarker.gameObject);
         enemyMarkers.Clear();
         baseMarkers.Clear();
+        alliedBaseMarkers.Clear();
         portalMarker = null;
         playerMarker = null;
     }
@@ -496,10 +552,16 @@ private void SetMarkersActive(List<Image> markers, int activeCount)
         }
     }
 
-    private void SetAllMarkerInactive()
+private void SetAllMarkerInactive()
+    {
+        SetEntityMarkersInactive();
+    }
+
+    private void SetEntityMarkersInactive()
     {
         SetMarkersActive(enemyMarkers, 0);
         SetMarkersActive(baseMarkers, 0);
+        SetMarkersActive(alliedBaseMarkers, 0);
         if (portalMarker != null)
         {
             portalMarker.gameObject.SetActive(false);

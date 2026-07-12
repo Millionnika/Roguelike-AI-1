@@ -608,8 +608,13 @@ public sealed class TargetingController : MonoBehaviour
     }
 
 
-    private EnemyShip FindNearestEnemyInRange(float rangeSqr)
+private EnemyShip FindNearestEnemyInRange(float rangeSqr)
     {
+        if (enemies == null || player == null || player.Transform == null)
+        {
+            return null;
+        }
+
         EnemyShip best = null;
         float bestSqr = rangeSqr;
         Vector2 playerPosition = player.Transform.position;

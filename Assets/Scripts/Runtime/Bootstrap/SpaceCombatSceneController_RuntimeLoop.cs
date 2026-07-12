@@ -1501,7 +1501,9 @@ public partial class SpaceCombatSceneController
             LogMessage = LogMessage,
             UpdateModuleVisual = UpdateModuleVisual,
             PlayWeaponShot = playWeaponShot,
-            SpawnScrapPickup = SpawnScrapPickup
+            SpawnScrapPickup = SpawnScrapPickup,
+             CameraShake = combatCameraController != null ? combatCameraController.AddExplosionShake : null
+
         };
 
         CombatUpdateResult result = combatService.UpdateFrame(context, deltaTime);
