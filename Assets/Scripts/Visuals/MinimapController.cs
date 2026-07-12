@@ -26,10 +26,10 @@ public sealed class MinimapController : MonoBehaviour
     [Header("Маркеры миникарты")]
     [SerializeField] private bool showEntityMarkers = true;
     [SerializeField, Range(0.6f, 1f)] private float markerEdgeClamp = 0.92f;
-    [SerializeField, Min(2f)] private float enemyMarkerMinSize = 5f;
-    [SerializeField, Min(2f)] private float enemyMarkerMaxSize = 12f;
-    [SerializeField, Min(2f)] private float baseMarkerSize = 11f;
-    [SerializeField, Min(2f)] private float portalMarkerSize = 13f;
+    [SerializeField, Min(2f)] private float enemyMarkerMinSize = 3f;
+    [SerializeField, Min(2f)] private float enemyMarkerMaxSize = 8f;
+    [SerializeField, Min(2f)] private float baseMarkerSize = 7f;
+    [SerializeField, Min(2f)] private float portalMarkerSize = 9f;
     [SerializeField] private Color enemyMarkerColor = new Color(1f, 0.34f, 0.34f, 0.95f);
     [SerializeField] private Color baseMarkerColor = new Color(1f, 0.75f, 0.32f, 0.98f);
     [SerializeField] private Color portalMarkerColor = new Color(0.48f, 0.94f, 1f, 0.98f);
@@ -180,7 +180,7 @@ public sealed class MinimapController : MonoBehaviour
             minimapCamera.orthographicSize = minimapOrthoSize;
             minimapCamera.clearFlags = CameraClearFlags.SolidColor;
             minimapCamera.backgroundColor = minimapBackgroundColor;
-            minimapCamera.cullingMask = 0;
+            minimapCamera.cullingMask = ~0;
             minimapCamera.nearClipPlane = 0.1f;
             minimapCamera.farClipPlane = 200f;
             minimapCamera.depth = -50f;

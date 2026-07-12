@@ -3,7 +3,8 @@ using UnityEngine;
 
 public partial class SpaceCombatSceneController
 {
-    private const int MaxSectorPatrolEnemies = 10;
+        private readonly List<Vector3> sectorSpawnOccupiedPositions = new List<Vector3>(8);
+private const int MaxSectorPatrolEnemies = 10;
     private const int InitialSectorPatrolEnemies = 4;
     private const float SectorPatrolAggroRadius = 28f;
     private const float SectorPatrolRadiusMin = 6.5f;
@@ -170,6 +171,8 @@ public partial class SpaceCombatSceneController
     private void SpawnSectorBases()
     {
         ClearBases();
+        sectorSpawnOccupiedPositions.Clear();
+
         sectorUsesBaseObjective = false;
 
         if (player == null || player.Transform == null || worldRoot == null)
@@ -208,7 +211,7 @@ public partial class SpaceCombatSceneController
         }
         else
         {
-            List<Vector3> usedPositions = new List<Vector3>(enemyBaseCount + 1);
+            List<Vector3> usedPositions = sectorSpawnOccupiedPositions;
             for (int i = 0; i < enemyBaseCount; i++)
             {
                 Vector3 position = FindBaseSpawnPosition(player.Transform.position, usedPositions, enemyBaseSpawnRadiusMin, enemyBaseSpawnRadiusMax);
@@ -336,7 +339,8 @@ public partial class SpaceCombatSceneController
             dir = Vector2.up;
         }
 
-        Vector3 position = center + new Vector3(dir.x, dir.y, 0f).normalized * Mathf.Max(6f, homePortalSpawnRadius);
+        Vector3 position = FindBaseSpawnPosition(center, sectorSpawnOccupiedPositions, homePortalSpawnRadius, homePortalSpawnRadius + 10f);
+        sectorSpawnOccupiedPositions.Add(position);
         position.z = 0f;
         gateTransform.position = position;
         gateTransform.gameObject.SetActive(true);
@@ -361,7 +365,8 @@ public partial class SpaceCombatSceneController
             dir = Vector2.right;
         }
 
-        Vector3 position = center + new Vector3(dir.x, dir.y, 0f).normalized * Mathf.Max(4f, alliedBaseSpawnRadius);
+        Vector3 position = FindBaseSpawnPosition(center, sectorSpawnOccupiedPositions, alliedBaseSpawnRadius, alliedBaseSpawnRadius + 10f);
+        sectorSpawnOccupiedPositions.Add(position);
         GameObject instance = Instantiate(alliedRepairBasePrefab, position, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
         instance.name = isHomeStation ? "Пилигрим" : GetRandomAlliedStationName();
         alliedRepairBaseInstance = instance.GetComponent<AlliedRepairBase>();
@@ -514,6 +519,8 @@ public partial class SpaceCombatSceneController
     private void ResetSectorRuntimeState()
     {
         sectorUsesBaseObjective = false;
+        sectorSpawnOccupiedPositions.Clear();
+
         if (player != null)
         {
             player.SectorMovementMultiplier = 1f;
