@@ -468,6 +468,16 @@ public partial class SpaceCombatSceneController
         if (player != null)
         {
             player.SectorMovementMultiplier = multiplier;
+            if (sectorEffectVisualController == null)
+            {
+                sectorEffectVisualController = GetComponent<SectorEffectVisualController>();
+                if (sectorEffectVisualController == null)
+                {
+                    sectorEffectVisualController = gameObject.AddComponent<SectorEffectVisualController>();
+                }
+            }
+
+            sectorEffectVisualController.Show(effect, worldRoot, player.Transform.position);
         }
 
         for (int i = 0; i < enemies.Count; i++)

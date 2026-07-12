@@ -259,15 +259,16 @@ internal sealed class CombatService : ICombatService
         float angularSpeed = Mathf.Abs(enemy.PatrolAngularSpeed) > 0.001f ? enemy.PatrolAngularSpeed : 0.45f;
         enemy.PatrolAngle += angularSpeed * safeDeltaTime;
 
-        Vector3 targetPosition = enemy.PatrolCenter + new Vector3(
-            Mathf.Cos(enemy.PatrolAngle) * radius,
-            Mathf.Sin(enemy.PatrolAngle) * radius,
-            0f);
-        Vector3 toTarget = targetPosition - enemy.Transform.position;
+        Vector3 fromCenter = enemy.Transform.position - enemy.PatrolCenter;
+        float currentRadius = fromCenter.magnitude;
+        Vector3 radial = currentRadius > 0.001f
+            ? fromCenter / currentRadius
+            : Vector3.up;
+        Vector3 tangent = new Vector3(-radial.y, radial.x, 0f) * Mathf.Sign(angularSpeed);
         float patrolSpeed = Mathf.Max(0.2f, enemy.DriftSpeed * 0.45f);
-        Vector3 desiredVelocity = toTarget.sqrMagnitude > 0.0001f
-            ? toTarget.normalized * patrolSpeed
-            : Vector3.zero;
+        float radiusError = currentRadius - radius;
+        float radialSpeed = Mathf.Clamp(-radiusError * 2.2f, -patrolSpeed * 0.8f, patrolSpeed * 0.8f);
+        Vector3 desiredVelocity = tangent * patrolSpeed + radial * radialSpeed;
 
         float acceleration = Mathf.Max(0.1f, enemy.PatrolAcceleration) * patrolSpeed;
         enemy.PatrolVelocity = Vector3.MoveTowards(

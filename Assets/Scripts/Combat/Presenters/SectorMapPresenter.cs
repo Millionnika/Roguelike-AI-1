@@ -602,7 +602,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
     private void AddHoverPreviewHandlers(GameObject target, SectorMapNode node, bool enabled)
     {
-        if (target == null || node == null || !enabled)
+        if (target == null || node == null)
         {
             return;
         }

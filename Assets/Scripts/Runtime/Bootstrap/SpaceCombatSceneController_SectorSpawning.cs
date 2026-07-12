@@ -518,6 +518,10 @@ public partial class SpaceCombatSceneController
         {
             player.SectorMovementMultiplier = 1f;
         }
+        if (sectorEffectVisualController != null)
+        {
+            sectorEffectVisualController.ClearVisual();
+        }
         homePortalCountdownTimer = -1f;
         homePortalTransitionTriggered = false;
         postCombatCompletionPending = false;

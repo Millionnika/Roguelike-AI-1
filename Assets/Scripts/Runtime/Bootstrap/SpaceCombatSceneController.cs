@@ -217,6 +217,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private TMP_Text gateHintText;
     private TMP_Text statusText;
     private TMP_Text sectorEffectWarningText;
+    private SectorEffectVisualController sectorEffectVisualController;
     private TMP_Text joystickHintText;
     private GameObject joystickRootObject;
     private RectTransform modulePanelRect;
