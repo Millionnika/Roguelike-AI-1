@@ -628,6 +628,12 @@ public sealed class SectorMapPresenter : MonoBehaviour
     private void ShowHoverPreview(SectorMapNode hoveredNode)
     {
         ClearHoverPreview();
+        if (hintText != null && hoveredNode != null)
+        {
+            hintText.text = hoveredNode.sectorEffect == SectorEffectType.None
+                ? "Выберите следующий сектор"
+                : hoveredNode.sectorEffect.GetDisplayName() + " | " + hoveredNode.sectorEffect.GetDescription();
+        }
         if (hoveredNode == null || !nodeAnchors.TryGetValue(hoveredNode, out Vector2 hoveredPos))
         {
             return;
@@ -756,6 +762,10 @@ public sealed class SectorMapPresenter : MonoBehaviour
         }
 
         hoverPreviewObjects.Clear();
+        if (hintText != null && panelObject != null && panelObject.activeSelf)
+        {
+            hintText.text = "Выберите следующий сектор";
+        }
     }
 
     private Sprite GetCircleSprite()

@@ -445,6 +445,20 @@ private void CreateStatusLabel(Transform parent)
             rect.anchoredPosition = new Vector2(24f, 24f);
             rect.sizeDelta = new Vector2(520f, 28f);
         }
+
+        sectorEffectWarningText = CreateText("SectorEffectWarning", parent, string.Empty, 15, FontStyle.Bold, new Color(1f, 0.48f, 0.28f, 1f));
+        if (sectorEffectWarningText != null)
+        {
+            RectTransform warningRect = sectorEffectWarningText.rectTransform;
+            warningRect.anchorMin = new Vector2(0f, 0f);
+            warningRect.anchorMax = new Vector2(0f, 0f);
+            warningRect.pivot = new Vector2(0f, 0f);
+            warningRect.anchoredPosition = new Vector2(24f, 56f);
+            warningRect.sizeDelta = new Vector2(720f, 34f);
+            sectorEffectWarningText.alignment = TextAlignmentOptions.Left;
+            sectorEffectWarningText.enableWordWrapping = true;
+            sectorEffectWarningText.gameObject.SetActive(false);
+        }
     }
 
     private void CreateEquipmentMenuButton(Transform parent)

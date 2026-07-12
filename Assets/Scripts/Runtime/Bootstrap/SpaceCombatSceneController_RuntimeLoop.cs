@@ -1906,6 +1906,32 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         renderer.enabled = shieldColor.a > 0.001f;
     }
 
+    private void UpdateSectorEffectWarning()
+    {
+        if (sectorEffectWarningText == null)
+        {
+            return;
+        }
+
+        SectorEffectType effect = gameStarted && !gameOver && encounterFlowController != null
+            ? encounterFlowController.CurrentSectorEffect
+            : SectorEffectType.None;
+        if (effect == SectorEffectType.None)
+        {
+            sectorEffectWarningText.text = string.Empty;
+            sectorEffectWarningText.gameObject.SetActive(false);
+            return;
+        }
+
+        bool debuff = effect.IsDebuff();
+        sectorEffectWarningText.color = debuff
+            ? new Color(1f, 0.42f, 0.24f, 1f)
+            : new Color(0.35f, 1f, 0.58f, 1f);
+        string prefix = debuff ? "ДЕБАФ СЕКТОРА: " : "ЭФФЕКТ СЕКТОРА: ";
+        sectorEffectWarningText.text = prefix + effect.GetDisplayName() + "  |  " + effect.GetDescription();
+        sectorEffectWarningText.gameObject.SetActive(true);
+    }
+
     private void UpdateHud()
     {
         if (combatLogPresenter != null)
@@ -1916,6 +1942,7 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         pauseMenuPresenter?.SetHudButtonVisible(gameStarted && !gameOver && !gamePaused && !levelUpPending);
         SetAutoPilotButtonVisible(gameStarted && !gameOver && !gamePaused && !levelUpPending);
         UpdateAlliedBaseInteractionUi();
+        UpdateSectorEffectWarning();
 
         string shipName = (availableShips != null && availableShips.Count > 0 && selectedShipIndex >= 0 && selectedShipIndex < availableShips.Count)
             ? availableShips[selectedShipIndex].displayName
