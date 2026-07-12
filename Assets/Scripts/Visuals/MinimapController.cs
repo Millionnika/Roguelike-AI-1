@@ -137,9 +137,16 @@ public sealed class MinimapController : MonoBehaviour
         Transform minimapPanel = uiRoot.Find("MinimapPanel");
         if (minimapPanel == null)
         {
-            minimapPanelRect = null;
-            minimapRawImage = null;
-            return;
+            GameObject panelObject = new GameObject("MinimapPanel", typeof(RectTransform), typeof(Image), typeof(Outline));
+            panelObject.transform.SetParent(uiRoot, false);
+            RectTransform panelRect = panelObject.GetComponent<RectTransform>();
+            panelRect.anchorMin = new Vector2(0f, 1f);
+            panelRect.anchorMax = new Vector2(0f, 1f);
+            panelRect.pivot = new Vector2(0f, 1f);
+            panelRect.anchoredPosition = new Vector2(18f, -18f);
+            panelRect.sizeDelta = new Vector2(minimapPanelSize, minimapPanelSize);
+            panelObject.GetComponent<Image>().color = minimapBackgroundColor;
+            minimapPanel = panelObject.transform;
         }
 
         minimapPanelRect = minimapPanel.GetComponent<RectTransform>();
@@ -148,6 +155,19 @@ public sealed class MinimapController : MonoBehaviour
             minimapPanelRect.gameObject.SetActive(true);
         }
         minimapRawImage = minimapPanel.GetComponentInChildren<RawImage>(true);
+        if (minimapRawImage == null)
+        {
+            GameObject rawObject = new GameObject("MinimapRaw", typeof(RectTransform), typeof(RawImage));
+            rawObject.transform.SetParent(minimapPanel, false);
+            RectTransform rawRect = rawObject.GetComponent<RectTransform>();
+            rawRect.anchorMin = new Vector2(0.5f, 0.5f);
+            rawRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rawRect.pivot = new Vector2(0.5f, 0.5f);
+            rawRect.anchoredPosition = Vector2.zero;
+            rawRect.sizeDelta = new Vector2(minimapPanelSize - 8f, minimapPanelSize - 8f);
+            minimapRawImage = rawObject.GetComponent<RawImage>();
+        }
+        minimapPanel.SetAsLastSibling();
         markerLayerRect = EnsureMarkerLayer(minimapPanel, minimapRawImage);
         EnsureMarkerAssets();
 

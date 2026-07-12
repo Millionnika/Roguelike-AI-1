@@ -265,7 +265,7 @@ internal sealed class CombatService : ICombatService
             ? fromCenter / currentRadius
             : Vector3.up;
         Vector3 tangent = new Vector3(-radial.y, radial.x, 0f) * Mathf.Sign(angularSpeed);
-        float patrolSpeed = Mathf.Max(0.2f, enemy.DriftSpeed * 0.45f);
+        float patrolSpeed = Mathf.Clamp(Mathf.Abs(angularSpeed) * Mathf.Max(1f, enemy.PatrolRadius), Mathf.Max(0.2f, enemy.DriftSpeed * 0.35f), Mathf.Max(0.5f, enemy.DriftSpeed * 0.85f));
         float radiusError = currentRadius - radius;
         float radialSpeed = Mathf.Clamp(-radiusError * 2.2f, -patrolSpeed * 0.8f, patrolSpeed * 0.8f);
         Vector3 desiredVelocity = tangent * patrolSpeed + radial * radialSpeed;

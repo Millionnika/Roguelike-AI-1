@@ -7,9 +7,9 @@ public sealed class SectorEffectVisualController : MonoBehaviour
     [Header("Общие настройки")]
     [SerializeField, Min(0.5f)] private float gravityVisualRadius = 7f;
     [SerializeField, Min(0.5f)] private float blackHoleRadius = 5.5f;
-    [SerializeField, Min(1)] private int meteorCount = 9;
+    [SerializeField, Min(1)] private int meteorCount = 24;
     [SerializeField, Min(0.1f)] private float meteorSpeed = 5.5f;
-    [SerializeField, Min(0.1f)] private float meteorFieldRadius = 16f;
+    [SerializeField, Min(0.1f)] private float meteorFieldRadius = 32f;
 
     private readonly List<Transform> meteorites = new List<Transform>();
     private SectorEffectType activeEffect;
@@ -113,7 +113,6 @@ public sealed class SectorEffectVisualController : MonoBehaviour
         GameObject root = new GameObject("MeteorField");
         root.transform.SetParent(transform, false);
         root.transform.localPosition = Vector3.zero;
-        CreateSprite(root.transform, "MeteorFieldRing", GetRingSprite(), new Color(0.95f, 0.42f, 0.18f, 0.12f), meteorFieldRadius, 1);
 
         for (int i = 0; i < Mathf.Max(1, meteorCount); i++)
         {

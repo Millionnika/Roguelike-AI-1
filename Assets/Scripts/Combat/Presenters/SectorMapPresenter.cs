@@ -627,7 +627,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
         trigger.triggers.Clear();
 
         EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-        enter.callback.AddListener(_ => ShowHoverPreview(node));
+        enter.callback.AddListener(_ => ShowHoverPreview(node, enabled));
         trigger.triggers.Add(enter);
 
         EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
@@ -635,7 +635,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
         trigger.triggers.Add(exit);
     }
 
-    private void ShowHoverPreview(SectorMapNode hoveredNode)
+    private void ShowHoverPreview(SectorMapNode hoveredNode, bool showRoutePreview)
     {
         ClearHoverPreview();
         if (hintText != null && hoveredNode != null)
@@ -654,6 +654,11 @@ public sealed class SectorMapPresenter : MonoBehaviour
         Stretch(hoverRoot);
         hoverPreviewObjects.Add(hoverRoot.gameObject);
         CreateSectorEffectTooltip(hoverRoot, hoveredNode);
+        if (!showRoutePreview)
+        {
+            return;
+        }
+
         hoverPreviewObjects.Add(hoverRoot.gameObject);
 
         SectorMapNode current = FindCurrentNode();

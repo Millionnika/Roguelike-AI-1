@@ -3,11 +3,11 @@ using UnityEngine;
 
 public partial class SpaceCombatSceneController
 {
-    private const int MaxSectorPatrolEnemies = 7;
+    private const int MaxSectorPatrolEnemies = 10;
     private const int InitialSectorPatrolEnemies = 4;
-    private const float SectorPatrolAggroRadius = 15f;
-    private const float SectorPatrolRadiusMin = 2.2f;
-    private const float SectorPatrolRadiusMax = 4.4f;
+    private const float SectorPatrolAggroRadius = 28f;
+    private const float SectorPatrolRadiusMin = 6.5f;
+    private const float SectorPatrolRadiusMax = 12f;
 
     private bool SpawnEnemyFromTimeline(ShipDataSO shipData, Vector3 position, float levelScale)
     {
@@ -118,7 +118,7 @@ public partial class SpaceCombatSceneController
         enemy.PatrolCenter = patrolCenter;
         enemy.PatrolRadius = UnityEngine.Random.Range(SectorPatrolRadiusMin, SectorPatrolRadiusMax);
         enemy.PatrolAngle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-        enemy.PatrolAngularSpeed = UnityEngine.Random.Range(0.32f, 0.62f) * (UnityEngine.Random.value > 0.5f ? 1f : -1f);
+        enemy.PatrolAngularSpeed = UnityEngine.Random.Range(0.18f, 0.32f) * (UnityEngine.Random.value > 0.5f ? 1f : -1f);
         enemy.PatrolAggroRadius = SectorPatrolAggroRadius;
         enemy.PatrolVelocity = Vector3.zero;
         enemy.PatrolAcceleration = 2.8f;
