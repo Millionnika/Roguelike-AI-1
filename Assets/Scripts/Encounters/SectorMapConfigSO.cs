@@ -45,6 +45,18 @@ public sealed class SectorMapConfigSO : ScriptableObject
     [Tooltip("Мировая позиция узла (0,0).")]
     public Vector2 worldOrigin = Vector2.zero;
 
+    [Header("Модификаторы секторов")]
+    [Tooltip("Шанс сектора с метеоритным потоком.")]
+    [Range(0f, 1f)] public float meteorStormChance = 0.16f;
+    [Tooltip("Шанс сектора с гравитацией звезды.")]
+    [Range(0f, 1f)] public float gravityWellChance = 0.12f;
+    [Tooltip("Шанс сектора с гравитацией чёрной дыры.")]
+    [Range(0f, 1f)] public float blackHoleChance = 0.06f;
+    [Tooltip("Шанс сектора с защитой союзной станции.")]
+    [Range(0f, 1f)] public float alliedDefenseChance = 0.12f;
+
+    [Tooltip("Шанс сектора с защитой союзной станции.")]
+
     private void OnValidate()
     {
         width = Mathf.Max(5, width);

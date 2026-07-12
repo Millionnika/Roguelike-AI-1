@@ -28,6 +28,8 @@ public sealed class SectorMapNode
     public bool isFinish;
     [Tooltip("Стартовый узел маршрута.")]
     public bool isHome;
+    [Tooltip("Модификатор текущего сектора. Назначается картой и доступен для ручной настройки.")]
+    public SectorEffectType sectorEffect = SectorEffectType.None;
     [Tooltip("Координаты узлов, в которые разрешен переход из текущего узла.")]
     public List<Vector2Int> nextCoordinates = new List<Vector2Int>();
 

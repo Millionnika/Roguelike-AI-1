@@ -583,6 +583,7 @@ internal sealed class CombatService : ICombatService
             return;
         }
 
+        delta *= Mathf.Clamp(enemy.SectorMovementMultiplier, 0.1f, 1f);
         Vector3 current = enemy.Transform.position;
         float radius = ResolveCollisionRadius(enemy.Transform);
         if (TryResolveBaseOverlap(current, radius, enemy.Transform, out Vector3 resolved))

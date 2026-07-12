@@ -637,6 +637,8 @@ public sealed class SectorMapPresenter : MonoBehaviour
         hoverRoot.SetParent(mapRoot, false);
         Stretch(hoverRoot);
         hoverPreviewObjects.Add(hoverRoot.gameObject);
+        CreateSectorEffectTooltip(hoverRoot, hoveredNode);
+        hoverPreviewObjects.Add(hoverRoot.gameObject);
 
         SectorMapNode current = FindCurrentNode();
         if (current != null && nodeAnchors.TryGetValue(current, out Vector2 currentPos))
@@ -663,6 +665,35 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
             CreateDashedLine(hoverRoot, hoveredPos, nextPos, hoverPreviewLineColor, hoverPreviewLineWidth);
         }
+    }
+
+    private void CreateSectorEffectTooltip(RectTransform parent, SectorMapNode node)
+    {
+        if (parent == null || node == null || node.sectorEffect == SectorEffectType.None)
+        {
+            return;
+        }
+
+        Image panel = CreateImage("SectorEffectTooltip", parent, new Color(0.03f, 0.08f, 0.12f, 0.96f));
+        panel.raycastTarget = false;
+        SetRect(panel.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-300f, -116f), new Vector2(-16f, -16f));
+        hoverPreviewObjects.Add(panel.gameObject);
+
+        string title = node.sectorEffect.GetDisplayName();
+        string description = node.sectorEffect.GetDescription();
+        Color accent = node.sectorEffect.IsDebuff()
+            ? new Color(1f, 0.42f, 0.3f, 1f)
+            : new Color(0.35f, 1f, 0.58f, 1f);
+
+        TMP_Text titleText = CreateText("EffectTitle", panel.transform, title, 15, FontStyle.Bold, accent);
+        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(12f, -32f), new Vector2(-12f, -10f));
+        hoverPreviewObjects.Add(titleText.gameObject);
+
+        TMP_Text descriptionText = CreateText("EffectDescription", panel.transform, description, 12, FontStyle.Normal, new Color(0.86f, 0.92f, 0.98f, 1f));
+        descriptionText.enableWordWrapping = true;
+        descriptionText.alignment = TextAlignmentOptions.TopLeft;
+        SetRect(descriptionText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(12f, 10f), new Vector2(-12f, -36f));
+        hoverPreviewObjects.Add(descriptionText.gameObject);
     }
 
     private SectorMapNode FindCurrentNode()

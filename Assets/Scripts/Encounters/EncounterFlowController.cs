@@ -91,6 +91,9 @@ public sealed class EncounterFlowController : MonoBehaviour
     public bool IsNonCombatVisible => nonCombatEncounterPresenter != null && nonCombatEncounterPresenter.IsVisible;
     public bool IsRewardChoiceVisible => rewardChoicePresenter != null && rewardChoicePresenter.IsVisible;
     public RunManager RunManager => runManager;
+    public SectorEffectType CurrentSectorEffect => sectorMapController != null && sectorMapController.CurrentNode != null
+        ? sectorMapController.CurrentNode.sectorEffect
+        : SectorEffectType.None;
     public RunPresetSO RunPreset => ActiveRunPreset;
 
     private RunPresetSO ActiveRunPreset

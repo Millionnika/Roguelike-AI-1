@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using SpaceFrontier.Player;
 using TMPro;
@@ -449,7 +449,34 @@ public partial class SpaceCombatSceneController
             : null;
 
         SectorObjectiveSO objective = currentEncounter != null ? currentEncounter.objective : null;
+        ApplyCurrentSectorMovementModifier();
         sectorObjectiveController.BeginObjective(objective, player != null ? player.Transform : null);
+    }
+
+    private void ApplyCurrentSectorMovementModifier()
+    {
+        SectorEffectType effect = encounterFlowController != null
+            ? encounterFlowController.CurrentSectorEffect
+            : SectorEffectType.None;
+
+        float multiplier = effect == SectorEffectType.BlackHole
+            ? 0.45f
+            : effect == SectorEffectType.GravityWell
+                ? 0.68f
+                : 1f;
+
+        if (player != null)
+        {
+            player.SectorMovementMultiplier = multiplier;
+        }
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            if (enemies[i] != null)
+            {
+                enemies[i].SectorMovementMultiplier = multiplier;
+            }
+        }
     }
 
     private void TryCompleteEncounter()

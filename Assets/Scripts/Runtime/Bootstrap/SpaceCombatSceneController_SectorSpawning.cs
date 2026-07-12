@@ -152,9 +152,19 @@ public partial class SpaceCombatSceneController
     private EnemyShip CreateEnemy(string id, ShipDataSO shipData, Vector3 position, float levelScale)
     {
         EnsureEnemySpawner();
-        return enemySpawner != null
+        EnemyShip enemy = enemySpawner != null
             ? enemySpawner.SpawnEnemy(id, shipData, position, levelScale, enemies.Count)
             : null;
+        if (enemy != null)
+        {
+            SectorEffectType effect = encounterFlowController != null
+                ? encounterFlowController.CurrentSectorEffect
+                : SectorEffectType.None;
+            enemy.SectorMovementMultiplier = effect == SectorEffectType.BlackHole
+                ? 0.45f
+                : effect == SectorEffectType.GravityWell ? 0.68f : 1f;
+        }
+        return enemy;
     }
 
     private void SpawnSectorBases()
@@ -504,6 +514,10 @@ public partial class SpaceCombatSceneController
     private void ResetSectorRuntimeState()
     {
         sectorUsesBaseObjective = false;
+        if (player != null)
+        {
+            player.SectorMovementMultiplier = 1f;
+        }
         homePortalCountdownTimer = -1f;
         homePortalTransitionTriggered = false;
         postCombatCompletionPending = false;

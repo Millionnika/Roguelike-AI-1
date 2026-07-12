@@ -93,6 +93,7 @@ internal sealed class EnemyShip
     public float PlayerDamageContributed;
     public float TotalDamageContributed;
     public float DriftSpeed;
+    public float SectorMovementMultiplier = 1f;
     public float HitFlashTimer;
     public float AttackFlashTimer;
     public bool Retreating;

@@ -88,6 +88,7 @@ public sealed class SectorMapController : MonoBehaviour
         PruneToActiveRouteGraph(start, finish);
         EnsureRouteVariety(finish);
         EnsureDegreesAndConnectivity(start, finish);
+        AssignSectorEffects(start, finish);
 
         SetCurrent(start);
         UpdateReachableNodes();
@@ -162,6 +163,44 @@ public sealed class SectorMapController : MonoBehaviour
     public void ResetMap()
     {
         GenerateMap();
+    }
+
+    private void AssignSectorEffects(SectorMapNode start, SectorMapNode finish)
+    {
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            SectorMapNode node = nodes[i];
+            if (node == null || node == start || node == finish)
+            {
+                continue;
+            }
+
+            float roll = Random.value;
+            float cursor = 0f;
+            cursor += Mathf.Clamp01(config.alliedDefenseChance);
+            if (roll < cursor)
+            {
+                node.sectorEffect = SectorEffectType.AlliedDefense;
+                continue;
+            }
+
+            cursor += Mathf.Clamp01(config.meteorStormChance);
+            if (roll < cursor)
+            {
+                node.sectorEffect = SectorEffectType.MeteorStorm;
+                continue;
+            }
+
+            cursor += Mathf.Clamp01(config.gravityWellChance);
+            if (roll < cursor)
+            {
+                node.sectorEffect = SectorEffectType.GravityWell;
+                continue;
+            }
+
+            cursor += Mathf.Clamp01(config.blackHoleChance);
+            node.sectorEffect = roll < cursor ? SectorEffectType.BlackHole : SectorEffectType.None;
+        }
     }
 
     private int ResolveSeed()
