@@ -4,6 +4,10 @@ using UnityEngine;
 public partial class SpaceCombatSceneController
 {
         private readonly List<Vector3> sectorSpawnOccupiedPositions = new List<Vector3>(8);
+    [Header("Стартовый сектор")]
+    [SerializeField, Min(2f)] private float homeStationDistance = 6f;
+    [SerializeField, Min(2f)] private float homePortalDistance = 10f;
+
 private const int MaxSectorPatrolEnemies = 10;
     private const int InitialSectorPatrolEnemies = 4;
     private const float SectorPatrolAggroRadius = 28f;
@@ -339,7 +343,7 @@ private const int MaxSectorPatrolEnemies = 10;
             dir = Vector2.up;
         }
 
-        Vector3 position = FindBaseSpawnPosition(center, sectorSpawnOccupiedPositions, homePortalSpawnRadius, homePortalSpawnRadius + 10f);
+        Vector3 position = center + Vector3.right * Mathf.Max(2f, homePortalDistance);
         sectorSpawnOccupiedPositions.Add(position);
         position.z = 0f;
         gateTransform.position = position;
@@ -365,7 +369,9 @@ private const int MaxSectorPatrolEnemies = 10;
             dir = Vector2.right;
         }
 
-        Vector3 position = FindBaseSpawnPosition(center, sectorSpawnOccupiedPositions, alliedBaseSpawnRadius, alliedBaseSpawnRadius + 10f);
+        Vector3 position = isHomeStation
+            ? center + Vector3.left * Mathf.Max(2f, homeStationDistance)
+            : FindBaseSpawnPosition(center, sectorSpawnOccupiedPositions, alliedBaseSpawnRadius, alliedBaseSpawnRadius + 10f);
         sectorSpawnOccupiedPositions.Add(position);
         GameObject instance = Instantiate(alliedRepairBasePrefab, position, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
         instance.name = isHomeStation ? "Пилигрим" : GetRandomAlliedStationName();

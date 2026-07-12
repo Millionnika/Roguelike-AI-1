@@ -5,8 +5,8 @@ using UnityEngine;
 public sealed class SectorEffectVisualController : MonoBehaviour
 {
     [Header("Общие настройки")]
-    [SerializeField, Min(0.5f)] private float gravityVisualRadius = 7f;
-    [SerializeField, Min(0.5f)] private float blackHoleRadius = 5.5f;
+    [SerializeField, Min(0.5f)] private float gravityVisualRadius = 12f;
+    [SerializeField, Min(0.5f)] private float blackHoleRadius = 10f;
     [SerializeField, Min(1)] private int meteorCount = 24;
     [SerializeField, Min(0.1f)] private float meteorSpeed = 5.5f;
     [SerializeField, Min(0.1f)] private float meteorFieldRadius = 32f;

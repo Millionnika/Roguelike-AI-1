@@ -217,6 +217,18 @@ public void SetPlayer(PlayerShip playerShip)
         }
 
         EnsureZoomUi(minimapPanel);
+        Transform border = minimapPanel.Find("ReadableBorder");
+        if (border != null)
+        {
+            border.SetAsFirstSibling();
+        }
+        if (markerLayerRect != null)
+        {
+            markerLayerRect.SetAsLastSibling();
+        }
+        if (zoomInButton != null) zoomInButton.transform.SetAsLastSibling();
+        if (zoomOutButton != null) zoomOutButton.transform.SetAsLastSibling();
+
         ClampZoomBounds();
         ApplyZoomToCamera();
     }

@@ -479,7 +479,12 @@ public partial class SpaceCombatSceneController
                 }
             }
 
-            sectorEffectVisualController.Show(effect, worldRoot, player.Transform.position);
+            Vector3 effectOrigin = player.Transform.position;
+            if (encounterFlowController != null && encounterFlowController.TryGetCurrentSectorWorldPosition(out Vector3 sectorOrigin))
+            {
+                effectOrigin = sectorOrigin;
+            }
+            sectorEffectVisualController.Show(effect, worldRoot, effectOrigin);
         }
 
         for (int i = 0; i < enemies.Count; i++)
