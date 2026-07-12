@@ -377,6 +377,16 @@ public sealed class SectorMapPresenter : MonoBehaviour
             return startNodeColor;
         }
 
+        if (node.sectorEffect.IsDebuff())
+        {
+            return new Color(1f, 0.38f, 0.22f, 1f);
+        }
+
+        if (node.sectorEffect == SectorEffectType.AlliedDefense)
+        {
+            return new Color(0.25f, 0.95f, 0.55f, 1f);
+        }
+
         if (reachableSet.Contains(node))
         {
             return reachableNodeColor;
