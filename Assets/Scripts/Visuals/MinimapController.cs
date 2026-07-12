@@ -180,7 +180,7 @@ public sealed class MinimapController : MonoBehaviour
             minimapCamera.orthographicSize = minimapOrthoSize;
             minimapCamera.clearFlags = CameraClearFlags.SolidColor;
             minimapCamera.backgroundColor = minimapBackgroundColor;
-            minimapCamera.cullingMask = ~0;
+            minimapCamera.cullingMask = 0;
             minimapCamera.nearClipPlane = 0.1f;
             minimapCamera.farClipPlane = 200f;
             minimapCamera.depth = -50f;
@@ -298,7 +298,7 @@ public sealed class MinimapController : MonoBehaviour
 
                 Image marker = EnsureMarker(enemyMarkers, aliveEnemyCount, "EnemyMarker_");
                 float dist = Vector2.Distance(playerPosition, enemy.Transform.position);
-                float t = 1f - Mathf.Clamp01(dist / Mathf.Max(1f, minimapOrthoSize * 2f));
+                float t = 1f - Mathf.Clamp01(dist / Mathf.Max(1f, minimapOrthoSize));
                 float size = Mathf.Lerp(enemyMarkerMinSize, enemyMarkerMaxSize, t);
                 marker.color = enemyMarkerColor;
                 SetMarker(marker.rectTransform, (Vector2)(enemy.Transform.position - playerPosition), size);
@@ -320,7 +320,7 @@ public sealed class MinimapController : MonoBehaviour
 
                 Image marker = EnsureMarker(baseMarkers, aliveBaseCount, "BaseMarker_");
                 marker.color = baseMarkerColor;
-                SetMarker(marker.rectTransform, (Vector2)(baseLair.transform.position - playerPosition), baseMarkerSize);
+                SetMarker(marker.rectTransform, (Vector2)(baseLair.transform.position - playerPosition), baseMarkerSize * GetMarkerScale(baseLair.transform.position - playerPosition));
                 aliveBaseCount++;
             }
         }
@@ -331,7 +331,7 @@ public sealed class MinimapController : MonoBehaviour
             portalMarker ??= EnsureSingleMarker("PortalMarker");
             portalMarker.color = portalMarkerColor;
             portalMarker.gameObject.SetActive(true);
-            SetMarker(portalMarker.rectTransform, (Vector2)(portal.position - playerPosition), portalMarkerSize);
+            SetMarker(portalMarker.rectTransform, (Vector2)(portal.position - playerPosition), portalMarkerSize * GetMarkerScale(portal.position - playerPosition));
         }
         else if (portalMarker != null)
         {
@@ -375,7 +375,14 @@ public sealed class MinimapController : MonoBehaviour
         return image;
     }
 
-    private void SetMarker(RectTransform rect, Vector2 worldDelta, float size)
+    private float GetMarkerScale(Vector2 worldDelta)
+    {
+        float distanceFromCenter = worldDelta.magnitude;
+        float edge01 = Mathf.Clamp01(distanceFromCenter / Mathf.Max(1f, minimapOrthoSize));
+        return Mathf.Lerp(0.35f, 1f, 1f - edge01);
+    }
+
+private void SetMarker(RectTransform rect, Vector2 worldDelta, float size)
     {
         if (rect == null || markerLayerRect == null)
         {

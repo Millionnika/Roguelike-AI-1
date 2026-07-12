@@ -44,7 +44,7 @@ internal sealed class PoolService : IPoolService
         while (pool.Inactive.Count > 0)
         {
             GameObject instance = pool.Inactive.Pop();
-            if (instance == null)
+            if (instance == null || !instance.scene.IsValid())
             {
                 continue;
             }
@@ -52,6 +52,11 @@ internal sealed class PoolService : IPoolService
             instance.transform.SetParent(parent, false);
             instance.SetActive(true);
             return instance;
+        }
+
+        if (parent == null)
+        {
+            return null;
         }
 
         GameObject created = UnityEngine.Object.Instantiate(prefab, parent, false);

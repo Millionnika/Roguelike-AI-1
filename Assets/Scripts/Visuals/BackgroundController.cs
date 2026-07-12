@@ -66,27 +66,15 @@ public sealed class BackgroundController : MonoBehaviour
         backgroundParallaxService.Update(playerTransform.position);
     }
 
-    public void Cleanup()
+public void Cleanup()
     {
         backgroundParallaxService?.Dispose();
 
-        if (runtimeStarLayerPrefab != null)
-        {
-            Destroy(runtimeStarLayerPrefab);
-            runtimeStarLayerPrefab = null;
-        }
-
-        if (runtimeNebulaLayerPrefab != null)
-        {
-            Destroy(runtimeNebulaLayerPrefab);
-            runtimeNebulaLayerPrefab = null;
-        }
-
-        if (runtimeAsteroidLayerPrefab != null)
-        {
-            Destroy(runtimeAsteroidLayerPrefab);
-            runtimeAsteroidLayerPrefab = null;
-        }
+        // Runtime fallback prefabs are pool keys. Keep them alive so the pool never
+        // tries to reparent a clone whose source prefab was already destroyed.
+        if (runtimeStarLayerPrefab != null) runtimeStarLayerPrefab.SetActive(false);
+        if (runtimeNebulaLayerPrefab != null) runtimeNebulaLayerPrefab.SetActive(false);
+        if (runtimeAsteroidLayerPrefab != null) runtimeAsteroidLayerPrefab.SetActive(false);
     }
 
     private void BuildStarfield(IReadOnlyList<BackgroundLayerConfig> fallbackLayers)

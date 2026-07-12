@@ -114,15 +114,15 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [Tooltip("Общий максимум живых врагов в секторе. Новые спавны блокируются, пока число не уменьшится.")]
     [SerializeField, Min(1)] private int maxActiveEnemiesPerSector = 16;
     [Tooltip("Минимальная дистанция спавна вражеских баз от игрока.")]
-    [SerializeField, Min(4f)] private float enemyBaseSpawnRadiusMin = 18f;
+    [SerializeField, Min(4f)] private float enemyBaseSpawnRadiusMin = 24f;
     [Tooltip("Максимальная дистанция спавна вражеских баз от игрока.")]
-    [SerializeField, Min(6f)] private float enemyBaseSpawnRadiusMax = 34f;
+    [SerializeField, Min(6f)] private float enemyBaseSpawnRadiusMax = 44f;
     [Tooltip("Минимальная дистанция между вражескими базами внутри сектора.")]
-    [SerializeField, Min(6f)] private float enemyBaseMinSeparation = 16f;
+    [SerializeField, Min(6f)] private float enemyBaseMinSeparation = 22f;
     [Tooltip("Дополнительный множитель разведения баз между собой.")]
     [SerializeField, Min(1f)] private float enemyBaseSeparationMultiplier = 1.6f;
     [Tooltip("Отступ от границы экрана, чтобы базы появлялись вне кадра.")]
-    [SerializeField, Min(0f)] private float enemyBaseOutOfViewPadding = 8f;
+    [SerializeField, Min(0f)] private float enemyBaseOutOfViewPadding = 12f;
     [Tooltip("Если включено, контроллер перезапишет параметры спавна на каждой базе значениями ниже.")]
     [SerializeField] private bool overrideEnemyBaseSpawnSettings;
     [Tooltip("Сколько врагов спавнит каждая база за один цикл (используется только при override).")]
@@ -145,11 +145,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [Tooltip("Создавать ли союзную ремонтную базу в секторе.")]
     [SerializeField] private bool spawnAlliedRepairBase = true;
     [Tooltip("Дистанция союзной базы от игрока при старте сектора.")]
-    [SerializeField, Min(4f)] private float alliedBaseSpawnRadius = 14f;
+    [SerializeField, Min(4f)] private float alliedBaseSpawnRadius = 20f;
     [Tooltip("Всегда создавать союзную базу и стартовый портал в домашнем секторе.")]
     [SerializeField] private bool forceHomeSectorSafeZone = true;
     [Tooltip("Дистанция стартового портала от игрока в домашнем секторе.")]
-    [SerializeField, Min(6f)] private float homePortalSpawnRadius = 18f;
+    [SerializeField, Min(6f)] private float homePortalSpawnRadius = 24f;
     [Tooltip("Дистанция, с которой можно активировать стартовый портал в домашнем секторе.")]
     [SerializeField, Min(1f)] private float homePortalInteractDistance = 4.5f;
     [Tooltip("Время отсчета у портала перед открытием выбора направления.")]
