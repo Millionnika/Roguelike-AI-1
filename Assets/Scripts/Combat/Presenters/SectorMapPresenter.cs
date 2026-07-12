@@ -641,7 +641,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
         if (hintText != null && hoveredNode != null)
         {
             hintText.text = hoveredNode.sectorEffect == SectorEffectType.None
-                ? "Выберите следующий сектор"
+                ? "Эффект сектора: особых модификаторов нет"
                 : hoveredNode.sectorEffect.GetDisplayName() + " | " + hoveredNode.sectorEffect.GetDescription();
         }
         if (hoveredNode == null || !nodeAnchors.TryGetValue(hoveredNode, out Vector2 hoveredPos))
