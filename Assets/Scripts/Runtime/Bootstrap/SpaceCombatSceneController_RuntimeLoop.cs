@@ -268,6 +268,8 @@ public partial class SpaceCombatSceneController
         TrySnapPlayerToCurrentSector();
         bool isHomeSector = IsHomeSectorActive();
         SpawnSectorBases();
+        minimapController?.RefreshForSector(player, combatSceneReferences != null && combatSceneReferences.HudCanvas != null ? combatSceneReferences.HudCanvas.transform : null);
+
         if (!isHomeSector)
         {
             BeginAutoPilotSectorAnalysis();

@@ -48,7 +48,9 @@ public sealed class MinimapController : MonoBehaviour
     private Sprite markerSprite;
     private readonly List<Image> enemyMarkers = new List<Image>(32);
     private readonly List<Image> baseMarkers = new List<Image>(8);
-    private Image portalMarker;
+    private Image portalMarker;    private Image playerMarker;
+    private Sprite playerMarkerSprite;
+
 
     public void Initialize(PlayerShip playerShip, Transform uiRoot)
     {
@@ -56,7 +58,14 @@ public sealed class MinimapController : MonoBehaviour
         BindUi(uiRoot);
     }
 
-    public void SetPlayer(PlayerShip playerShip)
+        public void RefreshForSector(PlayerShip playerShip, Transform uiRoot)
+    {
+        ResetMarkerPool();
+        player = playerShip;
+        BindUi(uiRoot);
+    }
+
+public void SetPlayer(PlayerShip playerShip)
     {
         player = playerShip;
     }
@@ -264,17 +273,46 @@ public sealed class MinimapController : MonoBehaviour
         texture.Apply();
         markerSprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
         markerSprite.name = "MinimapMarkerSprite_Runtime";
+
+        Texture2D triangleTexture = new Texture2D(17, 17, TextureFormat.RGBA32, false);
+        for (int y = 0; y < 17; y++)
+        {
+            int halfWidth = Mathf.Max(0, Mathf.RoundToInt((16 - y) * 0.48f));
+            for (int x = 8 - halfWidth; x <= 8 + halfWidth; x++)
+            {
+                if (x >= 0 && x < 17)
+                {
+                    triangleTexture.SetPixel(x, y, Color.white);
+                }
+            }
+        }
+        triangleTexture.Apply();
+        playerMarkerSprite = Sprite.Create(triangleTexture, new Rect(0f, 0f, 17f, 17f), new Vector2(0.5f, 0.5f), 17f);
+        playerMarkerSprite.name = "MinimapPlayerTriangleSprite_Runtime";
+
     }
 
     private void UpdateMarkers(Vector3 playerPosition)
     {
-        if (!showEntityMarkers || markerLayerRect == null || player == null || player.Transform == null)
+        if (markerLayerRect == null || player == null || player.Transform == null)
         {
             SetAllMarkerInactive();
             return;
         }
 
-        sceneController ??= FindAnyObjectByType<SpaceCombatSceneController>();
+                playerMarker ??= EnsurePlayerMarker();
+        playerMarker.gameObject.SetActive(true);
+        SetMarker(playerMarker.rectTransform, Vector2.zero, 13f);
+        float playerAngle = Mathf.Atan2(player.Transform.up.y, player.Transform.up.x) * Mathf.Rad2Deg - 90f;
+        playerMarker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, playerAngle);
+
+        if (!showEntityMarkers)
+        {
+            SetAllMarkerInactive();
+            return;
+        }
+
+sceneController ??= FindAnyObjectByType<SpaceCombatSceneController>();
         if (sceneController == null)
         {
             SetAllMarkerInactive();
@@ -339,7 +377,21 @@ public sealed class MinimapController : MonoBehaviour
         }
     }
 
-    private Image EnsureSingleMarker(string name)
+        private Image EnsurePlayerMarker()
+    {
+        if (playerMarker != null)
+        {
+            return playerMarker;
+        }
+
+        EnsureMarkerAssets();
+        playerMarker = CreateMarkerObject("PlayerMarker");
+        playerMarker.sprite = playerMarkerSprite;
+        playerMarker.color = new Color(0.45f, 0.95f, 1f, 1f);
+        return playerMarker;
+    }
+
+private Image EnsureSingleMarker(string name)
     {
         return CreateMarkerObject(name);
     }
@@ -409,7 +461,19 @@ private void SetMarker(RectTransform rect, Vector2 worldDelta, float size)
         rect.sizeDelta = new Vector2(clampedSize, clampedSize);
     }
 
-    private void SetMarkersActive(List<Image> markers, int activeCount)
+        private void ResetMarkerPool()
+    {
+        for (int i = 0; i < enemyMarkers.Count; i++) if (enemyMarkers[i] != null) Destroy(enemyMarkers[i].gameObject);
+        for (int i = 0; i < baseMarkers.Count; i++) if (baseMarkers[i] != null) Destroy(baseMarkers[i].gameObject);
+        if (portalMarker != null) Destroy(portalMarker.gameObject);
+        if (playerMarker != null) Destroy(playerMarker.gameObject);
+        enemyMarkers.Clear();
+        baseMarkers.Clear();
+        portalMarker = null;
+        playerMarker = null;
+    }
+
+private void SetMarkersActive(List<Image> markers, int activeCount)
     {
         for (int i = activeCount; i < markers.Count; i++)
         {
