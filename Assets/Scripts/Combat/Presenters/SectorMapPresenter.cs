@@ -720,7 +720,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
         Image panel = CreateImage("SectorEffectTooltip", parent, new Color(0.03f, 0.08f, 0.12f, 0.96f));
         panel.raycastTarget = false;
-        SetRect(panel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-300f, 18f), new Vector2(300f, 134f));
+        SetRect(panel.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-320f, 18f), new Vector2(-16f, 134f));
         hoverPreviewObjects.Add(panel.gameObject);
 
         string title = node.sectorEffect.GetDisplayName();
