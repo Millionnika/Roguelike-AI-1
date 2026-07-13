@@ -12,6 +12,10 @@ public sealed class WeaponInstance
     public float CooldownRemaining { get; private set; }
     public float CooldownMultiplier { get; set; } = 1f;
 
+    private Transform alternateMuzzleA;
+    private Transform alternateMuzzleB;
+    private int nextAlternateMuzzleIndex;
+
     public WeaponInstance(
         WeaponDataSO data,
         Transform ownerTransform,
@@ -24,6 +28,35 @@ public sealed class WeaponInstance
         MuzzleTransform = muzzleTransform != null ? muzzleTransform : ownerTransform;
         OwnerFaction = ownerFaction;
         OwnerObject = ownerObject;
+    }
+
+    public void ConfigureAlternateMuzzles(Transform first, Transform second)
+    {
+        alternateMuzzleA = first;
+        alternateMuzzleB = second;
+        nextAlternateMuzzleIndex = 0;
+    }
+
+    public bool SelectNextAlternateMuzzle()
+    {
+        if (alternateMuzzleA == null && alternateMuzzleB == null)
+        {
+            return false;
+        }
+
+        Transform selected = (nextAlternateMuzzleIndex++ % 2 == 0 ? alternateMuzzleA : alternateMuzzleB);
+        if (selected == null)
+        {
+            selected = alternateMuzzleA != null ? alternateMuzzleA : alternateMuzzleB;
+        }
+
+        if (selected == null)
+        {
+            return false;
+        }
+
+        MuzzleTransform = selected;
+        return true;
     }
 
     public float EffectiveCooldown

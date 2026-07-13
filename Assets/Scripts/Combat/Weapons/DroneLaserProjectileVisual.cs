@@ -2,8 +2,11 @@ using UnityEngine;
 
 public sealed class DroneLaserProjectileVisual : MonoBehaviour
 {
+    [Tooltip("Время полета визуального луча до точки назначения, в секундах.")]
     [SerializeField, Min(0.01f)] private float travelDuration = 0.22f;
+    [Tooltip("Поворачивать спрайт луча по направлению его движения.")]
     [SerializeField] private bool rotateToTravelDirection = true;
+    [Tooltip("Цвет визуальной части лазерного снаряда.")]
     [SerializeField] private Color tint = new Color(0.18f, 0.9f, 1f, 1f);
 
     private Vector3 targetPosition;

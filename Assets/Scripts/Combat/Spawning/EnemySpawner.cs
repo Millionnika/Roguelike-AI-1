@@ -350,6 +350,14 @@ public sealed class EnemySpawner : MonoBehaviour
                 enemyObject);
             instance.CooldownMultiplier = weaponCooldownMultiplier;
 
+            if (IsDroneShip(shipData))
+            {
+                Transform mount = instance.GetAimMountTransform();
+                instance.ConfigureAlternateMuzzles(
+                    FindDirectChild(mount, "Muzzle_Left"),
+                    FindDirectChild(mount, "Muzzle_Right"));
+            }
+
             if (instance.BeginFire())
             {
                 // Сохраняет прежнее поведение: враги появляются с небольшой случайной готовностью оружия.

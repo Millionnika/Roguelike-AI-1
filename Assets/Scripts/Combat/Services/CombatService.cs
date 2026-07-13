@@ -784,6 +784,11 @@ internal sealed class CombatService : ICombatService
                 continue;
             }
 
+            if (enemy.IsDrone)
+            {
+                weapon.SelectNextAlternateMuzzle();
+            }
+
             Vector2 shotDirection = weapon.ApplySpread(weapon.GetForwardDirection());
             float shotDamage = weapon.Data != null
                 ? Mathf.Max(1f, weapon.Data.damage * Mathf.Max(0.1f, enemy.WeaponDamageMultiplier))
