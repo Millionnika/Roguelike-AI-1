@@ -448,8 +448,11 @@ internal sealed class CombatService : ICombatService
         else if (enemy.CombatPhase == EnemyCombatPhase.Attack)
         {
             // В фазе атаки движемся прямо к игроку (радиально), добавляем боковое движение для живости
-            float attackSway = Mathf.Sin(Time.time * (jitterFrequency * 0.7f) + enemy.StrafeJitterPhase * 1.7f) * 0.22f;
-            float tangentScale = enemy.FlankDirection * 0.16f + jitter * 0.28f + attackSway; // ����������, �� �������������� ������
+            float attackSway = Mathf.Sin(Time.time * (jitterFrequency * (enemy.IsDrone ? 0.85f : 0.7f)) + enemy.StrafeJitterPhase * 1.7f)
+                * (enemy.IsDrone ? 0.32f : 0.22f);
+            float tangentScale = enemy.FlankDirection * (enemy.IsDrone ? 0.28f : 0.16f)
+                + jitter * (enemy.IsDrone ? 0.42f : 0.28f)
+                + attackSway; // ����������, �� �������������� ������
             // Минимальная радиальная скорость, чтобы не стоять на месте
             float minRadialSpeed = enemy.DriftSpeed * 0.1f;
             float effectiveRadialSpeed = Mathf.Abs(radialSpeed) < minRadialSpeed ? Mathf.Sign(radialSpeed) * minRadialSpeed : radialSpeed;

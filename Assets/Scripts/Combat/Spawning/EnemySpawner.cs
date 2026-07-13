@@ -8,6 +8,16 @@ public sealed class EnemySpawner : MonoBehaviour
 {
     private const float E1EnemyAttackCooldownMultiplier = 2f;
     private const float RuntimeMuzzleForwardOffset = 0.32f;
+    [Header("Drone combat profile")]
+    [Tooltip("Cooldown multiplier applied to drone weapon instances. Lower value means faster firing.")]
+    [SerializeField, Range(0.25f, 1f)] private float droneWeaponCooldownMultiplier = 0.62f;
+    [Tooltip("Fraction of the weapon range that combat drones try to hold.")]
+    [SerializeField, Range(0.8f, 0.97f)] private float droneWeaponRangeHoldFactor = 0.97f;
+    [Tooltip("Minimum side-strafe amplitude used by combat drones.")]
+    [SerializeField, Min(0f)] private float droneStrafeAmplitude = 0.9f;
+    [Tooltip("Minimum side-strafe frequency used by combat drones.")]
+    [SerializeField, Min(0.1f)] private float droneStrafeFrequency = 1.8f;
+
 
     [Header("Настройка ролей врагов")]
     [Range(0f, 1f)]
@@ -178,6 +188,10 @@ public sealed class EnemySpawner : MonoBehaviour
             : Random.Range(1.15f, 1.8f);
         bool usesSlowerE1Attack = IsE1Ship(shipData);
         float weaponCooldownMultiplier = usesSlowerE1Attack ? E1EnemyAttackCooldownMultiplier : 1f;
+        if (droneFlight)
+        {
+            weaponCooldownMultiplier *= Mathf.Clamp(droneWeaponCooldownMultiplier, 0.25f, 1f);
+        }
         weaponCooldown *= weaponCooldownMultiplier;
         float weaponRange = enemyWeapon != null
             ? Mathf.Max(enemyWeapon.maxRange, enemyWeapon.projectileMaxDistance)
@@ -193,8 +207,12 @@ public sealed class EnemySpawner : MonoBehaviour
         float retreatDistance = Mathf.Max(1.6f, preferredDistance - distanceTolerance * 1.35f);
         float reengageDistance = Mathf.Max(retreatDistance + 0.2f, preferredDistance + distanceTolerance);
 
-        float strafeJitterAmplitude = droneFlight ? 0f : Mathf.Max(0.42f, shipData.enemyStrafeJitterAmplitude);
-        float strafeJitterFrequency = droneFlight ? 0.1f : Mathf.Max(1.25f, shipData.enemyStrafeJitterFrequency);
+        float strafeJitterAmplitude = droneFlight
+            ? Mathf.Max(droneStrafeAmplitude, shipData.enemyStrafeJitterAmplitude)
+            : Mathf.Max(0.42f, shipData.enemyStrafeJitterAmplitude);
+        float strafeJitterFrequency = droneFlight
+            ? Mathf.Max(droneStrafeFrequency, shipData.enemyStrafeJitterFrequency)
+            : Mathf.Max(1.25f, shipData.enemyStrafeJitterFrequency);
         if (droneFlight)
         {
             enemyMoveSpeed *= 1.75f;
@@ -207,13 +225,11 @@ public sealed class EnemySpawner : MonoBehaviour
             }
             else
             {
-                preferredDistance = Mathf.Max(4.5f, weaponRange * 0.9f);
-                retreatDistance = Mathf.Max(3.8f, preferredDistance - 0.8f);
-                reengageDistance = Mathf.Max(weaponRange * 0.94f, preferredDistance + 0.7f);
+                preferredDistance = Mathf.Max(4.5f, weaponRange * Mathf.Clamp(droneWeaponRangeHoldFactor, 0.8f, 0.97f));
+                retreatDistance = Mathf.Max(3.8f, preferredDistance - 0.3f);
+                reengageDistance = Mathf.Max(weaponRange * 0.98f, preferredDistance + 0.3f);
             }
-            distanceTolerance = isKamikazeVariant ? 0.18f : 0.35f;
-            strafeJitterAmplitude = 0f;
-            strafeJitterFrequency = 0.1f;
+            distanceTolerance = isKamikazeVariant ? 0.18f : Mathf.Max(0.18f, shipData.enemyDistanceTolerance);
         }
         EnemyShip enemy = new EnemyShip
         {
@@ -239,7 +255,9 @@ public sealed class EnemySpawner : MonoBehaviour
                 ? (isKamikazeVariant ? 0.55f : Random.Range(1.05f, 1.35f))
                 : Random.Range(1.8f, 2.35f),
             PrimaryWeaponRange = weaponRange,
-            WeaponRangeHoldFactor = droneFlight && !isKamikazeVariant ? 0.94f : 0.8f,
+            WeaponRangeHoldFactor = droneFlight && !isKamikazeVariant
+                ? Mathf.Clamp(droneWeaponRangeHoldFactor, 0.8f, 0.97f)
+                : 0.8f,
             HoldDistanceTolerance = distanceTolerance,
             OutOfRangeApproachFactor = shipData.enemyOutOfRangeApproachFactor,
             LowDurabilityRetreatThreshold = droneFlight ? 0f : shipData.enemyLowDurabilityRetreatThreshold,
