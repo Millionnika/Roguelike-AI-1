@@ -14,15 +14,23 @@ public sealed class SectorEffectVisualController : MonoBehaviour
     [Header("Урон метеоритов")]
     [SerializeField, Min(0f)] private float meteorDamage = 24f;
     [SerializeField, Min(0.1f)] private float meteorContactRadius = 0.9f;
+    [Tooltip("Дополнительный радиус контакта для игрока. Позволяет учитывать размер корпуса корабля.")]
+    [SerializeField, Min(0.1f)] private float meteorPlayerContactRadius = 1.35f;
     [SerializeField, Min(0.05f)] private float meteorDamageInterval = 0.65f;
     private float meteorDamageTimer;
 
     private readonly List<Transform> meteorites = new List<Transform>();
+    private ShipDamageReceiver playerDamageReceiver;
     private SectorEffectType activeEffect;
     private Vector3 fieldCenter;
     private Sprite circleSprite;
     private Sprite ringSprite;
     private Sprite streakSprite;
+
+    public void SetPlayerDamageReceiver(ShipDamageReceiver receiver)
+    {
+        playerDamageReceiver = receiver;
+    }
 
     public void Show(SectorEffectType effect, Transform parent, Vector3 origin)
     {
@@ -106,34 +114,63 @@ private void Update()
             return;
         }
 
-        ShipDamageReceiver[] receivers = FindObjectsOfType<ShipDamageReceiver>();
+        ShipDamageReceiver[] receivers = FindObjectsOfType<ShipDamageReceiver>(true);
+        ShipDamageReceiver resolvedPlayer = playerDamageReceiver;
+        if (resolvedPlayer == null)
+        {
+            for (int i = 0; i < receivers.Length; i++)
+            {
+                if (receivers[i] != null && receivers[i].Faction == CombatFaction.Player)
+                {
+                    resolvedPlayer = receivers[i];
+                    break;
+                }
+            }
+        }
+
+        if (resolvedPlayer != null)
+        {
+            TryDamageReceiver(resolvedPlayer, meteorPlayerContactRadius);
+        }
+
         for (int receiverIndex = 0; receiverIndex < receivers.Length; receiverIndex++)
         {
             ShipDamageReceiver receiver = receivers[receiverIndex];
-            if (receiver == null || !receiver.gameObject.activeInHierarchy)
+            if (receiver == null || receiver == resolvedPlayer)
             {
                 continue;
             }
 
-            for (int meteorIndex = 0; meteorIndex < meteorites.Count; meteorIndex++)
-            {
-                Transform meteor = meteorites[meteorIndex];
-                if (meteor == null || Vector2.Distance(receiver.transform.position, meteor.position) > meteorContactRadius)
-                {
-                    continue;
-                }
+            TryDamageReceiver(receiver, meteorContactRadius);
+        }
+    }
 
-                Vector2 direction = (receiver.transform.position - meteor.position).normalized;
-                receiver.TakeDamage(new DamageInfo
-                {
-                    Amount = meteorDamage,
-                    SourceFaction = CombatFaction.Neutral,
-                    Source = gameObject,
-                    HitPoint = receiver.transform.position,
-                    Direction = direction.sqrMagnitude > 0.0001f ? direction : Vector2.up
-                });
-                break;
+    private void TryDamageReceiver(ShipDamageReceiver receiver, float contactRadius)
+    {
+        if (receiver == null || !receiver.gameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        float radius = Mathf.Max(0.1f, contactRadius);
+        for (int meteorIndex = 0; meteorIndex < meteorites.Count; meteorIndex++)
+        {
+            Transform meteor = meteorites[meteorIndex];
+            if (meteor == null || Vector2.Distance(receiver.transform.position, meteor.position) > radius)
+            {
+                continue;
             }
+
+            Vector2 direction = (receiver.transform.position - meteor.position).normalized;
+            receiver.TakeDamage(new DamageInfo
+            {
+                Amount = meteorDamage,
+                SourceFaction = CombatFaction.Neutral,
+                Source = gameObject,
+                HitPoint = receiver.transform.position,
+                Direction = direction.sqrMagnitude > 0.0001f ? direction : Vector2.up
+            });
+            return;
         }
     }
 

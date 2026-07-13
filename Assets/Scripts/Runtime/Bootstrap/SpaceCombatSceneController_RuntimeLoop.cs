@@ -479,6 +479,11 @@ public partial class SpaceCombatSceneController
                 }
             }
 
+            ShipDamageReceiver playerReceiver = player.DamageReceiver != null
+                ? player.DamageReceiver
+                : player.Transform.GetComponentInChildren<ShipDamageReceiver>(true);
+            sectorEffectVisualController.SetPlayerDamageReceiver(playerReceiver);
+
             Vector3 effectOrigin = player.Transform.position;
             if (encounterFlowController != null && encounterFlowController.TryGetCurrentSectorWorldPosition(out Vector3 sectorOrigin))
             {

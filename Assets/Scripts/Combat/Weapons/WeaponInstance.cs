@@ -240,18 +240,18 @@ public sealed class WeaponInstance
             return null;
         }
 
-        if (IsWeaponMountName(muzzle.name))
+        Transform current = muzzle;
+        while (current != null && current != OwnerTransform)
         {
-            return muzzle;
+            if (IsWeaponMountName(current.name) || IsWeaponSlotName(current.name))
+            {
+                return current;
+            }
+
+            current = current.parent;
         }
 
-        Transform parent = muzzle.parent;
-        if (parent != null && (IsWeaponMountName(parent.name) || IsWeaponSlotName(parent.name)))
-        {
-            return parent;
-        }
-
-        return parent != null ? parent : muzzle;
+        return muzzle.parent != null ? muzzle.parent : muzzle;
     }
 
     public Transform GetArcRootTransform()
