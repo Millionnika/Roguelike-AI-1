@@ -146,6 +146,13 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private bool spawnAlliedRepairBase = true;
     [Tooltip("Дистанция союзной базы от игрока при старте сектора.")]
     [SerializeField, Min(4f)] private float alliedBaseSpawnRadius = 20f;
+    [Tooltip("Максимальная дистанция союзной базы от игрока в обычном секторе.")]
+    [SerializeField, Min(6f)] private float alliedBaseSpawnRadiusMax = 44f;
+    [Tooltip("Минимальная дистанция союзной базы от любой уже размещённой вражеской базы.")]
+    [SerializeField, Min(8f)] private float alliedBaseMinSeparation = 44f;
+    [Tooltip("Количество попыток найти свободную позицию для базы.")]
+    [SerializeField, Min(24)] private int baseSpawnPositionAttempts = 96;
+
     [Tooltip("Всегда создавать союзную базу и стартовый портал в домашнем секторе.")]
     [SerializeField] private bool forceHomeSectorSafeZone = true;
     [Tooltip("Дистанция стартового портала от игрока в домашнем секторе.")]

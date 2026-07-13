@@ -45,6 +45,17 @@ public sealed class SectorMapPresenter : MonoBehaviour
     [Tooltip("Показывать подписи только для важных узлов (Старт, Выход, Элита, Событие, Ремонт, Отдых).")]
     [SerializeField] private bool showOnlyImportantLabels = true;
 
+    [Header("Выделение выбранного сектора")]
+    [Tooltip("Необязательный Sprite пустого кольца вокруг текущего сектора.")]
+    [SerializeField] private Sprite selectedNodeOutlineSprite;
+    [Tooltip("Цвет кольца выбранного сектора.")]
+    [SerializeField] private Color selectedNodeOutlineColor = new Color(0.62f, 1f, 0.38f, 1f);
+    [Tooltip("Размер кольца выбранного сектора.")]
+    [SerializeField, Min(1f)] private float selectedNodeOutlineSize = 48f;
+    [Tooltip("Толщина кольца, если собственный Sprite не назначен.")]
+    [SerializeField, Range(1f, 12f)] private float selectedNodeOutlineWidth = 3f;
+
+
     [Header("Цвета узлов")]
     [Tooltip("Цвет обычного узла.")]
     [SerializeField] private Color normalNodeColor = new Color(0.7f, 0.78f, 0.92f, 1f);
@@ -105,6 +116,8 @@ public sealed class SectorMapPresenter : MonoBehaviour
     private readonly List<GameObject> hoverPreviewObjects = new List<GameObject>();
     private Action<SectorMapNode> onSelected;
     private Sprite runtimeCircleSprite;
+    private Sprite runtimeOutlineCircleSprite;
+
     private Sprite runtimeLineSprite;
 
     public bool HasPanel => panelObject != null;
@@ -326,6 +339,18 @@ public sealed class SectorMapPresenter : MonoBehaviour
             Image image = buttonObject.GetComponent<Image>();
             image.sprite = GetCircleSprite();
             image.color = ResolveNodeColor(node);
+
+            if (node.current)
+            {
+                Image outline = CreateImage("SelectedNodeOutline", buttonObject.transform, selectedNodeOutlineColor);
+                outline.sprite = selectedNodeOutlineSprite != null ? selectedNodeOutlineSprite : GetOutlineCircleSprite();
+                outline.raycastTarget = false;
+                RectTransform outlineRect = outline.rectTransform;
+                outlineRect.anchorMin = outlineRect.anchorMax = outlineRect.pivot = new Vector2(0.5f, 0.5f);
+                outlineRect.sizeDelta = Vector2.one * Mathf.Max(nodeSize + 8f, selectedNodeOutlineSize);
+                outline.transform.SetAsFirstSibling();
+            }
+
 
             Button button = buttonObject.GetComponent<Button>();
             bool clickable = reachableSet.Contains(node) && node.encounter != null && !node.visited && !node.completed && !node.locked;
@@ -638,11 +663,9 @@ public sealed class SectorMapPresenter : MonoBehaviour
     private void ShowHoverPreview(SectorMapNode hoveredNode, bool showRoutePreview)
     {
         ClearHoverPreview();
-        if (hintText != null && hoveredNode != null)
+                if (hintText != null)
         {
-            hintText.text = hoveredNode.sectorEffect == SectorEffectType.None
-                ? "Эффект сектора: особых модификаторов нет"
-                : hoveredNode.sectorEffect.GetDisplayName() + " | " + hoveredNode.sectorEffect.GetDescription();
+            hintText.text = "Выберите следующий сектор";
         }
         if (hoveredNode == null || !nodeAnchors.TryGetValue(hoveredNode, out Vector2 hoveredPos))
         {
@@ -697,7 +720,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
         Image panel = CreateImage("SectorEffectTooltip", parent, new Color(0.03f, 0.08f, 0.12f, 0.96f));
         panel.raycastTarget = false;
-        SetRect(panel.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-300f, -116f), new Vector2(-16f, -16f));
+        SetRect(panel.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-300f, 18f), new Vector2(300f, 134f));
         hoverPreviewObjects.Add(panel.gameObject);
 
         string title = node.sectorEffect.GetDisplayName();
@@ -809,6 +832,39 @@ public sealed class SectorMapPresenter : MonoBehaviour
         runtimeCircleSprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
         runtimeCircleSprite.name = "SectorMapNodeCircle";
         return runtimeCircleSprite;
+    }
+
+    private Sprite GetOutlineCircleSprite()
+    {
+        if (runtimeOutlineCircleSprite != null)
+        {
+            return runtimeOutlineCircleSprite;
+        }
+
+        const int size = 64;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.name = "SectorMapSelectedNodeOutline";
+        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+        float radius = size * 0.46f;
+        float innerRadius = radius - Mathf.Max(1f, selectedNodeOutlineWidth);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x, y), center);
+                float alpha = distance <= radius && distance >= innerRadius ? 1f : 0f;
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+            }
+        }
+
+        texture.Apply();
+        runtimeOutlineCircleSprite = Sprite.Create(
+            texture,
+            new Rect(0f, 0f, size, size),
+            new Vector2(0.5f, 0.5f),
+            size);
+        runtimeOutlineCircleSprite.name = "SectorMapSelectedNodeOutline";
+        return runtimeOutlineCircleSprite;
     }
 
     private Sprite GetLineSprite()

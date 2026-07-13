@@ -371,7 +371,7 @@ private const int MaxSectorPatrolEnemies = 10;
 
         Vector3 position = isHomeStation
             ? center + Vector3.left * Mathf.Max(2f, homeStationDistance)
-            : FindBaseSpawnPosition(center, sectorSpawnOccupiedPositions, alliedBaseSpawnRadius, alliedBaseSpawnRadius + 10f);
+            : FindBaseSpawnPosition(center, sectorSpawnOccupiedPositions, alliedBaseSpawnRadius, Mathf.Max(alliedBaseSpawnRadius + 1f, alliedBaseSpawnRadiusMax), alliedBaseMinSeparation);
         sectorSpawnOccupiedPositions.Add(position);
         GameObject instance = Instantiate(alliedRepairBasePrefab, position, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
         instance.name = isHomeStation ? "Пилигрим" : GetRandomAlliedStationName();
@@ -400,14 +400,24 @@ private const int MaxSectorPatrolEnemies = 10;
         return string.IsNullOrWhiteSpace(stationName) ? "Атлас" : stationName.Trim();
     }
 
-    private Vector3 FindBaseSpawnPosition(Vector3 center, List<Vector3> usedPositions, float minRadius, float maxRadius)
+    private Vector3 FindBaseSpawnPosition(
+        Vector3 center,
+        List<Vector3> usedPositions,
+        float minRadius,
+        float maxRadius,
+        float separationOverride = 0f)
     {
         float outOfViewRadius = GetOutOfViewSpawnRadius() + Mathf.Max(0f, enemyBaseOutOfViewPadding);
         float minR = Mathf.Max(4f, Mathf.Max(minRadius, outOfViewRadius));
         float maxR = Mathf.Max(minR + 1f, maxRadius);
-        float minSeparation = Mathf.Max(6f, enemyBaseMinSeparation * Mathf.Max(1f, enemyBaseSeparationMultiplier));
+        float minSeparation = separationOverride > 0f
+            ? Mathf.Max(8f, separationOverride)
+            : Mathf.Max(6f, enemyBaseMinSeparation * Mathf.Max(1f, enemyBaseSeparationMultiplier));
+        int attempts = Mathf.Max(24, baseSpawnPositionAttempts);
+        Vector3 bestCandidate = center + Vector3.right * maxR;
+        float bestClearance = -1f;
 
-        for (int attempt = 0; attempt < 24; attempt++)
+        for (int attempt = 0; attempt < attempts; attempt++)
         {
             Vector2 dir = UnityEngine.Random.insideUnitCircle;
             if (dir.sqrMagnitude <= 0.0001f)
@@ -419,25 +429,28 @@ private const int MaxSectorPatrolEnemies = 10;
             Vector3 candidate = center + new Vector3(dir.x, dir.y, 0f).normalized * radius;
             candidate.z = 0f;
 
-            bool overlaps = false;
-            for (int i = 0; i < usedPositions.Count; i++)
+            float closestDistance = float.PositiveInfinity;
+            if (usedPositions != null)
             {
-                if ((usedPositions[i] - candidate).sqrMagnitude < minSeparation * minSeparation)
+                for (int i = 0; i < usedPositions.Count; i++)
                 {
-                    overlaps = true;
-                    break;
+                    closestDistance = Mathf.Min(closestDistance, Vector3.Distance(usedPositions[i], candidate));
                 }
             }
 
-            if (!overlaps)
+            if (closestDistance > bestClearance)
+            {
+                bestClearance = closestDistance;
+                bestCandidate = candidate;
+            }
+
+            if (closestDistance >= minSeparation)
             {
                 return candidate;
             }
         }
 
-        Vector3 fallback = center + new Vector3(maxR, 0f, 0f);
-        fallback.z = 0f;
-        return fallback;
+        return bestCandidate;
     }
 
     private float GetOutOfViewSpawnRadius()
