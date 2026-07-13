@@ -4646,7 +4646,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1040211785}
-  - component: {fileID: 1040211784}
   - component: {fileID: 1040211787}
   - component: {fileID: 1040211786}
   m_Layer: 0
@@ -4656,24 +4655,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1040211784
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1040211783}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6696a7cd21927c0459ffdbfae136bfd3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MainMenuSceneController
-  gameSceneName: GameScene
-  menuCanvas: {fileID: 0}
-  titleText: {fileID: 0}
-  newGameButton: {fileID: 0}
-  continueButton: {fileID: 0}
-  exitButton: {fileID: 0}
 --- !u!4 &1040211785
 Transform:
   m_ObjectHideFlags: 0
