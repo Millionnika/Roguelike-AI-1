@@ -34,6 +34,12 @@ public partial class SpaceCombatSceneController
         {
             return 0;
         }
+        int externalShipIndex = PlayerPrefs.GetInt("space_selected_ship", -1);
+        if (externalShipIndex >= 0 && externalShipIndex < availableShips.Count)
+        {
+            return externalShipIndex;
+        }
+
 
         for (int i = 0; i < availableShips.Count; i++)
         {

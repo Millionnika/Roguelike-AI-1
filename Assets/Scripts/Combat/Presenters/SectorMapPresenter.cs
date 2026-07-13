@@ -55,6 +55,23 @@ public sealed class SectorMapPresenter : MonoBehaviour
     [Tooltip("Толщина кольца, если собственный Sprite не назначен.")]
     [SerializeField, Range(1f, 12f)] private float selectedNodeOutlineWidth = 3f;
 
+    [Header("Доступные и финальные сектора")]
+    [Tooltip("Необязательный Sprite обводки доступного для перелёта сектора.")]
+    [SerializeField] private Sprite reachableNodeOutlineSprite;
+    [Tooltip("Цвет обводки доступного сектора.")]
+    [SerializeField] private Color reachableNodeOutlineColor = new Color(0.78f, 0.84f, 0.92f, 1f);
+    [Tooltip("Цвет доступного сектора при наведении.")]
+    [SerializeField] private Color reachableNodeHoverColor = new Color(0.62f, 1f, 0.48f, 1f);
+    [Tooltip("Размер обводки доступного сектора.")]
+    [SerializeField, Min(1f)] private float reachableNodeOutlineSize = 44f;
+    [Tooltip("Необязательный Sprite золотого свечения финального сектора.")]
+    [SerializeField] private Sprite finishNodeGlowSprite;
+    [Tooltip("Цвет свечения финального сектора.")]
+    [SerializeField] private Color finishNodeGlowColor = new Color(1f, 0.7f, 0.1f, 0.72f);
+    [Tooltip("Размер золотого свечения финального сектора.")]
+    [SerializeField, Min(1f)] private float finishNodeGlowSize = 70f;
+
+
 
     [Header("Цвета узлов")]
     [Tooltip("Цвет обычного узла.")]
@@ -117,6 +134,11 @@ public sealed class SectorMapPresenter : MonoBehaviour
     private Action<SectorMapNode> onSelected;
     private Sprite runtimeCircleSprite;
     private Sprite runtimeOutlineCircleSprite;
+    private Sprite runtimeFinishGlowSprite;
+    private Image hoveredNodeFill;
+    private Image hoveredNodeOutline;
+    private SectorMapNode hoveredNode;
+
 
     private Sprite runtimeLineSprite;
 
@@ -337,9 +359,32 @@ public sealed class SectorMapPresenter : MonoBehaviour
             rect.anchoredPosition = pos;
 
             Image image = buttonObject.GetComponent<Image>();
-            bool isReachableNode = reachableSet.Contains(node) && !node.current;
-            image.sprite = isReachableNode ? GetOutlineCircleSprite() : GetCircleSprite();
+            image.sprite = GetCircleSprite();
             image.color = ResolveNodeColor(node);
+
+            bool isReachableNode = reachableSet.Contains(node) && !node.current;
+            Image reachableOutline = null;
+            if (isReachableNode)
+            {
+                reachableOutline = CreateImage("ReachableNodeOutline", buttonObject.transform, reachableNodeOutlineColor);
+                reachableOutline.sprite = reachableNodeOutlineSprite != null ? reachableNodeOutlineSprite : GetOutlineCircleSprite();
+                reachableOutline.raycastTarget = false;
+                RectTransform outlineRect = reachableOutline.rectTransform;
+                outlineRect.anchorMin = outlineRect.anchorMax = outlineRect.pivot = new Vector2(0.5f, 0.5f);
+                outlineRect.sizeDelta = Vector2.one * Mathf.Max(nodeSize + 6f, reachableNodeOutlineSize);
+                reachableOutline.transform.SetAsFirstSibling();
+            }
+
+            if (node.isFinish)
+            {
+                Image finishGlow = CreateImage("FinishNodeGlow", buttonObject.transform, finishNodeGlowColor);
+                finishGlow.sprite = finishNodeGlowSprite != null ? finishNodeGlowSprite : GetFinishGlowSprite();
+                finishGlow.raycastTarget = false;
+                RectTransform glowRect = finishGlow.rectTransform;
+                glowRect.anchorMin = glowRect.anchorMax = glowRect.pivot = new Vector2(0.5f, 0.5f);
+                glowRect.sizeDelta = Vector2.one * Mathf.Max(nodeSize + 12f, finishNodeGlowSize);
+                finishGlow.transform.SetAsFirstSibling();
+            }
 
             if (node.current)
             {
@@ -352,16 +397,15 @@ public sealed class SectorMapPresenter : MonoBehaviour
                 outline.transform.SetAsFirstSibling();
             }
 
-
             Button button = buttonObject.GetComponent<Button>();
-            bool clickable = reachableSet.Contains(node) && node.encounter != null && !node.visited && !node.completed && !node.locked;
+            bool clickable = isReachableNode && node.encounter != null && !node.visited && !node.completed && !node.locked;
             button.interactable = clickable;
             if (clickable)
             {
                 button.onClick.AddListener(() => onSelected?.Invoke(node));
             }
 
-            AddHoverPreviewHandlers(buttonObject, node, clickable);
+            AddHoverPreviewHandlers(buttonObject, node, clickable, image, reachableOutline);
 
             string labelText = BuildNodeLabel(node);
             if (string.IsNullOrEmpty(labelText))
@@ -629,6 +673,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
     private void ClearRuntimeObjects()
     {
+        ResetNodeHoverVisual();
         ClearHoverPreview();
         for (int i = runtimeObjects.Count - 1; i >= 0; i--)
         {
@@ -641,7 +686,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
         runtimeObjects.Clear();
     }
 
-    private void AddHoverPreviewHandlers(GameObject target, SectorMapNode node, bool enabled)
+    private void AddHoverPreviewHandlers(GameObject target, SectorMapNode node, bool enabled, Image fill, Image reachableOutline)
     {
         if (target == null || node == null)
         {
@@ -658,11 +703,19 @@ public sealed class SectorMapPresenter : MonoBehaviour
         trigger.triggers.Clear();
 
         EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-        enter.callback.AddListener(_ => ShowHoverPreview(node, enabled));
+        enter.callback.AddListener(_ =>
+        {
+            ShowHoverPreview(node, enabled);
+            SetNodeHoverVisual(node, fill, reachableOutline, enabled);
+        });
         trigger.triggers.Add(enter);
 
         EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-        exit.callback.AddListener(_ => ClearHoverPreview());
+        exit.callback.AddListener(_ =>
+        {
+            ResetNodeHoverVisual();
+            ClearHoverPreview();
+        });
         trigger.triggers.Add(exit);
     }
 
@@ -871,6 +924,78 @@ public sealed class SectorMapPresenter : MonoBehaviour
             size);
         runtimeOutlineCircleSprite.name = "SectorMapSelectedNodeOutline";
         return runtimeOutlineCircleSprite;
+    }
+
+    private void SetNodeHoverVisual(SectorMapNode node, Image fill, Image reachableOutline, bool enabled)
+    {
+        ResetNodeHoverVisual();
+        if (!enabled || node == null)
+        {
+            return;
+        }
+
+        hoveredNode = node;
+        hoveredNodeFill = fill;
+        hoveredNodeOutline = reachableOutline;
+        if (hoveredNodeFill != null)
+        {
+            hoveredNodeFill.color = reachableNodeHoverColor;
+        }
+
+        if (hoveredNodeOutline != null)
+        {
+            hoveredNodeOutline.color = reachableNodeHoverColor;
+        }
+    }
+
+    private void ResetNodeHoverVisual()
+    {
+        if (hoveredNodeFill != null && hoveredNode != null)
+        {
+            hoveredNodeFill.color = ResolveNodeColor(hoveredNode);
+        }
+
+        if (hoveredNodeOutline != null)
+        {
+            hoveredNodeOutline.color = reachableNodeOutlineColor;
+        }
+
+        hoveredNodeFill = null;
+        hoveredNodeOutline = null;
+        hoveredNode = null;
+    }
+
+    private Sprite GetFinishGlowSprite()
+    {
+        if (runtimeFinishGlowSprite != null)
+        {
+            return runtimeFinishGlowSprite;
+        }
+
+        const int size = 96;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.name = "SectorMapFinishGlow";
+        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+        float radius = size * 0.48f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x, y), center) / radius;
+                float alpha = Mathf.Clamp01(1f - distance);
+                alpha *= alpha;
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+            }
+        }
+
+        texture.Apply();
+        runtimeFinishGlowSprite = Sprite.Create(
+            texture,
+            new Rect(0f, 0f, size, size),
+            new Vector2(0.5f, 0.5f),
+            size);
+        runtimeFinishGlowSprite.name = "SectorMapFinishGlow";
+        return runtimeFinishGlowSprite;
     }
 
     private Sprite GetLineSprite()

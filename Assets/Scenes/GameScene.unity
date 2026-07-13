@@ -38856,6 +38856,9 @@ MonoBehaviour:
   - "\u0413\u0435\u043B\u0438\u043E\u0441"
   spawnAlliedRepairBase: 1
   alliedBaseSpawnRadius: 14
+  alliedBaseSpawnRadiusMax: 44
+  alliedBaseMinSeparation: 44
+  baseSpawnPositionAttempts: 96
   forceHomeSectorSafeZone: 1
   homePortalSpawnRadius: 18
   homePortalInteractDistance: 4.5
@@ -39270,6 +39273,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75e9c1e13931d5a44b5d36015f427654, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
+  droneWeaponCooldownMultiplier: 0.62
+  droneWeaponRangeHoldFactor: 0.97
+  droneStrafeAmplitude: 0.9
+  droneStrafeFrequency: 1.8
   droneKamikazeChance: 0.35
   eliteChance: 0.12
   eliteDurabilityMultiplier: 1.6
@@ -39410,9 +39417,20 @@ MonoBehaviour:
   mapPadding: 34
   showDebugCoordinates: 0
   showOnlyImportantLabels: 1
+  selectedNodeOutlineSprite: {fileID: 0}
+  selectedNodeOutlineColor: {r: 0.62, g: 1, b: 0.38, a: 1}
+  selectedNodeOutlineSize: 48
+  selectedNodeOutlineWidth: 3
+  reachableNodeOutlineSprite: {fileID: 0}
+  reachableNodeOutlineColor: {r: 0.78, g: 0.84, b: 0.92, a: 1}
+  reachableNodeHoverColor: {r: 0.62, g: 1, b: 0.48, a: 1}
+  reachableNodeOutlineSize: 44
+  finishNodeGlowSprite: {fileID: 0}
+  finishNodeGlowColor: {r: 1, g: 0.7, b: 0.1, a: 0.72}
+  finishNodeGlowSize: 70
   normalNodeColor: {r: 0.7, g: 0.78, b: 0.92, a: 1}
   currentNodeColor: {r: 1, g: 0.9, b: 0.22, a: 1}
-  reachableNodeColor: {r: 0.26, g: 0.92, b: 0.42, a: 1}
+  reachableNodeColor: {r: 0.78, g: 0.84, b: 0.92, a: 1}
   visitedNodeColor: {r: 0.42, g: 0.62, b: 0.86, a: 1}
   lockedNodeColor: {r: 0.22, g: 0.24, b: 0.3, a: 0.48}
   startNodeColor: {r: 0.5, g: 0.96, b: 0.48, a: 1}

@@ -164,8 +164,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private void LoadSettings()
     {
-        masterVolume = PlayerPrefs.GetFloat(MasterVolumePrefKey, 1f);
-        masterVolume = Mathf.Clamp01(masterVolume);
+        masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("space_master_volume", 1f));
+        selectedFpsIndex = Mathf.Clamp(PlayerPrefs.GetInt("space_fps_index", 2), 0, fpsOptions.Length - 1);
+        currentLanguage = PlayerPrefs.GetInt("space_language", 0) == 0
+            ? LanguageOption.RU
+            : LanguageOption.ENG;
     }
 
     private void SaveSettings()
@@ -177,6 +180,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private void SetLanguage(LanguageOption language)
     {
         currentLanguage = language;
+        PlayerPrefs.SetInt("space_language", currentLanguage == LanguageOption.RU ? 0 : 1);
+        PlayerPrefs.Save();
         RefreshLocalizedTexts();
     }
 
@@ -188,6 +193,8 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     private void SetFpsIndex(int index)
     {
         selectedFpsIndex = Mathf.Clamp(index, 0, fpsOptions.Length - 1);
+        PlayerPrefs.SetInt("space_fps_index", selectedFpsIndex);
+        PlayerPrefs.Save();
         ApplyPerformanceSettings();
         RefreshLocalizedTexts();
     }
