@@ -337,7 +337,8 @@ public sealed class SectorMapPresenter : MonoBehaviour
             rect.anchoredPosition = pos;
 
             Image image = buttonObject.GetComponent<Image>();
-            image.sprite = GetCircleSprite();
+            bool isReachableNode = reachableSet.Contains(node) && !node.current;
+            image.sprite = isReachableNode ? GetOutlineCircleSprite() : GetCircleSprite();
             image.color = ResolveNodeColor(node);
 
             if (node.current)
@@ -443,6 +444,11 @@ public sealed class SectorMapPresenter : MonoBehaviour
     private string BuildNodeLabel(SectorMapNode node)
     {
         if (node == null)
+        {
+            return string.Empty;
+        }
+
+        if (node.encounter != null && node.encounter.nodeType == LocationNodeType.Combat)
         {
             return string.Empty;
         }

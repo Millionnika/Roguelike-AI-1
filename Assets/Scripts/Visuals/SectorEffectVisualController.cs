@@ -7,19 +7,22 @@ public sealed class SectorEffectVisualController : MonoBehaviour
     [Header("Общие настройки")]
     [SerializeField, Min(0.5f)] private float gravityVisualRadius = 12f;
     [SerializeField, Min(0.5f)] private float blackHoleRadius = 10f;
-    [SerializeField, Min(1)] private int meteorCount = 48;
+    [SerializeField, Min(1)] private int meteorCount = 96;
     [SerializeField, Min(0.1f)] private float meteorSpeed = 5.5f;
-    [SerializeField, Min(0.1f)] private float meteorFieldRadius = 60f;
+    [Tooltip("Радиус метеоритного поля вокруг центра сектора.")]
+    [SerializeField, Min(0.1f)] private float meteorFieldRadius = 140f;
 
     [Header("Урон метеоритов")]
     [SerializeField, Min(0f)] private float meteorDamage = 24f;
-    [SerializeField, Min(0.1f)] private float meteorContactRadius = 0.9f;
+    [SerializeField, Min(0.1f)] private float meteorContactRadius = 1.2f;
     [Tooltip("Дополнительный радиус контакта для игрока. Позволяет учитывать размер корпуса корабля.")]
-    [SerializeField, Min(0.1f)] private float meteorPlayerContactRadius = 1.35f;
-    [SerializeField, Min(0.05f)] private float meteorDamageInterval = 0.65f;
+    [SerializeField, Min(0.1f)] private float meteorPlayerContactRadius = 2.2f;
+    [Tooltip("Интервал проверки контакта. Пересечение траектории учитывается за весь интервал.")]
+    [SerializeField, Min(0.05f)] private float meteorDamageInterval = 0.35f;
     private float meteorDamageTimer;
 
     private readonly List<Transform> meteorites = new List<Transform>();
+    private readonly Dictionary<Transform, Vector3> meteorDamageStartPositions = new Dictionary<Transform, Vector3>();
     private ShipDamageReceiver playerDamageReceiver;
     private SectorEffectType activeEffect;
     private Vector3 fieldCenter;
@@ -71,6 +74,7 @@ public void ClearVisual()
         }
 
         meteorites.Clear();
+        meteorDamageStartPositions.Clear();
         meteorDamageTimer = 0f;
         activeEffect = SectorEffectType.None;
     }
@@ -97,6 +101,7 @@ private void Update()
             if (Vector2.Distance(meteor.position, fieldCenter) > meteorFieldRadius * 1.5f)
             {
                 meteor.position = fieldCenter + new Vector3(-meteorFieldRadius, Random.Range(-meteorFieldRadius, meteorFieldRadius), 0f);
+                meteorDamageStartPositions[meteor] = meteor.position;
             }
         }
 
@@ -143,6 +148,27 @@ private void Update()
 
             TryDamageReceiver(receiver, meteorContactRadius);
         }
+
+        for (int meteorIndex = 0; meteorIndex < meteorites.Count; meteorIndex++)
+        {
+            Transform meteor = meteorites[meteorIndex];
+            if (meteor != null)
+            {
+                meteorDamageStartPositions[meteor] = meteor.position;
+            }
+        }
+    }
+
+    private static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end)
+    {
+        Vector2 segment = end - start;
+        if (segment.sqrMagnitude <= 0.0001f)
+        {
+            return Vector2.Distance(point, start);
+        }
+
+        float projection = Mathf.Clamp01(Vector2.Dot(point - start, segment) / segment.sqrMagnitude);
+        return Vector2.Distance(point, start + segment * projection);
     }
 
     private void TryDamageReceiver(ShipDamageReceiver receiver, float contactRadius)
@@ -156,7 +182,18 @@ private void Update()
         for (int meteorIndex = 0; meteorIndex < meteorites.Count; meteorIndex++)
         {
             Transform meteor = meteorites[meteorIndex];
-            if (meteor == null || Vector2.Distance(receiver.transform.position, meteor.position) > radius)
+            if (meteor == null)
+            {
+                continue;
+            }
+
+            Vector3 damageStart = meteor.position;
+            if (meteorDamageStartPositions.TryGetValue(meteor, out Vector3 storedStart))
+            {
+                damageStart = storedStart;
+            }
+
+            if (DistanceToSegment(receiver.transform.position, damageStart, meteor.position) > radius)
             {
                 continue;
             }
@@ -216,6 +253,7 @@ private void BuildMeteorStorm()
             CreateSprite(meteor.transform, "Rock", GetCircleSprite(), new Color(0.64f, 0.47f, 0.34f, 1f), scale, 5);
             CreateSprite(meteor.transform, "Trail", GetStreakSprite(), new Color(1f, 0.42f, 0.15f, 0.72f), scale * 2.6f, 4);
             meteorites.Add(meteor.transform);
+            meteorDamageStartPositions[meteor.transform] = meteor.transform.position;
         }
     }
 
