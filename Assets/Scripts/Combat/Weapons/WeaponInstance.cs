@@ -39,6 +39,7 @@ public sealed class WeaponInstance
 
     public bool SelectNextAlternateMuzzle()
     {
+        ResolveAlternateMuzzlesIfNeeded();
         if (alternateMuzzleA == null && alternateMuzzleB == null)
         {
             return false;
@@ -57,6 +58,54 @@ public sealed class WeaponInstance
 
         MuzzleTransform = selected;
         return true;
+    }
+
+    private void ResolveAlternateMuzzlesIfNeeded()
+    {
+        if (alternateMuzzleA != null || alternateMuzzleB != null)
+        {
+            return;
+        }
+
+        Transform mount = GetAimMountTransform();
+        if (mount == null)
+        {
+            return;
+        }
+
+        Transform visual = FindDescendant(mount, "WeaponVisualInstance");
+        if (visual == null)
+        {
+            return;
+        }
+
+        ConfigureAlternateMuzzles(
+            FindDescendant(visual, "Muzzle_Left"),
+            FindDescendant(visual, "Muzzle_Right"));
+    }
+
+    private static Transform FindDescendant(Transform root, string objectName)
+    {
+        if (root == null || string.IsNullOrEmpty(objectName))
+        {
+            return null;
+        }
+
+        if (string.Equals(root.name, objectName, StringComparison.OrdinalIgnoreCase))
+        {
+            return root;
+        }
+
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindDescendant(root.GetChild(i), objectName);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     public float EffectiveCooldown
