@@ -1,0 +1,543 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public partial class SpaceCombatSceneController
+{
+        private readonly List<Vector3> sectorSpawnOccupiedPositions = new List<Vector3>(8);
+    [Header("Стартовый сектор")]
+    [SerializeField, Min(2f)] private float homeStationDistance = 6f;
+    [SerializeField, Min(2f)] private float homePortalDistance = 10f;
+
+private const int MaxSectorPatrolEnemies = 10;
+    private const int InitialSectorPatrolEnemies = 4;
+    private const float SectorPatrolAggroRadius = 28f;
+    private const float SectorPatrolRadiusMin = 6.5f;
+    private const float SectorPatrolRadiusMax = 12f;
+
+    private bool SpawnEnemyFromTimeline(ShipDataSO shipData, Vector3 position, float levelScale)
+    {
+        return SpawnEnemyInternal(shipData, position, levelScale, false);
+    }
+
+    private bool SpawnEnemyInternal(ShipDataSO shipData, Vector3 position, float levelScale, bool sectorPatrol)
+    {
+        if (shipData == null || shipData.shipPrefab == null)
+        {
+            return false;
+        }
+
+        if (HasReachedActiveEnemyCap())
+        {
+            return false;
+        }
+
+        if (sectorPatrol && CountSectorPatrolEnemies() >= MaxSectorPatrolEnemies)
+        {
+            return false;
+        }
+
+        EnemyShip enemy = CreateEnemy(NextEnemyId(), shipData, position, levelScale);
+        if (enemy == null)
+        {
+            return false;
+        }
+
+        if (sectorPatrol)
+        {
+            ConfigureSectorPatrol(enemy, position);
+        }
+
+        enemies.Add(enemy);
+        EnsureTargetingController();
+        targetingController?.SetEquipmentState(CurrentEquipmentState);
+
+        return true;
+    }
+
+    private bool HasReachedActiveEnemyCap()
+    {
+        int activeEnemyCount = 0;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy != null && enemy.IsAlive())
+            {
+                activeEnemyCount++;
+            }
+        }
+
+        return activeEnemyCount >= Mathf.Max(1, maxActiveEnemiesPerSector);
+    }
+
+    private void SpawnEnemyFromTimeline(ShipDataSO shipData, Vector3 position)
+    {
+        float levelScale = timelineSpawnController != null ? timelineSpawnController.GetLevelScale() : 1f;
+        SpawnEnemyFromTimeline(shipData, position, levelScale);
+    }
+
+    public bool SpawnEnemyFromExternalShipData(ShipDataSO shipData, Vector3 position)
+    {
+        if (shipData == null || shipData.shipPrefab == null)
+        {
+            return false;
+        }
+
+        float levelScale = timelineSpawnController != null ? timelineSpawnController.GetLevelScale() : 1f;
+        return SpawnEnemyInternal(shipData, position, levelScale, false);
+    }
+
+    public bool SpawnEnemyFromExternalPrefab(GameObject enemyPrefab, Vector3 position)
+    {
+        if (enemyPrefab == null || availableShips == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < availableShips.Count; i++)
+        {
+            ShipDataSO ship = availableShips[i];
+            if (ship == null || ship.shipPrefab == null)
+            {
+                continue;
+            }
+
+            if (ship.shipPrefab == enemyPrefab)
+            {
+                float levelScale = timelineSpawnController != null ? timelineSpawnController.GetLevelScale() : 1f;
+                return SpawnEnemyInternal(ship, position, levelScale, false);
+            }
+        }
+
+        return false;
+    }
+
+    private void ConfigureSectorPatrol(EnemyShip enemy, Vector3 patrolCenter)
+    {
+        if (enemy == null)
+        {
+            return;
+        }
+
+        enemy.PatrolUntilAggro = true;
+        enemy.AggroTriggered = false;
+        enemy.PatrolCenter = patrolCenter;
+        enemy.PatrolRadius = UnityEngine.Random.Range(SectorPatrolRadiusMin, SectorPatrolRadiusMax);
+        enemy.PatrolAngle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+        enemy.PatrolAngularSpeed = UnityEngine.Random.Range(0.18f, 0.32f) * (UnityEngine.Random.value > 0.5f ? 1f : -1f);
+        enemy.PatrolAggroRadius = SectorPatrolAggroRadius;
+        enemy.PatrolVelocity = Vector3.zero;
+        enemy.PatrolAcceleration = 2.8f;
+        enemy.PatrolTurnSpeed = 105f;
+        enemy.PatrolMoveSmoothTime = 0.38f;
+        enemy.Retreating = false;
+        enemy.CombatPhase = EnemyCombatPhase.Attack;
+        enemy.PhaseTimer = 0f;
+    }
+
+    private int CountSectorPatrolEnemies()
+    {
+        int count = 0;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy != null && enemy.PatrolUntilAggro && enemy.IsAlive())
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    public void AddExternalExperience(int amount)
+    {
+        playerProgressionController?.AddExternalExperience(amount);
+    }
+
+    private EnemyShip CreateEnemy(string id, ShipDataSO shipData, Vector3 position, float levelScale)
+    {
+        EnsureEnemySpawner();
+        EnemyShip enemy = enemySpawner != null
+            ? enemySpawner.SpawnEnemy(id, shipData, position, levelScale, enemies.Count)
+            : null;
+        if (enemy != null)
+        {
+            SectorEffectType effect = encounterFlowController != null
+                ? encounterFlowController.CurrentSectorEffect
+                : SectorEffectType.None;
+            enemy.SectorMovementMultiplier = effect == SectorEffectType.BlackHole
+                ? 0.45f
+                : effect == SectorEffectType.GravityWell ? 0.68f : 1f;
+        }
+        return enemy;
+    }
+
+    private void SpawnSectorBases()
+    {
+        ClearBases();
+        sectorSpawnOccupiedPositions.Clear();
+
+        sectorUsesBaseObjective = false;
+
+        if (player == null || player.Transform == null || worldRoot == null)
+        {
+            return;
+        }
+
+        if (IsCurrentBossEncounter())
+        {
+            return;
+        }
+
+        bool isHomeSector = encounterFlowController != null && encounterFlowController.IsCurrentSectorHome();
+        if (isHomeSector && forceHomeSectorSafeZone)
+        {
+            if (spawnAlliedRepairBase || alliedRepairBasePrefab != null)
+            {
+                SpawnAlliedRepairBase(player.Transform.position, true);
+            }
+            SpawnHomePortal(player.Transform.position);
+            return;
+        }
+
+        int minCount = Mathf.Max(1, minEnemyBasesPerSector);
+        int maxCount = Mathf.Max(minCount, maxEnemyBasesPerSector);
+        int enemyBaseCount = UnityEngine.Random.Range(minCount, maxCount + 1);
+        sectorUsesBaseObjective = false;
+
+        List<GameObject> basePrefabs = new List<GameObject>(2);
+        if (pirateBasePrefab != null) basePrefabs.Add(pirateBasePrefab);
+        if (raiderBasePrefab != null) basePrefabs.Add(raiderBasePrefab);
+
+        if (basePrefabs.Count == 0)
+        {
+            Debug.LogWarning("SpaceCombatSceneController: не назначены префабы вражеских баз (pirate/raider).", this);
+        }
+        else
+        {
+            List<Vector3> usedPositions = sectorSpawnOccupiedPositions;
+            for (int i = 0; i < enemyBaseCount; i++)
+            {
+                Vector3 position = FindBaseSpawnPosition(player.Transform.position, usedPositions, enemyBaseSpawnRadiusMin, enemyBaseSpawnRadiusMax);
+                usedPositions.Add(position);
+
+                GameObject prefab = basePrefabs[UnityEngine.Random.Range(0, basePrefabs.Count)];
+                GameObject instance = Instantiate(prefab, position, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
+                instance.name = prefab.name + "_Sector_" + (i + 1);
+
+                EnemyBaseLair lair = instance.GetComponent<EnemyBaseLair>();
+                if (lair != null)
+                {
+                    if (overrideEnemyBaseSpawnSettings)
+                    {
+                        lair.ConfigureContinuousSpawn(
+                            enabled: true,
+                            countPerCycle: Mathf.Max(1, enemyBaseSpawnCountPerCycle),
+                            intervalSeconds: Mathf.Max(0.5f, enemyBaseSpawnCycleInterval),
+                            startDelaySeconds: Mathf.Max(0f, enemyBaseSpawnStartDelay));
+                    }
+                    else
+                    {
+                        lair.EnableContinuousSpawn();
+                    }
+                    activeEnemyBases.Add(lair);
+                }
+            }
+
+            sectorUsesBaseObjective = activeEnemyBases.Count > 0;
+            SpawnInitialSectorPatrols();
+            LogMessage("Базы сектора: " + activeEnemyBases.Count);
+            LogMessage("Союзная база: " + (alliedRepairBaseInstance != null ? alliedRepairBaseInstance.name : "нет"));
+            LogMessage("Портал: " + (ActivePortalTransform != null ? ActivePortalTransform.name : "нет"));
+        }
+
+        if (spawnAlliedRepairBase)
+        {
+            SpawnAlliedRepairBase(player.Transform.position, false);
+        }
+    }
+
+    private void SpawnInitialSectorPatrols()
+    {
+        if (activeEnemyBases == null || activeEnemyBases.Count == 0)
+        {
+            return;
+        }
+
+        int spawned = 0;
+        int targetCount = Mathf.Min(InitialSectorPatrolEnemies, MaxSectorPatrolEnemies);
+        int attempts = Mathf.Max(targetCount * 4, activeEnemyBases.Count);
+        for (int attempt = 0; attempt < attempts && spawned < targetCount; attempt++)
+        {
+            EnemyBaseLair baseLair = activeEnemyBases[attempt % activeEnemyBases.Count];
+            if (baseLair == null)
+            {
+                continue;
+            }
+
+            ShipDataSO shipData = ResolveSectorPatrolShipData(baseLair, attempt);
+            if (shipData == null || shipData.shipPrefab == null)
+            {
+                continue;
+            }
+
+            Vector2 offset = UnityEngine.Random.insideUnitCircle;
+            if (offset.sqrMagnitude <= 0.0001f)
+            {
+                offset = Vector2.right;
+            }
+
+            float radius = UnityEngine.Random.Range(5.5f, 8.5f);
+            Vector3 patrolPosition = baseLair.transform.position + new Vector3(offset.x, offset.y, 0f).normalized * radius;
+            patrolPosition.z = 0f;
+
+            float levelScale = timelineSpawnController != null ? timelineSpawnController.GetLevelScale() : 1f;
+            if (SpawnEnemyInternal(shipData, patrolPosition, levelScale, true))
+            {
+                spawned++;
+            }
+        }
+
+        if (spawned > 0)
+        {
+            LogMessage("Патруль сектора: " + spawned, "info");
+        }
+    }
+
+    private ShipDataSO ResolveSectorPatrolShipData(EnemyBaseLair baseLair, int attempt)
+    {
+        ShipDataSO baseShipData = baseLair != null ? baseLair.SpawnShipData : null;
+        if (baseShipData != null && baseShipData.shipPrefab != null)
+        {
+            return baseShipData;
+        }
+
+        if (availableShips == null || availableShips.Count == 0)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < availableShips.Count; i++)
+        {
+            int index = Mathf.Abs(attempt + i) % availableShips.Count;
+            ShipDataSO candidate = availableShips[index];
+            if (candidate != null && candidate.shipPrefab != null)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private void SpawnHomePortal(Vector3 center)
+    {
+        if (gateTransform == null)
+        {
+            return;
+        }
+
+        Vector2 dir = UnityEngine.Random.insideUnitCircle;
+        if (dir.sqrMagnitude <= 0.0001f)
+        {
+            dir = Vector2.up;
+        }
+
+        Vector3 position = center + Vector3.right * Mathf.Max(2f, homePortalDistance);
+        sectorSpawnOccupiedPositions.Add(position);
+        position.z = 0f;
+        gateTransform.position = position;
+        gateTransform.gameObject.SetActive(true);
+
+        if (gateHintText != null && gateHintText.transform.parent != null)
+        {
+            gateHintText.transform.parent.gameObject.SetActive(true);
+            gateHintText.text = "Домашний сектор: база и портал активны";
+        }
+    }
+
+    private void SpawnAlliedRepairBase(Vector3 center, bool isHomeStation)
+    {
+        if (alliedRepairBasePrefab == null)
+        {
+            return;
+        }
+
+        Vector2 dir = UnityEngine.Random.insideUnitCircle;
+        if (dir.sqrMagnitude <= 0.0001f)
+        {
+            dir = Vector2.right;
+        }
+
+        Vector3 position = isHomeStation
+            ? center + Vector3.left * Mathf.Max(2f, homeStationDistance)
+            : FindBaseSpawnPosition(center, sectorSpawnOccupiedPositions, alliedBaseSpawnRadius, alliedBaseSpawnRadius + 10f);
+        sectorSpawnOccupiedPositions.Add(position);
+        GameObject instance = Instantiate(alliedRepairBasePrefab, position, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
+        instance.name = isHomeStation ? "Пилигрим" : GetRandomAlliedStationName();
+        alliedRepairBaseInstance = instance.GetComponent<AlliedRepairBase>();
+        if (alliedRepairBaseInstance != null)
+        {
+            alliedRepairBaseInstance.ConfigureHealing(
+                alliedBaseHealStrength,
+                alliedBaseHealCooldown,
+                radius: 3.2f);
+            if (!activeAlliedBases.Contains(alliedRepairBaseInstance))
+            {
+                activeAlliedBases.Add(alliedRepairBaseInstance);
+            }
+        }
+    }
+
+    private string GetRandomAlliedStationName()
+    {
+        if (alliedStationNames == null || alliedStationNames.Count == 0)
+        {
+            return "Атлас";
+        }
+
+        string stationName = alliedStationNames[UnityEngine.Random.Range(0, alliedStationNames.Count)];
+        return string.IsNullOrWhiteSpace(stationName) ? "Атлас" : stationName.Trim();
+    }
+
+    private Vector3 FindBaseSpawnPosition(Vector3 center, List<Vector3> usedPositions, float minRadius, float maxRadius)
+    {
+        float outOfViewRadius = GetOutOfViewSpawnRadius() + Mathf.Max(0f, enemyBaseOutOfViewPadding);
+        float minR = Mathf.Max(4f, Mathf.Max(minRadius, outOfViewRadius));
+        float maxR = Mathf.Max(minR + 1f, maxRadius);
+        float minSeparation = Mathf.Max(6f, enemyBaseMinSeparation * Mathf.Max(1f, enemyBaseSeparationMultiplier));
+
+        for (int attempt = 0; attempt < 24; attempt++)
+        {
+            Vector2 dir = UnityEngine.Random.insideUnitCircle;
+            if (dir.sqrMagnitude <= 0.0001f)
+            {
+                continue;
+            }
+
+            float radius = UnityEngine.Random.Range(minR, maxR);
+            Vector3 candidate = center + new Vector3(dir.x, dir.y, 0f).normalized * radius;
+            candidate.z = 0f;
+
+            bool overlaps = false;
+            for (int i = 0; i < usedPositions.Count; i++)
+            {
+                if ((usedPositions[i] - candidate).sqrMagnitude < minSeparation * minSeparation)
+                {
+                    overlaps = true;
+                    break;
+                }
+            }
+
+            if (!overlaps)
+            {
+                return candidate;
+            }
+        }
+
+        Vector3 fallback = center + new Vector3(maxR, 0f, 0f);
+        fallback.z = 0f;
+        return fallback;
+    }
+
+    private float GetOutOfViewSpawnRadius()
+    {
+        Camera camera = mainCamera != null ? mainCamera : Camera.main;
+        if (camera == null || !camera.orthographic)
+        {
+            return 0f;
+        }
+
+        float halfH = camera.orthographicSize;
+        float halfW = halfH * Mathf.Max(0.1f, camera.aspect);
+        return Mathf.Sqrt(halfW * halfW + halfH * halfH);
+    }
+
+    private int GetAliveEnemyBaseCount()
+    {
+        int aliveCount = 0;
+        for (int i = activeEnemyBases.Count - 1; i >= 0; i--)
+        {
+            EnemyBaseLair lair = activeEnemyBases[i];
+            if (lair == null || !lair.IsAlive)
+            {
+                if (lair == null)
+                {
+                    activeEnemyBases.RemoveAt(i);
+                }
+                continue;
+            }
+
+            aliveCount++;
+        }
+
+        return aliveCount;
+    }
+
+    private int GetAliveEnemyCount()
+    {
+        int aliveCount = 0;
+        for (int i = enemies.Count - 1; i >= 0; i--)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy == null || !enemy.IsAlive())
+            {
+                if (enemy == null)
+                {
+                    enemies.RemoveAt(i);
+                }
+                continue;
+            }
+
+            aliveCount++;
+        }
+
+        return aliveCount;
+    }
+
+    private bool IsCurrentBossEncounter()
+    {
+        EncounterSO currentEncounter = encounterFlowController != null && encounterFlowController.RunManager != null
+            ? encounterFlowController.RunManager.CurrentEncounter
+            : null;
+        return currentEncounter != null && currentEncounter.nodeType == LocationNodeType.Boss;
+    }
+
+    private void ClearBases()
+    {
+        CombatSceneCleanupService.ClearBases(activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
+        sectorUsesBaseObjective = false;
+        homePortalCountdownTimer = -1f;
+        homePortalTransitionTriggered = false;
+    }
+
+    private void ClearEnemies()
+    {
+        CombatSceneCleanupService.ClearEnemies(enemies, poolService);
+    }
+
+    private void ClearProjectiles()
+    {
+        CombatSceneCleanupService.ClearProjectiles(projectileRoot);
+    }
+
+    private void ResetSectorRuntimeState()
+    {
+        sectorUsesBaseObjective = false;
+        sectorSpawnOccupiedPositions.Clear();
+
+        if (player != null)
+        {
+            player.SectorMovementMultiplier = 1f;
+        }
+        if (sectorEffectVisualController != null)
+        {
+            sectorEffectVisualController.ClearVisual();
+        }
+        homePortalCountdownTimer = -1f;
+        homePortalTransitionTriggered = false;
+        postCombatCompletionPending = false;
+        postCombatCompletionTimer = -1f;
+    }
+}

@@ -24,6 +24,8 @@ internal sealed class AutoPilotController
     private readonly Settings settings;
 
     private Button autoPilotButton;
+    private Image autoPilotButtonImage;
+    private Outline autoPilotButtonOutline;
     private TMP_Text autoPilotButtonLabel;
     private float autoPilotAnalysisTimer;
     private float autoPilotPostAnalysisHoldTimer;
@@ -58,6 +60,8 @@ internal sealed class AutoPilotController
         autoPilotButton.onClick.RemoveAllListeners();
         autoPilotButton.onClick.AddListener(Toggle);
 
+        autoPilotButtonImage = buttonRoot.GetComponent<Image>();
+        autoPilotButtonOutline = buttonRoot.GetComponent<Outline>();
         Transform labelRoot = buttonRoot.Find("Label");
         autoPilotButtonLabel = labelRoot != null ? labelRoot.GetComponent<TMP_Text>() : null;
         if (buttonRoot.GetComponent<UIButtonScaleAnimator>() == null)
@@ -302,12 +306,35 @@ internal sealed class AutoPilotController
                     : IsEnabled ? "AUTO ON" : "AUTO OFF";
         }
 
-        Image image = autoPilotButton != null ? autoPilotButton.GetComponent<Image>() : null;
-        if (image != null)
+        if (autoPilotButtonImage == null && autoPilotButton != null)
         {
-            image.color = IsEnabled
-                ? new Color(0.16f, 0.34f, 0.18f, 0.98f)
-                : new Color(0.08f, 0.16f, 0.22f, 0.98f);
+            autoPilotButtonImage = autoPilotButton.GetComponent<Image>();
+        }
+
+        if (autoPilotButtonImage != null)
+        {
+            autoPilotButtonImage.color = IsEnabled
+                ? new Color(0.08f, 0.42f, 0.28f, 1f)
+                : new Color(0.05f, 0.1f, 0.14f, 0.96f);
+        }
+
+        if (autoPilotButtonOutline == null && autoPilotButton != null)
+        {
+            autoPilotButtonOutline = autoPilotButton.GetComponent<Outline>();
+        }
+
+        if (autoPilotButtonOutline != null)
+        {
+            autoPilotButtonOutline.effectColor = IsEnabled
+                ? new Color(0.12f, 0.92f, 0.42f, 1f)
+                : new Color(0.86f, 0.22f, 0.22f, 1f);
+        }
+
+        if (autoPilotButtonLabel != null)
+        {
+            autoPilotButtonLabel.color = IsEnabled
+                ? new Color(0.72f, 1f, 0.78f, 1f)
+                : new Color(0.84f, 0.92f, 1f, 1f);
         }
     }
 

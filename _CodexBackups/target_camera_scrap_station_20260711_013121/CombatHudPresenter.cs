@@ -1,0 +1,1725 @@
+using System;
+using System.Collections.Generic;
+using SpaceFrontier.Player;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+[DisallowMultipleComponent]
+public sealed class CombatHudPresenter : MonoBehaviour
+{
+    [Header("Ссылки боевого HUD")]
+    [Tooltip("Дополнительный слайдер корпуса игрока. Используется для совместимости со сценой и показывает процент корпуса.")]
+    [SerializeField] private Slider healthBar;
+    [Tooltip("Текст очков. Сохраняет текущее поведение: показывает опыт игрока.")]
+    [SerializeField] private TMP_Text scoreText;
+    [Tooltip("Текст текущей волны. Показывает номер волны из боевой сессии.")]
+    [SerializeField] private TMP_Text waveText;
+    [Tooltip("Контроллер UI экипировки. Если не назначен, будет найден или создан на панели экипировки.")]
+    [SerializeField] private EquipmentUIController equipmentUiController;
+    [Tooltip("Префаб слота экипировки для runtime-панели оружия и модулей.")]
+    [SerializeField] private SlotUI slotUiPrefab;
+
+    private readonly List<OverviewRowView> overviewRows = new List<OverviewRowView>();
+    private readonly List<OverviewRowEntry> overviewEntries = new List<OverviewRowEntry>();
+
+    private SpaceCombatSceneController sceneController;
+    private ISpaceCombatUiFactory uiFactory;
+    private Func<string, string> localize;
+    private Font uiFont;
+    private Sprite squareSprite;
+
+    private TMP_Text overviewTitleText;
+    private TMP_Text enemyHeaderText;
+    private TMP_Text playerStatusTitleText;
+    private TMP_Text statusText;
+    private TMP_Text targetNameText;
+    private TMP_Text targetDistanceText;
+    private TMP_Text targetDisplayText;
+    private TMP_Text capacitorText;
+    private TMP_Text levelText;
+    private TMP_Text experienceText;
+    private TMP_Text shipText;
+    private TMP_Text scrapText;
+    private TMP_Text objectiveText;
+    private Image targetPanel;
+    private Image targetShieldFill;
+    private Image targetArmorFill;
+    private Image targetHullFill;
+    private Image playerShieldFill;
+    private Image playerArmorFill;
+    private Image playerHullFill;
+    private Image playerExperienceFill;
+    private Image capacitorFill;
+    private TMP_Text targetShieldValueText;
+    private TMP_Text targetArmorValueText;
+    private TMP_Text targetHullValueText;
+    private TMP_Text playerShieldValueText;
+    private TMP_Text playerArmorValueText;
+    private TMP_Text playerHullValueText;
+    private TMP_Text playerExperienceValueText;
+    private TMP_Text playerLevelBadgeText;
+    private TMP_Text capacitorValueText;
+    private RectTransform overviewPanelRect;
+    private RectTransform overviewRowsRoot;
+    private ScrollRect overviewScrollRect;
+
+    public EquipmentUIController EquipmentUiController => equipmentUiController;
+    public TMP_Text StatusText => statusText;
+
+    internal void Initialize(
+        SpaceCombatSceneController controller,
+        ISpaceCombatUiFactory combatUiFactory,
+        Font combatUiFont,
+        Sprite combatSquareSprite,
+        SlotUI slotPrefab,
+        Slider fallbackHealthBar,
+        TMP_Text fallbackScoreText,
+        TMP_Text fallbackWaveText,
+        EquipmentUIController fallbackEquipmentUiController,
+        Func<string, string> localizeCallback)
+    {
+        sceneController = controller;
+        uiFactory = combatUiFactory;
+        uiFont = combatUiFont;
+        squareSprite = combatSquareSprite;
+        localize = localizeCallback;
+
+        if (slotPrefab != null) slotUiPrefab = slotPrefab;
+        if (fallbackHealthBar != null) healthBar = fallbackHealthBar;
+        if (fallbackScoreText != null) scoreText = fallbackScoreText;
+        if (fallbackWaveText != null) waveText = fallbackWaveText;
+        if (fallbackEquipmentUiController != null) equipmentUiController = fallbackEquipmentUiController;
+    }
+
+    internal void BindOrBuild(Transform uiRoot)
+    {
+        if (uiRoot == null)
+        {
+            Debug.LogWarning("CombatHudPresenter: РєРѕСЂРЅРµРІРѕР№ РѕР±СЉРµРєС‚ UI РЅРµ РЅР°Р·РЅР°С‡РµРЅ.");
+            return;
+        }
+
+        bool hasAuthoredHud =
+            uiRoot.Find("OverviewPanel") != null ||
+            uiRoot.Find("PlayerStatus") != null ||
+            uiRoot.Find("EquipmentPanel") != null ||
+            uiRoot.Find("CombatLog") != null ||
+            uiRoot.Find("ModulePanel") != null;
+
+        if (hasAuthoredHud)
+        {
+            BindOverviewPanel(uiRoot);
+            BindPlayerStatusPanel(uiRoot);
+            BindEquipmentPanel(uiRoot);
+            EnsureObjectiveTextFallback();
+            statusText = FindText(uiRoot, "StatusLabel");
+            return;
+        }
+
+        CreateRightOverviewPanel(uiRoot);
+        CreatePlayerStatusHud(uiRoot);
+        if (uiRoot.Find("EquipmentPanel") == null)
+        {
+            CreateEquipmentHud(uiRoot);
+        }
+        statusText = FindText(uiRoot, "StatusLabel");
+    }
+
+    internal void Tick(CombatHudContext context)
+    {
+        if (context.Player == null)
+        {
+            return;
+        }
+
+        if (capacitorText != null)
+        {
+            capacitorText.text = Localize("capacitor") + Mathf.RoundToInt(context.Player.CapacitorPercent * 100f) + "%";
+        }
+        if (capacitorValueText != null)
+        {
+            capacitorValueText.text = FormatBarValue(context.Player.Capacitor, context.Player.MaxCapacitor);
+        }
+
+        EnemyShip targetEnemy = context.TargetingController != null ? context.TargetingController.TargetEnemy : null;
+        EnemyBaseLair targetBase = context.TargetingController != null ? context.TargetingController.TargetBase : null;
+        string targetDisplayName = Localize("target_none_name");
+        if (targetEnemy != null && targetEnemy.IsAlive())
+        {
+            targetDisplayName = string.IsNullOrWhiteSpace(targetEnemy.Type) ? targetEnemy.Id : targetEnemy.Type;
+        }
+        else if (targetBase != null && targetBase.IsAlive)
+        {
+            targetDisplayName = targetBase.name;
+        }
+
+        if (targetDisplayText != null) targetDisplayText.text = Localize("target_label") + targetDisplayName;
+        if (shipText != null) shipText.text = Localize("ship_label") + context.ShipName;
+        if (scrapText != null) scrapText.text = "Лом: " + Mathf.Max(0, context.Scrap);
+        if (objectiveText != null)
+        {
+            bool showObjective = context.HasObjective && !string.IsNullOrWhiteSpace(context.ObjectiveProgressText);
+            objectiveText.gameObject.SetActive(showObjective);
+            if (showObjective)
+            {
+                objectiveText.text = context.ObjectiveProgressText;
+            }
+        }
+        if (levelText != null) levelText.text = Localize("level_label") + context.Player.Level;
+        if (experienceText != null) experienceText.text = Localize("xp_label") + context.Player.Experience + " / " + context.Player.ExperienceToNext;
+
+        UpdateTargetPanel(context.Player, targetEnemy, targetBase, context.TargetingController);
+        UpdatePlayerBars(context.Player);
+        UpdateOverviewRows(context.Player, context.Enemies, context.EnemyBases, context.AlliedBases, context.PortalTransform, context.TargetingController);
+        UpdateStatus(context);
+
+        if (equipmentUiController != null)
+        {
+            equipmentUiController.RefreshCooldowns(context.EquipmentState);
+        }
+
+        if (healthBar != null) healthBar.value = context.Player.HullPercent;
+        if (scoreText != null) scoreText.text = context.Player.Experience.ToString();
+        if (waveText != null) waveText.text = context.CurrentWave.ToString();
+    }
+
+    internal void RefreshLocalizedTexts()
+    {
+        if (overviewTitleText != null) overviewTitleText.text = Localize("overview");
+        if (enemyHeaderText != null) enemyHeaderText.text = Localize("enemy_header");
+        if (playerStatusTitleText != null) playerStatusTitleText.text = Localize("ship_status");
+
+    }
+
+    internal void UpdateModuleVisual(ModuleState module)
+    {
+        if (module == null || module.SlotImage == null)
+        {
+            return;
+        }
+
+        if (module.Type == ModuleType.Empty)
+        {
+            module.SlotImage.color = new Color(0.05f, 0.1f, 0.14f, 0.92f);
+            Outline emptyOutline = module.SlotImage.GetComponent<Outline>();
+            if (emptyOutline != null)
+            {
+                emptyOutline.effectColor = new Color(0.56f, 0.18f, 0.18f, 1f);
+            }
+            if (module.SlotTitle != null)
+            {
+                module.SlotTitle.text = string.Empty;
+            }
+
+            if (module.SlotKey != null)
+            {
+                module.SlotKey.text = string.Empty;
+            }
+
+            if (module.SlotIcon != null)
+            {
+                module.SlotIcon.sprite = null;
+                module.SlotIcon.enabled = false;
+                module.SlotIcon.raycastTarget = false;
+            }
+
+            if (module.CooldownOverlay != null)
+            {
+                module.CooldownOverlay.gameObject.SetActive(false);
+                module.CooldownOverlay.raycastTarget = false;
+            }
+
+            if (module.CooldownText != null)
+            {
+                module.CooldownText.gameObject.SetActive(false);
+                module.CooldownText.text = string.Empty;
+                module.CooldownText.raycastTarget = false;
+            }
+
+            module.LastVisualName = string.Empty;
+            module.LastVisualIcon = null;
+            module.LastVisualActive = false;
+            module.LastVisualOnCooldown = false;
+            module.LastVisualCooldownSeconds = -1;
+            module.LastVisualCooldownFill = 0f;
+            module.LastVisualShowArmedState = false;
+            return;
+        }
+
+        bool onCooldown = module.CooldownRemaining > 0f;
+        bool showArmedState = module.Active && !onCooldown;
+        int cooldownSeconds = onCooldown ? Mathf.CeilToInt(module.CooldownRemaining) : -1;
+        float duration = Mathf.Max(0.01f, module.CooldownDuration);
+        float cooldownFill = onCooldown ? Mathf.Clamp01(module.CooldownRemaining / duration) : 0f;
+
+        bool needsRefresh = module.LastVisualActive != module.Active ||
+                            module.LastVisualOnCooldown != onCooldown ||
+                            module.LastVisualShowArmedState != showArmedState ||
+                            module.LastVisualCooldownSeconds != cooldownSeconds ||
+                            Mathf.Abs(module.LastVisualCooldownFill - cooldownFill) > 0.01f ||
+                            !string.Equals(module.LastVisualName, module.Name, System.StringComparison.Ordinal) ||
+                            module.LastVisualIcon != module.Icon;
+
+        if (!needsRefresh)
+        {
+            return;
+        }
+
+        module.LastVisualName = module.Name;
+        module.LastVisualIcon = module.Icon;
+        module.LastVisualActive = module.Active;
+        module.LastVisualOnCooldown = onCooldown;
+        module.LastVisualShowArmedState = showArmedState;
+        module.LastVisualCooldownSeconds = cooldownSeconds;
+        module.LastVisualCooldownFill = cooldownFill;
+
+        module.SlotImage.color = onCooldown
+            ? new Color(0.18f, 0.12f, 0.08f, 0.96f)
+            : showArmedState
+                ? new Color(0.08f, 0.42f, 0.28f, 1f)
+                : new Color(0.05f, 0.1f, 0.14f, 0.96f);
+        Outline slotOutline = module.SlotImage.GetComponent<Outline>();
+        if (slotOutline != null)
+        {
+            slotOutline.effectColor = module.Active
+                ? new Color(0.12f, 0.92f, 0.42f, 1f)
+                : new Color(0.86f, 0.22f, 0.22f, 1f);
+        }
+
+        if (module.SlotTitle != null)
+        {
+            module.SlotTitle.text = module.Name;
+        }
+
+        if (module.SlotIcon != null)
+        {
+            module.SlotIcon.sprite = module.Icon;
+            module.SlotIcon.enabled = module.Icon != null;
+            module.SlotIcon.color = module.Icon != null ? Color.white : new Color(1f, 1f, 1f, 0f);
+            module.SlotIcon.raycastTarget = false;
+            if (module.SlotIcon.transform.parent != null && module.SlotIcon.transform.GetSiblingIndex() != 0)
+            {
+                module.SlotIcon.transform.SetAsFirstSibling();
+            }
+        }
+
+        if (module.CooldownOverlay != null)
+        {
+            module.CooldownOverlay.gameObject.SetActive(onCooldown);
+            module.CooldownOverlay.fillAmount = cooldownFill;
+            module.CooldownOverlay.raycastTarget = false;
+            Transform overlayTransform = module.CooldownOverlay.transform;
+            if (overlayTransform.parent != null && overlayTransform.GetSiblingIndex() != overlayTransform.parent.childCount - 1)
+            {
+                overlayTransform.SetAsLastSibling();
+            }
+        }
+
+        if (module.CooldownText != null)
+        {
+            bool showStateText = onCooldown || showArmedState;
+            module.CooldownText.gameObject.SetActive(showStateText);
+            module.CooldownText.text = onCooldown ? cooldownSeconds.ToString() : "ON";
+            module.CooldownText.color = onCooldown
+                ? new Color(1f, 0.9f, 0.55f, 1f)
+                : new Color(0.72f, 1f, 0.78f, 1f);
+            module.CooldownText.raycastTarget = false;
+            Transform textTransform = module.CooldownText.transform;
+            if (textTransform.parent != null && textTransform.GetSiblingIndex() != textTransform.parent.childCount - 1)
+            {
+                textTransform.SetAsLastSibling();
+            }
+        }
+    }
+
+    public bool TrySelectTargetFromOverview(Vector2 screenPosition, TargetingController targetingController, bool engageAutoApproach)
+    {
+        if (targetingController == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < overviewRows.Count; i++)
+        {
+            OverviewRowView row = overviewRows[i];
+            if (row.RootTransform == null || !row.RootTransform.gameObject.activeSelf || row.RootText == null)
+            {
+                continue;
+            }
+
+            if (RectTransformUtility.RectangleContainsScreenPoint(row.RootTransform, screenPosition, null))
+            {
+                if (row.LockButtonRect != null &&
+                    row.LockButtonRect.gameObject.activeSelf &&
+                    RectTransformUtility.RectangleContainsScreenPoint(row.LockButtonRect, screenPosition, null))
+                {
+                    if (targetingController.IsPriorityLockedTarget(row.TargetTransform))
+                    {
+                        targetingController.ClearPriorityTargetLock();
+                        return true;
+                    }
+
+                    bool locked = TrySelectOverviewRowTarget(row, targetingController, false);
+                    if (locked)
+                    {
+                        targetingController.TryLockCurrentTarget();
+                    }
+
+                    return locked;
+                }
+
+                if (targetingController.HasPriorityTargetLock)
+                {
+                    targetingController.ClearPriorityTargetLock();
+                }
+
+                return TrySelectOverviewRowTarget(row, targetingController, engageAutoApproach);
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TrySelectOverviewRowTarget(OverviewRowView row, TargetingController targetingController, bool engageAutoApproach)
+    {
+        if (row == null || targetingController == null)
+        {
+            return false;
+        }
+
+        if (row.Kind == OverviewRowKind.Enemy)
+        {
+            EnemyShip enemy = row.Enemy;
+            return enemy != null && enemy.IsAlive() && targetingController.TrySelectFromOverview(enemy, engageAutoApproach);
+        }
+
+        if (row.Kind == OverviewRowKind.AlliedBase)
+        {
+            AlliedRepairBase alliedBase = row.AlliedBase;
+            return alliedBase != null && targetingController.TrySelectFromOverview(alliedBase, engageAutoApproach);
+        }
+
+        if (row.Kind == OverviewRowKind.Base)
+        {
+            EnemyBaseLair baseLair = row.BaseLair;
+            return baseLair != null && baseLair.IsAlive && targetingController.TrySelectFromOverview(baseLair, engageAutoApproach);
+        }
+
+        if (row.Kind == OverviewRowKind.Portal)
+        {
+            return row.TargetTransform != null &&
+                   row.TargetTransform.gameObject.activeInHierarchy &&
+                   targetingController.TrySelectFromOverview(row.TargetTransform, row.DisplayName, engageAutoApproach, false);
+        }
+
+        return false;
+    }
+
+    public bool IsOverviewBlocked(Vector2 screenPosition)
+    {
+        return overviewPanelRect != null && RectTransformUtility.RectangleContainsScreenPoint(overviewPanelRect, screenPosition, null);
+    }
+
+    private void UpdateTargetPanel(PlayerShip player, EnemyShip targetEnemy, EnemyBaseLair targetBase, TargetingController targetingController)
+    {
+        bool hasEnemyTarget = targetEnemy != null && targetEnemy.IsAlive();
+        bool hasBaseTarget = targetBase != null && targetBase.IsAlive;
+        bool hasGenericTarget = !hasEnemyTarget && !hasBaseTarget && targetingController != null && targetingController.TryGetCurrentTargetTransform(out _);
+        AlliedRepairBase targetAlliedBase = null;
+        if (!hasEnemyTarget && !hasBaseTarget && targetingController != null && targetingController.TryGetCurrentTargetTransform(out Transform genericTargetTransform))
+        {
+            targetAlliedBase = genericTargetTransform != null ? genericTargetTransform.GetComponentInParent<AlliedRepairBase>() : null;
+        }
+        if (targetAlliedBase != null)
+        {
+            hasGenericTarget = false;
+        }
+        if (targetPanel != null)
+        {
+            targetPanel.gameObject.SetActive(hasEnemyTarget || hasBaseTarget || hasGenericTarget || targetAlliedBase != null);
+        }
+
+        if (hasEnemyTarget)
+        {
+            if (targetNameText != null) targetNameText.text = string.IsNullOrWhiteSpace(targetEnemy.Type) ? targetEnemy.Id : targetEnemy.Type;
+            if (targetDistanceText != null && player.Transform != null && targetEnemy.Transform != null)
+            {
+                targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetEnemy.Transform.position).ToString("0.0") + " km";
+            }
+
+            SetFillWidth(targetShieldFill, targetEnemy.ShieldPercent, 252f);
+            SetFillWidth(targetArmorFill, targetEnemy.ArmorPercent, 252f);
+            SetFillWidth(targetHullFill, targetEnemy.HullPercent, 252f);
+            if (targetShieldValueText != null) targetShieldValueText.text = FormatBarValue(targetEnemy.Shield, targetEnemy.MaxShield);
+            if (targetArmorValueText != null) targetArmorValueText.text = FormatBarValue(targetEnemy.Armor, targetEnemy.MaxArmor);
+            if (targetHullValueText != null) targetHullValueText.text = FormatBarValue(targetEnemy.Hull, targetEnemy.MaxHull);
+            return;
+        }
+
+        if (!hasBaseTarget)
+        {
+            if (targetAlliedBase != null)
+            {
+                ShipDurabilityState alliedState = targetAlliedBase.CurrentDurability;
+                if (targetNameText != null) targetNameText.text = targetAlliedBase.name + "  ALLY";
+                if (targetDistanceText != null && player.Transform != null)
+                {
+                    targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetAlliedBase.transform.position).ToString("0.0") + " km";
+                }
+
+                float alliedShieldPercent = alliedState.MaxShield <= 0f ? 0f : alliedState.Shield / Mathf.Max(0.01f, alliedState.MaxShield);
+                float alliedArmorPercent = alliedState.MaxArmor <= 0f ? 0f : alliedState.Armor / Mathf.Max(0.01f, alliedState.MaxArmor);
+                float alliedHullPercent = alliedState.MaxHull <= 0f ? 0f : alliedState.Hull / Mathf.Max(0.01f, alliedState.MaxHull);
+                SetFillWidth(targetShieldFill, alliedShieldPercent, 252f);
+                SetFillWidth(targetArmorFill, alliedArmorPercent, 252f);
+                SetFillWidth(targetHullFill, alliedHullPercent, 252f);
+                if (targetShieldValueText != null) targetShieldValueText.text = FormatBarValue(alliedState.Shield, alliedState.MaxShield);
+                if (targetArmorValueText != null) targetArmorValueText.text = FormatBarValue(alliedState.Armor, alliedState.MaxArmor);
+                if (targetHullValueText != null) targetHullValueText.text = FormatBarValue(alliedState.Hull, alliedState.MaxHull);
+                return;
+            }
+
+            if (!hasGenericTarget)
+            {
+                return;
+            }
+
+            if (targetNameText != null)
+            {
+                string label = targetingController != null && !string.IsNullOrWhiteSpace(targetingController.CurrentTargetLabel)
+                    ? targetingController.CurrentTargetLabel
+                    : Localize("target_none_name");
+                targetNameText.text = label;
+            }
+
+            if (targetDistanceText != null && player.Transform != null && targetingController.TryGetCurrentTargetTransform(out Transform genericTarget))
+            {
+                targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, genericTarget.position).ToString("0.0") + " km";
+            }
+
+            SetFillWidth(targetShieldFill, 0f, 252f);
+            SetFillWidth(targetArmorFill, 0f, 252f);
+            SetFillWidth(targetHullFill, 0f, 252f);
+            if (targetShieldValueText != null) targetShieldValueText.text = "0 / 0";
+            if (targetArmorValueText != null) targetArmorValueText.text = "0 / 0";
+            if (targetHullValueText != null) targetHullValueText.text = "0 / 0";
+            return;
+        }
+
+        ShipDurabilityState state = targetBase.CurrentDurability;
+        if (targetNameText != null) targetNameText.text = targetBase.name + "  BASE";
+        if (targetDistanceText != null && player.Transform != null)
+        {
+            targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetBase.transform.position).ToString("0.0") + " km";
+        }
+
+        float shieldPercent = state.MaxShield <= 0f ? 0f : state.Shield / Mathf.Max(0.01f, state.MaxShield);
+        float armorPercent = state.MaxArmor <= 0f ? 0f : state.Armor / Mathf.Max(0.01f, state.MaxArmor);
+        float hullPercent = state.MaxHull <= 0f ? 0f : state.Hull / Mathf.Max(0.01f, state.MaxHull);
+        SetFillWidth(targetShieldFill, shieldPercent, 252f);
+        SetFillWidth(targetArmorFill, armorPercent, 252f);
+        SetFillWidth(targetHullFill, hullPercent, 252f);
+        if (targetShieldValueText != null) targetShieldValueText.text = FormatBarValue(state.Shield, state.MaxShield);
+        if (targetArmorValueText != null) targetArmorValueText.text = FormatBarValue(state.Armor, state.MaxArmor);
+        if (targetHullValueText != null) targetHullValueText.text = FormatBarValue(state.Hull, state.MaxHull);
+    }
+
+    private void UpdatePlayerBars(PlayerShip player)
+    {
+        SetFillWidth(playerShieldFill, player.ShieldPercent, 180f);
+        SetFillWidth(playerArmorFill, player.ArmorPercent, 180f);
+        SetFillWidth(playerHullFill, player.HullPercent, 180f);
+        float experiencePercent = player.ExperienceToNext <= 0 ? 0f : player.Experience / (float)player.ExperienceToNext;
+        SetFillWidth(playerExperienceFill, experiencePercent, 180f);
+        if (playerShieldValueText != null) playerShieldValueText.text = FormatBarValue(player.Shield, player.MaxShield);
+        if (playerArmorValueText != null) playerArmorValueText.text = FormatBarValue(player.Armor, player.MaxArmor);
+        if (playerHullValueText != null) playerHullValueText.text = FormatBarValue(player.Hull, player.MaxHull);
+        if (playerExperienceValueText != null) playerExperienceValueText.text = player.Experience + " / " + player.ExperienceToNext;
+        if (playerLevelBadgeText != null) playerLevelBadgeText.text = "LVL " + player.Level;
+        SetFillHeight(capacitorFill, player.CapacitorPercent, 60f);
+    }
+
+    private void UpdateOverviewRows(
+        PlayerShip player,
+        IReadOnlyList<EnemyShip> enemies,
+        IReadOnlyList<EnemyBaseLair> enemyBases,
+        IReadOnlyList<AlliedRepairBase> alliedBases,
+        Transform portalTransform,
+        TargetingController targetingController)
+    {
+        if (player == null || player.Transform == null)
+        {
+            return;
+        }
+
+        overviewEntries.Clear();
+        if (enemies != null)
+        {
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                EnemyShip enemy = enemies[i];
+                if (enemy == null || enemy.Transform == null)
+                {
+                    continue;
+                }
+
+                overviewEntries.Add(new OverviewRowEntry
+                {
+                    Kind = OverviewRowKind.Enemy,
+                    Enemy = enemy,
+                    TargetTransform = enemy.Transform,
+                    DisplayName = string.IsNullOrWhiteSpace(enemy.Type) ? enemy.Id : enemy.Type,
+                    Distance = Vector3.Distance(player.Transform.position, enemy.Transform.position)
+                });
+            }
+        }
+
+        if (enemyBases != null)
+        {
+            for (int i = 0; i < enemyBases.Count; i++)
+            {
+                EnemyBaseLair baseLair = enemyBases[i];
+                if (baseLair == null || !baseLair.IsAlive)
+                {
+                    continue;
+                }
+
+                overviewEntries.Add(new OverviewRowEntry
+                {
+                    Kind = OverviewRowKind.Base,
+                    BaseLair = baseLair,
+                    TargetTransform = baseLair.transform,
+                    DisplayName = baseLair.name,
+                    Distance = Vector3.Distance(player.Transform.position, baseLair.transform.position)
+                });
+            }
+        }
+
+        if (alliedBases != null)
+        {
+            for (int i = 0; i < alliedBases.Count; i++)
+            {
+                AlliedRepairBase alliedBase = alliedBases[i];
+                if (alliedBase == null)
+                {
+                    continue;
+                }
+
+                overviewEntries.Add(new OverviewRowEntry
+                {
+                    Kind = OverviewRowKind.AlliedBase,
+                    AlliedBase = alliedBase,
+                    TargetTransform = alliedBase.transform,
+                    DisplayName = alliedBase.name,
+                    Distance = Vector3.Distance(player.Transform.position, alliedBase.transform.position)
+                });
+            }
+        }
+
+        if (portalTransform != null && portalTransform.gameObject.activeInHierarchy)
+        {
+            overviewEntries.Add(new OverviewRowEntry
+            {
+                Kind = OverviewRowKind.Portal,
+                TargetTransform = portalTransform,
+                DisplayName = portalTransform.name,
+                Distance = Vector3.Distance(player.Transform.position, portalTransform.position)
+            });
+        }
+
+        overviewEntries.Sort(CompareOverviewEntries);
+        EnsureOverviewRowCount(overviewEntries.Count);
+
+        for (int i = 0; i < overviewRows.Count; i++)
+        {
+            bool active = i < overviewEntries.Count;
+            if (overviewRows[i].RootTransform != null)
+            {
+                overviewRows[i].RootTransform.gameObject.SetActive(active);
+            }
+            if (!active)
+            {
+                overviewRows[i].Kind = OverviewRowKind.Empty;
+                overviewRows[i].Enemy = null;
+                overviewRows[i].BaseLair = null;
+                overviewRows[i].AlliedBase = null;
+                overviewRows[i].TargetTransform = null;
+                overviewRows[i].DisplayName = string.Empty;
+                if (overviewRows[i].LockButtonRect != null)
+                {
+                    overviewRows[i].LockButtonRect.gameObject.SetActive(false);
+                }
+                continue;
+            }
+
+            OverviewRowEntry entry = overviewEntries[i];
+            overviewRows[i].Kind = entry.Kind;
+            overviewRows[i].Enemy = entry.Enemy;
+            overviewRows[i].BaseLair = entry.BaseLair;
+            overviewRows[i].AlliedBase = entry.AlliedBase;
+            overviewRows[i].TargetTransform = entry.TargetTransform;
+            overviewRows[i].DisplayName = GetCompactOverviewDisplayName(entry);
+            if (overviewRows[i].RootText != null)
+            {
+                overviewRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", overviewRows[i].DisplayName, GetOverviewTypeLabel(entry.Kind), entry.Distance);
+            }
+
+            float shieldPercent = 0f;
+            float armorPercent = 0f;
+            float hullPercent = 0f;
+            if (entry.Kind == OverviewRowKind.Enemy)
+            {
+                shieldPercent = entry.Enemy.ShieldPercent;
+                armorPercent = entry.Enemy.ArmorPercent;
+                hullPercent = entry.Enemy.HullPercent;
+            }
+            else if (entry.BaseLair != null)
+            {
+                ShipDurabilityState state = entry.BaseLair.CurrentDurability;
+                shieldPercent = state.MaxShield <= 0f ? 0f : state.Shield / Mathf.Max(0.01f, state.MaxShield);
+                armorPercent = state.MaxArmor <= 0f ? 0f : state.Armor / Mathf.Max(0.01f, state.MaxArmor);
+                hullPercent = state.MaxHull <= 0f ? 0f : state.Hull / Mathf.Max(0.01f, state.MaxHull);
+            }
+            else if (entry.AlliedBase != null)
+            {
+                ShipDurabilityState state = entry.AlliedBase.CurrentDurability;
+                shieldPercent = state.MaxShield <= 0f ? 0f : state.Shield / Mathf.Max(0.01f, state.MaxShield);
+                armorPercent = state.MaxArmor <= 0f ? 0f : state.Armor / Mathf.Max(0.01f, state.MaxArmor);
+                hullPercent = state.MaxHull <= 0f ? 0f : state.Hull / Mathf.Max(0.01f, state.MaxHull);
+            }
+
+            SetFillWidth(overviewRows[i].ShieldFill, shieldPercent, 110f);
+            SetFillWidth(overviewRows[i].ArmorFill, armorPercent, 110f);
+            SetFillWidth(overviewRows[i].HullFill, hullPercent, 110f);
+
+            Image background = overviewRows[i].RootTransform != null ? overviewRows[i].RootTransform.GetComponent<Image>() : null;
+            bool selected = false;
+            if (background != null)
+            {
+                bool genericSelected = false;
+                if (targetingController != null && entry.TargetTransform != null && targetingController.TryGetCurrentTargetTransform(out Transform currentTarget))
+                {
+                    genericSelected = currentTarget == entry.TargetTransform;
+                }
+
+                selected =
+                    (entry.Kind == OverviewRowKind.Enemy && targetingController != null && entry.Enemy == targetingController.TargetEnemy) ||
+                    (entry.Kind == OverviewRowKind.Base && targetingController != null && entry.BaseLair == targetingController.TargetBase) ||
+                    ((entry.Kind == OverviewRowKind.AlliedBase || entry.Kind == OverviewRowKind.Portal) && genericSelected);
+
+                bool locked = targetingController != null && targetingController.IsPriorityLockedTarget(entry.TargetTransform);
+                background.color = selected
+                    ? (locked ? new Color(0.08f, 0.38f, 0.26f, 1f) : new Color(0.12f, 0.3f, 0.42f, 1f))
+                    : GetOverviewRowColor(entry.Kind);
+
+                if (overviewRows[i].LockButtonRect != null)
+                {
+                    bool showLockButton = entry.Kind == OverviewRowKind.Enemy || entry.Kind == OverviewRowKind.Base;
+                    overviewRows[i].LockButtonRect.gameObject.SetActive(showLockButton);
+                    if (showLockButton)
+                    {
+                        Image lockBackground = overviewRows[i].LockButtonRect.GetComponent<Image>();
+                        if (lockBackground != null)
+                        {
+                            lockBackground.color = locked
+                                ? new Color(0.1f, 0.46f, 0.22f, 1f)
+                                : new Color(0.1f, 0.16f, 0.22f, 0.96f);
+                        }
+
+                        if (overviewRows[i].LockButtonText != null)
+                        {
+                            overviewRows[i].LockButtonText.text = locked ? "LOCK" : "TAG";
+                            overviewRows[i].LockButtonText.color = locked
+                                ? new Color(0.82f, 1f, 0.84f, 1f)
+                                : new Color(0.74f, 0.86f, 1f, 1f);
+                        }
+                    }
+                }
+            }
+
+            if (overviewRows[i].RootText != null)
+            {
+                overviewRows[i].RootText.color = GetOverviewRowTextColor(entry.Kind, selected);
+            }
+        }
+
+    }
+
+    private static int CompareOverviewEntries(OverviewRowEntry left, OverviewRowEntry right)
+    {
+        int leftPriority = GetOverviewKindPriority(left.Kind);
+        int rightPriority = GetOverviewKindPriority(right.Kind);
+        if (leftPriority != rightPriority)
+        {
+            return leftPriority.CompareTo(rightPriority);
+        }
+
+        return left.Distance.CompareTo(right.Distance);
+    }
+
+    private static int GetOverviewKindPriority(OverviewRowKind kind)
+    {
+        switch (kind)
+        {
+            case OverviewRowKind.AlliedBase:
+                return 0;
+            case OverviewRowKind.Base:
+                return 1;
+            case OverviewRowKind.Portal:
+                return 2;
+            case OverviewRowKind.Enemy:
+                return 3;
+            default:
+                return 4;
+        }
+    }
+
+    private static string GetOverviewTypeLabel(OverviewRowKind kind)
+    {
+        switch (kind)
+        {
+            case OverviewRowKind.AlliedBase:
+                return "ALLY";
+            case OverviewRowKind.Base:
+                return "BASE";
+            case OverviewRowKind.Portal:
+                return "PORTAL";
+            case OverviewRowKind.Enemy:
+                return "ENEMY";
+            default:
+                return string.Empty;
+        }
+    }
+
+    private static string GetCompactOverviewDisplayName(OverviewRowEntry entry)
+    {
+        if (entry == null || string.IsNullOrWhiteSpace(entry.DisplayName))
+        {
+            return string.Empty;
+        }
+
+        if (entry.Kind == OverviewRowKind.Enemy)
+        {
+            return entry.DisplayName;
+        }
+
+        string compactName = entry.DisplayName;
+        int prefabIndex = compactName.IndexOf("_Prefab", StringComparison.Ordinal);
+        if (prefabIndex >= 0)
+        {
+            compactName = compactName.Substring(0, prefabIndex);
+        }
+
+        int sectorIndex = compactName.IndexOf("_Sector", StringComparison.Ordinal);
+        if (sectorIndex >= 0)
+        {
+            compactName = compactName.Substring(0, sectorIndex);
+        }
+
+        compactName = compactName.Replace("_", string.Empty);
+        if (entry.Kind == OverviewRowKind.AlliedBase && compactName.EndsWith("Base", StringComparison.Ordinal))
+        {
+            compactName = compactName.Substring(0, compactName.Length - 4);
+        }
+
+        if (compactName.Length > 12)
+        {
+            compactName = compactName.Substring(0, 11) + "...";
+        }
+
+        return compactName;
+    }
+
+    private static Color GetOverviewRowColor(OverviewRowKind kind)
+    {
+        switch (kind)
+        {
+            case OverviewRowKind.AlliedBase:
+                return new Color(0.06f, 0.16f, 0.24f, 0.96f);
+            case OverviewRowKind.Base:
+                return new Color(0.17f, 0.1f, 0.08f, 0.96f);
+            case OverviewRowKind.Portal:
+                return new Color(0.06f, 0.15f, 0.16f, 0.96f);
+            case OverviewRowKind.Enemy:
+                return new Color(0.16f, 0.08f, 0.08f, 0.96f);
+            default:
+                return new Color(0.06f, 0.11f, 0.16f, 0.95f);
+        }
+    }
+
+    private static Color GetOverviewRowTextColor(OverviewRowKind kind, bool selected)
+    {
+        if (selected)
+        {
+            return new Color(0.97f, 0.99f, 1f, 1f);
+        }
+
+        switch (kind)
+        {
+            case OverviewRowKind.AlliedBase:
+                return new Color(0.62f, 0.85f, 1f, 1f);
+            case OverviewRowKind.Base:
+                return new Color(1f, 0.78f, 0.54f, 1f);
+            case OverviewRowKind.Portal:
+                return new Color(0.58f, 1f, 0.84f, 1f);
+            case OverviewRowKind.Enemy:
+                return new Color(1f, 0.74f, 0.74f, 1f);
+            default:
+                return new Color(0.85f, 0.92f, 1f, 1f);
+        }
+    }
+
+    private void EnsureOverviewRowCount(int count)
+    {
+        if (overviewRowsRoot == null || count <= overviewRows.Count)
+        {
+            return;
+        }
+
+        for (int i = overviewRows.Count; i < count; i++)
+        {
+            overviewRows.Add(CreateOverviewRow(overviewRowsRoot, i));
+        }
+    }
+
+    private void BindOverviewRowViews(Transform rowsRoot)
+    {
+        overviewRows.Clear();
+        overviewRowsRoot = rowsRoot != null ? rowsRoot.GetComponent<RectTransform>() : null;
+        if (rowsRoot == null)
+        {
+            return;
+        }
+
+        List<Transform> rowTransforms = new List<Transform>();
+        CollectOverviewRows(rowsRoot, rowTransforms);
+        rowTransforms.Sort(CompareOverviewRowTransforms);
+
+        for (int i = 0; i < rowTransforms.Count; i++)
+        {
+            Transform rowTransform = rowTransforms[i];
+            if (rowTransform == null)
+            {
+                continue;
+            }
+
+            RectTransform rowRect = rowTransform.GetComponent<RectTransform>();
+            if (rowRect == null)
+            {
+                continue;
+            }
+
+            EnsureOverviewRowLayout(rowTransform);
+            RectTransform lockButtonRect = EnsureOverviewLockButton(rowTransform);
+            overviewRows.Add(new OverviewRowView
+            {
+                RootTransform = rowRect,
+                RootText = FindText(rowTransform, "RowText"),
+                ShieldFill = FindIndexedFill(rowTransform, "BarBg", 0),
+                ArmorFill = FindIndexedFill(rowTransform, "BarBg", 1),
+                HullFill = FindIndexedFill(rowTransform, "BarBg", 2),
+                LockButtonRect = lockButtonRect,
+                LockButtonText = FindText(lockButtonRect, "Label")
+            });
+        }
+    }
+
+    private static void CollectOverviewRows(Transform root, List<Transform> results)
+    {
+        if (root == null || results == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform child = root.GetChild(i);
+            if (child == null)
+            {
+                continue;
+            }
+
+            if (child.name.StartsWith("EnemyRow_", StringComparison.Ordinal))
+            {
+                results.Add(child);
+            }
+
+            CollectOverviewRows(child, results);
+        }
+    }
+
+    private static int CompareOverviewRowTransforms(Transform left, Transform right)
+    {
+        return ExtractOverviewRowIndex(left).CompareTo(ExtractOverviewRowIndex(right));
+    }
+
+    private static int ExtractOverviewRowIndex(Transform rowTransform)
+    {
+        if (rowTransform == null || string.IsNullOrWhiteSpace(rowTransform.name))
+        {
+            return int.MaxValue;
+        }
+
+        const string prefix = "EnemyRow_";
+        if (!rowTransform.name.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return int.MaxValue;
+        }
+
+        string suffix = rowTransform.name.Substring(prefix.Length);
+        return int.TryParse(suffix, out int index) ? index : int.MaxValue;
+    }
+
+    private void EnsureOverviewScrollBinding(Transform panel)
+    {
+        overviewScrollRect = panel != null ? panel.GetComponentInChildren<ScrollRect>(true) : null;
+        Transform rowsTransform = FindDescendant(panel, "EnemyRows");
+        if (rowsTransform == null)
+        {
+            return;
+        }
+
+        RectTransform rowsRect = rowsTransform.GetComponent<RectTransform>();
+        if (rowsRect == null)
+        {
+            return;
+        }
+
+        RectTransform viewport = FindDescendant(panel, "EnemyViewport") as RectTransform;
+        if (overviewScrollRect == null)
+        {
+            if (viewport == null)
+            {
+                viewport = new GameObject("EnemyViewport", typeof(RectTransform), typeof(Image), typeof(Mask)).GetComponent<RectTransform>();
+                viewport.SetParent(panel, false);
+                viewport.anchorMin = rowsRect.anchorMin;
+                viewport.anchorMax = rowsRect.anchorMax;
+                viewport.pivot = rowsRect.pivot;
+                viewport.sizeDelta = rowsRect.sizeDelta;
+                viewport.anchoredPosition = rowsRect.anchoredPosition;
+
+                Image viewportImage = viewport.GetComponent<Image>();
+                viewportImage.color = new Color(0f, 0f, 0f, 0.01f);
+                Mask viewportMask = viewport.GetComponent<Mask>();
+                viewportMask.showMaskGraphic = false;
+            }
+
+            rowsRect.SetParent(viewport, false);
+            rowsRect.anchorMin = new Vector2(0f, 1f);
+            rowsRect.anchorMax = new Vector2(1f, 1f);
+            rowsRect.pivot = new Vector2(0.5f, 1f);
+            rowsRect.anchoredPosition = Vector2.zero;
+            rowsRect.sizeDelta = new Vector2(0f, rowsRect.sizeDelta.y);
+
+            overviewScrollRect = panel.gameObject.GetComponent<ScrollRect>();
+            if (overviewScrollRect == null)
+            {
+                overviewScrollRect = panel.gameObject.AddComponent<ScrollRect>();
+            }
+
+            overviewScrollRect.horizontal = false;
+            overviewScrollRect.vertical = true;
+            overviewScrollRect.viewport = viewport;
+            overviewScrollRect.content = rowsRect;
+            overviewScrollRect.movementType = ScrollRect.MovementType.Clamped;
+            overviewScrollRect.scrollSensitivity = 24f;
+        }
+        else if (overviewScrollRect.content == null)
+        {
+            overviewScrollRect.content = rowsRect;
+        }
+
+        EnsureOverviewRowsContentLayout(rowsRect);
+    }
+
+    private void EnsureOverviewRowsContentLayout(RectTransform rowsRect)
+    {
+        if (rowsRect == null)
+        {
+            return;
+        }
+
+        VerticalLayoutGroup verticalLayout = rowsRect.GetComponent<VerticalLayoutGroup>();
+        if (verticalLayout == null)
+        {
+            verticalLayout = rowsRect.gameObject.AddComponent<VerticalLayoutGroup>();
+        }
+
+        verticalLayout.padding = new RectOffset(0, 0, 0, 0);
+        verticalLayout.spacing = 4f;
+        verticalLayout.childAlignment = TextAnchor.UpperLeft;
+        verticalLayout.childControlWidth = true;
+        verticalLayout.childControlHeight = false;
+        verticalLayout.childForceExpandWidth = true;
+        verticalLayout.childForceExpandHeight = false;
+
+        ContentSizeFitter fitter = rowsRect.GetComponent<ContentSizeFitter>();
+        if (fitter == null)
+        {
+            fitter = rowsRect.gameObject.AddComponent<ContentSizeFitter>();
+        }
+
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+    }
+
+    private static void EnsureOverviewRowLayout(Transform rowTransform)
+    {
+        if (rowTransform == null)
+        {
+            return;
+        }
+
+        LayoutElement layout = rowTransform.GetComponent<LayoutElement>();
+        if (layout == null)
+        {
+            layout = rowTransform.gameObject.AddComponent<LayoutElement>();
+        }
+
+        layout.preferredHeight = 44f;
+        layout.minHeight = 44f;
+        layout.flexibleHeight = 0f;
+    }
+
+    private RectTransform EnsureOverviewLockButton(Transform rowTransform)
+    {
+        RectTransform existing = FindRect(rowTransform, "LockButton");
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        Image lockButton = CreateImage("LockButton", rowTransform, new Color(0.1f, 0.16f, 0.22f, 0.96f));
+        RectTransform lockRect = lockButton.rectTransform;
+        lockRect.anchorMin = new Vector2(1f, 0.5f);
+        lockRect.anchorMax = new Vector2(1f, 0.5f);
+        lockRect.pivot = new Vector2(1f, 0.5f);
+        lockRect.sizeDelta = new Vector2(38f, 24f);
+        lockRect.anchoredPosition = new Vector2(-6f, 0f);
+        AddOutline(lockButton.gameObject, new Color(0.16f, 0.3f, 0.42f, 1f));
+
+        TMP_Text lockText = CreateText("Label", lockButton.transform, "TAG", 10, FontStyle.Bold, new Color(0.74f, 0.86f, 1f, 1f));
+        lockText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(lockText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        return lockRect;
+    }
+
+    private void UpdateStatus(CombatHudContext context)
+    {
+        if (statusText == null)
+        {
+            return;
+        }
+
+        statusText.text = !context.GameStarted
+            ? Localize("status_menu")
+            : context.GameOver
+                ? Localize("status_gameover")
+                : context.LevelUpPending
+                    ? Localize("status_levelup")
+                    : context.UseVirtualJoystick ? Localize("status_play_mobile") : Localize("status_play_desktop");
+    }
+
+    private void BindOverviewPanel(Transform uiRoot)
+    {
+        Transform panel = uiRoot.Find("OverviewPanel");
+        if (panel == null)
+        {
+            return;
+        }
+
+        overviewPanelRect = panel.GetComponent<RectTransform>();
+        overviewTitleText = FindText(panel, "Title");
+        Transform target = panel.Find("TargetPanel");
+        targetPanel = FindImage(panel, "TargetPanel");
+        targetNameText = FindText(target, "TargetName");
+        targetDistanceText = FindText(target, "TargetDistance");
+        targetShieldFill = FindIndexedFill(target, "BarBackground", 0);
+        targetArmorFill = FindIndexedFill(target, "BarBackground", 1);
+        targetHullFill = FindIndexedFill(target, "BarBackground", 2);
+        targetShieldValueText = FindIndexedText(target, "Value", 0);
+        targetArmorValueText = FindIndexedText(target, "Value", 1);
+        targetHullValueText = FindIndexedText(target, "Value", 2);
+        enemyHeaderText = FindText(panel, "EnemyHeader");
+        capacitorText = FindText(panel, "CapText");
+        targetDisplayText = FindText(panel, "TargetDisplay");
+        shipText = FindText(panel, "ShipText");
+        scrapText = FindText(panel, "ScrapText");
+        objectiveText = FindText(panel, "ObjectiveText");
+        levelText = FindText(panel, "LevelText");
+        experienceText = FindText(panel, "ExperienceText");
+
+        Transform rowsRoot = FindDescendant(panel, "EnemyRows");
+        BindOverviewRowViews(rowsRoot);
+    }
+
+    private void BindPlayerStatusPanel(Transform uiRoot)
+    {
+        Transform panel = uiRoot.Find("PlayerStatus");
+        if (panel == null)
+        {
+            return;
+        }
+
+        playerStatusTitleText = FindText(panel, "Label");
+        playerShieldFill = FindImage(panel, "ShieldBg/ShieldFill");
+        playerArmorFill = FindImage(panel, "ArmorBg/ArmorFill");
+        playerHullFill = FindImage(panel, "HullBg/HullFill");
+        playerExperienceFill = FindImage(panel, "XPBg/XPFill");
+        playerShieldValueText = FindText(panel, "ShieldBg/Value");
+        playerArmorValueText = FindText(panel, "ArmorBg/Value");
+        playerHullValueText = FindText(panel, "HullBg/Value");
+        playerExperienceValueText = FindText(panel, "XPBg/Value");
+        playerLevelBadgeText = FindText(panel, "LevelBadge");
+        capacitorFill = FindImage(panel, "CapacitorFill");
+        capacitorValueText = FindText(panel, "CapValue");
+    }
+
+    private void BindEquipmentPanel(Transform uiRoot)
+    {
+        Transform authoredPanel = uiRoot.Find("EquipmentPanel");
+        Transform runtimePanel = uiRoot.Find("EquipmentPanelRuntime");
+        if (authoredPanel == null)
+        {
+            if (runtimePanel != null) runtimePanel.gameObject.SetActive(false);
+            return;
+        }
+
+        authoredPanel.gameObject.SetActive(true);
+        if (runtimePanel != null) runtimePanel.gameObject.SetActive(false);
+
+        DisableDuplicateEquipmentPanels(uiRoot, authoredPanel);
+        EquipmentUIController runtimeController = authoredPanel.GetComponent<EquipmentUIController>();
+        if (runtimeController == null)
+        {
+            runtimeController = authoredPanel.gameObject.AddComponent<EquipmentUIController>();
+        }
+        else
+        {
+            runtimeController.enabled = true;
+        }
+
+        Transform weaponsRow = authoredPanel.Find("WeaponsRow");
+        Transform modulesRow = authoredPanel.Find("ModulesRow");
+        runtimeController.Configure(
+            sceneController,
+            slotUiPrefab,
+            weaponsRow != null ? weaponsRow.GetComponent<RectTransform>() : null,
+            modulesRow != null ? modulesRow.GetComponent<RectTransform>() : null,
+            true);
+        equipmentUiController = runtimeController;
+    }
+
+    private void EnsureObjectiveTextFallback()
+    {
+        if (objectiveText != null || overviewPanelRect == null || uiFactory == null)
+        {
+            return;
+        }
+
+        objectiveText = CreateText("ObjectiveText", overviewPanelRect, string.Empty, 14, FontStyle.Normal, new Color(0.92f, 0.95f, 1f));
+        objectiveText.textWrappingMode = TextWrappingModes.Normal;
+        objectiveText.alignment = TextAlignmentOptions.Left;
+        SetAnchoredRect(objectiveText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, -88f), new Vector2(-10f, -52f));
+        objectiveText.gameObject.SetActive(false);
+    }
+
+    private void CreateRightOverviewPanel(Transform parent)
+    {
+        Image panel = CreateImage("OverviewPanel", parent, new Color(0.04f, 0.08f, 0.11f, 0.94f));
+        RectTransform rect = panel.rectTransform;
+        overviewPanelRect = rect;
+        rect.anchorMin = new Vector2(1f, 0f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 0.5f);
+        rect.sizeDelta = new Vector2(290f, -40f);
+        rect.anchoredPosition = new Vector2(-10f, 0f);
+        AddOutline(panel.gameObject, new Color(0.12f, 0.28f, 0.4f, 1f));
+
+        overviewTitleText = CreateText("Title", panel.transform, "OVERVIEW", 20, FontStyle.Bold, new Color(0.52f, 0.8f, 1f));
+        RectTransform titleRect = overviewTitleText.rectTransform;
+        titleRect.anchorMin = new Vector2(0f, 1f);
+        titleRect.anchorMax = new Vector2(1f, 1f);
+        titleRect.pivot = new Vector2(0.5f, 1f);
+        titleRect.sizeDelta = new Vector2(-20f, 38f);
+        titleRect.anchoredPosition = new Vector2(0f, -12f);
+
+        targetPanel = CreateImage("TargetPanel", panel.transform, new Color(0.06f, 0.13f, 0.18f, 0.95f));
+        RectTransform targetRect = targetPanel.rectTransform;
+        targetRect.anchorMin = new Vector2(0f, 1f);
+        targetRect.anchorMax = new Vector2(1f, 1f);
+        targetRect.pivot = new Vector2(0.5f, 1f);
+        targetRect.sizeDelta = new Vector2(-18f, 114f);
+        targetRect.anchoredPosition = new Vector2(0f, -54f);
+        AddOutline(targetPanel.gameObject, new Color(0.25f, 0.55f, 0.7f, 1f));
+
+        targetNameText = CreateText("TargetName", targetPanel.transform, "-", 18, FontStyle.Bold, new Color(1f, 0.88f, 0.45f));
+        SetAnchoredRect(targetNameText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -8f), new Vector2(-8f, -30f));
+        targetDistanceText = CreateText("TargetDistance", targetPanel.transform, "-", 13, FontStyle.Normal, new Color(0.6f, 0.82f, 1f));
+        SetAnchoredRect(targetDistanceText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -34f), new Vector2(-8f, -52f));
+
+        targetShieldFill = CreateBar(targetPanel.transform, new Vector2(8f, -62f), new Color(0.23f, 0.62f, 1f));
+        targetArmorFill = CreateBar(targetPanel.transform, new Vector2(8f, -78f), new Color(0.72f, 0.72f, 0.75f));
+        targetHullFill = CreateBar(targetPanel.transform, new Vector2(8f, -94f), new Color(0.86f, 0.31f, 0.31f));
+        targetShieldValueText = CreateBarValueText(targetShieldFill);
+        targetArmorValueText = CreateBarValueText(targetArmorFill);
+        targetHullValueText = CreateBarValueText(targetHullFill);
+
+        enemyHeaderText = CreateText("EnemyHeader", panel.transform, "ID          ТИП        ДИСТ.      СТАТУС", 12, FontStyle.Bold, new Color(0.52f, 0.68f, 0.8f));
+        SetAnchoredRect(enemyHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -176f), new Vector2(-10f, -196f));
+
+        RectTransform viewport = new GameObject("EnemyViewport", typeof(RectTransform), typeof(Image), typeof(Mask)).GetComponent<RectTransform>();
+        viewport.SetParent(panel.transform, false);
+        viewport.anchorMin = new Vector2(0f, 1f);
+        viewport.anchorMax = new Vector2(1f, 1f);
+        viewport.pivot = new Vector2(0.5f, 1f);
+        viewport.sizeDelta = new Vector2(-18f, 430f);
+        viewport.anchoredPosition = new Vector2(0f, -204f);
+        Image viewportImage = viewport.GetComponent<Image>();
+        viewportImage.color = new Color(0f, 0f, 0f, 0.01f);
+        viewport.GetComponent<Mask>().showMaskGraphic = false;
+
+        overviewRowsRoot = new GameObject("EnemyRows", typeof(RectTransform)).GetComponent<RectTransform>();
+        overviewRowsRoot.SetParent(viewport, false);
+        overviewRowsRoot.anchorMin = new Vector2(0f, 1f);
+        overviewRowsRoot.anchorMax = new Vector2(1f, 1f);
+        overviewRowsRoot.pivot = new Vector2(0.5f, 1f);
+        overviewRowsRoot.anchoredPosition = Vector2.zero;
+        overviewRowsRoot.sizeDelta = new Vector2(0f, 430f);
+        EnsureOverviewRowsContentLayout(overviewRowsRoot);
+
+        overviewScrollRect = panel.gameObject.GetComponent<ScrollRect>();
+        if (overviewScrollRect == null)
+        {
+            overviewScrollRect = panel.gameObject.AddComponent<ScrollRect>();
+        }
+        overviewScrollRect.horizontal = false;
+        overviewScrollRect.vertical = true;
+        overviewScrollRect.viewport = viewport;
+        overviewScrollRect.content = overviewRowsRoot;
+        overviewScrollRect.movementType = ScrollRect.MovementType.Clamped;
+        overviewScrollRect.scrollSensitivity = 24f;
+
+        overviewRows.Clear();
+
+        capacitorText = CreateText("CapText", panel.transform, "Энергия: 100%", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
+        SetAnchoredRect(capacitorText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, 78f), new Vector2(-10f, 102f));
+        capacitorText.gameObject.SetActive(false);
+        targetDisplayText = CreateText("TargetDisplay", panel.transform, "Цель: нет", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
+        SetAnchoredRect(targetDisplayText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, 52f), new Vector2(-10f, 76f));
+        targetDisplayText.gameObject.SetActive(false);
+        shipText = CreateText("ShipText", panel.transform, "Корабль: нет", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
+        SetAnchoredRect(shipText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, 26f), new Vector2(-10f, 50f));
+        shipText.gameObject.SetActive(false);
+        scrapText = CreateText("ScrapText", panel.transform, "Лом: 0", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
+        SetAnchoredRect(scrapText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, 0f), new Vector2(-10f, 24f));
+        scrapText.gameObject.SetActive(false);
+        levelText = CreateText("LevelText", panel.transform, "Уровень: 1", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
+        SetAnchoredRect(levelText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, -24f), new Vector2(-10f, 0f));
+        levelText.gameObject.SetActive(false);
+        experienceText = CreateText("ExperienceText", panel.transform, "XP: 0 / 100", 15, FontStyle.Normal, new Color(0.88f, 0.92f, 1f));
+        SetAnchoredRect(experienceText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, -48f), new Vector2(-10f, -24f));
+        experienceText.gameObject.SetActive(false);
+        objectiveText = CreateText("ObjectiveText", panel.transform, string.Empty, 14, FontStyle.Normal, new Color(0.92f, 0.95f, 1f));
+        objectiveText.textWrappingMode = TextWrappingModes.Normal;
+        objectiveText.alignment = TextAlignmentOptions.Left;
+        SetAnchoredRect(objectiveText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, -88f), new Vector2(-10f, -52f));
+        objectiveText.gameObject.SetActive(false);
+    }
+
+    private void CreatePlayerStatusHud(Transform parent)
+    {
+        Image panel = CreateImage("PlayerStatus", parent, new Color(0.03f, 0.07f, 0.1f, 0.86f));
+        RectTransform rect = panel.rectTransform;
+        rect.anchorMin = new Vector2(0.5f, 0f);
+        rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.sizeDelta = new Vector2(320f, 142f);
+        rect.anchoredPosition = new Vector2(-120f, 16f);
+        AddOutline(panel.gameObject, new Color(0.15f, 0.32f, 0.44f, 1f));
+
+        playerStatusTitleText = CreateText("Label", panel.transform, "SHIP STATUS", 16, FontStyle.Bold, new Color(0.85f, 0.92f, 1f));
+        SetAnchoredRect(playerStatusTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(12f, -8f), new Vector2(-12f, -28f));
+        playerLevelBadgeText = CreateText("LevelBadge", panel.transform, "LVL 1", 13, FontStyle.Bold, new Color(1f, 0.9f, 0.42f));
+        playerLevelBadgeText.alignment = TextAlignmentOptions.Right;
+        SetAnchoredRect(playerLevelBadgeText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-94f, -8f), new Vector2(-12f, -28f));
+
+        playerShieldFill = CreateLabeledBar(panel.transform, "Shield", new Vector2(12f, -40f), new Color(0.23f, 0.62f, 1f));
+        playerArmorFill = CreateLabeledBar(panel.transform, "Armor", new Vector2(12f, -64f), new Color(0.72f, 0.72f, 0.75f));
+        playerHullFill = CreateLabeledBar(panel.transform, "Hull", new Vector2(12f, -88f), new Color(0.86f, 0.31f, 0.31f));
+        playerExperienceFill = CreateLabeledBar(panel.transform, "XP", new Vector2(12f, -112f), new Color(0.58f, 0.42f, 1f));
+        playerShieldValueText = CreateBarValueText(playerShieldFill);
+        playerArmorValueText = CreateBarValueText(playerArmorFill);
+        playerHullValueText = CreateBarValueText(playerHullFill);
+        playerExperienceValueText = CreateBarValueText(playerExperienceFill);
+
+        TMP_Text capacitorLabel = CreateText("CapLabel", panel.transform, "Cap", 13, FontStyle.Bold, new Color(0.95f, 0.9f, 0.6f));
+        SetAnchoredRect(capacitorLabel.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-86f, 18f), new Vector2(-50f, 34f));
+        capacitorFill = CreateImage("CapacitorFill", panel.transform, new Color(0.95f, 0.85f, 0.35f, 1f));
+        RectTransform capRect = capacitorFill.rectTransform;
+        capRect.anchorMin = new Vector2(1f, 0f);
+        capRect.anchorMax = new Vector2(1f, 0f);
+        capRect.pivot = new Vector2(0f, 0.5f);
+        capRect.sizeDelta = new Vector2(30f, 60f);
+        capRect.anchoredPosition = new Vector2(-44f, 46f);
+        AddOutline(capacitorFill.gameObject, new Color(0.96f, 0.82f, 0.32f, 1f));
+
+        capacitorValueText = CreateText("CapValue", panel.transform, string.Empty, 10, FontStyle.Bold, new Color(1f, 0.95f, 0.68f));
+        capacitorValueText.alignment = TextAlignmentOptions.Center;
+        capacitorValueText.textWrappingMode = TextWrappingModes.NoWrap;
+        SetAnchoredRect(capacitorValueText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-94f, 0f), new Vector2(-10f, 16f));
+    }
+
+    private void CreateEquipmentHud(Transform parent)
+    {
+        RectTransform panel = new GameObject("EquipmentPanel", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+        panel.SetParent(parent, false);
+        panel.anchorMin = new Vector2(0.5f, 0f);
+        panel.anchorMax = new Vector2(0.5f, 0f);
+        panel.pivot = new Vector2(0.5f, 0f);
+        panel.anchoredPosition = new Vector2(-120f, 145f);
+        panel.sizeDelta = new Vector2(420f, 130f);
+
+        Image panelBackground = panel.GetComponent<Image>();
+        panelBackground.color = new Color(0.03f, 0.07f, 0.1f, 0.86f);
+        AddOutline(panelBackground.gameObject, new Color(0.15f, 0.32f, 0.44f, 1f));
+
+        VerticalLayoutGroup verticalLayout = panel.GetComponent<VerticalLayoutGroup>();
+        verticalLayout.padding = new RectOffset(10, 10, 8, 8);
+        verticalLayout.spacing = 8f;
+        verticalLayout.childControlWidth = true;
+        verticalLayout.childControlHeight = false;
+        verticalLayout.childForceExpandWidth = false;
+        verticalLayout.childForceExpandHeight = false;
+
+        RectTransform weaponsRow = CreateEquipmentRow(panel, "WeaponsRow");
+        RectTransform modulesRow = CreateEquipmentRow(panel, "ModulesRow");
+
+        EquipmentUIController runtimeController = panel.gameObject.AddComponent<EquipmentUIController>();
+        runtimeController.Configure(sceneController, slotUiPrefab, weaponsRow, modulesRow);
+        equipmentUiController = runtimeController;
+    }
+
+    private OverviewRowView CreateOverviewRow(Transform parent, int index)
+    {
+        Image rowBackground = CreateImage("EnemyRow_" + index, parent, new Color(0.06f, 0.11f, 0.16f, 0.95f));
+        RectTransform rowRect = rowBackground.rectTransform;
+        rowRect.anchorMin = new Vector2(0f, 1f);
+        rowRect.anchorMax = new Vector2(1f, 1f);
+        rowRect.pivot = new Vector2(0.5f, 1f);
+        rowRect.sizeDelta = new Vector2(0f, 44f);
+        rowBackground.gameObject.AddComponent<Button>();
+        AddOutline(rowBackground.gameObject, new Color(0.12f, 0.24f, 0.34f, 1f));
+        EnsureOverviewRowLayout(rowBackground.transform);
+
+        TMP_Text text = CreateText("RowText", rowBackground.transform, string.Empty, 12, FontStyle.Bold, new Color(0.85f, 0.92f, 1f));
+        text.enableWordWrapping = false;
+        text.overflowMode = TextOverflowModes.Ellipsis;
+        SetAnchoredRect(text.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -4f), new Vector2(-54f, -18f));
+
+        Image lockButton = CreateImage("LockButton", rowBackground.transform, new Color(0.1f, 0.16f, 0.22f, 0.96f));
+        RectTransform lockRect = lockButton.rectTransform;
+        lockRect.anchorMin = new Vector2(1f, 0.5f);
+        lockRect.anchorMax = new Vector2(1f, 0.5f);
+        lockRect.pivot = new Vector2(1f, 0.5f);
+        lockRect.sizeDelta = new Vector2(38f, 24f);
+        lockRect.anchoredPosition = new Vector2(-6f, 0f);
+        AddOutline(lockButton.gameObject, new Color(0.16f, 0.3f, 0.42f, 1f));
+
+        TMP_Text lockText = CreateText("Label", lockButton.transform, "TAG", 10, FontStyle.Bold, new Color(0.74f, 0.86f, 1f, 1f));
+        lockText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(lockText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        return new OverviewRowView
+        {
+            RootTransform = rowRect,
+            RootText = text,
+            ShieldFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -24f), new Color(0.23f, 0.62f, 1f)),
+            ArmorFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -32f), new Color(0.72f, 0.72f, 0.75f)),
+            HullFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -40f), new Color(0.86f, 0.31f, 0.31f)),
+            LockButtonRect = lockRect,
+            LockButtonText = lockText
+        };
+    }
+
+    private Image CreateMiniBar(Transform parent, Vector2 anchoredPosition, Color fillColor)
+    {
+        Image background = CreateImage("BarBg", parent, new Color(0.12f, 0.17f, 0.2f, 1f));
+        RectTransform bgRect = background.rectTransform;
+        bgRect.anchorMin = new Vector2(0f, 1f);
+        bgRect.anchorMax = new Vector2(0f, 1f);
+        bgRect.pivot = new Vector2(0f, 1f);
+        bgRect.sizeDelta = new Vector2(110f, 6f);
+        bgRect.anchoredPosition = anchoredPosition;
+
+        Image fill = CreateImage("Fill", background.transform, fillColor);
+        RectTransform fillRect = fill.rectTransform;
+        fillRect.anchorMin = new Vector2(0f, 0f);
+        fillRect.anchorMax = new Vector2(0f, 1f);
+        fillRect.pivot = new Vector2(0f, 0.5f);
+        fillRect.sizeDelta = new Vector2(110f, 0f);
+        fillRect.anchoredPosition = Vector2.zero;
+        return fill;
+    }
+
+    private static RectTransform CreateEquipmentRow(Transform parent, string objectName)
+    {
+        RectTransform row = new GameObject(objectName, typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter)).GetComponent<RectTransform>();
+        row.SetParent(parent, false);
+        row.anchorMin = new Vector2(0f, 0.5f);
+        row.anchorMax = new Vector2(1f, 0.5f);
+        row.pivot = new Vector2(0.5f, 0.5f);
+        row.sizeDelta = new Vector2(0f, 52f);
+
+        HorizontalLayoutGroup horizontalLayout = row.GetComponent<HorizontalLayoutGroup>();
+        horizontalLayout.spacing = 10f;
+        horizontalLayout.childAlignment = TextAnchor.MiddleLeft;
+        horizontalLayout.childControlWidth = true;
+        horizontalLayout.childControlHeight = true;
+        horizontalLayout.childForceExpandWidth = false;
+        horizontalLayout.childForceExpandHeight = false;
+
+        ContentSizeFitter fitter = row.GetComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        return row;
+    }
+
+    private static void DisableDuplicateEquipmentPanels(Transform uiRoot, Transform activePanel)
+    {
+        EquipmentUIController[] controllers = uiRoot.GetComponentsInChildren<EquipmentUIController>(true);
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            EquipmentUIController controller = controllers[i];
+            if (controller == null || controller.transform == activePanel)
+            {
+                continue;
+            }
+
+            controller.enabled = false;
+            controller.gameObject.SetActive(false);
+        }
+    }
+
+
+
+
+
+    private Image CreateImage(string objectName, Transform parent, Color color)
+    {
+        return uiFactory.CreateImage(objectName, parent, squareSprite, color);
+    }
+
+    private TMP_Text CreateText(string objectName, Transform parent, string content, int fontSize, FontStyle fontStyle, Color color)
+    {
+        return uiFactory.CreateText(objectName, parent, uiFont, content, fontSize, fontStyle, color);
+    }
+
+    private void AddOutline(GameObject target, Color color)
+    {
+        uiFactory.AddOutline(target, color);
+    }
+
+    private Image CreateBar(Transform parent, Vector2 anchoredPosition, Color fillColor)
+    {
+        return uiFactory.CreateBar(parent, squareSprite, anchoredPosition, fillColor);
+    }
+
+    private Image CreateLabeledBar(Transform parent, string label, Vector2 anchoredPosition, Color fillColor)
+    {
+        return uiFactory.CreateLabeledBar(parent, squareSprite, uiFont, label, anchoredPosition, fillColor);
+    }
+
+    private TMP_Text CreateBarValueText(Image fillImage)
+    {
+        Transform parent = fillImage != null ? fillImage.transform.parent : null;
+        if (parent == null)
+        {
+            return null;
+        }
+
+        TMP_Text valueText = CreateText("Value", parent, string.Empty, 10, FontStyle.Bold, Color.white);
+        valueText.alignment = TextAlignmentOptions.Center;
+        valueText.textWrappingMode = TextWrappingModes.NoWrap;
+        valueText.raycastTarget = false;
+        SetAnchoredRect(valueText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        return valueText;
+    }
+
+    private static Image FindImage(Transform root, string path)
+    {
+        Transform child = root != null ? root.Find(path) : null;
+        return child != null ? child.GetComponent<Image>() : null;
+    }
+
+    private static TMP_Text FindText(Transform root, string path)
+    {
+        Transform child = root != null ? root.Find(path) : null;
+        return child != null ? child.GetComponent<TMP_Text>() : null;
+    }
+
+    private static RectTransform FindRect(Transform root, string path)
+    {
+        Transform child = root != null ? root.Find(path) : null;
+        return child != null ? child.GetComponent<RectTransform>() : null;
+    }
+
+    private static Transform FindDescendant(Transform root, string name)
+    {
+        if (root == null)
+        {
+            return null;
+        }
+
+        if (root.name == name)
+        {
+            return root;
+        }
+
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform result = FindDescendant(root.GetChild(i), name);
+            if (result != null)
+            {
+                return result;
+            }
+        }
+
+        return null;
+    }
+
+    private static Image FindIndexedFill(Transform root, string backgroundName, int index)
+    {
+        Transform background = FindIndexedChild(root, backgroundName, index);
+        Transform fill = background != null ? background.Find("Fill") : null;
+        return fill != null ? fill.GetComponent<Image>() : null;
+    }
+
+    private static TMP_Text FindIndexedText(Transform root, string childName, int index)
+    {
+        Transform child = FindIndexedChild(root, childName, index);
+        return child != null ? child.GetComponent<TMP_Text>() : null;
+    }
+
+    private static Transform FindIndexedChild(Transform root, string childName, int index)
+    {
+        if (root == null)
+        {
+            return null;
+        }
+
+        int matchIndex = 0;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform child = root.GetChild(i);
+            if (child.name != childName)
+            {
+                continue;
+            }
+
+            if (matchIndex == index)
+            {
+                return child;
+            }
+            matchIndex++;
+        }
+
+        return null;
+    }
+
+    private void SetAnchoredRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        if (rect != null)
+        {
+            uiFactory.SetAnchoredRect(rect, anchorMin, anchorMax, offsetMin, offsetMax);
+        }
+    }
+
+    private void SetFillWidth(Image image, float percent, float maxWidth)
+    {
+        if (image != null)
+        {
+            uiFactory.SetFillWidth(image.rectTransform, percent, maxWidth);
+        }
+    }
+
+    private void SetFillHeight(Image image, float percent, float maxHeight)
+    {
+        if (image != null)
+        {
+            uiFactory.SetFillHeight(image.rectTransform, percent, maxHeight);
+        }
+    }
+
+    private string Localize(string key)
+    {
+        return localize != null ? localize(key) : key;
+    }
+
+    private static string FormatBarValue(float current, float max)
+    {
+        return Mathf.RoundToInt(Mathf.Max(0f, current)) + " / " + Mathf.RoundToInt(Mathf.Max(0f, max));
+    }
+
+    private sealed class OverviewRowView
+    {
+        public RectTransform RootTransform;
+        public TMP_Text RootText;
+        public Image ShieldFill;
+        public Image ArmorFill;
+        public Image HullFill;
+        public RectTransform LockButtonRect;
+        public TMP_Text LockButtonText;
+        public OverviewRowKind Kind;
+        public EnemyShip Enemy;
+        public EnemyBaseLair BaseLair;
+        public AlliedRepairBase AlliedBase;
+        public Transform TargetTransform;
+        public string DisplayName;
+    }
+
+    private sealed class OverviewRowEntry
+    {
+        public OverviewRowKind Kind;
+        public EnemyShip Enemy;
+        public EnemyBaseLair BaseLair;
+        public AlliedRepairBase AlliedBase;
+        public Transform TargetTransform;
+        public string DisplayName;
+        public float Distance;
+    }
+}
+
+internal struct CombatHudContext
+{
+    public PlayerShip Player;
+    public IReadOnlyList<EnemyShip> Enemies;
+    public IReadOnlyList<EnemyBaseLair> EnemyBases;
+    public IReadOnlyList<AlliedRepairBase> AlliedBases;
+    public IReadOnlyList<ModuleState> Modules;
+    public ShipEquipmentState EquipmentState;
+    public TargetingController TargetingController;
+    public Transform PortalTransform;
+    public int CurrentWave;
+    public bool GameStarted;
+    public bool GameOver;
+    public bool LevelUpPending;
+    public bool UseVirtualJoystick;
+    public string ShipName;
+    public int Scrap;
+    public bool HasObjective;
+    public string ObjectiveProgressText;
+    public float ObjectiveProgress01;
+}
+
+internal enum OverviewRowKind
+{
+    Empty,
+    AlliedBase,
+    Enemy,
+    Base,
+    Portal
+}
+
+
