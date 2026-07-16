@@ -48,6 +48,7 @@ internal sealed class CombatService : ICombatService
     private const float MinAttackPhaseDuration = 1.4f;
     private const float MaxFlankingPhaseDuration = 3.2f;
     private const float AttackToFlankChancePerSecond = 0.45f;
+    private const float EnemyAimPointRetargetInterval = 0.55f;
     private static readonly Collider2D[] EnemyMovementCollisionBuffer = new Collider2D[16];
     private bool levelUpRequested;
 
@@ -776,8 +777,11 @@ internal sealed class CombatService : ICombatService
             }
 
             weapon.Tick(deltaTime);
-            AimWeaponAt(weapon, playerPosition, deltaTime);
-            if (!weapon.CanFireAt(playerPosition, playerRadius))
+
+            // Keep the point stable for a short burst so the mount can track it smoothly.
+            Vector3 aimPoint = ResolveEnemyAimPoint(context.Player, enemy, i);
+            AimWeaponAt(weapon, aimPoint, deltaTime);
+            if (!weapon.CanFireAt(aimPoint, playerRadius))
             {
                 continue;
             }
@@ -792,7 +796,9 @@ internal sealed class CombatService : ICombatService
                 weapon.SelectNextAlternateMuzzle();
             }
 
-            Vector2 shotDirection = weapon.ApplySpread(weapon.GetForwardDirection());
+            // The direction is calculated from the muzzle to the sampled hull point.
+            // Non-missile projectiles keep this direction after launch and can miss a moving ship.
+            Vector2 shotDirection = weapon.GetShotDirectionTo(aimPoint);
             float shotDamage = weapon.Data != null
                 ? Mathf.Max(1f, weapon.Data.damage * Mathf.Max(0.1f, enemy.WeaponDamageMultiplier))
                 : Mathf.Max(1f, enemy.Damage);
@@ -802,7 +808,7 @@ internal sealed class CombatService : ICombatService
                 weapon,
                 shotDirection,
                 shotDamage,
-                playerPosition,
+                aimPoint,
                 enemy.Id,
                 isDroneVisual: enemy.IsDrone);
 
@@ -1511,6 +1517,117 @@ internal sealed class CombatService : ICombatService
         }
 
         return 0.8f;
+    }
+
+
+    private static Vector3 ResolveEnemyAimPoint(PlayerShip player, EnemyShip enemy, int weaponIndex)
+    {
+        if (player == null || player.Transform == null)
+        {
+            return enemy != null && enemy.Transform != null ? enemy.Transform.position : Vector3.zero;
+        }
+
+        int timeBucket = Mathf.FloorToInt(Time.time / EnemyAimPointRetargetInterval);
+        int baseSeed = player.Transform.GetHashCode() * 397;
+        baseSeed ^= (enemy != null && enemy.Transform != null ? enemy.Transform.GetHashCode() : 0) * 17;
+        baseSeed ^= weaponIndex * 7919;
+        baseSeed ^= timeBucket * 104729;
+
+        Collider2D[] colliders = player.Transform.GetComponentsInChildren<Collider2D>(true);
+        int validColliderCount = 0;
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            Collider2D collider = colliders[i];
+            if (collider != null && collider.enabled && collider.gameObject.activeInHierarchy && !collider.isTrigger)
+            {
+                validColliderCount++;
+            }
+        }
+
+        if (validColliderCount > 0)
+        {
+            int selectedIndex = PositiveModulo(baseSeed, validColliderCount);
+            int currentIndex = 0;
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                Collider2D collider = colliders[i];
+                if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy || collider.isTrigger)
+                {
+                    continue;
+                }
+
+                if (currentIndex != selectedIndex)
+                {
+                    currentIndex++;
+                    continue;
+                }
+
+                Bounds bounds = collider.bounds;
+                for (int attempt = 0; attempt < 12; attempt++)
+                {
+                    float x = Hash01(baseSeed + attempt * 31);
+                    float y = Hash01(baseSeed + attempt * 47 + 11);
+                    Vector2 candidate = new Vector2(
+                        Mathf.Lerp(bounds.min.x, bounds.max.x, x),
+                        Mathf.Lerp(bounds.min.y, bounds.max.y, y));
+
+                    if (collider.OverlapPoint(candidate))
+                    {
+                        return candidate;
+                    }
+                }
+
+                return collider.ClosestPoint(bounds.center);
+            }
+        }
+
+        SpriteRenderer[] renderers = player.Transform.GetComponentsInChildren<SpriteRenderer>(true);
+        Bounds visualBounds = new Bounds(player.Transform.position, Vector3.zero);
+        bool hasVisualBounds = false;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer renderer = renderers[i];
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.sprite == null)
+            {
+                continue;
+            }
+
+            if (!hasVisualBounds)
+            {
+                visualBounds = renderer.bounds;
+                hasVisualBounds = true;
+            }
+            else
+            {
+                visualBounds.Encapsulate(renderer.bounds);
+            }
+        }
+
+        if (hasVisualBounds)
+        {
+            return new Vector3(
+                Mathf.Lerp(visualBounds.min.x, visualBounds.max.x, Hash01(baseSeed + 101)),
+                Mathf.Lerp(visualBounds.min.y, visualBounds.max.y, Hash01(baseSeed + 151)),
+                player.Transform.position.z);
+        }
+
+        return player.Transform.position;
+    }
+
+    private static int PositiveModulo(int value, int length)
+    {
+        if (length <= 0)
+        {
+            return 0;
+        }
+
+        int result = value % length;
+        return result < 0 ? result + length : result;
+    }
+
+    private static float Hash01(int value)
+    {
+        return Mathf.Repeat(Mathf.Sin(value * 12.9898f) * 43758.5453f, 1f);
     }
 }
 
