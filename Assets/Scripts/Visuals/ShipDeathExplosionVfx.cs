@@ -4,7 +4,7 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
 {
     private const int TextureSize = 32;
     private const int FragmentCount = 12;
-    private const int SmokePuffCount = 5;
+    private const int SmokePuffCount = 9;
     private const float Lifetime = 0.82f;
     private static Sprite cachedParticleSprite;
 
@@ -94,11 +94,11 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
                 Random.Range(-radius, radius) * 0.35f,
                 Random.Range(-radius, radius) * 0.35f,
                 0f);
-            smokeObject.transform.localScale = Vector3.one * Random.Range(radius * 0.24f, radius * 0.52f);
+            smokeObject.transform.localScale = Vector3.one * Random.Range(radius * 0.32f, radius * 0.66f);
 
             SpriteRenderer smoke = smokeObject.AddComponent<SpriteRenderer>();
             smoke.sprite = sprite;
-            smoke.color = new Color(0.52f, 0.6f, 0.7f, Random.Range(0.56f, 0.82f));
+            smoke.color = new Color(0.82f, 0.88f, 0.94f, Random.Range(0.72f, 0.94f));
             smoke.sortingOrder = 5199;
 
             smokePuffs[i] = smoke;
