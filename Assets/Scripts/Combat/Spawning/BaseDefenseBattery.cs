@@ -13,7 +13,12 @@ public sealed class BaseDefenseBattery : MonoBehaviour
     [SerializeField] private Color tracerColor = new Color(1f, 0.56f, 0.2f, 0.85f);
     [SerializeField, Min(0.005f)] private float tracerWidth = 0.04f;
     [SerializeField, Min(0.01f)] private float tracerLifetime = 0.08f;
-    [SerializeField] private int tracerSortingOrder = 120;
+    [SerializeField] private int tracerSortingOrder = 120;    [Header("Свечение лазерного трассера")]
+    [SerializeField] private bool tracerGlowEnabled = true;
+    [SerializeField] private Color tracerGlowColor = new Color(1f, 0.42f, 0.08f, 0.24f);
+    [SerializeField, Min(1f)] private float tracerGlowWidthMultiplier = 3.5f;
+    [SerializeField] private int tracerGlowSortingOrder = 119;
+
     [SerializeField] private bool forceRotateWeaponVisualToTarget = true;
 
     private readonly List<WeaponInstance> runtimeWeapons = new List<WeaponInstance>();
@@ -478,26 +483,43 @@ public sealed class BaseDefenseBattery : MonoBehaviour
         }
     }
 
-    private void SpawnTracer(Vector2 origin, Vector3 targetPosition)
+private void SpawnTracer(Vector2 origin, Vector3 targetPosition)
     {
         GameObject tracerObject = new GameObject("BaseTracer");
         tracerObject.transform.SetParent(transform, true);
-        LineRenderer lr = tracerObject.AddComponent<LineRenderer>();
-        lr.useWorldSpace = true;
-        lr.alignment = LineAlignment.View;
-        lr.textureMode = LineTextureMode.Stretch;
-        lr.numCapVertices = 2;
-        lr.material = new Material(Shader.Find("Sprites/Default"));
-        lr.startWidth = tracerWidth;
-        lr.endWidth = tracerWidth;
-        lr.startColor = tracerColor;
-        lr.endColor = tracerColor;
-        lr.sortingOrder = tracerSortingOrder;
-        lr.positionCount = 2;
-        lr.SetPosition(0, new Vector3(origin.x, origin.y, 0f));
-        lr.SetPosition(1, new Vector3(targetPosition.x, targetPosition.y, 0f));
+
+        if (tracerGlowEnabled)
+        {
+            LineRenderer glow = CreateTracerLine(tracerObject.transform, "Glow", tracerWidth * Mathf.Max(1f, tracerGlowWidthMultiplier), tracerGlowColor, tracerGlowSortingOrder);
+            glow.SetPosition(0, new Vector3(origin.x, origin.y, 0f));
+            glow.SetPosition(1, new Vector3(targetPosition.x, targetPosition.y, 0f));
+        }
+
+        LineRenderer core = CreateTracerLine(tracerObject.transform, "Core", tracerWidth, tracerColor, tracerSortingOrder);
+        core.SetPosition(0, new Vector3(origin.x, origin.y, 0f));
+        core.SetPosition(1, new Vector3(targetPosition.x, targetPosition.y, 0f));
         Destroy(tracerObject, Mathf.Max(0.01f, tracerLifetime));
     }
+
+private LineRenderer CreateTracerLine(Transform parent, string objectName, float width, Color color, int sortingOrder)
+    {
+        GameObject lineObject = new GameObject(objectName);
+        lineObject.transform.SetParent(parent, false);
+        LineRenderer line = lineObject.AddComponent<LineRenderer>();
+        line.useWorldSpace = true;
+        line.alignment = LineAlignment.View;
+        line.textureMode = LineTextureMode.Stretch;
+        line.numCapVertices = 2;
+        line.material = new Material(Shader.Find("Sprites/Default"));
+        line.startWidth = Mathf.Max(0.005f, width);
+        line.endWidth = Mathf.Max(0.005f, width);
+        line.startColor = color;
+        line.endColor = color;
+        line.sortingOrder = sortingOrder;
+        line.positionCount = 2;
+        return line;
+    }
+
 
     private void EnsureTeamMember()
     {

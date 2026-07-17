@@ -61,12 +61,12 @@ public sealed class SectorEffectVisualController : MonoBehaviour
                 BuildMeteorStorm();
                 break;
             case SectorEffectType.AlliedDefense:
-                BuildGravityWell(new Color(0.18f, 0.92f, 0.52f, 0.65f), 5.5f, "AlliedDefenseZone");
+                // Defense zone is created by the objective controller at the station position.
                 break;
         }
     }
 
-public void ClearVisual()
+    public void ClearVisual()
     {
         for (int i = transform.childCount - 1; i >= 0; i--)
         {

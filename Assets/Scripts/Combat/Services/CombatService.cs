@@ -14,7 +14,10 @@ internal sealed class CombatUpdateContext
     public bool TargetAllowsWeaponFire;
     public Transform PlayerTargetTransform;
     public Vector3 PlayerTargetPosition;
-    public float PlayerTargetRadius;
+    public float PlayerTargetRadius;    public Transform EnemyTargetTransform;
+    public ShipDamageReceiver EnemyTargetDamageReceiver;
+    public float EnemyTargetRadius;
+
     public Transform ProjectileRoot;
     public IPoolService PoolService;
     public int Wave;
@@ -108,7 +111,9 @@ internal sealed class CombatService : ICombatService
 
     private void UpdateEnemies(CombatUpdateContext context, float deltaTime)
     {
-        Vector3 playerPosition = context.Player.Transform.position;
+        Vector3 playerPosition = ResolveEnemyTargetTransform(context) != null
+            ? ResolveEnemyTargetTransform(context).position
+            : Vector3.zero;
 
         for (int i = context.Enemies.Count - 1; i >= 0; i--)
         {
@@ -215,7 +220,7 @@ internal sealed class CombatService : ICombatService
                     sourceFaction: CombatFaction.Enemy,
                     sourceObject: enemy.Transform != null ? enemy.Transform.gameObject : null,
                     weaponData: null,
-                    hitPoint: context.Player.Transform.position,
+                    hitPoint: playerPosition,
                     direction: toPlayer.normalized);
 
                 ApplyDamageToPlayer(context, fallbackDamage, enemy.Id);
@@ -517,9 +522,9 @@ internal sealed class CombatService : ICombatService
         return durabilityNow / durabilityMax;
     }
 
-    private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float distanceToPlayer)
+private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float distanceToPlayer)
     {
-        if (context == null || context.Player == null || context.Player.Transform == null || enemy == null || !enemy.IsKamikaze)
+        if (context == null || context.Player == null || ResolveEnemyTargetTransform(context) == null || enemy == null || !enemy.IsKamikaze)
         {
             return false;
         }
@@ -530,13 +535,13 @@ internal sealed class CombatService : ICombatService
             return false;
         }
 
-        Vector3 direction = context.Player.Transform.position - enemy.Transform.position;
+        Vector3 direction = playerPosition - enemy.Transform.position;
         DamageInfo impactDamage = BuildDamageInfo(
             amount: Mathf.Max(1f, enemy.KamikazeImpactDamage),
             sourceFaction: CombatFaction.Enemy,
             sourceObject: enemy.Transform != null ? enemy.Transform.gameObject : null,
             weaponData: null,
-            hitPoint: context.Player.Transform.position,
+            hitPoint: playerPosition,
             direction: direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.up);
 
         ApplyDamageToPlayer(context, impactDamage, enemy.Id);
@@ -545,7 +550,7 @@ internal sealed class CombatService : ICombatService
         enemy.Armor = 0f;
         enemy.Hull = 0f;
         enemy.AttackFlashTimer = 1f;
-        context.LogMessage?.Invoke(enemy.Id + ": �����", "warning");
+        context.LogMessage?.Invoke(enemy.Id + ": Камикадзе", "warning");
         return true;
     }
     private void TryUseEliteSkill(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float deltaTime)
@@ -766,7 +771,9 @@ internal sealed class CombatService : ICombatService
             return false;
         }
 
-        float playerRadius = ResolveCollisionRadius(context.Player != null ? context.Player.Transform : null);
+        float playerRadius = context.EnemyTargetRadius > 0f
+            ? context.EnemyTargetRadius
+            : ResolveCollisionRadius(context.Player != null ? context.Player.Transform : null);
         bool firedAny = false;
         for (int i = 0; i < enemy.WeaponInstances.Count; i++)
         {
@@ -779,7 +786,7 @@ internal sealed class CombatService : ICombatService
             weapon.Tick(deltaTime);
 
             // Keep the point stable for a short burst so the mount can track it smoothly.
-            Vector3 aimPoint = ResolveEnemyAimPoint(context.Player, enemy, i);
+            Vector3 aimPoint = ResolveEnemyAimPoint(ResolveEnemyTargetTransform(context), enemy, i);
             AimWeaponAt(weapon, aimPoint, deltaTime);
             if (!weapon.CanFireAt(aimPoint, playerRadius))
             {
@@ -1178,7 +1185,9 @@ internal sealed class CombatService : ICombatService
             sourceOwner: weapon.OwnerObject,
             sourceFaction: ownerFaction,
             sourceWeaponData: weapon.Data,
-            preferredTargetTransform: ownerFaction == CombatFaction.Player ? context.PlayerTargetTransform : null,
+            preferredTargetTransform: ownerFaction == CombatFaction.Player
+                ? context.PlayerTargetTransform
+                : context.EnemyTargetTransform,
             startDirection: shotDirection,
             preferredTargetPoint: fallbackTargetPosition,
             projectileDamage: shotDamage,
@@ -1470,18 +1479,20 @@ internal sealed class CombatService : ICombatService
         };
     }
 
-    private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, string enemyId)
+private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, string enemyId)
     {
-        if (context.Player.DamageReceiver != null)
+        if (context == null || context.Player == null)
         {
-            context.Player.DamageReceiver.TakeDamage(info);
+            return;
         }
-        else
+        ShipDamageReceiver receiver = context.EnemyTargetDamageReceiver != null
+            ? context.EnemyTargetDamageReceiver
+            : context.Player.DamageReceiver;
+        receiver?.TakeDamage(info);
+        if (receiver == context.Player.DamageReceiver)
         {
-            ApplyDamage(context.Player.Stats, info.Amount);
+            context.Player.HitFlashTimer = 1f;
         }
-
-        context.Player.HitFlashTimer = 1f;
         context.LogMessage?.Invoke(enemyId + context.Localize("log_enemy_hits") + Mathf.RoundToInt(info.Amount), "hit");
     }
 
@@ -1601,20 +1612,20 @@ internal sealed class CombatService : ICombatService
     }
 
 
-    private static Vector3 ResolveEnemyAimPoint(PlayerShip player, EnemyShip enemy, int weaponIndex)
+private static Vector3 ResolveEnemyAimPoint(Transform targetTransform, EnemyShip enemy, int weaponIndex)
     {
-        if (player == null || player.Transform == null)
+        if (targetTransform == null)
         {
             return enemy != null && enemy.Transform != null ? enemy.Transform.position : Vector3.zero;
         }
 
         int timeBucket = Mathf.FloorToInt(Time.time / EnemyAimPointRetargetInterval);
-        int baseSeed = player.Transform.GetHashCode() * 397;
+        int baseSeed = targetTransform.GetHashCode() * 397;
         baseSeed ^= (enemy != null && enemy.Transform != null ? enemy.Transform.GetHashCode() : 0) * 17;
         baseSeed ^= weaponIndex * 7919;
         baseSeed ^= timeBucket * 104729;
 
-        Collider2D[] colliders = player.Transform.GetComponentsInChildren<Collider2D>(true);
+        Collider2D[] colliders = targetTransform.GetComponentsInChildren<Collider2D>(true);
         int validColliderCount = 0;
         for (int i = 0; i < colliders.Length; i++)
         {
@@ -1636,13 +1647,11 @@ internal sealed class CombatService : ICombatService
                 {
                     continue;
                 }
-
                 if (currentIndex != selectedIndex)
                 {
                     currentIndex++;
                     continue;
                 }
-
                 Bounds bounds = collider.bounds;
                 for (int attempt = 0; attempt < 12; attempt++)
                 {
@@ -1651,19 +1660,17 @@ internal sealed class CombatService : ICombatService
                     Vector2 candidate = new Vector2(
                         Mathf.Lerp(bounds.min.x, bounds.max.x, x),
                         Mathf.Lerp(bounds.min.y, bounds.max.y, y));
-
                     if (collider.OverlapPoint(candidate))
                     {
                         return candidate;
                     }
                 }
-
                 return collider.ClosestPoint(bounds.center);
             }
         }
 
-        SpriteRenderer[] renderers = player.Transform.GetComponentsInChildren<SpriteRenderer>(true);
-        Bounds visualBounds = new Bounds(player.Transform.position, Vector3.zero);
+        SpriteRenderer[] renderers = targetTransform.GetComponentsInChildren<SpriteRenderer>(true);
+        Bounds visualBounds = new Bounds(targetTransform.position, Vector3.zero);
         bool hasVisualBounds = false;
         for (int i = 0; i < renderers.Length; i++)
         {
@@ -1672,7 +1679,6 @@ internal sealed class CombatService : ICombatService
             {
                 continue;
             }
-
             if (!hasVisualBounds)
             {
                 visualBounds = renderer.bounds;
@@ -1689,10 +1695,10 @@ internal sealed class CombatService : ICombatService
             return new Vector3(
                 Mathf.Lerp(visualBounds.min.x, visualBounds.max.x, Hash01(baseSeed + 101)),
                 Mathf.Lerp(visualBounds.min.y, visualBounds.max.y, Hash01(baseSeed + 151)),
-                player.Transform.position.z);
+                targetTransform.position.z);
         }
 
-        return player.Transform.position;
+        return targetTransform.position;
     }
 
     private static int PositiveModulo(int value, int length)
@@ -1709,6 +1715,18 @@ internal sealed class CombatService : ICombatService
     private static float Hash01(int value)
     {
         return Mathf.Repeat(Mathf.Sin(value * 12.9898f) * 43758.5453f, 1f);
+    }
+
+
+private static Transform ResolveEnemyTargetTransform(CombatUpdateContext context)
+    {
+        if (context == null)
+        {
+            return null;
+        }
+        return context.EnemyTargetTransform != null
+            ? context.EnemyTargetTransform
+            : context.Player != null ? context.Player.Transform : null;
     }
 }
 

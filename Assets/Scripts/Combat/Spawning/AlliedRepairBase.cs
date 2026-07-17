@@ -27,19 +27,48 @@ public sealed class AlliedRepairBase : MonoBehaviour
 
     private SpaceCombatSceneController sceneController;
     private ShipDurabilityState durabilityState;
+    private ShipDamageReceiver damageReceiver;
+
     private float nextHealTime;
+
+    [Header("Защита станции")]
+    [Tooltip("Сколько секунд требуется игроку внутри зоны, чтобы эвакуировать экипаж.")]
+    [SerializeField, Min(1f)] private float crewRescueDuration = 30f;
+    [Tooltip("Радиус зоны защиты станции.")]
+    [SerializeField, Min(1f)] private float defenseZoneRadius = 48f;
+
+    private bool crewRescued;
 
     public ShipDurabilityState CurrentDurability => durabilityState;
     public bool IsAlive => durabilityState.Hull > 0.01f;
+    public ShipDamageReceiver DamageReceiver => damageReceiver;
+
+    public float CrewRescueDuration => Mathf.Max(1f, crewRescueDuration);
+    public float DefenseZoneRadius => Mathf.Max(1f, defenseZoneRadius);
+    public bool IsCrewRescued => crewRescued;
+
+    public void MarkCrewRescued()
+    {
+        crewRescued = true;
+    }
+
 
     private void Awake()
     {
         InitializeDurability();
         sceneController = FindFirstObjectByType<SpaceCombatSceneController>();
         EnsureTeamMember();
+        EnsureDamageReceiver();
+
         EnsureDefenseBattery();
         EnsureTrigger();
     }
+
+    private void OnDestroy()
+    {
+        damageReceiver = null;
+    }
+
 
     private void Update()
     {
@@ -86,6 +115,12 @@ public sealed class AlliedRepairBase : MonoBehaviour
         player.Hull = Mathf.Min(player.MaxHull, player.Hull + player.MaxHull * strength);
     }
 
+    public void ConfigureDefense(float rescueDuration, float zoneRadius)
+    {
+        crewRescueDuration = Mathf.Max(1f, rescueDuration);
+        defenseZoneRadius = Mathf.Max(1f, zoneRadius);
+    }
+
     public void ConfigureHealing(float strength, float cooldownSeconds, float radius)
     {
         healStrength = Mathf.Clamp01(strength);
@@ -118,6 +153,37 @@ public sealed class AlliedRepairBase : MonoBehaviour
         CombatLayerUtility.ApplyShipLayer(gameObject, CombatFaction.Player);
     }
 
+    private void EnsureDamageReceiver()
+    {
+        damageReceiver = GetComponent<ShipDamageReceiver>();
+        if (damageReceiver == null)
+        {
+            damageReceiver = gameObject.AddComponent<ShipDamageReceiver>();
+        }
+
+        damageReceiver.Initialize(
+            CombatFaction.Player,
+            ReadDurability,
+            WriteDurability,
+            OnDestroyedByDamage);
+    }
+
+    private ShipDurabilityState ReadDurability()
+    {
+        return durabilityState;
+    }
+
+    private void WriteDurability(ShipDurabilityState state)
+    {
+        durabilityState = state;
+    }
+
+    private void OnDestroyedByDamage()
+    {
+        durabilityState.Hull = 0f;
+    }
+
+
     private void EnsureDefenseBattery()
     {
         BaseDefenseBattery battery = GetComponent<BaseDefenseBattery>();
@@ -135,6 +201,9 @@ public sealed class AlliedRepairBase : MonoBehaviour
         maxShield = Mathf.Max(0f, maxShield);
         maxArmor = Mathf.Max(0f, maxArmor);
         maxHull = Mathf.Max(1f, maxHull);
+        crewRescueDuration = Mathf.Max(1f, crewRescueDuration);
+        defenseZoneRadius = Mathf.Max(1f, defenseZoneRadius);
+
         healStrength = Mathf.Clamp01(healStrength);
         healCooldownSeconds = Mathf.Max(0.1f, healCooldownSeconds);
         healRadius = Mathf.Max(0.5f, healRadius);

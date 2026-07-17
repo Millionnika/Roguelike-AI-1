@@ -553,6 +553,7 @@ GameObject:
   - component: {fileID: 2672919472891418119}
   - component: {fileID: 8233529163953605604}
   - component: {fileID: 4815423484605778601}
+  - component: {fileID: 1524217275532140595}
   m_Layer: 6
   m_Name: AlliedRepairBase_Prefab
   m_TagString: Untagged
@@ -635,6 +636,8 @@ MonoBehaviour:
   defenseWeaponData: {fileID: 11400000, guid: 08807beb8a7d27c45bffcb32a1876fed, type: 2}
   idleSpinEnabled: 1
   idleSpinSpeed: 3
+  crewRescueDuration: 30
+  defenseZoneRadius: 48
 --- !u!114 &8233529163953605604
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -662,6 +665,10 @@ MonoBehaviour:
   tracerWidth: 0.04
   tracerLifetime: 0.08
   tracerSortingOrder: 120
+  tracerGlowEnabled: 1
+  tracerGlowColor: {r: 1, g: 0.42, b: 0.08, a: 0.24}
+  tracerGlowWidthMultiplier: 3.5
+  tracerGlowSortingOrder: 119
   forceRotateWeaponVisualToTarget: 1
 --- !u!114 &4815423484605778601
 MonoBehaviour:
@@ -676,6 +683,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TeamMember
   faction: 1
+--- !u!114 &1524217275532140595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3094615717209441759}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dec89f059ea975d4d89ec110445baf6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShipDamageReceiver
+  playerProjectileDodgeEnabled: 1
+  playerProjectileDodgeChance: 0.5
+  playerMissileDodgeMinDamageMultiplier: 0.2
+  playerMissileDodgeMaxDamageMultiplier: 0.6
+  playerProjectileDodgeCooldown: 0.45
+  playerProjectileDodgeCapacitorCost: 45
 --- !u!1 &3611155839678483902
 GameObject:
   m_ObjectHideFlags: 0

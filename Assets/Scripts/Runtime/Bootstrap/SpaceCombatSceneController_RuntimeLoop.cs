@@ -438,7 +438,7 @@ public partial class SpaceCombatSceneController
         encounterFlowController.RunManager.AddScrap(amount);
     }
 
-    private void BeginCurrentEncounterObjective()
+private void BeginCurrentEncounterObjective()
     {
         EnsureSectorObjectiveController();
         if (sectorObjectiveController == null)
@@ -451,7 +451,19 @@ public partial class SpaceCombatSceneController
             : null;
 
         SectorObjectiveSO objective = currentEncounter != null ? currentEncounter.objective : null;
+        SectorEffectType effect = encounterFlowController != null
+            ? encounterFlowController.CurrentSectorEffect
+            : SectorEffectType.None;
         ApplyCurrentSectorMovementModifier();
+
+        if (effect == SectorEffectType.AlliedDefense && alliedRepairBaseInstance != null)
+        {
+            sectorObjectiveController.BeginAlliedDefense(
+                alliedRepairBaseInstance,
+                player != null ? player.Transform : null);
+            return;
+        }
+
         sectorObjectiveController.BeginObjective(objective, player != null ? player.Transform : null);
     }
 
@@ -1498,7 +1510,16 @@ public partial class SpaceCombatSceneController
             TargetAllowsWeaponFire = targetingController == null || targetingController.TargetAllowsWeaponFire,
             PlayerTargetTransform = playerTargetTransform,
             PlayerTargetPosition = targetPoint,
-            PlayerTargetRadius = targetRadius,
+            PlayerTargetRadius = targetRadius,            EnemyTargetTransform = encounterFlowController != null && encounterFlowController.CurrentSectorEffect == SectorEffectType.AlliedDefense && alliedRepairBaseInstance != null
+                ? alliedRepairBaseInstance.transform
+                : null,
+            EnemyTargetDamageReceiver = encounterFlowController != null && encounterFlowController.CurrentSectorEffect == SectorEffectType.AlliedDefense && alliedRepairBaseInstance != null
+                ? alliedRepairBaseInstance.DamageReceiver
+                : null,
+            EnemyTargetRadius = encounterFlowController != null && encounterFlowController.CurrentSectorEffect == SectorEffectType.AlliedDefense && alliedRepairBaseInstance != null
+                ? alliedRepairBaseInstance.DefenseZoneRadius * 0.45f
+                : 0f,
+
             ProjectileRoot = projectileRoot,
             PoolService = poolService,
             Wave = wave,

@@ -35,9 +35,14 @@ public sealed class SectorObjectiveController : MonoBehaviour
     private ObjectiveMarker activeMarker;
     private int collectedCount;
     private float objectiveTimer;
-    private bool completionRewardGranted;
+    private bool completionRewardGranted;    private AlliedRepairBase activeDefenseStation;
+    private AlliedDefenseZoneVisual activeDefenseVisual;
+    private bool alliedDefenseActive;
+    private bool defensePlayerInside;
+    private float defenseDuration;
 
-    public bool HasActiveObjective => activeObjective != null && activeObjective.objectiveType != SectorObjectiveType.None;
+
+    public bool HasActiveObjective => alliedDefenseActive || (activeObjective != null && activeObjective.objectiveType != SectorObjectiveType.None);
     public bool IsObjectiveCompleted { get; private set; }
 
     public float Progress01
@@ -47,6 +52,11 @@ public sealed class SectorObjectiveController : MonoBehaviour
             if (!HasActiveObjective)
             {
                 return 0f;
+            }
+
+            if (alliedDefenseActive)
+            {
+                return Mathf.Clamp01(objectiveTimer / Mathf.Max(0.1f, defenseDuration));
             }
 
             switch (activeObjective.objectiveType)
@@ -69,6 +79,12 @@ public sealed class SectorObjectiveController : MonoBehaviour
             if (!HasActiveObjective)
             {
                 return string.Empty;
+            }
+
+            if (alliedDefenseActive)
+            {
+                string state = defensePlayerInside ? "в зоне" : "войдите в зеленую зону";
+                return $"Защита станции: спасение экипажа {Mathf.RoundToInt(Progress01 * 100f)}% | {state} | осталось {Mathf.Max(0f, defenseDuration - objectiveTimer):0.0} сек";
             }
 
             switch (activeObjective.objectiveType)
@@ -146,9 +162,20 @@ public sealed class SectorObjectiveController : MonoBehaviour
         }
     }
 
-    public void Tick(float deltaTime)
+public void Tick(float deltaTime)
     {
-        if (!HasActiveObjective || IsObjectiveCompleted)
+        if (IsObjectiveCompleted)
+        {
+            return;
+        }
+
+        if (alliedDefenseActive)
+        {
+            UpdateAlliedDefense(deltaTime);
+            return;
+        }
+
+        if (!HasActiveObjective)
         {
             return;
         }
@@ -162,7 +189,7 @@ public sealed class SectorObjectiveController : MonoBehaviour
         }
     }
 
-    public void CleanupObjective()
+public void CleanupObjective()
     {
         for (int i = spawnedObjects.Count - 1; i >= 0; i--)
         {
@@ -175,6 +202,11 @@ public sealed class SectorObjectiveController : MonoBehaviour
         spawnedObjects.Clear();
         activeCollectibles.Clear();
         activeMarker = null;
+        activeDefenseVisual = null;
+        activeDefenseStation = null;
+        alliedDefenseActive = false;
+        defensePlayerInside = false;
+        defenseDuration = 0f;
         activeObjective = null;
         playerTransform = null;
         collectedCount = 0;
@@ -182,6 +214,99 @@ public sealed class SectorObjectiveController : MonoBehaviour
         completionRewardGranted = false;
         IsObjectiveCompleted = false;
     }
+
+public void BeginAlliedDefense(AlliedRepairBase station, Transform player)
+    {
+        CleanupObjective();
+        if (station == null || player == null)
+        {
+            if (warnWhenPlayerMissing)
+            {
+                Debug.LogWarning("SectorObjectiveController: режим защиты станции не запущен, потому что отсутствует станция или корабль игрока.", this);
+            }
+            return;
+        }
+
+        activeDefenseStation = station;
+        playerTransform = player;
+        alliedDefenseActive = true;
+        defenseDuration = station.CrewRescueDuration;
+        objectiveTimer = 0f;
+        SpawnAlliedDefenseZone(station);
+        Log("Режим защиты станции активирован: подлетите к станции и удерживайтесь в зоне.");
+    }
+
+    private void SpawnAlliedDefenseZone(AlliedRepairBase station)
+    {
+        Transform parent = objectiveRoot != null ? objectiveRoot : worldRoot;
+        if (parent == null)
+        {
+            return;
+        }
+
+        GameObject prefab = Resources.Load<GameObject>("VFX/Objective/AlliedDefenseZone");
+        GameObject zoneObject = prefab != null
+            ? Instantiate(prefab, station.transform.position, Quaternion.identity, parent)
+            : SpawnObjectiveObject("AlliedDefenseZone", station.transform.position, holdZoneColor);
+
+        if (zoneObject == null)
+        {
+            return;
+        }
+
+        zoneObject.name = "AlliedDefenseZone_" + station.name;
+        spawnedObjects.Add(zoneObject);
+        activeMarker = zoneObject.GetComponent<ObjectiveMarker>();
+        activeDefenseVisual = zoneObject.GetComponent<AlliedDefenseZoneVisual>();
+        if (activeDefenseVisual != null)
+        {
+            activeDefenseVisual.Configure(station.DefenseZoneRadius, defenseDuration);
+        }
+        else if (activeMarker != null)
+        {
+            activeMarker.SetRadius(station.DefenseZoneRadius);
+        }
+    }
+
+    private void UpdateAlliedDefense(float deltaTime)
+    {
+        if (activeDefenseStation == null || playerTransform == null)
+        {
+            return;
+        }
+
+        defensePlayerInside = activeDefenseStation.IsAlive &&
+            Vector2.Distance(playerTransform.position, activeDefenseStation.transform.position) <= activeDefenseStation.DefenseZoneRadius;
+
+        if (defensePlayerInside)
+        {
+            objectiveTimer = Mathf.Min(defenseDuration, objectiveTimer + Mathf.Max(0f, deltaTime));
+        }
+
+        activeDefenseVisual?.SetProgress(
+            Progress01,
+            Mathf.Max(0f, defenseDuration - objectiveTimer),
+            defensePlayerInside,
+            IsObjectiveCompleted);
+
+        if (objectiveTimer >= defenseDuration)
+        {
+            CompleteAlliedDefense();
+        }
+    }
+
+    private void CompleteAlliedDefense()
+    {
+        if (!alliedDefenseActive || IsObjectiveCompleted)
+        {
+            return;
+        }
+
+        IsObjectiveCompleted = true;
+        activeDefenseStation?.MarkCrewRescued();
+        Log("Экипаж станции эвакуирован. Станция защищена.");
+    }
+
 
     private void SpawnCollectibles()
     {
