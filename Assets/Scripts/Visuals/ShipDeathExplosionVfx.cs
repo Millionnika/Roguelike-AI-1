@@ -61,6 +61,7 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         flashObject.transform.localScale = Vector3.one * radius * 1.8f;
 
         CreateShipPartFragments(sourceTransform);
+        SpawnPhysicalSmoke();
 
         for (int i = 0; i < FragmentCount; i++)
         {
@@ -97,7 +98,7 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
 
             SpriteRenderer smoke = smokeObject.AddComponent<SpriteRenderer>();
             smoke.sprite = sprite;
-            smoke.color = new Color(0.16f, 0.2f, 0.24f, Random.Range(0.45f, 0.7f));
+            smoke.color = new Color(0.52f, 0.6f, 0.7f, Random.Range(0.56f, 0.82f));
             smoke.sortingOrder = 5199;
 
             smokePuffs[i] = smoke;
@@ -280,5 +281,18 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             TextureSize);
 
         return cachedParticleSprite;
+    }
+
+
+    private void SpawnPhysicalSmoke()
+    {
+        GameObject smokePrefab = Resources.Load<GameObject>("VFX/Combat/Ship_Destruction_Smoke");
+        if (smokePrefab == null)
+        {
+            return;
+        }
+
+        GameObject smoke = Instantiate(smokePrefab, transform.position, Quaternion.identity);
+        smoke.transform.localScale = Vector3.one * Mathf.Clamp(radius * 0.9f, 0.75f, 2.4f);
     }
 }
