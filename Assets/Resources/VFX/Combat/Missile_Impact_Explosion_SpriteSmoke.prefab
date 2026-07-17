@@ -34373,11 +34373,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   spriteRenderer: {fileID: 9100000004}
   frames:
-  - {fileID: 4039939313589634513, guid: d93a621908ccede4294c3461b55f0a11, type: 3}
-  - {fileID: -1613322609494825286, guid: d93a621908ccede4294c3461b55f0a11, type: 3}
-  - {fileID: 8020737710659618902, guid: d93a621908ccede4294c3461b55f0a11, type: 3}
-  - {fileID: 3935404518641307086, guid: d93a621908ccede4294c3461b55f0a11, type: 3}
-  - {fileID: 5075156159348711528, guid: d93a621908ccede4294c3461b55f0a11, type: 3}
+  - {fileID: 21300000, guid: a7c2d9e4f1b84a5e9c0d6f3b2e1a7c84, type: 3}
+  - {fileID: 21300000, guid: b8d3eaf502c95b6fad1e704c3f2b8d95, type: 3}
+  - {fileID: 21300000, guid: c9e4fb0613da6c7b8e2f815d4a3c9e06, type: 3}
+  - {fileID: 21300000, guid: d0f50c1724eb7d8c9f30826e5b4da017, type: 3}
+  - {fileID: 21300000, guid: e1a61d2835fc8e9da041937f6c5eb128, type: 3}
   duration: 0.62
   randomStartFrame: 1
   rotateFrames: 1
@@ -34410,7 +34410,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f1f6c8d5e4a741a7b3a907e1b55fb8b1, type: 2}
+  - {fileID: 2100000, guid: f2b72e39460d9faeb152a0487d6fc239, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -34433,7 +34433,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5320
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 4039939313589634513, guid: d93a621908ccede4294c3461b55f0a11, type: 3}
+  m_Sprite: {fileID: 21300000, guid: a7c2d9e4f1b84a5e9c0d6f3b2e1a7c84, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 0.82}
   m_FlipX: 0
   m_FlipY: 0
