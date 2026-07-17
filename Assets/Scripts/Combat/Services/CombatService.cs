@@ -128,13 +128,14 @@ internal sealed class CombatService : ICombatService
             TryActivateKamikazePhase(context, enemy);
             TryUseEliteSkill(context, enemy, playerPosition, deltaTime);
 
-            if (TryUpdateSectorPatrol(enemy, playerPosition, deltaTime))
-            {
-                continue;
-            }
+            bool isPatrolling = TryUpdateSectorPatrol(enemy, playerPosition, deltaTime);
 
             // Обновляем позицию и получаем фактическое перемещение
-            UpdateEnemyPosition(enemy, playerPosition, deltaTime, out Vector3 appliedDelta);
+            Vector3 appliedDelta = Vector3.zero;
+            if (!isPatrolling)
+            {
+                UpdateEnemyPosition(enemy, playerPosition, deltaTime, out appliedDelta);
+            }
 
             // Переход в режим облёта только если враг находится на желаемой дистанции (в пределах допуска)
             float distanceToPlayer = Vector3.Distance(enemy.Transform.position, playerPosition);
