@@ -60,8 +60,8 @@ MonoBehaviour:
   visualLocalScale: {x: 1, y: 1, z: 1}
   muzzleLocalPosition: {x: 0, y: 0.32, z: 0}
   muzzleLocalEulerAngles: {x: 0, y: 0, z: 0}
-  impactVfxPrefab: {fileID: 4656672596067251309, guid: c2f1b841607838d4190881ad51491908, type: 3}
-  impactVfxLifetime: 0.75
+  impactVfxPrefab: {fileID: 7620174630817986914, guid: 85df457d3ad0b5043a7bd69ea3fd6301, type: 3}
+  impactVfxLifetime: 0.78
   impactVfxScale: 1
   projectileTrailPrefab: {fileID: 792396472268591176, guid: 54e3331946633224d9cef4248b162aad, type: 3}
   projectileTrailScale: 1

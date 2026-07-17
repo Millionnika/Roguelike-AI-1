@@ -224,7 +224,7 @@ ParticleSystem:
       serializedVersion: 2
       minMaxState: 0
       minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 0.9, g: 0.95, b: 1, a: 0.96}
+      maxColor: {r: 0.44, g: 0.5, b: 0.58, a: 0.72}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -288,8 +288,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 1
-      minScalar: 0.5
+      scalar: 1.08
+      minScalar: 0.58
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -605,7 +605,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 90
+    maxNumParticles: 78
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -871,7 +871,7 @@ ParticleSystem:
     rateOverTime:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 10
+      scalar: 8
       minScalar: 10
       maxCurve:
         serializedVersion: 2
@@ -1046,7 +1046,7 @@ ParticleSystem:
         m_Curve:
         - serializedVersion: 3
           time: 0
-          value: 0.48
+          value: 0.58
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -1054,7 +1054,7 @@ ParticleSystem:
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
-          time: 0.35
+          time: 0.42
           value: 1
           inSlope: 0
           outSlope: 0
@@ -1064,7 +1064,7 @@ ParticleSystem:
           outWeight: 0
         - serializedVersion: 3
           time: 1
-          value: 1.55
+          value: 1.6
           inSlope: 0
           outSlope: 0
           tangentMode: 0
@@ -1376,9 +1376,9 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 1, g: 1, b: 1, a: 0}
-        key1: {r: 0.68, g: 0.76, b: 0.86, a: 0.94}
-        key2: {r: 0, g: 0, b: 0, a: 0.78}
+        key0: {r: 0.68, g: 0.74, b: 0.82, a: 0}
+        key1: {r: 0.25, g: 0.3, b: 0.38, a: 0.7}
+        key2: {r: 0, g: 0, b: 0, a: 0.46}
         key3: {r: 0, g: 0, b: 0, a: 0}
         key4: {r: 0, g: 0, b: 0, a: 0}
         key5: {r: 0, g: 0, b: 0, a: 0}
@@ -1393,8 +1393,8 @@ ParticleSystem:
         ctime6: 0
         ctime7: 0
         atime0: 0
-        atime1: 6554
-        atime2: 40632
+        atime1: 7864
+        atime2: 42598
         atime3: 65535
         atime4: 0
         atime5: 0
