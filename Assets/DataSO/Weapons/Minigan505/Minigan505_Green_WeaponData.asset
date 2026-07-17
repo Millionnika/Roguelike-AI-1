@@ -45,6 +45,21 @@ MonoBehaviour:
   requiredClass: 0
   icon: {fileID: -761887118410055393, guid: c4d375201ad035d418c8b02e2444571a, type: 3}
   visualPrefab: {fileID: 2610444728062856946, guid: bad5a5180ba2bb64d94043bb8b31a7a2, type: 3}
+  enemyProjectileVisualPrefab: {fileID: 0}
+  arcVisual:
+    enabled: 1
+    segments: 72
+    lineWidth: 0.03
+    color: {r: 0.5, g: 0.95, b: 1, a: 1}
+    alpha: 0.5
+    sortingOrder: 18
+  applySharedMountPose: 0
+  mountLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+  visualLocalScale: {x: 1, y: 1, z: 1}
+  muzzleLocalPosition: {x: 0, y: 0.32, z: 0}
+  muzzleLocalEulerAngles: {x: 0, y: 0, z: 0}
   impactVfxPrefab: {fileID: 4656672596067251309, guid: c2f1b841607838d4190881ad51491908, type: 3}
   impactVfxLifetime: 0.75
   impactVfxScale: 1
@@ -52,4 +67,7 @@ MonoBehaviour:
   projectileTrailScale: 1
   detachTrailOnDespawn: 1
   detachedTrailLifetime: 0.4
+  muzzleVfxPrefab: {fileID: 914153613977497305, guid: 972c6b5b1297f3a43a9561c556a52ade, type: 3}
+  muzzleVfxLifetime: 0.22
+  muzzleVfxScale: 1
   fireSound: {fileID: 8300000, guid: dc99562876f2ec5418ee2c9f86fed332, type: 3}

@@ -3,26 +3,51 @@ using UnityEngine;
 public sealed class ShipDeathExplosionVfx : MonoBehaviour
 {
     private const int TextureSize = 32;
-    private const int FragmentCount = 10;
-    private const float Lifetime = 0.48f;
+    private const int FragmentCount = 12;
+    private const int SmokePuffCount = 5;
+    private const float Lifetime = 0.82f;
     private static Sprite cachedParticleSprite;
 
     private readonly SpriteRenderer[] fragments = new SpriteRenderer[FragmentCount];
     private readonly Vector3[] velocities = new Vector3[FragmentCount];
     private readonly float[] angularSpeeds = new float[FragmentCount];
+    private readonly SpriteRenderer[] shipPartFragments = new SpriteRenderer[12];
+    private readonly Vector3[] shipPartVelocities = new Vector3[12];
+    private readonly float[] shipPartAngularSpeeds = new float[12];
+    private readonly SpriteRenderer[] smokePuffs = new SpriteRenderer[SmokePuffCount];
+    private readonly Vector3[] smokeVelocities = new Vector3[SmokePuffCount];
+    private readonly float[] smokeScales = new float[SmokePuffCount];
+
     private SpriteRenderer flashRenderer;
     private float elapsed;
     private float radius;
+    private int shipPartCount;
 
     public static void Spawn(Vector3 position, float visualRadius)
+    {
+        SpawnInternal(position, visualRadius, null);
+    }
+
+    public static void Spawn(Transform sourceTransform, float visualRadius)
+    {
+        if (sourceTransform == null)
+        {
+            Spawn(Vector3.zero, visualRadius);
+            return;
+        }
+
+        SpawnInternal(sourceTransform.position, visualRadius, sourceTransform);
+    }
+
+    private static void SpawnInternal(Vector3 position, float visualRadius, Transform sourceTransform)
     {
         GameObject effectObject = new GameObject("ShipDeathExplosionVfx");
         effectObject.transform.position = new Vector3(position.x, position.y, -0.6f);
         ShipDeathExplosionVfx effect = effectObject.AddComponent<ShipDeathExplosionVfx>();
-        effect.Initialize(visualRadius);
+        effect.Initialize(visualRadius, sourceTransform);
     }
 
-    private void Initialize(float visualRadius)
+    private void Initialize(float visualRadius, Transform sourceTransform)
     {
         radius = Mathf.Clamp(visualRadius, 0.45f, 2.4f);
         Sprite sprite = GetParticleSprite();
@@ -35,9 +60,11 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         flashRenderer.sortingOrder = 5200;
         flashObject.transform.localScale = Vector3.one * radius * 1.8f;
 
+        CreateShipPartFragments(sourceTransform);
+
         for (int i = 0; i < FragmentCount; i++)
         {
-            float angle = i * Mathf.PI * 2f / FragmentCount;
+            float angle = i * Mathf.PI * 2f / FragmentCount + Random.Range(-0.12f, 0.12f);
             Vector3 direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
 
             GameObject fragmentObject = new GameObject("Fragment_" + i);
@@ -55,8 +82,93 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
 
             fragments[i] = fragment;
             velocities[i] = direction * Random.Range(radius * 2.2f, radius * 4.2f);
-            angularSpeeds[i] = Random.Range(-260f, 260f);
+            angularSpeeds[i] = Random.Range(-360f, 360f);
         }
+
+        for (int i = 0; i < SmokePuffCount; i++)
+        {
+            GameObject smokeObject = new GameObject("SmokePuff_" + i);
+            smokeObject.transform.SetParent(transform, false);
+            smokeObject.transform.localPosition = new Vector3(
+                Random.Range(-radius, radius) * 0.35f,
+                Random.Range(-radius, radius) * 0.35f,
+                0f);
+            smokeObject.transform.localScale = Vector3.one * Random.Range(radius * 0.24f, radius * 0.52f);
+
+            SpriteRenderer smoke = smokeObject.AddComponent<SpriteRenderer>();
+            smoke.sprite = sprite;
+            smoke.color = new Color(0.16f, 0.2f, 0.24f, Random.Range(0.45f, 0.7f));
+            smoke.sortingOrder = 5199;
+
+            smokePuffs[i] = smoke;
+            smokeVelocities[i] = new Vector3(
+                Random.Range(-radius, radius) * 0.55f,
+                Random.Range(-radius, radius) * 0.55f,
+                0f);
+            smokeScales[i] = smokeObject.transform.localScale.x;
+        }
+    }
+
+    private void CreateShipPartFragments(Transform sourceTransform)
+    {
+        if (sourceTransform == null)
+        {
+            return;
+        }
+
+        SpriteRenderer[] sourceRenderers = sourceTransform.GetComponentsInChildren<SpriteRenderer>(true);
+        for (int i = 0; i < sourceRenderers.Length && shipPartCount < shipPartFragments.Length; i++)
+        {
+            SpriteRenderer source = sourceRenderers[i];
+            if (!IsShipPartRenderer(source))
+            {
+                continue;
+            }
+
+            GameObject partObject = new GameObject("ShipPart_" + shipPartCount);
+            partObject.transform.SetParent(transform, false);
+            partObject.transform.localPosition = source.transform.position - transform.position;
+            partObject.transform.localRotation = source.transform.rotation;
+            partObject.transform.localScale = source.transform.lossyScale * Random.Range(0.86f, 1.04f);
+
+            SpriteRenderer part = partObject.AddComponent<SpriteRenderer>();
+            part.sprite = source.sprite;
+            part.color = source.color;
+            part.flipX = source.flipX;
+            part.flipY = source.flipY;
+            part.drawMode = source.drawMode;
+            part.size = source.size;
+            part.sortingLayerID = source.sortingLayerID;
+            part.sortingOrder = 5202 + source.sortingOrder;
+            part.sharedMaterial = source.sharedMaterial;
+
+            Vector2 offset = Random.insideUnitCircle;
+            if (offset.sqrMagnitude <= 0.0001f)
+            {
+                offset = Vector2.right;
+            }
+
+            shipPartFragments[shipPartCount] = part;
+            shipPartVelocities[shipPartCount] = new Vector3(offset.x, offset.y, 0f) *
+                                                 Random.Range(radius * 1.2f, radius * 2.8f);
+            shipPartAngularSpeeds[shipPartCount] = Random.Range(-260f, 260f);
+            shipPartCount++;
+        }
+    }
+
+    private static bool IsShipPartRenderer(SpriteRenderer renderer)
+    {
+        if (renderer == null || renderer.sprite == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy)
+        {
+            return false;
+        }
+
+        string name = renderer.name;
+        return name.IndexOf("aura", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+               name.IndexOf("shield", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+               name.IndexOf("thruster", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+               name.IndexOf("engine_fire", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+               name.IndexOf("target", System.StringComparison.OrdinalIgnoreCase) < 0;
     }
 
     private void Update()
@@ -88,6 +200,41 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             Color color = fragment.color;
             color.a = alpha;
             fragment.color = color;
+        }
+
+        for (int i = 0; i < shipPartCount; i++)
+        {
+            SpriteRenderer part = shipPartFragments[i];
+            if (part == null)
+            {
+                continue;
+            }
+
+            part.transform.localPosition += shipPartVelocities[i] * Time.deltaTime;
+            part.transform.Rotate(0f, 0f, shipPartAngularSpeeds[i] * Time.deltaTime);
+
+            Color color = part.color;
+            color.a = alpha;
+            part.color = color;
+        }
+
+        for (int i = 0; i < smokePuffs.Length; i++)
+        {
+            SpriteRenderer smoke = smokePuffs[i];
+            if (smoke == null)
+            {
+                continue;
+            }
+
+            smoke.transform.localPosition += smokeVelocities[i] * Time.deltaTime;
+            float smokeProgress = Mathf.Clamp01(t * 1.15f);
+            float pulse = Mathf.Sin(smokeProgress * Mathf.PI) * 0.35f;
+            float scale = smokeScales[i] * (1f + smokeProgress * 1.4f + pulse);
+            smoke.transform.localScale = Vector3.one * scale;
+
+            Color smokeColor = smoke.color;
+            smokeColor.a = Mathf.Lerp(smokeColor.a, 0f, smokeProgress);
+            smoke.color = smokeColor;
         }
 
         if (t >= 1f)

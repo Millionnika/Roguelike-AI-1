@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: l_Laser_WeaponData
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDataSO
   fireMode: 2
+  rarity: 0
   damageProfile: {fileID: 0}
   damage: 2
   cooldown: 1.9
@@ -28,6 +29,8 @@ MonoBehaviour:
   projectileVisualScale: 0.16
   missileTurnSpeed: 240
   missileSeekRadius: 18
+  missileExplosionRadius: 0
+  missileExplosionEdgeDamageMultiplier: 0.5
   missileWobbleAmplitude: 0.08
   missileWobbleFrequency: 8
   missileAcceleration: 0.6
@@ -43,11 +46,28 @@ MonoBehaviour:
   icon: {fileID: 7811212676235371354, guid: af8fedabb74c12546a1dd9ef201a8ab6, type: 3}
   visualPrefab: {fileID: 658024884894187045, guid: 7f210feeba566b644b0afdcfceba0718, type: 3}
   enemyProjectileVisualPrefab: {fileID: 5364176229209357493, guid: 9790e3270f75aef4eb4433106add042d, type: 3}
-  impactVfxPrefab: {fileID: 0}
+  arcVisual:
+    enabled: 1
+    segments: 72
+    lineWidth: 0.03
+    color: {r: 0.5, g: 0.95, b: 1, a: 1}
+    alpha: 0.5
+    sortingOrder: 18
+  applySharedMountPose: 0
+  mountLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+  visualLocalScale: {x: 1, y: 1, z: 1}
+  muzzleLocalPosition: {x: 0, y: 0.32, z: 0}
+  muzzleLocalEulerAngles: {x: 0, y: 0, z: 0}
+  impactVfxPrefab: {fileID: 4656672596067251309, guid: c2f1b841607838d4190881ad51491908, type: 3}
   impactVfxLifetime: 0.75
   impactVfxScale: 1
   projectileTrailPrefab: {fileID: 0}
   projectileTrailScale: 1
   detachTrailOnDespawn: 1
   detachedTrailLifetime: 0.4
+  muzzleVfxPrefab: {fileID: 914153613977497305, guid: 972c6b5b1297f3a43a9561c556a52ade, type: 3}
+  muzzleVfxLifetime: 0.22
+  muzzleVfxScale: 1
   fireSound: {fileID: 8300000, guid: ceeaff5547355914e9e706f04ba99163, type: 3}

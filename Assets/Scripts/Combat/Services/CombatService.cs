@@ -1021,11 +1021,91 @@ internal sealed class CombatService : ICombatService
 
         if (firedAny)
         {
+            SpawnMuzzleVfx(weapon);
             context.PlayWeaponShot?.Invoke(weapon.Data, weapon.GetMuzzlePosition(), ownerFaction);
         }
 
         return firedAny;
     }
+    private static void SpawnImpactVfx(WeaponDataSO weaponData, Vector2 hitPoint, Vector2 direction)
+    {
+        if (weaponData == null || weaponData.impactVfxPrefab == null)
+        {
+            return;
+        }
+
+        Quaternion rotation = direction.sqrMagnitude > 0.0001f
+            ? Quaternion.FromToRotation(Vector3.up, direction)
+            : Quaternion.identity;
+        GameObject effectObject = UnityEngine.Object.Instantiate(
+            weaponData.impactVfxPrefab,
+            new Vector3(hitPoint.x, hitPoint.y, 0f),
+            rotation);
+        if (effectObject == null)
+        {
+            return;
+        }
+
+        effectObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weaponData.impactVfxScale);
+        ParticleSystem[] particleSystems = effectObject.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < particleSystems.Length; i++)
+        {
+            if (particleSystems[i] != null)
+            {
+                particleSystems[i].Play(true);
+            }
+        }
+
+        float lifetime = weaponData.impactVfxLifetime;
+        if (lifetime <= 0f)
+        {
+            lifetime = 0.35f;
+        }
+
+        UnityEngine.Object.Destroy(effectObject, lifetime);
+    }
+
+    private static void SpawnMuzzleVfx(WeaponInstance weapon)
+    {
+        if (weapon == null || weapon.Data == null || weapon.Data.muzzleVfxPrefab == null)
+        {
+            return;
+        }
+
+        Vector3 position = weapon.GetMuzzlePosition();
+        Vector2 direction = weapon.GetForwardDirection();
+        Quaternion rotation = direction.sqrMagnitude > 0.0001f
+            ? Quaternion.FromToRotation(Vector3.up, direction)
+            : Quaternion.identity;
+
+        GameObject effectObject = UnityEngine.Object.Instantiate(
+            weapon.Data.muzzleVfxPrefab,
+            position,
+            rotation);
+        if (effectObject == null)
+        {
+            return;
+        }
+
+        effectObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weapon.Data.muzzleVfxScale);
+        ParticleSystem[] particleSystems = effectObject.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < particleSystems.Length; i++)
+        {
+            if (particleSystems[i] != null)
+            {
+                particleSystems[i].Play(true);
+            }
+        }
+
+        float lifetime = weapon.Data.muzzleVfxLifetime;
+        if (lifetime <= 0f)
+        {
+            lifetime = 0.25f;
+        }
+
+        UnityEngine.Object.Destroy(effectObject, lifetime);
+    }
+
     private bool SpawnProjectile(
         CombatUpdateContext context,
         WeaponInstance weapon,
@@ -1276,6 +1356,7 @@ internal sealed class CombatService : ICombatService
                 direction: shotDirection);
 
             damageable.TakeDamage(info);
+            SpawnImpactVfx(weapon.Data, hits[i].point, shotDirection);
             if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan damage applied to {collider.name}: {shotDamage:0.##}");
 
             if (ownerFaction == CombatFaction.Enemy)
@@ -1469,7 +1550,7 @@ internal sealed class CombatService : ICombatService
         context.Player.AddExperience(playerReward);
         if (enemy.Transform != null)
         {
-            ShipDeathExplosionVfx.Spawn(enemy.Transform.position, ResolveEnemyVisualRadius(enemy));
+            ShipDeathExplosionVfx.Spawn(enemy.Transform, ResolveEnemyVisualRadius(enemy));
             context.SpawnScrapPickup?.Invoke(enemy.Transform.position, enemy);
         }
         context.Enemies.Remove(enemy);

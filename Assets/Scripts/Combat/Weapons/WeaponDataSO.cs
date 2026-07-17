@@ -137,8 +137,16 @@ public sealed class WeaponDataSO : ScriptableObject
     [Tooltip("Сколько секунд отделённый след живёт после исчезновения снаряда.")]
     [Min(0f)] public float detachedTrailLifetime = 0.4f;
 
-    [Header("Звук")]
-    [Tooltip("Звуковой клип выстрела.")]
+    [Header("Shot VFX")]
+    [Tooltip("Physical prefab spawned at the weapon muzzle when this weapon fires.")]
+    public GameObject muzzleVfxPrefab;
+    [Tooltip("How long the muzzle effect remains in the scene.")]
+    [Min(0f)] public float muzzleVfxLifetime = 0.22f;
+    [Tooltip("Scale applied to the muzzle effect prefab.")]
+    [Min(0.01f)] public float muzzleVfxScale = 1f;
+
+    [Header("Sound")]
+    [Tooltip("Audio clip played when this weapon fires.")]
     public AudioClip fireSound;
 
     private void OnValidate()
@@ -156,6 +164,8 @@ public sealed class WeaponDataSO : ScriptableObject
         impactVfxScale = Mathf.Max(0.01f, impactVfxScale);
         projectileTrailScale = Mathf.Max(0.01f, projectileTrailScale);
         detachedTrailLifetime = Mathf.Max(0f, detachedTrailLifetime);
+        muzzleVfxLifetime = Mathf.Max(0f, muzzleVfxLifetime);
+        muzzleVfxScale = Mathf.Max(0.01f, muzzleVfxScale);
         arcVisual ??= new WeaponArcVisualSettings();
         arcVisual.ClampValues();
         if (visualLocalScale.x <= 0.0001f || visualLocalScale.y <= 0.0001f || visualLocalScale.z <= 0.0001f)
