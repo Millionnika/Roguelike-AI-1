@@ -63,7 +63,7 @@ MonoBehaviour:
   impactVfxPrefab: {fileID: 7620174630817986914, guid: 2f70f4e21c88440d91a0b80a2743d97a, type: 3}
   impactVfxLifetime: 0.62
   impactVfxScale: 0.45
-  projectileTrailPrefab: {fileID: 792396472268591176, guid: 54e3331946633224d9cef4248b162aad, type: 3}
+  projectileTrailPrefab: {fileID: 9300000001, guid: c7a5f4e2b8d9401aa67e3c9f12d5b8a0, type: 3}
   projectileTrailScale: 1
   detachTrailOnDespawn: 1
   detachedTrailLifetime: 0.5

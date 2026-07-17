@@ -501,6 +501,12 @@ public sealed class ProjectileBehaviour : MonoBehaviour
 
     private void SpawnMissileExplosionVfx(Vector2 hitPoint)
     {
+        // Physical missile impact prefabs own the visual now. Keep the procedural fallback only for legacy DataSO entries.
+        if (impactVfxPrefab != null)
+        {
+            return;
+        }
+
         MissileExplosionVfx.Spawn(hitPoint, missileExplosionRadius);
     }
 
@@ -522,6 +528,11 @@ public sealed class ProjectileBehaviour : MonoBehaviour
 
     private void AttachProjectileTrail()
     {
+        if (projectileTrailPrefab == null || !isActiveAndEnabled || gameObject == null)
+        {
+            return;
+        }
+
         if (projectileTrailPrefab == null)
         {
             return;
@@ -564,9 +575,12 @@ public sealed class ProjectileBehaviour : MonoBehaviour
 
         if (allowDetach && detachTrailOnDespawn && detachedTrailLifetime > 0f)
         {
-            trailTransform.SetParent(null, true);
+            // Sprite puffs are already world-space instances; avoid reparenting a trail during destruction.
             StopTrailEmission(trailTransform.gameObject, false);
-            Destroy(trailTransform.gameObject, detachedTrailLifetime);
+            if (trailTransform.gameObject != null)
+            {
+                Destroy(trailTransform.gameObject, detachedTrailLifetime);
+            }
             return;
         }
 
@@ -629,6 +643,20 @@ public sealed class ProjectileBehaviour : MonoBehaviour
 
     private static void StopTrailEmission(GameObject trailObject, bool clearTrailRenderer)
     {
+        if (trailObject == null)
+        {
+            return;
+        }
+
+        MissileSpriteSmokeTrail[] spriteSmokeTrails = trailObject.GetComponentsInChildren<MissileSpriteSmokeTrail>(true);
+        for (int i = 0; i < spriteSmokeTrails.Length; i++)
+        {
+            if (spriteSmokeTrails[i] != null)
+            {
+                spriteSmokeTrails[i].StopEmission();
+            }
+        }
+
         ParticleSystem[] particleSystems = trailObject.GetComponentsInChildren<ParticleSystem>(true);
         for (int i = 0; i < particleSystems.Length; i++)
         {

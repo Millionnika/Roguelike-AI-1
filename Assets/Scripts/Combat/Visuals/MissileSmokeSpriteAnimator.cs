@@ -5,10 +5,12 @@ public sealed class MissileSmokeSpriteAnimator : MonoBehaviour
 {
     [Header("Animation")]
     [SerializeField] private SpriteRenderer spriteRenderer;
+    [SerializeField] private Transform spriteTransform;
     [SerializeField] private Sprite[] frames;
     [SerializeField, Min(0.05f)] private float duration = 0.62f;
     [SerializeField] private bool randomStartFrame = true;
     [SerializeField] private bool rotateFrames = true;
+    [SerializeField] private bool destroyOnComplete;
 
     [Header("Look")]
     [SerializeField] private Color tint = new Color(1f, 1f, 1f, 0.72f);
@@ -23,6 +25,11 @@ public sealed class MissileSmokeSpriteAnimator : MonoBehaviour
         if (spriteRenderer == null)
         {
             spriteRenderer = GetComponentInChildren<SpriteRenderer>(true);
+        }
+
+        if (spriteTransform == null)
+        {
+            spriteTransform = spriteRenderer != null ? spriteRenderer.transform : transform;
         }
 
         initialRotation = Random.Range(0f, 360f);
@@ -43,7 +50,7 @@ public sealed class MissileSmokeSpriteAnimator : MonoBehaviour
         float normalizedTime = Mathf.Clamp01(elapsed / Mathf.Max(0.05f, duration));
         int frameIndex = Mathf.Min(frames.Length - 1, Mathf.FloorToInt(normalizedTime * frames.Length));
         spriteRenderer.sprite = frames[frameIndex];
-        transform.localPosition = -spriteRenderer.sprite.bounds.center;
+        spriteTransform.localPosition = -spriteRenderer.sprite.bounds.center;
 
         Color color = tint;
         color.a = tint.a * (1f - normalizedTime) * (0.9f + 0.1f * Mathf.Sin(normalizedTime * Mathf.PI));
@@ -59,6 +66,10 @@ public sealed class MissileSmokeSpriteAnimator : MonoBehaviour
         if (elapsed >= duration)
         {
             enabled = false;
+            if (destroyOnComplete)
+            {
+                Destroy(gameObject);
+            }
         }
     }
 }
