@@ -62,7 +62,7 @@ MonoBehaviour:
   muzzleLocalEulerAngles: {x: 0, y: 0, z: 0}
   impactVfxPrefab: {fileID: 6965401620985072296, guid: 196dc8fcef30fdf449719cf1d3d9266d, type: 3}
   impactVfxLifetime: 0.75
-  impactVfxScale: 1
+  impactVfxScale: 0.5
   projectileTrailPrefab: {fileID: 0}
   projectileTrailScale: 1
   detachTrailOnDespawn: 1
