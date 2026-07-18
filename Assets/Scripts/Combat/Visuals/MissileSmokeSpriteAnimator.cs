@@ -39,7 +39,14 @@ public sealed class MissileSmokeSpriteAnimator : MonoBehaviour
         }
     }
 
-    private void Update()
+private void OnEnable()
+    {
+        // Apply a frame immediately when the puff is instantiated or reused from a pool.
+        ApplyVisualState();
+    }
+
+
+private void Update()
     {
         if (spriteRenderer == null || frames == null || frames.Length == 0)
         {
@@ -48,9 +55,40 @@ public sealed class MissileSmokeSpriteAnimator : MonoBehaviour
 
         elapsed += Time.deltaTime;
         float normalizedTime = Mathf.Clamp01(elapsed / Mathf.Max(0.05f, duration));
+        ApplyVisualState(normalizedTime);
+
+        if (elapsed >= duration)
+        {
+            enabled = false;
+            if (destroyOnComplete)
+            {
+                Destroy(gameObject);
+            }
+        }
+    }
+
+private void ApplyVisualState()
+    {
+        float normalizedTime = Mathf.Clamp01(elapsed / Mathf.Max(0.05f, duration));
+        ApplyVisualState(normalizedTime);
+    }
+
+    private void ApplyVisualState(float normalizedTime)
+    {
+        if (spriteRenderer == null || frames == null || frames.Length == 0 || spriteTransform == null)
+        {
+            return;
+        }
+
         int frameIndex = Mathf.Min(frames.Length - 1, Mathf.FloorToInt(normalizedTime * frames.Length));
-        spriteRenderer.sprite = frames[frameIndex];
-        spriteTransform.localPosition = -spriteRenderer.sprite.bounds.center;
+        Sprite frame = frames[frameIndex];
+        if (frame == null)
+        {
+            return;
+        }
+
+        spriteRenderer.sprite = frame;
+        spriteTransform.localPosition = -frame.bounds.center;
 
         Color color = tint;
         color.a = tint.a * (1f - normalizedTime) * (0.9f + 0.1f * Mathf.Sin(normalizedTime * Mathf.PI));
@@ -62,14 +100,6 @@ public sealed class MissileSmokeSpriteAnimator : MonoBehaviour
         {
             transform.localRotation = Quaternion.Euler(0f, 0f, initialRotation + normalizedTime * 28f);
         }
-
-        if (elapsed >= duration)
-        {
-            enabled = false;
-            if (destroyOnComplete)
-            {
-                Destroy(gameObject);
-            }
-        }
     }
+
 }
