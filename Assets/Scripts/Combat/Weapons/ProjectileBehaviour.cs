@@ -527,38 +527,27 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     }
 
 private void AttachProjectileTrail()
+{
+    if (projectileTrailPrefab == null || !isActiveAndEnabled || gameObject == null)
     {
-        // Missile DataSO clones can lose the prefab reference during runtime setup.
-        // Resolve the authored physical VFX as a guaranteed fallback for every missile.
-        if (weaponData != null && weaponData.fireMode == FireMode.Missile)
-        {
-            GameObject authoredMissileTrail = Resources.Load<GameObject>("VFX/Combat/Missile_SmokeTrail_SpriteFrames_v0_6_188");
-            if (authoredMissileTrail != null)
-            {
-                projectileTrailPrefab = authoredMissileTrail;
-            }
-        }
-
-        if (projectileTrailPrefab == null || !isActiveAndEnabled || gameObject == null)
-        {
-            return;
-        }
-
-        GameObject trailObject = Instantiate(projectileTrailPrefab, transform);
-        if (trailObject == null)
-        {
-            return;
-        }
-
-        runtimeTrailInstance = trailObject.transform;
-        runtimeTrailInstance.name = RuntimeTrailName;
-        runtimeTrailInstance.localPosition = Vector3.zero;
-        runtimeTrailInstance.localRotation = Quaternion.identity;
-        runtimeTrailInstance.localScale = Vector3.one * projectileTrailScale;
-
-        DisableTrailGameplayComponents(trailObject);
-        RestartTrailVisuals(trailObject);
+        return;
     }
+
+    GameObject trailObject = Instantiate(projectileTrailPrefab, transform);
+    if (trailObject == null)
+    {
+        return;
+    }
+
+    runtimeTrailInstance = trailObject.transform;
+    runtimeTrailInstance.name = RuntimeTrailName;
+    runtimeTrailInstance.localPosition = Vector3.zero;
+    runtimeTrailInstance.localRotation = Quaternion.identity;
+    runtimeTrailInstance.localScale = Vector3.one * projectileTrailScale;
+
+    DisableTrailGameplayComponents(trailObject);
+    RestartTrailVisuals(trailObject);
+}
 
     private void CleanupProjectileTrail(bool allowDetach)
     {

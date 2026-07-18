@@ -1076,7 +1076,7 @@ PrefabInstance:
     - target: {fileID: 1497960734882485075, guid: a7799cfe9d658024ba8b1156e2a688f8, type: 3}
       propertyPath: shieldMaterial
       value: 
-      objectReference: {fileID: 2100000, guid: 71a9d536da93c3e4e83865c153fe07dc, type: 2}
+      objectReference: {fileID: 2100000, guid: dedec5b9f0e0de743a18f8f4cf3b5caa, type: 2}
     - target: {fileID: 1497960734882485075, guid: a7799cfe9d658024ba8b1156e2a688f8, type: 3}
       propertyPath: shieldRenderer
       value: 

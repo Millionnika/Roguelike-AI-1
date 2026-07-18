@@ -255,12 +255,6 @@ public sealed class ShipThrusterEffect : MonoBehaviour
                 RemoveGeneratedChild(anchors[i], FallbackChildName);
             }
 
-            if (!missingPrefabWarningLogged)
-            {
-                Debug.LogWarning("Engine VFX Prefab не назначен в ShipDataSO. Эффект двигателя не будет создан.", this);
-                missingPrefabWarningLogged = true;
-            }
-
             return;
         }
 

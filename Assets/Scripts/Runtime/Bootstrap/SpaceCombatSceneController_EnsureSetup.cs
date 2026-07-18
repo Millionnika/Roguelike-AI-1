@@ -771,9 +771,6 @@ public partial class SpaceCombatSceneController
             alliedStationNames.AddRange(new[] { "Атлас", "Маяк", "Орион", "Северный Предел", "Гелиос" });
         }
         backgroundLayers ??= new List<BackgroundLayerConfig>();
-        if (shieldHitMaterial == null)
-        {
-            shieldHitMaterial = Resources.Load<Material>("Materials/ShieldHit_SG");
-        }
+        shieldHitMaterial = Resources.Load<Material>("Materials/ShieldHit_Sprite_Unlit");
     }
 }

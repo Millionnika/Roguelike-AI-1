@@ -38813,7 +38813,7 @@ MonoBehaviour:
   guaranteedFirstKillModuleDrops: []
   guaranteedFirstKillModulePickupPrefab: {fileID: 494221603881980090, guid: ad1078704715aef4ea39f9080d6f5bb1, type: 3}
   sectorObjectiveController: {fileID: 675292953}
-  shieldHitMaterial: {fileID: 2100000, guid: 71a9d536da93c3e4e83865c153fe07dc, type: 2}
+  shieldHitMaterial: {fileID: 2100000, guid: dedec5b9f0e0de743a18f8f4cf3b5caa, type: 2}
   startDirectlyFromExternalMenu: 0
   mainMenuSceneName: MainMenuScene
   combatSceneReferences: {fileID: 675292952}
@@ -39289,7 +39289,7 @@ MonoBehaviour:
   eliteSkillDamageMultiplier: 1.1
   eliteDronePrefab: {fileID: 2885262006346620227, guid: b349f3e4621377d40bfecfd83e2210e6, type: 3}
   eliteE1Prefab: {fileID: 6108330163898776736, guid: d77555cdc905bea4688cb74db1d8ce29, type: 3}
-  shieldHitMaterial: {fileID: 2100000, guid: 71a9d536da93c3e4e83865c153fe07dc, type: 2}
+  shieldHitMaterial: {fileID: 2100000, guid: dedec5b9f0e0de743a18f8f4cf3b5caa, type: 2}
   shieldImpactSprite: {fileID: 0}
 --- !u!114 &675292973
 MonoBehaviour:
@@ -89646,7 +89646,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShipShieldVisual
   shieldRenderer: {fileID: 1393178547}
-  shieldMaterial: {fileID: 2100000, guid: 71a9d536da93c3e4e83865c153fe07dc, type: 2}
+  shieldMaterial: {fileID: 2100000, guid: dedec5b9f0e0de743a18f8f4cf3b5caa, type: 2}
   impactSprite: {fileID: 1942262846362446627, guid: 4d8bf4247624e9f47b0baee3920bf946, type: 3}
   baseColor: {r: 0.61209506, g: 0.82064027, b: 0.990566, a: 0.13333334}
   readBaseColorFromRenderer: 1
@@ -89692,7 +89692,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 71a9d536da93c3e4e83865c153fe07dc, type: 2}
+  - {fileID: 2100000, guid: dedec5b9f0e0de743a18f8f4cf3b5caa, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
