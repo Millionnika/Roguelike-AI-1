@@ -80,7 +80,7 @@ MonoBehaviour:
   repairAuraFollowOwner: 1
   targetArcAlphaMultiplier: 0.06
   targetArcColor: {r: 0.72, g: 0.76, b: 0.8, a: 1}
-  engineVfxPrefab: {fileID: 2595350388095881943, guid: 78f96d43fa17abc429a9a033cb567221, type: 3}
+  engineVfxPrefab: {fileID: 0}
   engineIdleEmissionRate: 2
   engineMovingEmissionRate: 60
   engineAfterburnerEmissionMultiplier: 2
