@@ -248,11 +248,11 @@ MonoBehaviour:
   rescueText: {fileID: 3649776651568521008}
   timerText: {fileID: 3953979508510691971}
   radius: 7.5
-  inactiveFillColor: {r: 0.1, g: 0.8, b: 0.42, a: 0.1}
-  activeFillColor: {r: 0.2, g: 1, b: 0.55, a: 0.24}
-  ringColor: {r: 0.2, g: 1, b: 0.55, a: 0.8}
-  warningRingColor: {r: 1, g: 0.62, b: 0.18, a: 0.9}
-  completedRingColor: {r: 0.35, g: 0.95, b: 1, a: 0.95}
+  inactiveFillColor: {r: 0.1, g: 0.8, b: 0.42, a: 0.08}
+  activeFillColor: {r: 0.2, g: 1, b: 0.55, a: 0.192}
+  ringColor: {r: 0.2, g: 1, b: 0.55, a: 0.64}
+  warningRingColor: {r: 1, g: 0.62, b: 0.18, a: 0.72}
+  completedRingColor: {r: 0.35, g: 0.95, b: 1, a: 0.76}
   pulseSpeed: 2.4
   pulseAmount: 0.06
 --- !u!1 &2739241404437171787
