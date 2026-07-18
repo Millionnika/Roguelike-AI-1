@@ -112,7 +112,7 @@ private void Update()
         }
     }
 
-    private void ApplyMeteorContactDamage()
+private void ApplyMeteorContactDamage()
     {
         if (meteorDamage <= 0f || meteorites.Count == 0)
         {
@@ -120,33 +120,32 @@ private void Update()
         }
 
         ShipDamageReceiver[] receivers = FindObjectsOfType<ShipDamageReceiver>(true);
-        ShipDamageReceiver resolvedPlayer = playerDamageReceiver;
-        if (resolvedPlayer == null)
+        for (int meteorIndex = meteorites.Count - 1; meteorIndex >= 0; meteorIndex--)
         {
-            for (int i = 0; i < receivers.Length; i++)
+            Transform meteor = meteorites[meteorIndex];
+            if (meteor == null)
             {
-                if (receivers[i] != null && receivers[i].Faction == CombatFaction.Player)
-                {
-                    resolvedPlayer = receivers[i];
-                    break;
-                }
+                meteorites.RemoveAt(meteorIndex);
+                continue;
             }
-        }
 
-        if (resolvedPlayer != null)
-        {
-            TryDamageReceiver(resolvedPlayer, meteorPlayerContactRadius);
-        }
-
-        for (int receiverIndex = 0; receiverIndex < receivers.Length; receiverIndex++)
-        {
-            ShipDamageReceiver receiver = receivers[receiverIndex];
-            if (receiver == null || receiver == resolvedPlayer)
+            ShipDamageReceiver hitReceiver = FindMeteorHitReceiver(meteor, receivers);
+            if (hitReceiver == null)
             {
                 continue;
             }
 
-            TryDamageReceiver(receiver, meteorContactRadius);
+            Vector2 direction = (hitReceiver.transform.position - meteor.position).normalized;
+            hitReceiver.TakeDamage(new DamageInfo
+            {
+                Amount = meteorDamage,
+                SourceFaction = CombatFaction.Neutral,
+                Source = gameObject,
+                HitPoint = hitReceiver.transform.position,
+                Direction = direction.sqrMagnitude > 0.0001f ? direction : Vector2.up
+            });
+
+            ScatterMeteor(meteor);
         }
 
         for (int meteorIndex = 0; meteorIndex < meteorites.Count; meteorIndex++)
@@ -211,6 +210,82 @@ private void Update()
         }
     }
 
+private ShipDamageReceiver FindMeteorHitReceiver(Transform meteor, ShipDamageReceiver[] receivers)
+    {
+        if (meteor == null || receivers == null)
+        {
+            return null;
+        }
+
+        ShipDamageReceiver nearest = null;
+        float nearestDistance = float.MaxValue;
+        for (int i = 0; i < receivers.Length; i++)
+        {
+            ShipDamageReceiver receiver = receivers[i];
+            if (receiver == null || !receiver.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            float radius = receiver.Faction == CombatFaction.Player ? meteorPlayerContactRadius : meteorContactRadius;
+            float directDistance = Vector2.Distance(meteor.position, receiver.transform.position);
+            float pathDistance = directDistance;
+            if (meteorDamageStartPositions.TryGetValue(meteor, out Vector3 start))
+            {
+                pathDistance = DistanceToSegment(receiver.transform.position, start, meteor.position);
+            }
+
+            float hitDistance = Mathf.Min(directDistance, pathDistance);
+            if (hitDistance > Mathf.Max(0.1f, radius) || hitDistance >= nearestDistance)
+            {
+                continue;
+            }
+
+            nearest = receiver;
+            nearestDistance = hitDistance;
+        }
+
+        return nearest;
+    }
+
+    private void ScatterMeteor(Transform meteor)
+    {
+        if (meteor == null)
+        {
+            return;
+        }
+
+        Vector3 position = meteor.position;
+        meteorites.Remove(meteor);
+        meteorDamageStartPositions.Remove(meteor);
+        Destroy(meteor.gameObject);
+
+        GameObject fragmentPrefab = Resources.Load<GameObject>("VFX/Sector/MeteorFragment_Sprite");
+        if (fragmentPrefab == null)
+        {
+            return;
+        }
+
+        int fragmentCount = Random.Range(3, 6);
+        for (int i = 0; i < fragmentCount; i++)
+        {
+            Vector2 direction = Random.insideUnitCircle.normalized;
+            GameObject fragment = Instantiate(
+                fragmentPrefab,
+                position + (Vector3)(direction * Random.Range(0.05f, 0.24f)),
+                Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)),
+                transform);
+            fragment.transform.localScale = Vector3.one * Random.Range(0.12f, 0.24f);
+
+            MeteorFragmentVfx fragmentVfx = fragment.GetComponent<MeteorFragmentVfx>();
+            if (fragmentVfx != null)
+            {
+                fragmentVfx.Launch(direction, Random.Range(2.5f, 5.5f), fragment.transform.localScale.x);
+            }
+        }
+    }
+
+
     private void BuildGravityWell(Color accent, float radius, string objectName)
     {
         GameObject root = new GameObject(objectName);
@@ -241,17 +316,29 @@ private void BuildMeteorStorm()
         root.transform.SetParent(transform, false);
         root.transform.localPosition = Vector3.zero;
 
+        GameObject meteorPrefabA = Resources.Load<GameObject>("VFX/Sector/Meteorite_Sprite_1");
+        GameObject meteorPrefabB = Resources.Load<GameObject>("VFX/Sector/Meteorite_Sprite_2");
+
         for (int i = 0; i < Mathf.Max(1, meteorCount); i++)
         {
-            GameObject meteor = new GameObject("Meteor_" + i);
-            meteor.transform.SetParent(transform, false);
+            GameObject sourcePrefab = (i & 1) == 0 ? meteorPrefabA : meteorPrefabB;
+            GameObject meteor = sourcePrefab != null
+                ? Instantiate(sourcePrefab, transform)
+                : new GameObject("Meteor_" + i);
+
+            meteor.name = "Meteor_" + i;
             meteor.transform.position = fieldCenter + new Vector3(
                 Random.Range(-meteorFieldRadius, meteorFieldRadius),
                 Random.Range(-meteorFieldRadius, meteorFieldRadius),
                 0f);
-            float scale = Random.Range(0.3f, 0.7f);
-            CreateSprite(meteor.transform, "Rock", GetCircleSprite(), new Color(0.64f, 0.47f, 0.34f, 1f), scale, 5);
-            CreateSprite(meteor.transform, "Trail", GetStreakSprite(), new Color(1f, 0.42f, 0.15f, 0.72f), scale * 2.6f, 4);
+            meteor.transform.localScale = Vector3.one * Random.Range(0.22f, 0.42f);
+
+            if (sourcePrefab == null)
+            {
+                CreateSprite(meteor.transform, "Rock", GetCircleSprite(), new Color(0.64f, 0.47f, 0.34f, 1f), 0.8f, 5);
+                CreateSprite(meteor.transform, "Trail", GetStreakSprite(), new Color(1f, 0.42f, 0.15f, 0.72f), 1.8f, 4);
+            }
+
             meteorites.Add(meteor.transform);
             meteorDamageStartPositions[meteor.transform] = meteor.transform.position;
         }
