@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5d4e9234307b3d4ea7f4ae0e54c9efd, type: 3}
+  m_Name: Missile
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDataSO
+  fireMode: 3
+  rarity: 0
+  damageProfile: {fileID: 11400000, guid: 23f95f92bd4e4f4482a5d98bb2e0f002, type: 2}
+  damage: 32
+  cooldown: 2.6
+  maxRange: 14
+  firingAngle: 360
+  spreadAngle: 0
+  aimTurnSpeed: 720
+  projectileRotationOffset: 90
+  projectilePrefab: {fileID: 2057760485177685113, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
+  projectileSpeed: 16
+  projectileMaxDistance: 16
+  projectileLifetime: 3
+  projectileVisualScale: 0.16
+  missileTurnSpeed: 240
+  missileSeekRadius: 18
+  missileExplosionRadius: 1.35
+  missileExplosionEdgeDamageMultiplier: 0.5
+  missileWobbleAmplitude: 0
+  missileWobbleFrequency: 8
+  missileAcceleration: 0.6
+  missileLaunchSpeedMultiplier: 0.35
+  missileLaunchDuration: 0.22
+  missileAimPauseDuration: 0.14
+  missileAimPauseSpeedMultiplier: 0.03
+  missileBoostSpeedMultiplier: 2.9
+  missileBoostAcceleration: 46
+  fireRate: 2.6
+  capacitorPerShot: 12
+  requiredClass: 0
+  icon: {fileID: -3087264978319007404, guid: c4d375201ad035d418c8b02e2444571a, type: 3}
+  visualPrefab: {fileID: 2610444728062856946, guid: 3b755526923535040bcc79ab2ab09b21, type: 3}
+  enemyProjectileVisualPrefab: {fileID: 0}
+  arcVisual:
+    enabled: 1
+    segments: 72
+    lineWidth: 0.03
+    color: {r: 0.5, g: 0.95, b: 1, a: 1}
+    alpha: 0.5
+    sortingOrder: 18
+  applySharedMountPose: 0
+  mountLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalPosition: {x: 0, y: 0, z: 0}
+  visualLocalEulerAngles: {x: 0, y: 0, z: 0}
+  visualLocalScale: {x: 1, y: 1, z: 1}
+  muzzleLocalPosition: {x: 0, y: 0.32, z: 0}
+  muzzleLocalEulerAngles: {x: 0, y: 0, z: 0}
+  impactVfxPrefab: {fileID: 7620174630817986914, guid: 85df457d3ad0b5043a7bd69ea3fd6301, type: 3}
+  impactVfxLifetime: 0.62
+  impactVfxScale: 0.45
+  projectileTrailPrefab: {fileID: 792396472268591176, guid: 54e3331946633224d9cef4248b162aad, type: 3}
+  projectileTrailScale: 1
+  detachTrailOnDespawn: 1
+  detachedTrailLifetime: 0.5
+  muzzleVfxPrefab: {fileID: 914153613977497305, guid: 972c6b5b1297f3a43a9561c556a52ade, type: 3}
+  muzzleVfxLifetime: 0.22
+  muzzleVfxScale: 1
+  fireSound: {fileID: 8300000, guid: 606d91d801d3736449900c3075805664, type: 3}
