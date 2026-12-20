@@ -57,6 +57,10 @@ public sealed class ShipDataSO : ScriptableObject
     [Header("Enemy AI Distance")]
     [Tooltip("Готовый пресет поведения врага. Custom = использовать ручные поля ниже.")]
     public EnemyBehaviorPreset enemyBehaviorPreset = EnemyBehaviorPreset.Custom;
+    [Tooltip("Запрещает облёт и боковое уклонение: враг держит нос на игроке и атакует прямо.")]
+    public bool forceDirectAttack;
+    [Tooltip("Включает уникальную систему атак главного босса.")]
+    public bool isBoss;
     [Tooltip("Желаемая дистанция боя для врагов этого корпуса. 0 = авто от дальности оружия.")]
     [Min(0f)] public float enemyPreferredDistance = 0f;
     [Tooltip("Доля от дальности оружия для авто-дистанции (если enemyPreferredDistance = 0).")]
@@ -122,6 +126,18 @@ public sealed class ShipDataSO : ScriptableObject
     public List<ModuleDataSO> lootModules = new List<ModuleDataSO>();
     [Range(0f, 1f)] public float moduleDropChance = 0.18f;
 
+    [Header("Дрон-компаньон")]
+    [Tooltip("Включает дрон/корабль-помощник, который следует за этим кораблём и атакует его оружием (столп K).")]
+    public bool companionDroneEnabled = true;
+    [Tooltip("ПРЕФАБ компаньона (полностью настраивается вручную: визуал, двигатели, оружие, прочность — всё на компоненте CompanionDrone внутри префаба).")]
+    public GameObject companionDronePrefab;
+    [Tooltip("Количество стартовых дронов (1 = стандартно, 3 = для призывателя).")]
+    [Range(1, 4)] public int startingDroneCount = 1;
+    [Tooltip("Максимальное количество слотов дронов для этого корпуса (например: 1 для лёгкого, 2 для среднего, 4 для призывателя).")]
+    [Range(1, 4)] public int maxDroneSlots = 2;
+    [Tooltip("Добавляет отдельный более крупный корабль-помощник (Корвет) к звену дронов.")]
+    public bool spawnSupportCorvette = false;
+
     [Header("Ship Ability")]
     [Tooltip("Уникальная активная способность корпуса. None = без отдельной кнопки способности.")]
     public ShipAbilityType shipAbility = ShipAbilityType.None;
@@ -175,6 +191,10 @@ public sealed class ShipDataSO : ScriptableObject
     public Color auraColor = new Color(0.38f, 0.76f, 1f, 0.72f);
     [Tooltip("Иконка корабля для UI.")]
     public Sprite shipIcon;
+    [Tooltip("Уникальный спрайт корпуса в полёте (подменяет основной Body-спрайт префаба).")]
+    public Sprite hullSpriteOverride;
+    [Tooltip("Дополнительный масштаб корпуса в мире.")]
+    [Min(0.4f)] public float hullVisualScale = 1f;
 
     private void OnValidate()
     {

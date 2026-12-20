@@ -33,7 +33,8 @@ public static class EnemyBasePrefabBuilder
     private const int EnemyBaseWeaponSlotCount = 4;
     private const int AlliedBaseWeaponSlotCount = 3;
 
-    [MenuItem("Tools/Roguelike/Bases/Create Base Weapons (360)")]
+    // Obsolete menu item removed — use Tools/Roguelike/Content Creator
+    //[MenuItem("Tools/Roguelike/Bases/Create Base Weapons (360)")]
     public static void CreateBaseWeapons()
     {
         EnsureFolder("Assets/DataSO");
@@ -79,7 +80,7 @@ public static class EnemyBasePrefabBuilder
         Debug.Log("EnemyBasePrefabBuilder: base weapons created/updated in " + BaseWeaponsDir);
     }
 
-    [MenuItem("Tools/Roguelike/Bases/Create Base Prefabs")]
+    //[MenuItem("Tools/Roguelike/Bases/Create Base Prefabs")]
     public static void CreateBasePrefabs()
     {
         EnsureFolder("Assets/DataSO");
@@ -152,7 +153,7 @@ public static class EnemyBasePrefabBuilder
         Debug.Log("EnemyBasePrefabBuilder: base prefabs created in " + RootDir);
     }
 
-    [MenuItem("Tools/Roguelike/Bases/Rebuild Weapons + Base Prefabs")]
+    //[MenuItem("Tools/Roguelike/Bases/Rebuild Weapons + Base Prefabs")]
     public static void RebuildWeaponsAndBasePrefabs()
     {
         CreateBaseWeapons();

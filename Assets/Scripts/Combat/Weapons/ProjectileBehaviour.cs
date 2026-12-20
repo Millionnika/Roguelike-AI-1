@@ -9,6 +9,11 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     private const string RuntimeTrailName = "ProjectileTrailInstance";
     private Rigidbody2D body;
     private Collider2D projectileCollider;
+    private SpriteRenderer missileRenderer;
+    private Sprite missileBaseSprite;
+    private Color missileBaseColor = Color.white;
+    private bool hasMissileBaseColor;
+    private static Sprite enemyMissileSprite;
     private IPoolService poolService;
     private GameObject prefabKey;
     private GameObject ownerObject;
@@ -39,6 +44,17 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     private float missileBoostAcceleration;
     private float missileExplosionRadius;
     private float missileExplosionEdgeDamageMultiplier;
+    private Vector2 missileTargetLocalOffset;
+    private int remainingPierce;
+    private int remainingRicochet;
+    private readonly System.Collections.Generic.HashSet<Collider2D> hitColliders = new System.Collections.Generic.HashSet<Collider2D>();
+
+    public void SetPierceAndRicochet(int pierce, int ricochet)
+    {
+        remainingPierce = Mathf.Max(0, pierce);
+        remainingRicochet = Mathf.Max(0, ricochet);
+        hitColliders.Clear();
+    }
     private Vector2 preferredTargetPoint;
     private Transform missileTarget;
     private bool hasExplicitMissileTarget;
@@ -95,14 +111,26 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         detachedTrailLifetime = Mathf.Max(0f, sourceDetachedTrailLifetime);
         lifeTimer = 0f;
         traveledDistance = 0f;
+        // Pooled projectiles must not remember colliders hit during their previous flight.
+        // Otherwise a reused missile can be ignored at a shield and remain stuck on its surface.
+        hitColliders.Clear();
+        remainingPierce = 0;
+        remainingRicochet = 0;
         previousPosition = transform.position;
         activeProjectile = true;
         missileTimer = 0f;
         missileTarget = preferredTargetTransform;
         hasExplicitMissileTarget = missileTarget != null;
         this.preferredTargetPoint = preferredTargetPoint;
+        missileTargetLocalOffset = missileTarget != null
+            ? (Vector2)missileTarget.InverseTransformPoint(preferredTargetPoint)
+            : Vector2.zero;
 
         EnsurePhysicsComponents();
+        // Pool reparenting can leave a kinematic Rigidbody at its previous world position
+        // until the next physics sync. Start the sweep from the actual launch transform.
+        body.position = transform.position;
+        body.rotation = transform.eulerAngles.z;
         CleanupProjectileTrail(false);
         ConfigureOwnerCollisionIgnores();
         AttachProjectileTrail();
@@ -129,7 +157,9 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             AcquireMissileTarget();
         }
 
-        float visualOffset = weaponData != null ? weaponData.projectileRotationOffset : 0f;
+        ApplyFactionMissileTint();
+
+        float visualOffset = GetVisualRotationOffset();
         transform.rotation = Quaternion.FromToRotation(Vector3.up, direction) * Quaternion.Euler(0f, 0f, visualOffset);
         MoveProjectile(direction * speed, 0f);
         if (EnableWeaponDebugLogs)
@@ -152,6 +182,95 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     private void Awake()
     {
         EnsurePhysicsComponents();
+        CacheMissileRenderer();
+    }
+
+    private void CacheMissileRenderer()
+    {
+        if (missileRenderer != null)
+        {
+            return;
+        }
+
+        missileRenderer = GetComponent<SpriteRenderer>();
+        if (missileRenderer != null && !hasMissileBaseColor)
+        {
+            missileBaseSprite = missileRenderer.sprite;
+            missileBaseColor = missileRenderer.color;
+            hasMissileBaseColor = true;
+        }
+    }
+
+    private void ApplyFactionMissileTint()
+    {
+        if (!isMissile)
+        {
+            return;
+        }
+
+        CacheMissileRenderer();
+        if (missileRenderer != null && hasMissileBaseColor)
+        {
+            if (ownerFaction == CombatFaction.Enemy)
+            {
+                missileRenderer.sprite = GetEnemyMissileSprite();
+                missileRenderer.color = Color.Lerp(missileBaseColor, new Color(1f, 0.68f, 0.36f, missileBaseColor.a), 0.28f);
+            }
+            else
+            {
+                missileRenderer.sprite = missileBaseSprite;
+                missileRenderer.color = missileBaseColor;
+            }
+        }
+
+        if (runtimeTrailInstance != null)
+        {
+            MissileSpriteSmokeTrail[] smokeTrails = runtimeTrailInstance.GetComponentsInChildren<MissileSpriteSmokeTrail>(true);
+            for (int i = 0; i < smokeTrails.Length; i++)
+            {
+                if (smokeTrails[i] != null)
+                {
+                    smokeTrails[i].SetFactionTint(ownerFaction);
+                }
+            }
+        }
+    }
+
+    private static Sprite GetEnemyMissileSprite()
+    {
+        if (enemyMissileSprite != null)
+        {
+            return enemyMissileSprite;
+        }
+
+        const int width = 20;
+        const int height = 36;
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        Color[] pixels = new Color[width * height];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int centerDistance = Mathf.Abs(x - width / 2);
+                bool fuselage = y >= 7 && y <= 29 && centerDistance <= 3;
+                bool nose = y > 29 && centerDistance <= Mathf.Max(0, (height - y) / 2);
+                bool leftFin = y >= 5 && y <= 12 && x >= 2 && x <= 8 - (y - 5) / 2;
+                bool rightFin = y >= 5 && y <= 12 && x >= 11 + (y - 5) / 2 && x <= 17;
+                bool exhaust = y <= 6 && centerDistance <= 1;
+                if (fuselage || nose || leftFin || rightFin || exhaust)
+                {
+                    pixels[y * width + x] = Color.white;
+                }
+            }
+        }
+
+        texture.SetPixels(pixels);
+        texture.Apply();
+        enemyMissileSprite = Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 32f);
+        enemyMissileSprite.name = "EnemyMissile_Finned_Runtime";
+        return enemyMissileSprite;
     }
 
     private void OnEnable()
@@ -172,6 +291,7 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             return;
         }
 
+        Vector2 stepStart = body != null ? body.position : transform.position;
         if (isMissile)
         {
             UpdateMissileMotion(Time.fixedDeltaTime);
@@ -181,27 +301,123 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             MoveProjectile(direction * speed, Time.fixedDeltaTime);
         }
 
+        Vector2 currentPosition = body != null
+            ? stepStart + direction * (isMissile ? missileSpeedCurrent : speed) * Time.fixedDeltaTime
+            : (Vector2)transform.position;
+        // Kinematic trigger colliders can skip thin ship/shield colliders at high
+        // speed. Sweep every projectile's actual fixed-step path, not missiles only.
+        if (CheckSweptProjectileImpact(stepStart, currentPosition))
+        {
+            return;
+        }
+
         lifeTimer += Time.fixedDeltaTime;
-        Vector2 currentPosition = transform.position;
         traveledDistance += Vector2.Distance(previousPosition, currentPosition);
         previousPosition = currentPosition;
 
         if (maxLifetime > 0f && lifeTimer >= maxLifetime)
         {
+            if (isMissile)
+            {
+                TriggerProximityOrExpiryMissileDetonation(currentPosition);
+                return;
+            }
+
             Despawn();
             return;
         }
 
         if (maxDistance > 0f && traveledDistance >= maxDistance)
         {
+            if (isMissile)
+            {
+                TriggerProximityOrExpiryMissileDetonation(currentPosition);
+                return;
+            }
+
             Despawn();
         }
+    }
+
+    private static readonly RaycastHit2D[] ProjectileSweepBuffer = new RaycastHit2D[16];
+
+    private bool CheckSweptProjectileImpact(Vector2 startPos, Vector2 endPos)
+    {
+        if (!activeProjectile)
+        {
+            return false;
+        }
+
+        Vector2 delta = endPos - startPos;
+        float distance = delta.magnitude;
+        Vector2 sweepDir = distance > 0.0001f ? delta / distance : direction;
+        const float sweepRadius = 0.26f;
+
+        int hitCount = Physics2D.CircleCastNonAlloc(startPos, sweepRadius, sweepDir, ProjectileSweepBuffer, distance);
+        if (hitCount <= 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider2D col = ProjectileSweepBuffer[i].collider;
+            if (col == null || IsOwnerCollider(col))
+            {
+                continue;
+            }
+
+            TeamMember tm = ResolveTeamMember(col);
+            if (tm == null || (ownerFaction != CombatFaction.Neutral && tm.Faction == ownerFaction))
+            {
+                continue;
+            }
+
+            if (ResolveDamageable(col) == null)
+            {
+                continue;
+            }
+
+            transform.position = new Vector3(ProjectileSweepBuffer[i].point.x, ProjectileSweepBuffer[i].point.y, transform.position.z);
+            TryApplyHit(col, ProjectileSweepBuffer[i].point);
+            return !activeProjectile;
+        }
+
+        return false;
+    }
+
+    private void TriggerProximityOrExpiryMissileDetonation(Vector2 center)
+    {
+        if (!activeProjectile)
+        {
+            return;
+        }
+
+        Collider2D[] nearby = Physics2D.OverlapCircleAll(center, Mathf.Max(0.45f, missileExplosionRadius * 0.45f));
+        for (int i = 0; i < nearby.Length; i++)
+        {
+            Collider2D col = nearby[i];
+            if (col == null || IsOwnerCollider(col)) continue;
+            TeamMember tm = ResolveTeamMember(col);
+            if (tm == null || (ownerFaction != CombatFaction.Neutral && tm.Faction == ownerFaction)) continue;
+            if (ResolveDamageable(col) == null) continue;
+            TryApplyHit(col);
+            return;
+        }
+
+        if (missileExplosionRadius > 0f)
+        {
+            ApplyMissileSplashDamage(center, null, null);
+        }
+        SpawnMissileExplosionVfx(center);
+        SpawnImpactVfx(center);
+        Despawn();
     }
 
     private void UpdateMissileMotion(float deltaTime)
     {
         missileTimer += Mathf.Max(0f, deltaTime);
-        if (!hasExplicitMissileTarget && (missileTarget == null || !missileTarget.gameObject.activeInHierarchy))
+        if (missileTarget == null || !missileTarget.gameObject.activeInHierarchy)
         {
             AcquireMissileTarget();
         }
@@ -209,7 +425,8 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         Vector2 steerDirection = direction;
         if (missileTarget != null)
         {
-            Vector2 toTarget = ((Vector2)missileTarget.position - (Vector2)transform.position);
+            Vector2 targetPoint = missileTarget.TransformPoint(missileTargetLocalOffset);
+            Vector2 toTarget = targetPoint - (Vector2)transform.position;
             if (toTarget.sqrMagnitude > 0.0001f)
             {
                 Vector2 desired = toTarget.normalized;
@@ -269,8 +486,17 @@ public sealed class ProjectileBehaviour : MonoBehaviour
 
         MoveProjectile(direction * missileSpeedCurrent, deltaTime);
 
-        float visualOffset = weaponData != null ? weaponData.projectileRotationOffset : 0f;
+        float visualOffset = GetVisualRotationOffset();
         transform.rotation = Quaternion.FromToRotation(Vector3.up, direction) * Quaternion.Euler(0f, 0f, visualOffset);
+    }
+
+    private float GetVisualRotationOffset()
+    {
+        // The generated enemy missile sprite points up; player missile artwork keeps
+        // using its authored WeaponDataSO offset.
+        return isMissile && ownerFaction == CombatFaction.Enemy
+            ? 0f
+            : (weaponData != null ? weaponData.projectileRotationOffset : 0f);
     }
 
     private void AcquireMissileTarget()
@@ -305,6 +531,7 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         }
 
         missileTarget = best;
+        missileTargetLocalOffset = Vector2.zero;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -334,6 +561,16 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             return;
         }
 
+        TryApplyHit(other, other.ClosestPoint(transform.position));
+    }
+
+    private void TryApplyHit(Collider2D other, Vector2 hitPoint)
+    {
+        if (other == null)
+        {
+            return;
+        }
+
         if (EnableWeaponDebugLogs)
         {
             Debug.Log($"{WeaponDebugPrefix} Projectile hit candidate: {other.name}");
@@ -352,11 +589,6 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             return;
         }
 
-        if (isMissile && hasExplicitMissileTarget && targetTeamMember != ResolveLockedMissileTarget())
-        {
-            return;
-        }
-
         IDamageable damageable = ResolveDamageable(other);
         if (damageable == null)
         {
@@ -370,7 +602,12 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             return;
         }
 
-        Vector2 hitPoint = other.ClosestPoint(transform.position);
+        if (hitColliders.Contains(other))
+        {
+            return;
+        }
+        hitColliders.Add(other);
+
         DamageInfo info = new DamageInfo
         {
             Amount = damage,
@@ -378,13 +615,17 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             Source = ownerObject,
             WeaponData = weaponData,
             HitPoint = hitPoint,
-            Direction = direction
+            Direction = direction,
+            HitShieldSurface = IsShieldCollider(other)
         };
 
         damageable.TakeDamage(info);
-        if (isMissile && missileExplosionRadius > 0f)
+        if (isMissile)
         {
-            ApplyMissileSplashDamage(hitPoint, damageable, targetTeamMember);
+            if (missileExplosionRadius > 0f)
+            {
+                ApplyMissileSplashDamage(hitPoint, damageable, targetTeamMember);
+            }
             SpawnMissileExplosionVfx(hitPoint);
         }
         SpawnImpactVfx(hitPoint);
@@ -392,7 +633,49 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         {
             Debug.Log($"{WeaponDebugPrefix} Projectile damage applied to {other.name}: {damage:0.##}");
         }
-        Despawn();
+        if (remainingPierce > 0)
+        {
+            remainingPierce--;
+            return;
+        }
+
+        if (!isMissile && remainingRicochet > 0 && TryRicochetToNearestTarget(hitPoint, other))
+        {
+            remainingRicochet--;
+            return;
+        }
+
+        Despawn(!IsShieldCollider(other));
+    }
+
+    private bool TryRicochetToNearestTarget(Vector2 fromPoint, Collider2D excludeCollider)
+    {
+        Collider2D[] nearby = Physics2D.OverlapCircleAll(fromPoint, 8.5f);
+        Collider2D best = null;
+        float bestSqr = float.MaxValue;
+        for (int i = 0; i < nearby.Length; i++)
+        {
+            Collider2D c = nearby[i];
+            if (c == null || c == excludeCollider || hitColliders.Contains(c)) continue;
+            TeamMember tm = ResolveTeamMember(c);
+            if (tm == null || (ownerFaction != CombatFaction.Neutral && tm.Faction == ownerFaction)) continue;
+            if (ResolveDamageable(c) == null) continue;
+            float sqr = ((Vector2)c.bounds.center - fromPoint).sqrMagnitude;
+            if (sqr < bestSqr)
+            {
+                bestSqr = sqr;
+                best = c;
+            }
+        }
+
+        if (best == null) return false;
+        Vector2 newDir = ((Vector2)best.bounds.center - fromPoint).normalized;
+        if (newDir.sqrMagnitude > 0.001f)
+        {
+            direction = newDir;
+            transform.up = direction;
+        }
+        return true;
     }
 
     private void ApplyMissileSplashDamage(Vector2 hitPoint, IDamageable directDamageable, TeamMember directTargetTeamMember)
@@ -501,19 +784,25 @@ public sealed class ProjectileBehaviour : MonoBehaviour
 
     private void SpawnMissileExplosionVfx(Vector2 hitPoint)
     {
-        // Physical missile impact prefabs own the visual now. Keep the procedural fallback only for legacy DataSO entries.
-        if (impactVfxPrefab != null)
-        {
-            return;
-        }
-
-        MissileExplosionVfx.Spawn(hitPoint, missileExplosionRadius);
+        MissileExplosionVfx.Spawn(hitPoint, Mathf.Max(1.25f, missileExplosionRadius));
     }
 
-    private void Despawn()
+    private static bool IsShieldCollider(Collider2D collider)
+    {
+        if (collider == null)
+        {
+            return false;
+        }
+
+        string objectName = collider.gameObject.name;
+        return objectName.IndexOf("shield", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               objectName.IndexOf("aura", System.StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private void Despawn(bool allowTrailDetach = true)
     {
         activeProjectile = false;
-        CleanupProjectileTrail(true);
+        CleanupProjectileTrail(allowTrailDetach);
         RestoreOwnerCollisionIgnores();
         MoveProjectile(Vector2.zero, 0f);
 
@@ -648,7 +937,7 @@ private void AttachProjectileTrail()
         {
             if (spriteSmokeTrails[i] != null)
             {
-                spriteSmokeTrails[i].StopEmission();
+                spriteSmokeTrails[i].StopEmission(clearTrailRenderer);
             }
         }
 

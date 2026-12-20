@@ -61,7 +61,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         EnsureSectorObjectiveController();
         EnsureTimelineSpawnController();
         ValidateSerializedReferences();
-        useVirtualJoystick = platformService.ShouldUseVirtualJoystick();
+        useVirtualJoystick = GameSettingsService.ShouldUseVirtualJoystick(platformService);
         CreateSprites();
         CreateStarterShips();
         BuildWorld();
@@ -93,7 +93,10 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         ApplyMasterVolume();
         RefreshLocalizedTexts();
 
-        if (startDirectlyFromExternalMenu)
+        bool launchDirect = startDirectlyFromExternalMenu || GameSettingsService.LaunchedFromExternalMenu;
+        GameSettingsService.LaunchedFromExternalMenu = false;
+
+        if (launchDirect)
         {
             ShowStartMenu(false);
             StartRun();
@@ -144,7 +147,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private string Localize(string key)
     {
-        // Р вЂєР С•Р С”Р В°Р В»Р С‘Р В·Р В°РЎвЂ Р С‘РЎРЏ Р Р…Р Вµ Р Т‘Р С•Р В»Р В¶Р Р…Р В° Р В»Р С•Р СР В°РЎвЂљРЎРЉ Р В±Р С•Р ВµР Р†Р С•Р в„– РЎвЂ Р С‘Р С”Р В», Р ВµРЎРѓР В»Р С‘ РЎРѓР ВµРЎР‚Р Р†Р С‘РЎРѓ Р ВµРЎвЂ°РЎвЂ Р Р…Р Вµ Р С—Р С•Р Т‘Р Р…РЎРЏР В»РЎРѓРЎРЏ.
+        // Локализация не должна ломать боевой цикл, если сервис ещё не поднялся.
         localizationService ??= new SpaceCombatLocalizationService();
         return localizationService != null
             ? localizationService.Localize(key, currentLanguage == LanguageOption.RU)
@@ -153,35 +156,32 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private void ApplyPerformanceSettings()
     {
-        QualitySettings.vSyncCount = 0;
-        Application.targetFrameRate = fpsOptions[Mathf.Clamp(selectedFpsIndex, 0, fpsOptions.Length - 1)];
+        GameSettingsService.ApplyPerformance();
     }
 
     private void ApplyMasterVolume()
     {
-        AudioListener.volume = Mathf.Clamp01(masterVolume);
+        GameSettingsService.ApplyAudio();
     }
 
     private void LoadSettings()
     {
-        masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("space_master_volume", 1f));
-        selectedFpsIndex = Mathf.Clamp(PlayerPrefs.GetInt("space_fps_index", 2), 0, fpsOptions.Length - 1);
-        currentLanguage = PlayerPrefs.GetInt("space_language", 0) == 0
+        masterVolume = GameSettingsService.MasterVolume;
+        selectedFpsIndex = GameSettingsService.SelectedFpsIndex;
+        currentLanguage = GameSettingsService.IsRussian
             ? LanguageOption.RU
             : LanguageOption.ENG;
     }
 
     private void SaveSettings()
     {
-        PlayerPrefs.SetFloat(MasterVolumePrefKey, Mathf.Clamp01(masterVolume));
-        PlayerPrefs.Save();
+        GameSettingsService.MasterVolume = masterVolume;
     }
 
     private void SetLanguage(LanguageOption language)
     {
         currentLanguage = language;
-        PlayerPrefs.SetInt("space_language", currentLanguage == LanguageOption.RU ? 0 : 1);
-        PlayerPrefs.Save();
+        GameSettingsService.IsRussian = currentLanguage == LanguageOption.RU;
         RefreshLocalizedTexts();
     }
 
@@ -192,20 +192,33 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
     private void SetFpsIndex(int index)
     {
-        selectedFpsIndex = Mathf.Clamp(index, 0, fpsOptions.Length - 1);
-        PlayerPrefs.SetInt("space_fps_index", selectedFpsIndex);
-        PlayerPrefs.Save();
-        ApplyPerformanceSettings();
+        GameSettingsService.SelectedFpsIndex = index;
+        selectedFpsIndex = GameSettingsService.SelectedFpsIndex;
         RefreshLocalizedTexts();
     }
 
     private void ChangeMasterVolumeStep(int direction)
     {
-        float step = 0.05f;
-        masterVolume = Mathf.Clamp01(masterVolume + Mathf.Sign(direction) * step);
-        ApplyMasterVolume();
-        SaveSettings();
+        SetMasterVolume(masterVolume + Mathf.Sign(direction) * 0.05f);
+    }
+
+    private void SetMasterVolume(float volume)
+    {
+        GameSettingsService.MasterVolume = volume;
+        masterVolume = GameSettingsService.MasterVolume;
         RefreshStartMenuPresenter();
+        RefreshPauseMenuSettings();
+    }
+
+    private void SetControlMode(int modeIndex)
+    {
+        GameSettingsService.ControlMode = (ControlSchemeMode)Mathf.Clamp(modeIndex, 0, 2);
+        useVirtualJoystick = GameSettingsService.ShouldUseVirtualJoystick(platformService);
+        if (joystickRootObject != null)
+        {
+            joystickRootObject.SetActive(useVirtualJoystick);
+        }
+        RefreshLocalizedTexts();
     }
 
     private string GetShipRoleText(ShipDataSO ship)
@@ -225,14 +238,21 @@ public partial class SpaceCombatSceneController : MonoBehaviour
             return;
         }
 
-        if (enemy.ShieldVisual != null)
+        if (enemy.ShieldVisual != null && (result.AppliedShieldDamage > 0f || info.HitShieldSurface))
         {
-            enemy.ShieldVisual.PlayImpact(info.HitPoint, result.AppliedShieldDamage);
+            enemy.ShieldVisual.PlayImpact(info.HitPoint, Mathf.Max(result.AppliedShieldDamage, info.HitShieldSurface ? 30f : 0f));
         }
 
         int totalDamage = Mathf.RoundToInt(Mathf.Max(0f, result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage));
         if (totalDamage > 0)
         {
+            if (enemy.Transform != null)
+            {
+                Color dmgCol = result.AppliedShieldDamage > (result.AppliedArmorDamage + result.AppliedHullDamage)
+                    ? new Color(0.38f, 0.92f, 1f, 1f)
+                    : (totalDamage >= 80 ? new Color(1f, 0.85f, 0.25f, 1f) : Color.white);
+                FloatingTextService.Spawn(enemy.Transform.position, totalDamage.ToString(), dmgCol, totalDamage >= 80 ? 1.15f : 0.95f);
+            }
             string targetName = string.IsNullOrWhiteSpace(enemy.Type) ? enemy.Id : enemy.Type;
             if (info.SourceFaction == CombatFaction.Player)
             {
@@ -281,6 +301,3 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         RefreshEquipmentUi();
     }
 }
-
-
-

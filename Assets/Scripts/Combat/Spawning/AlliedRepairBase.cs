@@ -62,6 +62,14 @@ public sealed class AlliedRepairBase : MonoBehaviour
 
         EnsureDefenseBattery();
         EnsureTrigger();
+        SpriteRenderer[] baseRenderers = GetComponentsInChildren<SpriteRenderer>(true);
+        for (int i = 0; i < baseRenderers.Length; i++)
+        {
+            if (baseRenderers[i] != null && baseRenderers[i].sortingOrder > 1)
+            {
+                baseRenderers[i].sortingOrder = 0;
+            }
+        }
     }
 
     private void OnDestroy()

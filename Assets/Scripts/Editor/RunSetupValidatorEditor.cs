@@ -4,7 +4,7 @@ using UnityEngine;
 
 public static class RunSetupValidatorEditor
 {
-    [MenuItem("Tools/Roguelike/Validate Run Setup")]
+    //[MenuItem("Tools/Roguelike/Validate Run Setup")]
     public static void ValidateRunSetup()
     {
         int warningCount = 0;

@@ -3,6 +3,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Единое модальное окно подтверждения в стиле EquipmentMenu.
+/// Работает через стандартные Button.onClick и работает как в MainMenuScene, так и в GameScene.
+/// </summary>
 [DisallowMultipleComponent]
 public sealed class ConfirmationDialogPresenter : MonoBehaviour
 {
@@ -19,6 +23,7 @@ public sealed class ConfirmationDialogPresenter : MonoBehaviour
     private Action onYes;
     private Action onNo;
     private Func<string, string> localize;
+    private Sprite squareSprite;
 
     public bool IsVisible => panelObject != null && panelObject.activeSelf;
 
@@ -29,7 +34,13 @@ public sealed class ConfirmationDialogPresenter : MonoBehaviour
 
     public void Bind(Transform uiRoot)
     {
-        Transform root = uiRoot != null ? uiRoot.Find("ConfirmationPanel") : null;
+        squareSprite = MenuTheme.GetOrCreateSquareSprite(squareSprite);
+        Transform root = MenuTheme.FindUiPanel(uiRoot, "ConfirmationPanel");
+        if (root == null && panelObject != null)
+        {
+            root = panelObject.transform;
+        }
+
         if (root == null)
         {
             return;
@@ -37,45 +48,35 @@ public sealed class ConfirmationDialogPresenter : MonoBehaviour
 
         panelObject = root.gameObject;
         Transform panel = root.Find("Panel");
-        titleText = FindText(panel, "Title");
-        bodyText = FindText(panel, "Body");
-        yesButtonView = BindButton(panel != null ? panel.Find("confirm_yes") : null, "confirm_yes");
-        noButtonView = BindButton(panel != null ? panel.Find("confirm_no") : null, "confirm_no");
+        Transform frame = panel != null ? panel.Find("ConfirmFrame") : null;
+        if (frame == null)
+        {
+            RebuildInsideRoot(root);
+        }
+        else
+        {
+            titleText = FindText(frame, "Title");
+            bodyText = FindText(frame, "Body");
+            yesButtonView = MenuTheme.BindButton(frame.Find("confirm_yes"), "confirm_yes", ConfirmYes);
+            noButtonView = MenuTheme.BindButton(frame.Find("confirm_no"), "confirm_no", ConfirmNo);
+        }
+
         Hide();
     }
 
     internal void Build(Transform parent, ISpaceCombatUiFactory uiFactory, Font uiFont, Sprite squareSprite)
     {
-        if (panelObject != null || parent == null || uiFactory == null)
+        this.squareSprite = MenuTheme.GetOrCreateSquareSprite(squareSprite);
+        if (panelObject != null || parent == null)
         {
             return;
         }
 
         panelObject = new GameObject("ConfirmationPanel", typeof(RectTransform));
         panelObject.transform.SetParent(parent, false);
-        StretchToParent(panelObject.GetComponent<RectTransform>());
+        MenuTheme.Stretch(panelObject);
 
-        Image dim = uiFactory.CreateImage("Dimmer", panelObject.transform, squareSprite, new Color(0f, 0f, 0f, 0.58f));
-        StretchToParent(dim.rectTransform);
-
-        Image panel = uiFactory.CreateImage("Panel", panelObject.transform, squareSprite, new Color(0.05f, 0.1f, 0.14f, 0.98f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(460f, 230f);
-        uiFactory.AddOutline(panel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-        titleText = uiFactory.CreateText("Title", panel.transform, uiFont, Localize("confirm_title"), 28, FontStyle.Bold, Color.white);
-        titleText.alignment = TextAlignmentOptions.Center;
-        uiFactory.SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -24f), new Vector2(-20f, -66f));
-
-        bodyText = uiFactory.CreateText("Body", panel.transform, uiFont, string.Empty, 18, FontStyle.Normal, new Color(0.88f, 0.94f, 1f));
-        bodyText.alignment = TextAlignmentOptions.Center;
-        uiFactory.SetAnchoredRect(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(26f, -72f), new Vector2(-26f, -132f));
-
-        yesButtonView = CreateButton(uiFactory, uiFont, squareSprite, panel.transform, "confirm_yes", new Vector2(-90f, -72f), new Vector2(150f, 48f));
-        noButtonView = CreateButton(uiFactory, uiFont, squareSprite, panel.transform, "confirm_no", new Vector2(90f, -72f), new Vector2(150f, 48f));
+        RebuildInsideRoot(panelObject.transform);
         Hide();
     }
 
@@ -96,6 +97,7 @@ public sealed class ConfirmationDialogPresenter : MonoBehaviour
         if (panelObject != null)
         {
             panelObject.SetActive(true);
+            MenuTheme.BringToFront(panelObject.transform);
         }
     }
 
@@ -107,28 +109,64 @@ public sealed class ConfirmationDialogPresenter : MonoBehaviour
         }
     }
 
-    public bool HandlePointerDown(Vector2 screenPosition)
+    public void CancelFromKeyboard()
     {
         if (!IsVisible)
         {
-            return false;
+            return;
         }
 
-        if (IsButtonClicked(noButtonView, screenPosition))
-        {
-            Hide();
-            onNo?.Invoke();
-            return true;
-        }
+        ConfirmNo();
+    }
 
-        if (IsButtonClicked(yesButtonView, screenPosition))
-        {
-            Hide();
-            onYes?.Invoke();
-            return true;
-        }
+    private void ConfirmYes()
+    {
+        Hide();
+        onYes?.Invoke();
+    }
 
-        return true;
+    private void ConfirmNo()
+    {
+        Hide();
+        onNo?.Invoke();
+    }
+
+    private void RebuildInsideRoot(Transform root)
+    {
+        if (root == null) return;
+        MenuTheme.ClearChildren(root);
+        Sprite sprite = MenuTheme.GetOrCreateSquareSprite(squareSprite);
+
+        Image dim = MenuTheme.CreateImage("Dimmer", root, new Color(0f, 0f, 0f, 0.68f), sprite);
+        MenuTheme.Stretch(dim.gameObject);
+
+        Image panel = MenuTheme.CreateImage("Panel", root, MenuTheme.WindowBg, sprite);
+        RectTransform panelRect = panel.rectTransform;
+        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRect.pivot = new Vector2(0.5f, 0.5f);
+        panelRect.sizeDelta = new Vector2(480f, 250f);
+        MenuTheme.EnsureBorder(panel.gameObject, MenuTheme.WindowOutline, 1.8f);
+
+        RectTransform frame = MenuTheme.CreateFrame(panel.transform, "ConfirmFrame", MenuTheme.PrimaryFrameBg, MenuTheme.PrimaryFrameOutline, sprite);
+        MenuTheme.SetAnchoredRect(frame, Vector2.zero, Vector2.one, new Vector2(16f, 16f), new Vector2(-16f, -16f));
+
+        titleText = MenuTheme.CreateText("Title", frame, Localize("confirm_title"), 24, FontStyles.Bold, MenuTheme.TitleColor);
+        titleText.alignment = TextAlignmentOptions.Center;
+        MenuTheme.SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -16f), new Vector2(-16f, -52f));
+
+        bodyText = MenuTheme.CreateText("Body", frame, string.Empty, 16, FontStyles.Normal, MenuTheme.BodyTextColor);
+        bodyText.alignment = TextAlignmentOptions.Center;
+        bodyText.textWrappingMode = TextWrappingModes.Normal;
+        MenuTheme.SetAnchoredRect(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -58f), new Vector2(-20f, -132f));
+
+        yesButtonView = MenuTheme.CreateButton(frame, "confirm_yes", Localize("confirm_yes"), new Vector2(0.5f, 0f), new Vector2(-94f, 42f), new Vector2(160f, 46f), sprite, true, 17);
+        MenuTheme.RebindClick(yesButtonView, ConfirmYes);
+
+        noButtonView = MenuTheme.CreateButton(frame, "confirm_no", Localize("confirm_no"), new Vector2(0.5f, 0f), new Vector2(94f, 42f), new Vector2(160f, 46f), sprite, false, 17);
+        MenuTheme.RebindClick(noButtonView, ConfirmNo);
+
+        MenuTheme.AttachPanelAnimation(panel.gameObject);
     }
 
     private string Localize(string key)
@@ -142,84 +180,4 @@ public sealed class ConfirmationDialogPresenter : MonoBehaviour
         return child != null ? child.GetComponent<TMP_Text>() : null;
     }
 
-    private static UiButtonView BindButton(Transform buttonTransform, string id)
-    {
-        if (buttonTransform == null)
-        {
-            return null;
-        }
-
-        if (buttonTransform.GetComponent<Button>() == null)
-        {
-            buttonTransform.gameObject.AddComponent<Button>();
-        }
-
-        EnsureButtonScaleAnimator(buttonTransform.gameObject);
-        return new UiButtonView
-        {
-            Id = id,
-            Rect = buttonTransform.GetComponent<RectTransform>(),
-            Background = buttonTransform.GetComponent<Image>(),
-            Label = FindText(buttonTransform, "Label")
-        };
-    }
-
-    private static UiButtonView CreateButton(
-        ISpaceCombatUiFactory uiFactory,
-        Font uiFont,
-        Sprite squareSprite,
-        Transform parent,
-        string id,
-        Vector2 anchoredPosition,
-        Vector2 size)
-    {
-        Image background = uiFactory.CreateImage(id, parent, squareSprite, new Color(0.08f, 0.16f, 0.22f, 0.96f));
-        RectTransform rect = background.rectTransform;
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = size;
-        rect.anchoredPosition = anchoredPosition;
-        uiFactory.AddOutline(background.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-        background.gameObject.AddComponent<Button>();
-        EnsureButtonScaleAnimator(background.gameObject);
-
-        TMP_Text label = uiFactory.CreateText("Label", background.transform, uiFont, string.Empty, 16, FontStyle.Bold, Color.white);
-        label.alignment = TextAlignmentOptions.Center;
-        uiFactory.SetAnchoredRect(label.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-        return new UiButtonView
-        {
-            Id = id,
-            Rect = rect,
-            Background = background,
-            Label = label
-        };
-    }
-
-    private static bool IsButtonClicked(UiButtonView button, Vector2 screenPosition)
-    {
-        return button != null && button.Rect != null && RectTransformUtility.RectangleContainsScreenPoint(button.Rect, screenPosition, null);
-    }
-
-    private static void StretchToParent(RectTransform rect)
-    {
-        if (rect == null)
-        {
-            return;
-        }
-
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-    }
-
-    private static void EnsureButtonScaleAnimator(GameObject buttonObject)
-    {
-        if (buttonObject != null && buttonObject.GetComponent<UIButtonScaleAnimator>() == null)
-        {
-            buttonObject.AddComponent<UIButtonScaleAnimator>();
-        }
-    }
 }

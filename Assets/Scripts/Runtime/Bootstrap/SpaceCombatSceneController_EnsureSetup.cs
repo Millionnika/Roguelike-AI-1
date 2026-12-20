@@ -515,10 +515,17 @@ public partial class SpaceCombatSceneController
         }
 
         pauseMenuPresenter.Initialize(Localize);
+        pauseMenuPresenter.OnPauseRequested = () => SetPaused(true);
         pauseMenuPresenter.OnResume = ResumeRun;
+        pauseMenuPresenter.OnOpenEquipment = OpenEquipmentFromPause;
         pauseMenuPresenter.OnOpenSettings = OpenPauseSettings;
         pauseMenuPresenter.OnReturnToMenuRequested = () => RequestConfirmation(ConfirmAction.ReturnToMainMenu, Localize("confirm_to_menu"));
         pauseMenuPresenter.OnExitRequested = () => RequestConfirmation(ConfirmAction.ExitGame, Localize("confirm_exit"));
+        pauseMenuPresenter.OnLanguageToggleRequested = SetLanguageByIndex;
+        pauseMenuPresenter.OnFpsToggleRequested = SetFpsIndex;
+        pauseMenuPresenter.OnMasterVolumeStepRequested = ChangeMasterVolumeStep;
+        pauseMenuPresenter.OnMasterVolumeChangedRequested = SetMasterVolume;
+        pauseMenuPresenter.OnControlModeToggleRequested = SetControlMode;
     }
 
     private void EnsureConfirmationDialogPresenter()
@@ -632,6 +639,8 @@ public partial class SpaceCombatSceneController
         startMenuPresenter.OnLanguageToggleRequested = SetLanguageByIndex;
         startMenuPresenter.OnFpsToggleRequested = SetFpsIndex;
         startMenuPresenter.OnMasterVolumeStepRequested = ChangeMasterVolumeStep;
+        startMenuPresenter.OnMasterVolumeChangedRequested = SetMasterVolume;
+        startMenuPresenter.OnControlModeToggleRequested = SetControlMode;
         startMenuPresenter.OnBackRequested = HandleStartMenuBackRequested;
     }
 

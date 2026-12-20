@@ -371,7 +371,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
             spawned = sceneController.SpawnEnemyFromExternalPrefab(enemyPrefab, spawnPosition);
         }
 
-        if (!spawned)
+        if (!spawned && enemyShipData == null && enemyPrefab == null)
         {
             Debug.LogWarning(
                 "[EnemyBaseLair] Не удалось заспавнить врага. Проверь поля enemyShipData/enemyPrefab и список availableShips в SpaceCombatSceneController.",
@@ -407,6 +407,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
         }
 
         destroyedHandled = true;
+        MetaProgressionService.RecordEnemyBaseDestroyed();
         StopContinuousSpawn();
         ResolveSceneController();
         if (sceneController != null && experienceReward > 0)

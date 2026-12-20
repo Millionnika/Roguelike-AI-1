@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public partial class SpaceCombatSceneController
@@ -7,9 +8,14 @@ public partial class SpaceCombatSceneController
     [Header("Стартовый сектор")]
     [SerializeField, Min(2f)] private float homeStationDistance = 6f;
     [SerializeField, Min(2f)] private float homePortalDistance = 10f;
+    [Header("Временный портал тестирования босса")]
+    [SerializeField] private bool enableBossTestPortal = true;
+    private Transform bossTestPortalTransform;
+    private TextMeshPro bossTestPortalLabel;
+    private float bossTestPortalCountdownTimer = -1f;
 
-private const int MaxSectorPatrolEnemies = 10;
-    private const int InitialSectorPatrolEnemies = 4;
+    private const int MaxSectorPatrolEnemies = 46;
+    private const int InitialSectorPatrolEnemies = 26;
     private const float SectorPatrolAggroRadius = 28f;
     private const float SectorPatrolRadiusMin = 6.5f;
     private const float SectorPatrolRadiusMax = 12f;
@@ -52,6 +58,104 @@ private const int MaxSectorPatrolEnemies = 10;
         targetingController?.SetEquipmentState(CurrentEquipmentState);
 
         return true;
+    }
+
+    internal EnemyShip SpawnSurvivalPackEnemy(Vector3 position, float levelScale, bool elite, bool overlordBoss)
+    {
+        if (cachedExtraEnemies == null)
+        {
+            cachedExtraEnemies = Resources.LoadAll<ShipDataSO>("Enemies");
+        }
+
+        ShipDataSO shipData = null;
+        if (cachedExtraEnemies != null && cachedExtraEnemies.Length > 0)
+        {
+            for (int t = 0; t < cachedExtraEnemies.Length; t++)
+            {
+                ShipDataSO candidate = cachedExtraEnemies[UnityEngine.Random.Range(0, cachedExtraEnemies.Length)];
+                if (candidate != null && candidate.shipPrefab != null)
+                {
+                    shipData = candidate;
+                    break;
+                }
+            }
+        }
+
+        if (shipData == null && availableShips != null && availableShips.Count > 0)
+        {
+            shipData = availableShips[0];
+        }
+
+        if (shipData == null || shipData.shipPrefab == null)
+        {
+            return null;
+        }
+
+        if (enemies.Count >= (overlordBoss || elite ? 90 : 75))
+        {
+            return null;
+        }
+
+        EnemyShip enemy = CreateEnemy(NextEnemyId(), shipData, position, Mathf.Max(0.5f, levelScale));
+        if (enemy == null)
+        {
+            return null;
+        }
+
+        enemy.PatrolUntilAggro = false;
+        enemy.AggroTriggered = true;
+        enemy.PatrolCenter = position;
+        enemy.PatrolAggroRadius = 999f;
+        enemy.CombatPhase = EnemyCombatPhase.Attack;
+
+        if (overlordBoss)
+        {
+            enemy.Id = GameSettingsService.IsRussian ? "Повелитель Бригады" : "Brigade Overlord";
+            enemy.IsElite = true;
+            enemy.MaxHull *= 5.5f;
+            enemy.Hull = enemy.MaxHull;
+            enemy.MaxArmor *= 4.0f;
+            enemy.Armor = enemy.MaxArmor;
+            enemy.MaxShield *= 4.0f;
+            enemy.Shield = enemy.MaxShield;
+            enemy.ScoreValue = 450;
+            if (enemy.Transform != null)
+            {
+                enemy.Transform.localScale *= 1.85f;
+            }
+        }
+        else if (elite)
+        {
+            enemy.Id = GameSettingsService.IsRussian ? "Элитный корсар" : "Elite Corsair";
+            enemy.IsElite = true;
+            enemy.MaxHull *= 2.4f;
+            enemy.Hull = enemy.MaxHull;
+            enemy.MaxArmor *= 2.0f;
+            enemy.Armor = enemy.MaxArmor;
+            enemy.MaxShield *= 2.0f;
+            enemy.Shield = enemy.MaxShield;
+            enemy.ScoreValue = 160;
+            if (enemy.Transform != null)
+            {
+                enemy.Transform.localScale *= 1.38f;
+            }
+        }
+        else
+        {
+            // Плавный survivors-like баланс: орды быстро уничтожаются волнами, но давят числом
+            enemy.MaxHull *= 0.65f;
+            enemy.Hull = enemy.MaxHull;
+            enemy.MaxArmor *= 0.65f;
+            enemy.Armor = enemy.MaxArmor;
+            enemy.MaxShield *= 0.65f;
+            enemy.Shield = enemy.MaxShield;
+            enemy.ScoreValue = Mathf.Max(22, Mathf.RoundToInt(enemy.ScoreValue * 0.7f));
+        }
+
+        enemies.Add(enemy);
+        EnsureTargetingController();
+        targetingController?.SetEquipmentState(CurrentEquipmentState);
+        return enemy;
     }
 
     private bool HasReachedActiveEnemyCap()
@@ -184,12 +288,22 @@ private const int MaxSectorPatrolEnemies = 10;
             return;
         }
 
+        if (!IsHomeSectorActive())
+        {
+            HideBossTestPortal();
+        }
+
         if (IsCurrentBossEncounter())
         {
             return;
         }
 
         bool isHomeSector = encounterFlowController != null && encounterFlowController.IsCurrentSectorHome();
+        if (GameSettingsService.SpellBrigadeMode)
+        {
+            return;
+        }
+
         if (isHomeSector && forceHomeSectorSafeZone)
         {
             if (spawnAlliedRepairBase || alliedRepairBasePrefab != null)
@@ -223,7 +337,10 @@ private const int MaxSectorPatrolEnemies = 10;
 
                 GameObject prefab = basePrefabs[UnityEngine.Random.Range(0, basePrefabs.Count)];
                 GameObject instance = Instantiate(prefab, position, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
-                instance.name = prefab.name + "_Sector_" + (i + 1);
+                string baseTitle = prefab.name.Contains("Pirate")
+                    ? "Пиратский форпост"
+                    : (prefab.name.Contains("Raider") ? "Цитадель рейдеров" : prefab.name.Replace("_Prefab", string.Empty));
+                instance.name = baseTitle + " #" + (i + 1);
 
                 EnemyBaseLair lair = instance.GetComponent<EnemyBaseLair>();
                 if (lair != null)
@@ -246,6 +363,7 @@ private const int MaxSectorPatrolEnemies = 10;
 
             sectorUsesBaseObjective = activeEnemyBases.Count > 0;
             SpawnInitialSectorPatrols();
+            SpawnAlliedEscortShipsIfNeeded();
             LogMessage("Базы сектора: " + activeEnemyBases.Count);
             LogMessage("Союзная база: " + (alliedRepairBaseInstance != null ? alliedRepairBaseInstance.name : "нет"));
             LogMessage("Портал: " + (ActivePortalTransform != null ? ActivePortalTransform.name : "нет"));
@@ -304,8 +422,76 @@ private const int MaxSectorPatrolEnemies = 10;
         }
     }
 
+    private void SpawnAlliedEscortShipsIfNeeded()
+    {
+        EncounterSO enc = encounterFlowController != null && encounterFlowController.RunManager != null
+            ? encounterFlowController.RunManager.CurrentEncounter
+            : null;
+        if (enc == null || string.IsNullOrEmpty(enc.displayName) || !enc.displayName.Contains("Союз"))
+        {
+            return;
+        }
+
+        ShipDataSO shipData = CurrentEquipmentState != null && CurrentEquipmentState.ShipData != null
+            ? CurrentEquipmentState.ShipData
+            : (availableShips != null && availableShips.Count > 0 ? availableShips[0] : null);
+        GameObject escortPrefab = shipData != null ? shipData.companionDronePrefab : null;
+        if (escortPrefab == null || player == null || player.Transform == null)
+        {
+            return;
+        }
+
+        Transform parent = baseRoot != null ? baseRoot : worldRoot;
+        WeaponDataSO fallbackWpn = shipData.startingWeapons != null && shipData.startingWeapons.Count > 0 ? shipData.startingWeapons[0] : null;
+
+        for (int i = 0; i < 3; i++)
+        {
+            float ang = (i * 120f) * Mathf.Deg2Rad;
+            Vector3 pos = player.Transform.position + new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * 3.4f;
+            GameObject go = Instantiate(escortPrefab, pos, Quaternion.identity, parent);
+            go.name = "Союзный Корвет #" + (i + 1);
+            go.transform.localScale *= 1.38f;
+            CompanionDrone escort = go.GetComponent<CompanionDrone>();
+            if (escort == null) escort = go.AddComponent<CompanionDrone>();
+            escort.SetOrbitSlot(i, 3);
+            escort.BindToPlayer(player.Transform, poolService, projectileRoot, fallbackWpn);
+        }
+
+        // Пропорционально больше врагов в союзной локации
+        if (activeEnemyBases != null && activeEnemyBases.Count > 0)
+        {
+            for (int e = 0; e < 10; e++)
+            {
+                EnemyBaseLair b = activeEnemyBases[e % activeEnemyBases.Count];
+                ShipDataSO eData = ResolveSectorPatrolShipData(b, e + 100);
+                if (eData != null && eData.shipPrefab != null && b != null)
+                {
+                    Vector2 off = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(5f, 9f);
+                    float lvlScale = timelineSpawnController != null ? timelineSpawnController.GetLevelScale() : 1f;
+                    SpawnEnemyInternal(eData, b.transform.position + (Vector3)off, lvlScale, true);
+                }
+            }
+        }
+        LogMessage("Союзный эскорт: 3 корвета прибыли на помощь!", "info");
+    }
+
+    private static ShipDataSO[] cachedExtraEnemies;
     private ShipDataSO ResolveSectorPatrolShipData(EnemyBaseLair baseLair, int attempt)
     {
+        if (cachedExtraEnemies == null)
+        {
+            cachedExtraEnemies = Resources.LoadAll<ShipDataSO>("Enemies");
+        }
+
+        if (cachedExtraEnemies != null && cachedExtraEnemies.Length > 0 && attempt % 2 == 1)
+        {
+            ShipDataSO extra = cachedExtraEnemies[attempt % cachedExtraEnemies.Length];
+            if (extra != null && extra.shipPrefab != null)
+            {
+                return extra;
+            }
+        }
+
         ShipDataSO baseShipData = baseLair != null ? baseLair.SpawnShipData : null;
         if (baseShipData != null && baseShipData.shipPrefab != null)
         {
@@ -343,7 +529,7 @@ private const int MaxSectorPatrolEnemies = 10;
             dir = Vector2.up;
         }
 
-        Vector3 position = center + Vector3.right * Mathf.Max(2f, homePortalDistance);
+        Vector3 position = center + Vector3.right * Mathf.Max(18f, homePortalDistance + 8f);
         sectorSpawnOccupiedPositions.Add(position);
         position.z = 0f;
         gateTransform.position = position;
@@ -354,6 +540,106 @@ private const int MaxSectorPatrolEnemies = 10;
             gateHintText.transform.parent.gameObject.SetActive(true);
             gateHintText.text = "Домашний сектор: база и портал активны";
         }
+
+        SpawnBossTestPortal(center);
+    }
+
+    private void SpawnBossTestPortal(Vector3 center)
+    {
+        if (!enableBossTestPortal || gateTransform == null)
+        {
+            HideBossTestPortal();
+            return;
+        }
+
+        if (bossTestPortalTransform == null)
+        {
+            GameObject portal = Instantiate(gateTransform.gameObject, worldRoot);
+            portal.name = "BossTestPortal_TEMP";
+            bossTestPortalTransform = portal.transform;
+
+            GameObject labelObject = new GameObject("BossTestPortalLabel");
+            labelObject.transform.SetParent(bossTestPortalTransform, false);
+            labelObject.transform.localPosition = Vector3.up * 3.2f;
+            bossTestPortalLabel = labelObject.AddComponent<TextMeshPro>();
+            bossTestPortalLabel.alignment = TextAlignmentOptions.Center;
+            bossTestPortalLabel.fontSize = 1.1f;
+            bossTestPortalLabel.enableWordWrapping = false;
+            bossTestPortalLabel.color = new Color(1f, 0.55f, 0.22f, 1f);
+            bossTestPortalLabel.text = "ТЕСТ БОССА";
+            MeshRenderer labelRenderer = bossTestPortalLabel.GetComponent<MeshRenderer>();
+            if (labelRenderer != null)
+            {
+                labelRenderer.sortingOrder = 120;
+            }
+        }
+
+        bossTestPortalTransform.position = center + Vector3.up * Mathf.Max(20f, homePortalDistance + 12f);
+        bossTestPortalTransform.gameObject.SetActive(true);
+        if (bossTestPortalLabel != null)
+        {
+            bossTestPortalLabel.text = "ТЕСТ БОССА";
+            bossTestPortalLabel.gameObject.SetActive(true);
+        }
+    }
+
+    private void HideBossTestPortal()
+    {
+        bossTestPortalCountdownTimer = -1f;
+        if (bossTestPortalTransform != null)
+        {
+            bossTestPortalTransform.gameObject.SetActive(false);
+        }
+    }
+
+    private bool UpdateBossTestPortal(float deltaTime)
+    {
+        if (!enableBossTestPortal || !IsHomeSectorActive() || bossTestPortalTransform == null ||
+            !bossTestPortalTransform.gameObject.activeInHierarchy || player == null || player.Transform == null)
+        {
+            bossTestPortalCountdownTimer = -1f;
+            return false;
+        }
+
+        float distance = Vector2.Distance(player.Transform.position, bossTestPortalTransform.position);
+        if (distance > Mathf.Max(1f, homePortalInteractDistance))
+        {
+            bossTestPortalCountdownTimer = -1f;
+            if (bossTestPortalLabel != null)
+            {
+                bossTestPortalLabel.text = "ТЕСТ БОССА";
+            }
+
+            return false;
+        }
+
+        if (bossTestPortalCountdownTimer < 0f)
+        {
+            bossTestPortalCountdownTimer = Mathf.Max(0.5f, homePortalCountdownDuration);
+        }
+        else
+        {
+            bossTestPortalCountdownTimer -= deltaTime;
+        }
+
+        if (bossTestPortalLabel != null)
+        {
+            bossTestPortalLabel.text = "БОСС ЧЕРЕЗ " + Mathf.Max(0, Mathf.CeilToInt(bossTestPortalCountdownTimer));
+        }
+
+        if (bossTestPortalCountdownTimer > 0f)
+        {
+            return false;
+        }
+
+        HideBossTestPortal();
+        if (encounterFlowController == null || !encounterFlowController.StartBossTestTravel())
+        {
+            SpawnBossTestPortal(player.Transform.position);
+            return false;
+        }
+
+        return true;
     }
 
     private void SpawnAlliedRepairBase(Vector3 center, bool isHomeStation)
@@ -375,6 +661,7 @@ private const int MaxSectorPatrolEnemies = 10;
         sectorSpawnOccupiedPositions.Add(position);
         GameObject instance = Instantiate(alliedRepairBasePrefab, position, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
         instance.name = isHomeStation ? "Пилигрим" : GetRandomAlliedStationName();
+        instance.transform.localScale = isHomeStation ? Vector3.one * 2.3f : Vector3.one * 1.35f;
         alliedRepairBaseInstance = instance.GetComponent<AlliedRepairBase>();
         if (alliedRepairBaseInstance != null)
         {
@@ -386,6 +673,63 @@ private const int MaxSectorPatrolEnemies = 10;
             {
                 activeAlliedBases.Add(alliedRepairBaseInstance);
             }
+        }
+
+        if (isHomeStation)
+        {
+            SpawnShipDockNearBase(position);
+        }
+    }
+
+    /// <summary>
+    /// Док (верфь) рядом с домашней станцией: спавнится из авторенного префаба,
+    /// код только ставит его рядом с базой. Без префаба — пропускаем.
+    /// </summary>
+    private void SpawnShipDockNearBase(Vector3 basePosition)
+    {
+        if (shipDockPrefab == null)
+        {
+            return;
+        }
+
+        if (activeShipDocks != null)
+        {
+            for (int i = activeShipDocks.Count - 1; i >= 0; i--)
+            {
+                if (activeShipDocks[i] == null)
+                {
+                    activeShipDocks.RemoveAt(i);
+                }
+            }
+
+            if (activeShipDocks.Count > 0)
+            {
+                // Док уже стоит у предыдущей домашней станции — переносим к новой базе.
+                Vector3 dockPos = basePosition + shipDockSpawnOffset;
+                activeShipDocks[0].transform.position = dockPos;
+                activeShipDocks[0].transform.localScale = Vector3.one * (1.55f + HomeSectorUpgradeService.GetLevel(HomeSectorUpgradeService.UpgradeType.DroneBay) * 0.12f);
+                if (player != null && player.Transform != null)
+                {
+                    player.Transform.position = dockPos;
+                    player.Transform.rotation = Quaternion.identity;
+                    player.Velocity = Vector2.zero;
+                    player.MoveCommandActive = false;
+                }
+                return;
+            }
+        }
+
+        Vector3 newDockPos = basePosition + shipDockSpawnOffset;
+        GameObject dock = Instantiate(shipDockPrefab, newDockPos, Quaternion.identity, baseRoot != null ? baseRoot : worldRoot);
+        dock.name = "ShipDock";
+        dock.transform.localScale = Vector3.one * (1.55f + HomeSectorUpgradeService.GetLevel(HomeSectorUpgradeService.UpgradeType.DroneBay) * 0.12f);
+        activeShipDocks.Add(dock.GetComponent<ShipDock>());
+        if (player != null && player.Transform != null)
+        {
+            player.Transform.position = newDockPos;
+            player.Transform.rotation = Quaternion.identity;
+            player.Velocity = Vector2.zero;
+            player.MoveCommandActive = false;
         }
     }
 

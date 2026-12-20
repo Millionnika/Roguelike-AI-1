@@ -27,6 +27,7 @@ public sealed class SectorWarpController : MonoBehaviour
     private Vector3 targetPosition;
     private Action onArrived;
     private GameObject runtimeWarpVfx;
+    private ParticleSystem runtimeWarpStreaks;
     private Vector3 warpStartPosition;
     private bool hasStartPosition;
 
@@ -54,6 +55,7 @@ public sealed class SectorWarpController : MonoBehaviour
         }
 
         SpawnWarpVfxIfNeeded();
+        RecallAllDrones(true);
         return true;
     }
 
@@ -94,6 +96,109 @@ public sealed class SectorWarpController : MonoBehaviour
         if (runtimeWarpVfx != null)
         {
             runtimeWarpVfx.transform.position = nextPosition;
+            FitStreaksToCamera();
+        }
+    }
+
+    /// <summary>
+    /// Keep procedural warp streaks covering the whole camera view at any zoom:
+    /// emission box spans the viewport, and particle size/speed/lifetime/emission
+    /// all scale with the camera's orthographic size so streaks always cross the screen.
+    /// </summary>
+    private bool loggedStreakFit;
+
+    private void FitStreaksToCamera()
+    {
+        if (runtimeWarpStreaks == null)
+        {
+            return;
+        }
+
+        Camera cam = ResolveWarpCamera();
+        if (cam == null)
+        {
+            return;
+        }
+
+        float ortho = Mathf.Max(0.1f, cam.orthographicSize);
+
+        // Emission box: cover the full viewport (diagonal + margin, box is rotated).
+        float viewHalfWidth = ortho * cam.aspect;
+        float viewHalfHeight = ortho;
+        float coverRadius = Mathf.Sqrt(viewHalfWidth * viewHalfWidth + viewHalfHeight * viewHalfHeight) * 1.3f;
+        float boxScale = coverRadius * 2f;
+
+        ParticleSystem.ShapeModule shape = runtimeWarpStreaks.shape;
+        shape.scale = new Vector3(boxScale, boxScale, 1f);
+
+        if (!loggedStreakFit)
+        {
+            loggedStreakFit = true;
+            Debug.Log($"[WarpStreaks] cam={cam.name} ortho={ortho:F1} aspect={cam.aspect:F2} boxScale={boxScale:F1} particles={runtimeWarpStreaks.particleCount}", this);
+        }
+
+        // Reference view (authored values were tuned for ~18 units half-height).
+        const float authoredOrthoSize = 18f;
+        float zoomRatio = Mathf.Max(0.2f, ortho / authoredOrthoSize);
+
+        // Fixed streak length regardless of zoom: speed * lifetime * velocityScale.
+        // Speed grows with zoom so streaks always cross the screen, lifetime stays short.
+        float streakSpeed = 90f * zoomRatio;
+        float lifetime = 1.2f;
+
+        ParticleSystem.MainModule main = runtimeWarpStreaks.main;
+        // Dot size scales with zoom so streaks stay visible when zoomed out.
+        main.startSize = new ParticleSystem.MinMaxCurve(0.10f * zoomRatio, 0.22f * zoomRatio);
+        main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.8f, lifetime * 1.2f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(streakSpeed * 0.8f, streakSpeed * 1.2f);
+        // Keep on-screen streak density constant: emission rate proportional to box area
+        // (authored box was 56x36 with rate 160).
+        ParticleSystem.EmissionModule emission = runtimeWarpStreaks.emission;
+        emission.rateOverTime = Mathf.Min(3000f, 160f * (boxScale * boxScale) / (56f * 36f));
+
+        ParticleSystemRenderer psr = runtimeWarpStreaks.GetComponent<ParticleSystemRenderer>();
+        if (psr != null)
+        {
+            psr.lengthScale = 6f;
+            psr.velocityScale = 0.25f;
+        }
+    }
+
+    /// <summary>
+    /// Resolve the camera that renders the warp: combat camera first, then Camera.main,
+    /// then any enabled orthographic camera (UI/minimap cameras are excluded).
+    /// </summary>
+    private Camera ResolveWarpCamera()
+    {
+        CombatCameraController combatCam = FindAnyObjectByType<CombatCameraController>();
+        if (combatCam != null && combatCam.CurrentCamera != null)
+        {
+            return combatCam.CurrentCamera;
+        }
+
+        if (Camera.main != null)
+        {
+            return Camera.main;
+        }
+
+        Camera[] all = FindObjectsByType<Camera>(FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] != null && all[i].enabled && all[i].orthographic)
+            {
+                return all[i];
+            }
+        }
+
+        return null;
+    }
+
+    private static void RecallAllDrones(bool recall)
+    {
+        CompanionDrone[] drones = FindObjectsByType<CompanionDrone>(FindObjectsSortMode.None);
+        for (int i = 0; i < drones.Length; i++)
+        {
+            if (drones[i] != null) drones[i].RecallToHangar(recall);
         }
     }
 
@@ -140,6 +245,7 @@ public sealed class SectorWarpController : MonoBehaviour
         }
 
         CleanupVfx();
+        RecallAllDrones(false);
         IsWarping = false;
         hasStartPosition = false;
         PlayerShip finishedPlayer = activePlayer;
@@ -158,13 +264,76 @@ public sealed class SectorWarpController : MonoBehaviour
     private void SpawnWarpVfxIfNeeded()
     {
         CleanupVfx();
-        if (warpVfxPrefab == null || activePlayer == null || activePlayer.Transform == null)
+        if (activePlayer == null || activePlayer.Transform == null)
         {
             return;
         }
 
-        runtimeWarpVfx = Instantiate(warpVfxPrefab, activePlayer.Transform.position, Quaternion.identity);
-        runtimeWarpVfx.transform.localScale = Vector3.one * warpVfxScale;
+        if (warpVfxPrefab != null)
+        {
+            runtimeWarpVfx = Instantiate(warpVfxPrefab, activePlayer.Transform.position, Quaternion.identity);
+            runtimeWarpVfx.transform.localScale = Vector3.one * warpVfxScale;
+            return;
+        }
+
+        // Процедурные варп-полосы (star streaks) вокруг корабля, если префаб не задан.
+        GameObject vfxRoot = new GameObject("RuntimeWarpStreaksVFX");
+        vfxRoot.transform.position = activePlayer.Transform.position;
+
+        ParticleSystem ps = vfxRoot.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule main = ps.main;
+        main.playOnAwake = false;
+        main.duration = 2f;
+        main.loop = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.22f, 0.45f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(22f, 40f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.14f);
+        main.startColor = new ParticleSystem.MinMaxGradient(
+            new Color(0.55f, 0.85f, 1f, 0.9f),
+            new Color(0.85f, 0.95f, 1f, 0.95f));
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 4000;
+
+        ParticleSystem.EmissionModule emission = ps.emission;
+        emission.rateOverTime = 160f;
+
+        Vector3 warpDir = (targetPosition - activePlayer.Transform.position).normalized;
+        float angle = Mathf.Atan2(-warpDir.y, -warpDir.x) * Mathf.Rad2Deg;
+        ParticleSystem.ShapeModule shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(56f, 36f, 1f);
+        vfxRoot.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
+        ParticleSystemRenderer psr = vfxRoot.GetComponent<ParticleSystemRenderer>();
+        psr.renderMode = ParticleSystemRenderMode.Stretch;
+        psr.lengthScale = 6f;
+        psr.velocityScale = 0.25f;
+        psr.sortingOrder = 15;
+        Shader spriteShader = Shader.Find("Sprites/Default");
+        if (spriteShader != null)
+        {
+            Material mat = new Material(spriteShader);
+            Texture2D tex = new Texture2D(16, 16, TextureFormat.RGBA32, false);
+            for (int y = 0; y < 16; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(8f, 8f)) / 7.5f;
+                    float a = d >= 1f ? 0f : Mathf.Clamp01(1f - d * d);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            mat.mainTexture = tex;
+            psr.material = mat;
+        }
+
+        ps.Play();
+        runtimeWarpVfx = vfxRoot;
+        runtimeWarpStreaks = ps;
+        loggedStreakFit = false;
+        FitStreaksToCamera();
     }
 
     private void CleanupVfx()
@@ -174,6 +343,8 @@ public sealed class SectorWarpController : MonoBehaviour
             Destroy(runtimeWarpVfx);
             runtimeWarpVfx = null;
         }
+
+        runtimeWarpStreaks = null;
     }
 
     private static void ClearPlayerVelocity(PlayerShip player)

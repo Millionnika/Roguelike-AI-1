@@ -173,6 +173,30 @@ namespace SpaceFrontier.Player
             set => Stats.ExtraProjectileCount = Mathf.Max(0, value);
         }
 
+        public int BonusPierceCount
+        {
+            get => Stats.BonusPierceCount;
+            set => Stats.BonusPierceCount = Mathf.Max(0, value);
+        }
+
+        public int BonusRicochetCount
+        {
+            get => Stats.BonusRicochetCount;
+            set => Stats.BonusRicochetCount = Mathf.Max(0, value);
+        }
+
+        public int BonusChainTargets
+        {
+            get => Stats.BonusChainTargets;
+            set => Stats.BonusChainTargets = Mathf.Max(0, value);
+        }
+
+        public float BonusAttackSpeedPercent
+        {
+            get => Stats.BonusAttackSpeedPercent;
+            set => Stats.BonusAttackSpeedPercent = Mathf.Max(0f, value);
+        }
+
         public int Level
         {
             get => Stats.Level;

@@ -28,6 +28,34 @@ public partial class SpaceCombatSceneController
         RefreshStartMenuPresenter();
     }
 
+    /// <summary>Список доступных корпусов для UI выбора корабля (меню базы / док).</summary>
+    public IReadOnlyList<ShipDataSO> GetAvailableShips()
+    {
+        return availableShips;
+    }
+
+    /// <summary>Индекс выбранного корабля для подсветки в UI.</summary>
+    public int GetSelectedShipIndex()
+    {
+        return selectedShipIndex;
+    }
+
+    /// <summary>Выбрать корабль из UI (меню базы / док).</summary>
+    public void SelectShipFromUi(int index)
+    {
+        SelectShip(index);
+    }
+
+    /// <summary>Открыть меню снаряжения в режиме выбора корабля (док / база).</summary>
+    public void OpenEquipmentShipSelection()
+    {
+        EnsureModuleInventoryPanelController();
+        if (moduleInventoryPanelController != null)
+        {
+            moduleInventoryPanelController.OpenShipSelection();
+        }
+    }
+
     private int GetInitialShipIndex()
     {
         if (availableShips == null || availableShips.Count == 0)
@@ -65,7 +93,9 @@ public partial class SpaceCombatSceneController
             playerProgressionController,
             combatAudioController,
             combatCameraController,
-            resetProgress);
+            resetProgress,
+            poolService,
+            projectileRoot);
         RefreshPlayerBindings(player);
     }
 

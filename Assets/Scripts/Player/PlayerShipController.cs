@@ -158,7 +158,10 @@ public sealed class PlayerShipController : MonoBehaviour
             return;
         }
 
-        player.Transform.position = Vector3.zero;
+        ShipDock dock = FindAnyObjectByType<ShipDock>();
+        player.Transform.position = (dock != null && dock.gameObject.activeInHierarchy)
+            ? dock.transform.position
+            : Vector3.zero;
         // player.Transform.rotation = Quaternion.identity; // Убрали сброс поворота
         player.Velocity = Vector2.zero;
         player.MoveCommandActive = false;
@@ -211,11 +214,34 @@ public sealed class PlayerShipController : MonoBehaviour
         equipmentChanged?.Invoke(equipmentState);
     }
 
-public bool DestroyInstalledWeapon(int slotIndex)
+    public int ResolveWeaponRootSlot(int slotIndex)
+    {
+        if (equipmentState == null || equipmentState.InstalledWeapons == null || slotIndex < 0 || slotIndex >= equipmentState.InstalledWeapons.Count)
+        {
+            return -1;
+        }
+
+        if (equipmentState.InstalledWeapons[slotIndex] != null)
+        {
+            return slotIndex;
+        }
+
+        int[] owners = new int[equipmentState.InstalledWeapons.Count];
+        WeaponGridLayout.BuildSlotOccupancyMap(equipmentState.InstalledWeapons, equipmentState.InstalledWeapons.Count, owners);
+        return owners[slotIndex];
+    }
+
+    public bool DestroyInstalledWeapon(int slotIndex)
     {
         if (equipmentState == null || slotIndex < 0)
         {
             return false;
+        }
+
+        int rootSlot = ResolveWeaponRootSlot(slotIndex);
+        if (rootSlot >= 0)
+        {
+            slotIndex = rootSlot;
         }
 
         EnsureWeaponSlotCapacity(slotIndex);
@@ -245,21 +271,64 @@ public bool DestroyInstalledWeapon(int slotIndex)
         return true;
     }
 
-public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
+    public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
     {
-        if (equipmentState == null ||
-            fromSlotIndex < 0 ||
-            toSlotIndex < 0 ||
-            fromSlotIndex == toSlotIndex)
+        if (equipmentState == null || fromSlotIndex < 0 || toSlotIndex < 0)
+        {
+            return false;
+        }
+
+        int fromRoot = ResolveWeaponRootSlot(fromSlotIndex);
+        if (fromRoot >= 0) fromSlotIndex = fromRoot;
+
+        WeaponDataSO fromWeapon = fromSlotIndex < equipmentState.InstalledWeapons.Count
+            ? equipmentState.InstalledWeapons[fromSlotIndex]
+            : null;
+        if (fromWeapon == null)
+        {
+            return false;
+        }
+
+        int toRoot = ResolveWeaponRootSlot(toSlotIndex);
+        if (toRoot >= 0)
+        {
+            toSlotIndex = toRoot;
+        }
+        else
+        {
+            toSlotIndex = WeaponGridLayout.NormalizeDropRootIndex(toSlotIndex, fromWeapon);
+        }
+
+        if (fromSlotIndex == toSlotIndex)
         {
             return false;
         }
 
         EnsureWeaponSlotCapacity(Mathf.Max(fromSlotIndex, toSlotIndex));
+        int capacity = equipmentState.InstalledWeapons.Count;
 
-        WeaponDataSO fromWeapon = equipmentState.InstalledWeapons[fromSlotIndex];
+        int resolvedTo = WeaponGridLayout.NormalizeDropRootIndex(toSlotIndex, fromWeapon, capacity);
+        WeaponDataSO directTarget = toSlotIndex >= 0 && toSlotIndex < capacity ? equipmentState.InstalledWeapons[toSlotIndex] : null;
+        if (directTarget != null && directTarget != fromWeapon)
+        {
+            resolvedTo = toSlotIndex;
+        }
+        toSlotIndex = resolvedTo;
+        if (fromSlotIndex == toSlotIndex)
+        {
+            return false;
+        }
+
         WeaponDataSO toWeapon = equipmentState.InstalledWeapons[toSlotIndex];
-        if (fromWeapon == null && toWeapon == null)
+        if (toWeapon == null || toWeapon == fromWeapon)
+        {
+            if (!WeaponGridLayout.CanPlaceWeaponAt(equipmentState.InstalledWeapons, capacity, toSlotIndex, fromWeapon, fromSlotIndex))
+            {
+                return false;
+            }
+            toWeapon = null;
+        }
+        else if (fromWeapon.SlotWidth != toWeapon.SlotWidth || fromWeapon.SlotHeight != toWeapon.SlotHeight)
         {
             return false;
         }
@@ -269,6 +338,105 @@ public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
         RebuildRuntimeWeapon(fromSlotIndex);
         RebuildRuntimeWeapon(toSlotIndex);
         RefreshWeaponVisuals(equipmentState.InstalledWeapons, equipmentState.WeaponMuzzles);
+        equipmentChanged?.Invoke(equipmentState);
+        return true;
+    }
+
+    public bool UnequipWeaponToInventory(int slotIndex, int targetInventoryIndex = -1)
+    {
+        if (equipmentState == null || slotIndex < 0) return false;
+        int root = ResolveWeaponRootSlot(slotIndex);
+        if (root >= 0) slotIndex = root;
+        if (slotIndex < 0 || slotIndex >= equipmentState.InstalledWeapons.Count) return false;
+
+        WeaponDataSO weapon = equipmentState.InstalledWeapons[slotIndex];
+        if (weapon == null) return false;
+
+        int normalizedTarget = targetInventoryIndex >= 0
+            ? WeaponGridLayout.NormalizeInventoryDropRootIndex(targetInventoryIndex, weapon, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows)
+            : -1;
+        int invSpot = normalizedTarget >= 0
+            ? (WeaponGridLayout.CanPlaceWeaponInInventory(equipmentState.OwnedModules, equipmentState.OwnedWeapons, normalizedTarget, weapon, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows)
+                ? normalizedTarget : -1)
+            : WeaponGridLayout.FindFirstFreeInventorySpot(equipmentState.OwnedModules, equipmentState.OwnedWeapons, weapon, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows);
+
+        if (invSpot < 0) return false;
+
+        while (equipmentState.OwnedWeapons.Count <= invSpot) equipmentState.OwnedWeapons.Add(null);
+        equipmentState.OwnedWeapons[invSpot] = weapon;
+        equipmentState.InstalledWeapons[slotIndex] = null;
+        if (slotIndex < equipmentState.RuntimeWeapons.Count) equipmentState.RuntimeWeapons[slotIndex] = null;
+        if (slotIndex < equipmentState.WeaponTimers.Count) equipmentState.WeaponTimers[slotIndex] = 0f;
+        if (slotIndex < equipmentState.WeaponMuzzles.Count) AttachWeaponVisual(null, equipmentState.WeaponMuzzles[slotIndex]);
+        RefreshWeaponVisuals(equipmentState.InstalledWeapons, equipmentState.WeaponMuzzles);
+        equipmentChanged?.Invoke(equipmentState);
+        return true;
+    }
+
+    public bool EquipOwnedWeapon(int ownedWeaponIndex, int targetWeaponSlot = -1)
+    {
+        if (equipmentState == null || ownedWeaponIndex < 0 || ownedWeaponIndex >= equipmentState.OwnedWeapons.Count) return false;
+        WeaponDataSO weapon = equipmentState.OwnedWeapons[ownedWeaponIndex];
+        if (weapon == null) return false;
+
+        int capacity = equipmentState.InstalledWeapons.Count;
+        int slotToPlace = -1;
+        if (targetWeaponSlot >= 0)
+        {
+            int normalized = WeaponGridLayout.NormalizeDropRootIndex(targetWeaponSlot, weapon, capacity);
+            if (WeaponGridLayout.CanPlaceWeaponAt(equipmentState.InstalledWeapons, capacity, normalized, weapon))
+            {
+                slotToPlace = normalized;
+            }
+        }
+        else
+        {
+            for (int i = 0; i < capacity; i++)
+            {
+                if (WeaponGridLayout.CanPlaceWeaponAt(equipmentState.InstalledWeapons, capacity, i, weapon))
+                {
+                    slotToPlace = i;
+                    break;
+                }
+            }
+        }
+
+        if (slotToPlace < 0) return false;
+
+        equipmentState.OwnedWeapons[ownedWeaponIndex] = null;
+        equipmentState.InstalledWeapons[slotToPlace] = weapon;
+        RebuildRuntimeWeapon(slotToPlace);
+        RefreshWeaponVisuals(equipmentState.InstalledWeapons, equipmentState.WeaponMuzzles);
+        equipmentChanged?.Invoke(equipmentState);
+        return true;
+    }
+
+    public bool MoveOwnedWeapon(int fromOwnedIndex, int toOwnedIndex)
+    {
+        if (equipmentState == null || fromOwnedIndex < 0 || fromOwnedIndex >= equipmentState.OwnedWeapons.Count) return false;
+        WeaponDataSO weapon = equipmentState.OwnedWeapons[fromOwnedIndex];
+        if (weapon == null || toOwnedIndex < 0) return false;
+
+        int normalizedTo = WeaponGridLayout.NormalizeInventoryDropRootIndex(toOwnedIndex, weapon, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows);
+        if (normalizedTo == fromOwnedIndex) return false;
+
+        if (!WeaponGridLayout.CanPlaceWeaponInInventory(equipmentState.OwnedModules, equipmentState.OwnedWeapons, normalizedTo, weapon, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows, fromOwnedIndex))
+        {
+            return false;
+        }
+
+        while (equipmentState.OwnedWeapons.Count <= normalizedTo) equipmentState.OwnedWeapons.Add(null);
+        equipmentState.OwnedWeapons[fromOwnedIndex] = null;
+        equipmentState.OwnedWeapons[normalizedTo] = weapon;
+        equipmentChanged?.Invoke(equipmentState);
+        return true;
+    }
+
+    public bool DestroyOwnedWeapon(int ownedIndex)
+    {
+        if (equipmentState == null || ownedIndex < 0 || ownedIndex >= equipmentState.OwnedWeapons.Count) return false;
+        if (equipmentState.OwnedWeapons[ownedIndex] == null) return false;
+        equipmentState.OwnedWeapons[ownedIndex] = null;
         equipmentChanged?.Invoke(equipmentState);
         return true;
     }
@@ -515,6 +683,13 @@ public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
 
     private void OnPlayerDamageApplied(DamageInfo info, DamageResolutionResult result)
     {
+        // A full dodge can zero out damage, but a projectile may still have contacted
+        // the physical shield surface. Show its local hit response before early returns.
+        if (player != null && player.ShieldVisual != null && (result.AppliedShieldDamage > 0f || info.HitShieldSurface))
+        {
+            player.ShieldVisual.PlayImpact(info.HitPoint, Mathf.Max(result.AppliedShieldDamage, info.HitShieldSurface ? 30f : 0f));
+        }
+
         if (info.WasDodged &&
             result.AppliedShieldDamage <= 0f &&
             result.AppliedArmorDamage <= 0f &&
@@ -530,20 +705,20 @@ public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
             return;
         }
 
-        if (result.AppliedShieldDamage <= 0f && result.AppliedArmorDamage <= 0f && result.AppliedHullDamage <= 0f)
-        {
-            return;
-        }
-
         if (info.WasDodged && player != null)
         {
             player.ThrusterPulse = Mathf.Max(player.ThrusterPulse, 0.45f);
             TriggerDodgeVisual(info.Direction);
         }
 
-        if (player != null && player.ShieldVisual != null)
+        if (result.AppliedShieldDamage <= 0f && result.AppliedArmorDamage <= 0f && result.AppliedHullDamage <= 0f)
         {
-            player.ShieldVisual.PlayImpact(info.HitPoint, result.AppliedShieldDamage);
+            return;
+        }
+        int totalTaken = Mathf.RoundToInt(result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage);
+        if (totalTaken > 0 && player != null && player.Transform != null)
+        {
+            FloatingTextService.Spawn(player.Transform.position, "-" + totalTaken, new Color(1f, 0.32f, 0.28f, 1f), 0.9f);
         }
 
         if (combatLogMessage != null)
@@ -639,9 +814,31 @@ public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
         playerVisualInstance.name = "PlayerVisual";
         playerVisualInstance.transform.localPosition = Vector3.zero;
         playerVisualInstance.transform.localRotation = Quaternion.identity;
-        playerVisualInstance.transform.localScale = Vector3.one;
+        float classScale = GetShipClassVisualScale(ship.shipClass) * Mathf.Clamp(ship.hullVisualScale, 0.4f, 2.2f);
+        playerVisualInstance.transform.localScale = Vector3.one * classScale;
 
         ResolvePlayerVisualRenderers(playerVisualInstance.transform, out SpriteRenderer body, out SpriteRenderer aura, out SpriteRenderer thruster);
+        if (body != null)
+        {
+            if (ship.hullSpriteOverride != null)
+            {
+                body.sprite = ship.hullSpriteOverride;
+            }
+            if (ship.accentColor.a > 0.01f)
+            {
+                body.color = Color.Lerp(Color.white, ship.accentColor, 0.28f);
+            }
+        }
+        SpriteRenderer[] allRenderers = playerVisualInstance.GetComponentsInChildren<SpriteRenderer>(true);
+        for (int i = 0; i < allRenderers.Length; i++)
+        {
+            if (allRenderers[i] != null && allRenderers[i].sortingOrder < 10)
+            {
+                allRenderers[i].sortingOrder = 10;
+            }
+        }
+        if (thruster != null) thruster.sortingOrder = 9;
+        if (aura != null) aura.sortingOrder = 12;
         player.VisualRoot = playerVisualInstance.transform;
         player.BodyRenderer = body;
         player.AuraRenderer = aura;
@@ -734,10 +931,40 @@ public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
             weaponSlotsRoot = prefabSlotsRoot;
             for (int i = 0; i < slotCount; i++)
             {
-                Transform prefabSlot = FindWeaponMuzzle(prefabSlotsRoot, i);
+                Transform existingSlot = FindDirectChild(prefabSlotsRoot, "WeaponSlot_" + (i + 1));
+                Transform prefabSlot;
+                if (existingSlot != null)
+                {
+                    prefabSlot = FindMuzzleTransform(existingSlot, i);
+                    if (prefabSlot == null) prefabSlot = EnsureWeaponMount(existingSlot, i);
+                }
+                else
+                {
+                    GameObject slotObject = new GameObject("WeaponSlot_" + (i + 1));
+                    slotObject.transform.SetParent(prefabSlotsRoot, false);
+                    slotObject.transform.localScale = Vector3.one * 0.4f;
+                    slotObject.transform.localPosition = GetExtraWeaponHardpointLocalPosition(i);
+                    slotObject.transform.localRotation = Quaternion.identity;
+                    prefabSlot = EnsureWeaponMount(slotObject.transform, i);
+                }
+
                 if (i < equipmentState.WeaponMuzzles.Count)
                 {
                     equipmentState.WeaponMuzzles[i] = prefabSlot != null ? prefabSlot : player.Transform;
+                }
+            }
+
+            // Clear pre-baked turret visuals from any extra prefab slots beyond slotCount
+            for (int extra = slotCount; extra < prefabSlotsRoot.childCount; extra++)
+            {
+                Transform extraChild = prefabSlotsRoot.GetChild(extra);
+                if (extraChild == null) continue;
+                GameObject stale = FindExistingWeaponVisual(extraChild);
+                if (stale != null) Destroy(stale);
+                for (int k = 0; k < extraChild.childCount; k++)
+                {
+                    GameObject nestedStale = FindExistingWeaponVisual(extraChild.GetChild(k));
+                    if (nestedStale != null) Destroy(nestedStale);
                 }
             }
 
@@ -834,8 +1061,41 @@ public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
         {
             case ShipClass.Light: return 0;
             case ShipClass.Medium: return 1;
-            case ShipClass.Heavy: return 2;
+            case ShipClass.Destroyer: return 2;
+            case ShipClass.Heavy: return 3;
+            case ShipClass.Dreadnought: return 4;
             default: return 0;
+        }
+    }
+
+    private static Vector3 GetExtraWeaponHardpointLocalPosition(int index)
+    {
+        switch (index)
+        {
+            case 3: return new Vector3(0.00f, 0.20f, 0f);
+            case 4: return new Vector3(-0.48f, 0.24f, 0f);
+            case 5: return new Vector3(0.48f, 0.24f, 0f);
+            case 6: return new Vector3(-0.54f, -0.06f, 0f);
+            case 7: return new Vector3(0.54f, -0.06f, 0f);
+            case 8: return new Vector3(0.00f, 0.50f, 0f);
+            case 9: return new Vector3(0.00f, -0.18f, 0f);
+            default:
+                int pair = (index - 10) / 2;
+                float side = (index % 2 == 0) ? -1f : 1f;
+                return new Vector3(side * (0.40f + pair * 0.14f), -0.45f - pair * 0.15f, 0f);
+        }
+    }
+
+    private static float GetShipClassVisualScale(ShipClass shipClass)
+    {
+        switch (shipClass)
+        {
+            case ShipClass.Light: return 0.88f;
+            case ShipClass.Medium: return 1.06f;
+            case ShipClass.Destroyer: return 1.18f;
+            case ShipClass.Heavy: return 1.32f;
+            case ShipClass.Dreadnought: return 1.52f;
+            default: return 1f;
         }
     }
 
@@ -861,9 +1121,11 @@ public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
             return;
         }
 
-        GameObject existingVisual = FindExistingWeaponVisual(mountTransform);
-        if (existingVisual != null)
+        while (true)
         {
+            GameObject existingVisual = FindExistingWeaponVisual(mountTransform);
+            if (existingVisual == null) break;
+            existingVisual.name = "WeaponVisualDestroyed";
             Destroy(existingVisual);
         }
 
@@ -883,6 +1145,15 @@ public bool SwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
         visual.transform.localRotation = weapon.visualPrefab.transform.localRotation;
         visual.transform.localScale = Vector3.one;
         WeaponMountPoseUtility.ApplySharedPose(weapon, muzzleTransform, visual.transform);
+
+        SpriteRenderer[] visualRenderers = visual.GetComponentsInChildren<SpriteRenderer>(true);
+        for (int r = 0; r < visualRenderers.Length; r++)
+        {
+            if (visualRenderers[r] != null && visualRenderers[r].sortingOrder < 11)
+            {
+                visualRenderers[r].sortingOrder = 11;
+            }
+        }
     }
 
     private static Transform GetWeaponMountTransform(Transform muzzleTransform)

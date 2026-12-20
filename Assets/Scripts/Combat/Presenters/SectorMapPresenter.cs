@@ -163,8 +163,15 @@ public sealed class SectorMapPresenter : MonoBehaviour
             return;
         }
 
-        titleText.text = "Карта сектора";
-        hintText.text = "Выберите следующий сектор";
+        bool isRu = GameSettingsService.IsRussian;
+        if (titleText != null)
+        {
+            titleText.text = isRu ? "КАРТА СЕКТОРОВ" : "SECTOR MAP";
+        }
+        if (hintText != null)
+        {
+            hintText.text = isRu ? "ВЫБЕРИТЕ СЛЕДУЮЩИЙ СЕКТОР ДЛЯ ПРЫЖКА" : "SELECT NEXT SECTOR FOR JUMP";
+        }
 
         BuildBackground();
         CalculateNodeAnchors();
@@ -173,7 +180,15 @@ public sealed class SectorMapPresenter : MonoBehaviour
             BuildRouteLines();
         }
         BuildNodeButtons();
+        EnsureUnifiedPanelStyle();
         panelObject.SetActive(true);
+        MenuTheme.BringToFront(panelObject.transform);
+        Transform innerPanel = panelObject.transform.Find("Panel");
+        MenuPanelAnimator animator = innerPanel != null ? innerPanel.GetComponent<MenuPanelAnimator>() : panelObject.GetComponent<MenuPanelAnimator>();
+        if (animator != null)
+        {
+            animator.PlayShow();
+        }
     }
 
     public void Hide()
@@ -244,7 +259,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
     private void BuildBackground()
     {
-        Image bg = CreateImage("MapBackground", mapRoot, panelBackgroundColor);
+        Image bg = CreateImage("MapBackground", mapRoot, Color.white);
         Stretch(bg.rectTransform);
         bg.raycastTarget = false;
         if (mapBackgroundSprite != null)
@@ -252,9 +267,68 @@ public sealed class SectorMapPresenter : MonoBehaviour
             bg.sprite = mapBackgroundSprite;
             bg.type = Image.Type.Sliced;
             bg.preserveAspect = false;
+            bg.color = panelBackgroundColor;
+        }
+        else
+        {
+            bg.sprite = GetOrCreateSpaceGridSprite();
+            bg.type = Image.Type.Simple;
+            bg.preserveAspect = false;
+            bg.color = Color.white;
         }
 
         runtimeObjects.Add(bg.gameObject);
+    }
+
+    private Sprite runtimeSpaceGridSprite;
+
+    private Sprite GetOrCreateSpaceGridSprite()
+    {
+        if (runtimeSpaceGridSprite != null)
+        {
+            return runtimeSpaceGridSprite;
+        }
+
+        const int w = 512;
+        const int h = 256;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+
+        Color baseCol = new Color(0.024f, 0.045f, 0.078f, 0.98f);
+        Color nebulaA = new Color(0.06f, 0.22f, 0.36f, 0.28f);
+        Color nebulaB = new Color(0.14f, 0.09f, 0.24f, 0.20f);
+        Color gridCol = new Color(0.16f, 0.42f, 0.62f, 0.14f);
+
+        for (int y = 0; y < h; y++)
+        {
+            float ny = y / (float)h;
+            for (int x = 0; x < w; x++)
+            {
+                float nx = x / (float)w;
+                float dA = Mathf.Exp(-((nx - 0.32f) * (nx - 0.32f) * 6f + (ny - 0.62f) * (ny - 0.62f) * 9f));
+                float dB = Mathf.Exp(-((nx - 0.75f) * (nx - 0.75f) * 7f + (ny - 0.35f) * (ny - 0.35f) * 10f));
+                Color c = baseCol + nebulaA * dA + nebulaB * dB;
+                if (x % 32 == 0 || y % 32 == 0)
+                {
+                    c = Color.Lerp(c, gridCol, gridCol.a);
+                }
+                c.a = 0.98f;
+                tex.SetPixel(x, y, c);
+            }
+        }
+
+        System.Random rng = new System.Random(1337);
+        for (int i = 0; i < 90; i++)
+        {
+            int sx = rng.Next(2, w - 2);
+            int sy = rng.Next(2, h - 2);
+            float b = 0.35f + (float)rng.NextDouble() * 0.55f;
+            tex.SetPixel(sx, sy, new Color(0.75f, 0.9f, 1f, b));
+        }
+
+        tex.Apply();
+        runtimeSpaceGridSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), 100f);
+        return runtimeSpaceGridSprite;
     }
 
     private void CalculateNodeAnchors()
@@ -395,6 +469,27 @@ public sealed class SectorMapPresenter : MonoBehaviour
                 outlineRect.anchorMin = outlineRect.anchorMax = outlineRect.pivot = new Vector2(0.5f, 0.5f);
                 outlineRect.sizeDelta = Vector2.one * Mathf.Max(nodeSize + 8f, selectedNodeOutlineSize);
                 outline.transform.SetAsFirstSibling();
+
+                // Стрелочка-указатель текущего положения игрока
+                GameObject arrowGo = new GameObject("PlayerArrowMarker", typeof(RectTransform), typeof(Image));
+                arrowGo.transform.SetParent(buttonObject.transform, false);
+                RectTransform arrowRt = arrowGo.GetComponent<RectTransform>();
+                arrowRt.anchorMin = arrowRt.anchorMax = new Vector2(0.5f, 1f);
+                arrowRt.pivot = new Vector2(0.5f, 0f);
+                arrowRt.anchoredPosition = new Vector2(0f, 6f);
+                arrowRt.sizeDelta = new Vector2(18f, 16f);
+                Image arrowImg = arrowGo.GetComponent<Image>();
+                arrowImg.sprite = GetPlayerArrowSprite();
+                arrowImg.color = new Color(0.28f, 1f, 0.55f, 1f);
+                arrowImg.raycastTarget = false;
+
+                TMP_Text hereTxt = CreateText("HereLabel", arrowGo.transform, "ВЫ", 11, FontStyle.Bold, new Color(0.28f, 1f, 0.55f, 1f));
+                hereTxt.alignment = TextAlignmentOptions.Center;
+                hereTxt.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+                hereTxt.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                hereTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
+                hereTxt.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+                hereTxt.rectTransform.sizeDelta = new Vector2(46f, 16f);
             }
 
             Button button = buttonObject.GetComponent<Button>();
@@ -648,27 +743,93 @@ public sealed class SectorMapPresenter : MonoBehaviour
         RectTransform rootRect = panelObject.GetComponent<RectTransform>();
         Stretch(rootRect);
 
-        Image dim = CreateImage("Dimmer", panelObject.transform, dimBackgroundColor);
+        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0.02f, 0.03f, 0.06f, 0.84f));
         Stretch(dim.rectTransform);
 
-        Image panel = CreateImage("Panel", panelObject.transform, panelBackgroundColor);
+        Image panel = CreateImage("Panel", panelObject.transform, MenuTheme.WindowBg);
         RectTransform panelRect = panel.rectTransform;
         panelRect.anchorMin = panelRect.anchorMax = panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(1120f, 760f);
+        panelRect.sizeDelta = new Vector2(1140f, 760f);
+        MenuTheme.EnsureBorder(panel.gameObject, MenuTheme.AccentFrameOutline, 1.8f);
 
-        titleText = CreateText("Title", panel.transform, "Карта сектора", 34, FontStyle.Bold, Color.white);
-        titleText.alignment = TextAlignmentOptions.Center;
-        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -20f), new Vector2(-20f, -72f));
+        Image topBand = CreateImage("HeaderBand", panel.transform, new Color(0.08f, 0.14f, 0.24f, 0.92f));
+        SetRect(topBand.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -92f), Vector2.zero);
 
-        hintText = CreateText("Hint", panel.transform, "Выберите следующий сектор", 20, FontStyle.Normal, new Color(0.85f, 0.93f, 1f, 1f));
-        hintText.alignment = TextAlignmentOptions.Center;
-        SetRect(hintText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -74f), new Vector2(-20f, -118f));
+        Image divider = CreateImage("HeaderDivider", panel.transform, MenuTheme.AccentFrameOutline);
+        SetRect(divider.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -94f), new Vector2(0f, -92f));
+
+        titleText = CreateText("Title", panel.transform, "КАРТА СЕКТОРОВ", 26, FontStyle.Bold, MenuTheme.TitleColor);
+        titleText.alignment = TextAlignmentOptions.Left;
+        titleText.characterSpacing = 1f;
+        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -52f), new Vector2(-28f, -14f));
+
+        hintText = CreateText("Hint", panel.transform, "ВЫБЕРИТЕ СЛЕДУЮЩИЙ СЕКТОР ДЛЯ ПРЫЖКА", 14, FontStyle.Bold, MenuTheme.SubtitleColor);
+        hintText.alignment = TextAlignmentOptions.Left;
+        SetRect(hintText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -84f), new Vector2(-28f, -52f));
 
         mapRoot = new GameObject("RouteMap", typeof(RectTransform)).GetComponent<RectTransform>();
         mapRoot.SetParent(panel.transform, false);
-        SetRect(mapRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-520f, -300f), new Vector2(520f, 260f));
+        SetRect(mapRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-530f, -258f), new Vector2(530f, 266f));
 
+        EnsureCloseButton(panel.transform);
+        MenuTheme.AttachPanelAnimation(panel.gameObject);
         panelObject.SetActive(false);
+    }
+
+    private void EnsureCloseButton(Transform panelTransform)
+    {
+        if (panelTransform == null || panelTransform.Find("CloseButton") != null)
+        {
+            return;
+        }
+
+        string label = GameSettingsService.IsRussian ? "ЗАКРЫТЬ" : "CLOSE";
+        UiButtonView closeBtn = MenuTheme.CreateButton(
+            panelTransform,
+            "CloseButton",
+            label,
+            new Vector2(1f, 1f),
+            new Vector2(-76f, -46f),
+            new Vector2(114f, 34f),
+            null,
+            true,
+            13);
+        MenuTheme.RebindClick(closeBtn, Hide);
+    }
+
+    private void EnsureUnifiedPanelStyle()
+    {
+        if (panelObject == null)
+        {
+            return;
+        }
+
+        Transform panelTransform = panelObject.transform.Find("Panel");
+        if (panelTransform == null)
+        {
+            return;
+        }
+
+        Image panelImage = panelTransform.GetComponent<Image>();
+        if (panelImage != null)
+        {
+            panelImage.color = MenuTheme.WindowBg;
+        }
+
+        MenuTheme.EnsureBorder(panelTransform.gameObject, MenuTheme.AccentFrameOutline, 1.8f);
+        MenuTheme.AttachPanelAnimation(panelTransform.gameObject);
+        EnsureCloseButton(panelTransform);
+
+        if (titleText != null)
+        {
+            MenuTheme.ApplyTextStyle(titleText, true);
+            titleText.color = MenuTheme.TitleColor;
+        }
+        if (hintText != null)
+        {
+            MenuTheme.ApplyTextStyle(hintText);
+            hintText.color = MenuTheme.SubtitleColor;
+        }
     }
 
     private void ClearRuntimeObjects()
@@ -777,10 +938,11 @@ public sealed class SectorMapPresenter : MonoBehaviour
             return;
         }
 
-        Image panel = CreateImage("SectorEffectTooltip", parent, new Color(0.03f, 0.08f, 0.12f, 0.96f));
-        panel.raycastTarget = false;
-        SetRect(panel.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-320f, 18f), new Vector2(-16f, 134f));
-        hoverPreviewObjects.Add(panel.gameObject);
+        Transform tooltipHost = panelObject != null ? panelObject.transform.Find("Panel") : null;
+        if (tooltipHost == null)
+        {
+            tooltipHost = parent;
+        }
 
         string title = node.sectorEffect.GetDisplayName();
         string description = node.sectorEffect.GetDescription();
@@ -788,14 +950,27 @@ public sealed class SectorMapPresenter : MonoBehaviour
             ? new Color(1f, 0.42f, 0.3f, 1f)
             : new Color(0.35f, 1f, 0.58f, 1f);
 
-        TMP_Text titleText = CreateText("EffectTitle", panel.transform, title, 15, FontStyle.Bold, accent);
-        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(12f, -32f), new Vector2(-12f, -10f));
+        Image panel = CreateImage("SectorEffectTooltip", tooltipHost, MenuTheme.WindowBg);
+        panel.raycastTarget = false;
+        RectTransform rt = panel.rectTransform;
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(580f, 80f);
+        rt.anchoredPosition = new Vector2(0f, 14f);
+        MenuTheme.EnsureBorder(panel.gameObject, accent, 1.4f);
+        panel.transform.SetAsLastSibling();
+        hoverPreviewObjects.Add(panel.gameObject);
+
+        TMP_Text titleText = CreateText("EffectTitle", panel.transform, title, 20, FontStyle.Bold, accent);
+        titleText.alignment = TextAlignmentOptions.Center;
+        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -34f), new Vector2(-14f, -6f));
         hoverPreviewObjects.Add(titleText.gameObject);
 
-        TMP_Text descriptionText = CreateText("EffectDescription", panel.transform, description, 12, FontStyle.Normal, new Color(0.86f, 0.92f, 0.98f, 1f));
-        descriptionText.enableWordWrapping = true;
-        descriptionText.alignment = TextAlignmentOptions.TopLeft;
-        SetRect(descriptionText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(12f, 10f), new Vector2(-12f, -36f));
+        TMP_Text descriptionText = CreateText("EffectDescription", panel.transform, description, 16, FontStyle.Normal, MenuTheme.BodyTextColor);
+        descriptionText.textWrappingMode = TextWrappingModes.Normal;
+        descriptionText.alignment = TextAlignmentOptions.Top;
+        SetRect(descriptionText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(14f, 6f), new Vector2(-14f, -36f));
         hoverPreviewObjects.Add(descriptionText.gameObject);
     }
 
@@ -1042,6 +1217,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
         text.fontSize = size;
         text.fontStyle = style == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal;
         text.color = color;
+        MenuTheme.ApplyTextStyle(text, style == FontStyle.Bold && size >= 16);
         text.raycastTarget = false;
         return text;
     }
@@ -1060,5 +1236,28 @@ public sealed class SectorMapPresenter : MonoBehaviour
         rect.anchorMax = Vector2.one;
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
+    }
+
+    private static Sprite playerArrowSprite;
+    private static Sprite GetPlayerArrowSprite()
+    {
+        if (playerArrowSprite != null) return playerArrowSprite;
+        const int sz = 24;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                // Треугольная стрелка, указывающая вниз на текущую ноду
+                float ny = y / (float)(sz - 1); // 0 низ, 1 верх
+                float halfW = ny * 0.45f;
+                float nx = Mathf.Abs((x - sz * 0.5f) / (sz * 0.5f));
+                bool inside = nx <= halfW && ny >= 0.08f && ny <= 0.92f;
+                tex.SetPixel(x, y, inside ? Color.white : Color.clear);
+            }
+        }
+        tex.Apply();
+        playerArrowSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 24f);
+        return playerArrowSprite;
     }
 }

@@ -33,7 +33,7 @@
             case "seconds_short": return ru ? "с" : "s";
             case "warp_inactive": return ru ? "Варп-гейт неактивен" : "Warp gate inactive";
             case "warp_active": return ru ? "Варп-гейт активен. Подлетите и нажмите [G]." : "Warp gate active. Move to the ring and press [G].";
-            case "status_menu": return ru ? "Меню: 1-3 выбор корабля  Enter запуск" : "Menu: 1-3 choose ship  Enter start";
+            case "status_menu": return ru ? "Меню: Enter запуск" : "Menu: Enter start";
             case "status_gameover": return ru ? "ИГРА ОКОНЧЕНА" : "GAME OVER";
             case "status_levelup": return ru ? "НОВЫЙ УРОВЕНЬ: выберите 1-4" : "LEVEL UP: choose 1-4";
             case "status_play_desktop": return ru ? "WASD или ЛКМ движение  ЛКМ по списку выбирает цель  1-4 модули  G варп" : "WASD or LMB move  LMB on list selects target  1-4 modules  G warp";
@@ -52,9 +52,9 @@
             case "confirm_exit": return ru ? "Вы уверены, что хотите выйти?" : "Are you sure you want to exit?";
             case "confirm_to_menu": return ru ? "Выйти в главное меню?" : "Return to main menu?";
             case "pause_to_menu": return ru ? "В МЕНЮ" : "MAIN MENU";
-            case "hangar_title": return ru ? "АНГАР ФЛОТА" : "STAR HANGAR";
-            case "hangar_subtitle": return ru ? "Выберите корабль и начните вылет" : "Choose your ship and launch into the sector";
-            case "hangar_hint_desktop": return ru ? "1-3 выбор корпуса, Enter или START для вылета." : "Press 1-3 to select a hull, Enter or START to launch.";
+            case "hangar_title": return ru ? "ВЫБОР КОРАБЛЯ" : "SHIP SELECT";
+            case "hangar_subtitle": return ru ? "Выберите корпус корабля для вылета. Новые корпуса открываются по мере прогресса." : "Choose a hull to launch. New hulls unlock as you progress.";
+            case "hangar_hint_desktop": return ru ? "Enter или START - вылет." : "Press Enter or START to launch.";
             case "hangar_hint_mobile": return ru ? "Тап по карточке корабля и кнопке START для вылета." : "Tap a ship card and START to launch.";
             case "start_operation": return ru ? "НАЧАТЬ" : "START";
             case "back": return ru ? "НАЗАД" : "BACK";
@@ -106,11 +106,67 @@
             case "perk_regen_armor": return ru ? "Регенерация брони +6/с" : "Armor regeneration +6/s";
             case "perk_regen_hull": return ru ? "Регенерация корпуса +3/с" : "Hull regeneration +3/s";
             case "perk_regen_capacitor": return ru ? "Импульс энергии +0.25" : "Energy pulse +0.25";
-            case "perk_weapon_range": return ru ? "Дальность поражения +4" : "Weapon range +4";
+            case "perk_weapon_range": return ru ? "Дальность поражения +12%" : "Weapon range +12%";
             case "perk_pickup_range": return ru ? "Дальность сбора +5" : "Pickup range +5";
             case "perk_double_shot": return ru ? "Двойной выстрел" : "Double shot";
             case "perk_missile_explosion": return ru ? "Площадь взрыва ракет +1.2" : "Missile explosion radius +1.2";
             case "perk_flat_speed": return ru ? "Скорость перемещения +1" : "Movement speed +1";
+            case "perk_flat_damage_desc": return ru ? "Увеличивает базовый урон каждого залпа всех орудий корабля." : "Increases base damage of every shot across all ship weapons.";
+            case "perk_flat_shield_desc": return ru ? "Повышает ёмкость энергетических щитов и мгновенно восстанавливает +250." : "Increases max shield capacity and restores +250 immediately.";
+            case "perk_flat_armor_desc": return ru ? "Усиливает бронеплиты корпуса и мгновенно добавляет +250 брони." : "Reinforces hull plating and immediately adds +250 armor.";
+            case "perk_flat_hull_desc": return ru ? "Укрепляет несущий каркас корабля и добавляет +250 прочности." : "Strengthens the ship frame and restores +250 hull integrity.";
+            case "perk_flat_capacitor_desc": return ru ? "Расширяет энергоядро реактора для частых залпов и навыков." : "Expands reactor capacitor storage for sustained fire and skills.";
+            case "perk_regen_shield_desc": return ru ? "Ускоряет постоянную подзарядку щита в секунду во время боя." : "Boosts continuous shield recharge per second during combat.";
+            case "perk_regen_armor_desc": return ru ? "Активирует нано-ремонт брони в секунду даже под огнём." : "Enables continuous armor nanite repair per second in combat.";
+            case "perk_regen_hull_desc": return ru ? "Обеспечивает постоянное восстановление обшивки корпуса." : "Provides steady hull regeneration per second.";
+            case "perk_regen_capacitor_desc": return ru ? "Усиливает мощность каждого импульса перезарядки реактора." : "Boosts capacitor energy pulse output on each reactor cycle.";
+            case "perk_weapon_range_desc": return ru ? "Увеличивает дистанцию захвата целей и стрельбы всех турелей." : "Extends effective targeting and firing range for all weapons.";
+            case "perk_pickup_range_desc": return ru ? "Расширяет магнитный захват лома, опыта и модулей вокруг корабля." : "Expands magnetic collection radius for scrap, XP, and modules.";
+            case "perk_double_shot_desc": return ru ? "Каждое орудие выпускает дополнительный снаряд при каждом выстреле." : "Each weapon fires an additional projectile per volley.";
+            case "perk_missile_explosion_desc": return ru ? "Увеличивает радиус поражения осколками от попадания ракет." : "Increases blast radius of missile impacts against swarms.";
+            case "perk_flat_speed_desc": return ru ? "Увеличивает тягу маршевых двигателей для уклонения и маневра." : "Boosts thruster top speed for agile evasion and positioning.";
+            case "perk_subtitle": return ru ? "Выберите одно тактическое улучшение для вашего корабля" : "Choose one tactical upgrade for your vessel";
+            case "perk_cat_offense": return ru ? "ВООРУЖЕНИЕ" : "OFFENSE";
+            case "perk_cat_defense": return ru ? "ЗАЩИТА" : "DEFENSE";
+            case "perk_cat_reactor": return ru ? "РЕАКТОР" : "REACTOR";
+            case "perk_cat_systems": return ru ? "СИСТЕМЫ" : "SYSTEMS";
+            case "perk_pick_card": return ru ? "Клик по карточке или клавиши 1-4" : "Click a card or press keys 1-4";
+            case "encounter_choice_title": return ru ? "ВЫБОР МАРШРУТА" : "SECTOR NAVIGATION";
+            case "encounter_choice_subtitle": return ru ? "Укажите следующий сектор для варп-прыжка" : "Select the next sector node for warp jump";
+            case "reward_choice_title": return ru ? "НАГРАДА ЗА СЕКТОР" : "SECTOR REWARD";
+            case "reward_choice_subtitle": return ru ? "Выберите одну из доступных наград" : "Select one reward from this sector";
+            case "pause_title": return ru ? "ПАУЗА" : "PAUSED";
+            case "pause_subtitle": return ru ? "Бой приостановлен" : "Combat paused";
+            case "pause_equipment": return ru ? "СНАРЯЖЕНИЕ" : "EQUIPMENT";
+            case "settings_controls": return ru ? "Режим управления" : "Control Mode";
+            case "controls_auto": return ru ? "Авто" : "Auto";
+            case "controls_desktop": return ru ? "ПК" : "Desktop";
+            case "controls_mobile": return ru ? "Джойстик" : "Joystick";
+            case "controls_summary":
+                return ru
+                    ? "WASD / ЛКМ : движение\nЛКМ по врагу/списку : захват цели\n1-4 : активные модули, 6 : навык\nI : снаряжение, E : база / док\nG : прыжок в варп-гейт\nEsc : пауза / назад"
+                    : "WASD / LMB : move\nClick enemy or list : lock target\n1-4 : modules, 6 : ship ability\nI : equipment, E : base / dock\nG : activate warp gate\nEsc : pause / back";
+            case "main_nav_title": return ru ? "КОМАНДНЫЙ МОСТИК" : "COMMAND BRIDGE";
+            case "main_ship_preview": return ru ? "АКТИВНЫЙ КОРПУС" : "ACTIVE HULL";
+            case "main_controls_title": return ru ? "УПРАВЛЕНИЕ" : "CONTROLS";
+            case "hangar_ships_list": return ru ? "КОРПУСА ФЛОТА" : "FLEET HULLS";
+            case "hangar_stats": return ru ? "ХАРАКТЕРИСТИКИ" : "SPECIFICATIONS";
+            case "hangar_loadout": return ru ? "ВООРУЖЕНИЕ И МОДУЛИ" : "LOADOUT & SLOTS";
+            case "loadout_weapons": return ru ? "ОРУЖИЕ" : "WEAPONS";
+            case "loadout_modules": return ru ? "МОДУЛИ" : "MODULES";
+            case "loadout_ability": return ru ? "Навык" : "Ability";
+            case "loadout_drone": return ru ? "Дрон" : "Drone";
+            case "ability_none": return ru ? "Нет" : "None";
+            case "ability_teleport": return ru ? "Телепорт за цель" : "Blink Behind Target";
+            case "ability_repair_aura": return ru ? "Ремонтная аура" : "Repair Aura";
+            case "drone_active": return CompanionDroneService.GetVariantDisplayName(ru);
+            case "drone_none": return ru ? "Нет" : "None";
+            case "slot_empty": return ru ? "Пустой слот" : "Empty Slot";
+            case "base_shop_title": return ru ? "МАГАЗИН СТАНЦИИ (КУПИТЬ)" : "STATION SHOP (BUY)";
+            case "base_inventory_title": return ru ? "ВАШ ИНВЕНТАРЬ (ПРОДАТЬ)" : "YOUR INVENTORY (SELL)";
+            case "base_ships_btn": return ru ? "КОРАБЛИ И СНАРЯЖЕНИЕ" : "SHIPS & EQUIPMENT";
+            case "base_hint": return ru ? "Клик по товару слева — купить. Клик по модулю справа — продать. Наведите курсор для сравнения." : "Click left slot to buy. Click right slot to sell. Hover to compare.";
+            case "gameover_subtitle": return ru ? "Связь с кораблём потеряна" : "Signal lost - vessel destroyed";
             default: return key;
         }
     }
@@ -169,6 +225,53 @@
             default:
                 return ship.description;
         }
+    }
+
+    public static string TranslateDisplayName(string rawName, bool ru)
+    {
+        if (string.IsNullOrWhiteSpace(rawName))
+        {
+            return rawName;
+        }
+
+        if (ru)
+        {
+            return rawName.Replace("WarpGate", "Варп-врата");
+        }
+
+        string s = rawName;
+        s = s.Replace("Эгида", "Aegis")
+             .Replace("Эксия", "Aexia")
+             .Replace("Призрак", "Ghost")
+             .Replace("Валькирия", "Valkyrie")
+             .Replace("Центурион", "Centurion")
+             .Replace("Шторм", "Tempest")
+             .Replace("Титан", "Titan")
+             .Replace("Архонт", "Archon")
+             .Replace("Левиафан Бездны", "Abyssal Leviathan")
+             .Replace("Левиафан", "Leviathan")
+             .Replace("Пилигрим", "Pilgrim")
+             .Replace("Северный Причал", "North Pier")
+             .Replace("Северный Пр", "North Pier")
+             .Replace("Цитадель рейдеров", "Raider Citadel")
+             .Replace("Цитадель ре", "Raider Cit")
+             .Replace("Пиратский форпост", "Pirate Outpost")
+             .Replace("Осадный Дредноут", "Siege Dreadnought")
+             .Replace("Осадный Крейсер", "Siege Cruiser")
+             .Replace("Капитан Корсаров", "Corsair Captain")
+             .Replace("Корсар-Перехватчик", "Corsair Interceptor")
+             .Replace("Рейдер «Москит»", "Mosquito Raider")
+             .Replace("Дрон-охотник", "Hunter Drone")
+             .Replace("Фрегат «Бастион»", "Bastion Frigate")
+             .Replace("Корвет «Секира»", "Axe Corvette")
+             .Replace("Плазменный резак", "Plasma Cutter")
+             .Replace("Импульсный шторм", "Pulse Storm")
+             .Replace("Тяжёлый рельсотрон", "Heavy Railgun")
+             .Replace("Роевые ракеты", "Swarm Missiles")
+             .Replace("Weapon_HeavyTorpedo", "Heavy Torpedo")
+             .Replace("Тяжёлая торпеда", "Heavy Torpedo")
+             .Replace("Дуговой излучатель", "Chain Lightning");
+        return s;
     }
 }
 

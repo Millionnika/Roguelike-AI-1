@@ -1,0 +1,1885 @@
+using System;
+using System.Collections.Generic;
+using SpaceFrontier.Player;
+using UnityEngine;
+
+internal sealed class CombatUpdateContext
+{
+    public PlayerShip Player;
+    public List<EnemyShip> Enemies;
+    public List<ModuleState> Modules;
+    public ShipEquipmentState EquipmentState;
+    public EnemyShip TargetEnemy;
+    public bool HasPlayerTarget;
+    public bool TargetAllowsWeaponFire;
+    public Transform PlayerTargetTransform;
+    public Vector3 PlayerTargetPosition;
+    public float PlayerTargetRadius;    public Transform EnemyTargetTransform;
+    public ShipDamageReceiver EnemyTargetDamageReceiver;
+    public float EnemyTargetRadius;
+
+    public Transform ProjectileRoot;
+    public IPoolService PoolService;
+    public int Wave;
+    public Func<string, string> Localize;
+    public Action<string, string> LogMessage;
+    public Action<ModuleState> UpdateModuleVisual;
+    public Action<WeaponDataSO, Vector3, CombatFaction> PlayWeaponShot;
+    public Action<Vector3, EnemyShip> SpawnScrapPickup;
+    public Action<Vector3, EnemyShip, int> SpawnSurvivalXpPickup;
+    public Action<Vector2, float> CameraShake;
+
+}
+
+internal readonly struct CombatUpdateResult
+{
+    public CombatUpdateResult(EnemyShip targetEnemy, bool levelUpRequested)
+    {
+        TargetEnemy = targetEnemy;
+        LevelUpRequested = levelUpRequested;
+    }
+
+    public EnemyShip TargetEnemy { get; }
+    public bool LevelUpRequested { get; }
+}
+
+internal sealed class CombatService : ICombatService
+{
+    private const string WeaponDebugPrefix = "[WeaponDebug]";
+    private const bool EnableWeaponDebugLogs = false;
+    private const float MultiShotLateralSpacing = 0.32f;
+    private const float EnemyBaseCollisionRadiusFallback = 0.38f;
+    private const float MinAttackPhaseDuration = 1.4f;
+    private const float MaxFlankingPhaseDuration = 3.2f;
+    private const float AttackToFlankChancePerSecond = 0.45f;
+    private const float EnemyAimPointRetargetInterval = 0.55f;
+    private static readonly Collider2D[] EnemyMovementCollisionBuffer = new Collider2D[16];
+    private bool levelUpRequested;
+
+    public CombatUpdateResult UpdateFrame(CombatUpdateContext context, float deltaTime)
+    {
+        levelUpRequested = false;
+
+        UpdateEnemies(context, deltaTime);
+        UpdateModules(context, deltaTime);
+        UpdateInstalledWeapons(context, deltaTime);
+        CleanupDestroyedEnemies(context);
+
+        return new CombatUpdateResult(context.TargetEnemy, levelUpRequested);
+    }
+
+    public void ApplyDamage(PlayerStats stats, float amount)
+    {
+        ShipDurabilityState state = new ShipDurabilityState
+        {
+            MaxShield = stats.MaxShield,
+            Shield = stats.Shield,
+            MaxArmor = stats.MaxArmor,
+            Armor = stats.Armor,
+            MaxHull = stats.MaxHull,
+            Hull = stats.Hull
+        };
+
+        DamageResolutionResult result = DamageService.ResolveDamage(state, amount);
+        stats.Shield = result.State.Shield;
+        stats.Armor = result.State.Armor;
+        stats.Hull = result.State.Hull;
+    }
+
+    public bool ApplyDamage(EnemyShip enemy, float amount)
+    {
+        if (enemy == null)
+        {
+            return false;
+        }
+
+        ShipDurabilityState state = new ShipDurabilityState
+        {
+            MaxShield = enemy.MaxShield,
+            Shield = enemy.Shield,
+            MaxArmor = enemy.MaxArmor,
+            Armor = enemy.Armor,
+            MaxHull = enemy.MaxHull,
+            Hull = enemy.Hull
+        };
+
+        DamageResolutionResult result = DamageService.ResolveDamage(state, amount);
+        enemy.Shield = result.State.Shield;
+        enemy.Armor = result.State.Armor;
+        enemy.Hull = result.State.Hull;
+        return result.Destroyed;
+    }
+
+    private void UpdateEnemies(CombatUpdateContext context, float deltaTime)
+    {
+        Vector3 fallbackTargetPosition = ResolveEnemyTargetTransform(context) != null
+            ? ResolveEnemyTargetTransform(context).position
+            : Vector3.zero;
+        Vector3 actualPlayerPos = context.Player != null && context.Player.Transform != null
+            ? context.Player.Transform.position
+            : fallbackTargetPosition;
+
+        for (int i = context.Enemies.Count - 1; i >= 0; i--)
+        {
+            EnemyShip enemy = context.Enemies[i];
+            if (!enemy.IsAlive())
+            {
+                continue;
+            }
+
+            if (enemy.ForceDirectAttack && enemy.CombatPhase != EnemyCombatPhase.Attack)
+            {
+                enemy.CombatPhase = EnemyCombatPhase.Attack;
+                enemy.PhaseTimer = 0f;
+            }
+
+            bool aggroOnPlayer = enemy.PlayerDamageContributed > 0f ||
+                Vector3.Distance(enemy.Transform.position, actualPlayerPos) <= 8f;
+            Vector3 playerPosition = aggroOnPlayer ? actualPlayerPos : fallbackTargetPosition;
+
+            enemy.AttackFlashTimer = Mathf.Max(0f, enemy.AttackFlashTimer - deltaTime * 4f);
+            enemy.HitFlashTimer = Mathf.Max(0f, enemy.HitFlashTimer - deltaTime * 4f);
+            TryActivateKamikazePhase(context, enemy);
+            TryUseEliteSkill(context, enemy, playerPosition, deltaTime);
+
+            bool isPatrolling = TryUpdateSectorPatrol(enemy, playerPosition, deltaTime);
+
+            // Обновляем позицию и получаем фактическое перемещение
+            Vector3 appliedDelta = Vector3.zero;
+            if (!isPatrolling)
+            {
+                UpdateEnemyPosition(enemy, playerPosition, deltaTime, out appliedDelta);
+            }
+
+            // Переход в режим облёта только если враг находится на желаемой дистанции (в пределах допуска)
+            float distanceToPlayer = Vector3.Distance(enemy.Transform.position, playerPosition);
+            if (TryResolveKamikazeImpact(context, enemy, playerPosition, distanceToPlayer))
+            {
+                continue;
+            }
+
+            float orbitDistance = Mathf.Max(0.1f, enemy.OrbitDistance);
+            float tolerance = Mathf.Max(0.05f, enemy.HoldDistanceTolerance);
+            bool isAtOptimalDistance = Mathf.Abs(distanceToPlayer - orbitDistance) <= tolerance;
+            enemy.PhaseTimer += deltaTime;
+
+            // Управление фазами
+            if (enemy.CombatPhase == EnemyCombatPhase.Attack || !isAtOptimalDistance)
+            {
+                // Если на оптимальной дистанции и не отступаем, с вероятностью переходим в облёт
+                bool canStartFlanking = !enemy.ForceDirectAttack && enemy.PhaseTimer >= MinAttackPhaseDuration;
+                float flankChanceThisFrame = AttackToFlankChancePerSecond * deltaTime;
+                if (canStartFlanking && isAtOptimalDistance && !enemy.Retreating && UnityEngine.Random.value < flankChanceThisFrame)
+                {
+                    enemy.CombatPhase = EnemyCombatPhase.Flanking;
+                    enemy.FlankDirection = UnityEngine.Random.value > 0.5f ? 1f : -1f;
+                    enemy.PhaseTimer = 0f; // сброс таймера при входе в Flanking
+                }
+                // Если слишком далеко или слишком близко, остаёмся в атаке (двигаемся к оптимальной дистанции)
+            }
+            else // Flanking
+            {
+                // Увеличиваем таймер фазы
+                // Максимальное время облёта (секунды)
+                float maxFlankingDuration = MaxFlankingPhaseDuration;
+                // Если вышел за пределы оптимальной дистанции, или отступаем, или таймер превысил лимит, возвращаемся в атаку
+                if (!isAtOptimalDistance || enemy.Retreating || enemy.PhaseTimer >= maxFlankingDuration)
+                {
+                    enemy.CombatPhase = EnemyCombatPhase.Attack;
+                    enemy.PhaseTimer = 0f;
+                }
+            }
+
+            // Ориентация врага по направлению фактического перемещения (как у игрока)
+            // В фазе Flanking ориентация уже выполнена в UpdateEnemyPosition, но можно дополнительно скорректировать
+            if (enemy.CombatPhase == EnemyCombatPhase.Attack || !isAtOptimalDistance)
+            {
+                Vector3 toPlayerDir = playerPosition - enemy.Transform.position;
+                if (toPlayerDir.sqrMagnitude > 0.0001f)
+                {
+                    Quaternion targetRot = Quaternion.Euler(0f, 0f, Mathf.Atan2(toPlayerDir.y, toPlayerDir.x) * Mathf.Rad2Deg - 90f);
+                    float turnSpeedDeg = Mathf.Max(1f, enemy.DistanceResponsiveness) * 620f;
+                    enemy.Transform.rotation = Quaternion.RotateTowards(
+                        enemy.Transform.rotation,
+                        targetRot,
+                        turnSpeedDeg * deltaTime);
+                }
+            }
+            else if (appliedDelta.sqrMagnitude > 0.0001f)
+            {
+                Vector3 moveDir = appliedDelta.normalized;
+                Quaternion targetRot = Quaternion.Euler(0f, 0f, Mathf.Atan2(moveDir.y, moveDir.x) * Mathf.Rad2Deg - 90f);
+                float turnSpeedDeg = Mathf.Max(1f, enemy.DistanceResponsiveness) * 360f;
+                enemy.Transform.rotation = Quaternion.RotateTowards(
+                    enemy.Transform.rotation,
+                    targetRot,
+                    turnSpeedDeg * deltaTime);
+            }
+
+            Vector3 toPlayer = playerPosition - enemy.Transform.position;
+            enemy.AttackTimer += deltaTime;
+
+            bool canFire = enemy.CombatPhase == EnemyCombatPhase.Attack || UnityEngine.Random.value < 0.3f;
+            bool fired = canFire && TryFireEnemyWeapons(context, enemy, playerPosition, deltaTime);
+            if (fired)
+            {
+                enemy.AttackFlashTimer = 1f;
+                enemy.AttackTimer = 0f;
+            }
+            else if (enemy.CombatPhase == EnemyCombatPhase.Attack && enemy.AttackTimer >= enemy.AttackCooldown && toPlayer.magnitude <= 3.8f)
+            {
+                enemy.AttackTimer = 0f;
+                enemy.AttackFlashTimer = 1f;
+                DamageInfo fallbackDamage = BuildDamageInfo(
+                    amount: enemy.Damage,
+                    sourceFaction: CombatFaction.Enemy,
+                    sourceObject: enemy.Transform != null ? enemy.Transform.gameObject : null,
+                    weaponData: null,
+                    hitPoint: playerPosition,
+                    direction: toPlayer.normalized);
+
+                ApplyDamageToPlayer(context, fallbackDamage, enemy.Id);
+            }
+        }
+    }
+
+    private static bool TryUpdateSectorPatrol(EnemyShip enemy, Vector3 playerPosition, float deltaTime)
+    {
+        if (enemy == null || !enemy.PatrolUntilAggro || enemy.AggroTriggered)
+        {
+            return false;
+        }
+
+        if (enemy.Transform == null)
+        {
+            return true;
+        }
+
+        float aggroRadius = Mathf.Max(0.5f, enemy.PatrolAggroRadius);
+        Vector3 toPlayer = playerPosition - enemy.Transform.position;
+        if (toPlayer.sqrMagnitude <= aggroRadius * aggroRadius)
+        {
+            enemy.AggroTriggered = true;
+            enemy.CombatPhase = EnemyCombatPhase.Attack;
+            enemy.PhaseTimer = 0f;
+            enemy.Retreating = false;
+            return false;
+        }
+
+        UpdateEnemyPatrolPosition(enemy, deltaTime);
+        return true;
+    }
+
+    private static void UpdateEnemyPatrolPosition(EnemyShip enemy, float deltaTime)
+    {
+        if (enemy == null || enemy.Transform == null)
+        {
+            return;
+        }
+
+        float safeDeltaTime = Mathf.Max(0f, deltaTime);
+        float radius = Mathf.Max(0.5f, enemy.PatrolRadius);
+        float angularSpeed = Mathf.Abs(enemy.PatrolAngularSpeed) > 0.001f ? enemy.PatrolAngularSpeed : 0.45f;
+        enemy.PatrolAngle += angularSpeed * safeDeltaTime;
+
+        Vector3 fromCenter = enemy.Transform.position - enemy.PatrolCenter;
+        float currentRadius = fromCenter.magnitude;
+        Vector3 radial = currentRadius > 0.001f
+            ? fromCenter / currentRadius
+            : Vector3.up;
+        Vector3 tangent = new Vector3(-radial.y, radial.x, 0f) * Mathf.Sign(angularSpeed);
+        float patrolSpeed = Mathf.Clamp(Mathf.Abs(angularSpeed) * Mathf.Max(1f, enemy.PatrolRadius), Mathf.Max(0.2f, enemy.DriftSpeed * 0.35f), Mathf.Max(0.5f, enemy.DriftSpeed * 0.85f));
+        float radiusError = currentRadius - radius;
+        float radialSpeed = Mathf.Clamp(-radiusError * 2.2f, -patrolSpeed * 0.8f, patrolSpeed * 0.8f);
+        Vector3 desiredVelocity = tangent * patrolSpeed + radial * radialSpeed;
+
+        float acceleration = Mathf.Max(0.1f, enemy.PatrolAcceleration) * patrolSpeed;
+        enemy.PatrolVelocity = Vector3.MoveTowards(
+            enemy.PatrolVelocity,
+            desiredVelocity,
+            acceleration * safeDeltaTime);
+
+        Vector3 moveDelta = enemy.PatrolVelocity * safeDeltaTime;
+        Vector3 beforePosition = enemy.Transform.position;
+        MoveEnemyWithBaseCollision(enemy, moveDelta);
+        Vector3 appliedDelta = enemy.Transform.position - beforePosition;
+        if (appliedDelta.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        Quaternion targetRotation = Quaternion.Euler(
+            0f,
+            0f,
+            Mathf.Atan2(appliedDelta.y, appliedDelta.x) * Mathf.Rad2Deg - 90f);
+        float turnSpeedDeg = Mathf.Max(10f, enemy.PatrolTurnSpeed);
+        enemy.Transform.rotation = Quaternion.RotateTowards(
+            enemy.Transform.rotation,
+            targetRotation,
+            turnSpeedDeg * safeDeltaTime);
+    }
+
+    private static void UpdateEnemyPosition(EnemyShip enemy, Vector3 playerPosition, float deltaTime, out Vector3 appliedDelta)
+    {
+        appliedDelta = Vector3.zero;
+        if (enemy == null || enemy.Transform == null)
+        {
+            return;
+        }
+
+        Vector3 awayFromPlayer = enemy.Transform.position - playerPosition;
+        float currentDistance = awayFromPlayer.magnitude;
+        if (currentDistance <= 0.01f)
+        {
+            awayFromPlayer = Quaternion.Euler(0f, 0f, enemy.OrbitAngle * Mathf.Rad2Deg) * Vector3.up;
+            currentDistance = 0.01f;
+        }
+
+        Vector3 radialDirection = awayFromPlayer / currentDistance;
+        if (enemy.IsKamikaze)
+        {
+            Vector3 chargeDirection = -radialDirection;
+            float chargeSpeed = enemy.DriftSpeed * Mathf.Max(1f, enemy.KamikazeApproachMultiplier);
+            Vector3 beforeCharge = enemy.Transform.position;
+            MoveEnemyWithBaseCollision(enemy, chargeDirection * chargeSpeed * Mathf.Max(0f, deltaTime));
+            appliedDelta = enemy.Transform.position - beforeCharge;
+            return;
+        }
+
+        // Если враг только что заспавнен и не повёрнут, сразу ориентируем его на игрока
+        if (enemy.Transform.rotation == Quaternion.identity)
+        {
+            Vector3 toPlayer = playerPosition - enemy.Transform.position;
+            if (toPlayer.sqrMagnitude > 0.001f)
+            {
+                float angle = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg - 90f;
+                enemy.Transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            }
+        }
+
+        float durabilityPercent = GetDurabilityPercent(enemy);
+        bool lowDurability = durabilityPercent <= Mathf.Clamp01(enemy.LowDurabilityRetreatThreshold);
+
+        // Желаемая дистанция зависит от фазы боя
+        float desiredDistance;
+        if (enemy.CombatPhase == EnemyCombatPhase.Attack)
+        {
+            // В атаке стремимся к дистанции эффективной стрельбы (но не дальше орбитальной)
+            desiredDistance = Mathf.Min(enemy.OrbitDistance, enemy.PrimaryWeaponRange * Mathf.Clamp(enemy.WeaponRangeHoldFactor, 0.5f, 0.97f));
+        }
+        else
+        {
+            // В облёте используем орбитальную дистанцию
+            desiredDistance = enemy.OrbitDistance;
+        }
+        desiredDistance = Mathf.Max(0.1f, desiredDistance);
+        if (lowDurability)
+        {
+            desiredDistance += Mathf.Max(0f, enemy.LowDurabilityRetreatDistanceBonus);
+        }
+
+        float retreatDistance = Mathf.Max(0.1f, enemy.RetreatDistance);
+        float reengageDistance = Mathf.Max(retreatDistance + 0.1f, enemy.ReengageDistance);
+        if (currentDistance < retreatDistance || (lowDurability && currentDistance < desiredDistance))
+        {
+            enemy.Retreating = true;
+        }
+        else if (currentDistance > reengageDistance)
+        {
+            enemy.Retreating = false;
+        }
+
+        float holdTolerance = Mathf.Max(0.05f, enemy.HoldDistanceTolerance);
+        float weaponRange = Mathf.Max(0.1f, enemy.PrimaryWeaponRange);
+        float mustApproachDistance = weaponRange * Mathf.Clamp(enemy.OutOfRangeApproachFactor, 0.5f, 1.2f);
+        bool outOfFireRange = currentDistance > mustApproachDistance;
+
+        float responsiveness = Mathf.Max(0.1f, enemy.DistanceResponsiveness);
+        float radialSpeed = 0f;
+
+        if (enemy.Retreating)
+        {
+            float retreatBoost = lowDurability ? Mathf.Max(1f, enemy.LowDurabilityRetreatSpeedMultiplier) : 1f;
+            float panicSpeed = enemy.DriftSpeed * Mathf.Max(1f, enemy.RetreatSpeedMultiplier) * retreatBoost;
+            float retreatError = Mathf.Max(0f, desiredDistance - currentDistance);
+            radialSpeed = Mathf.Max(panicSpeed * 0.55f, retreatError * responsiveness);
+            // Минимальная скорость отступления, чтобы не останавливаться
+            radialSpeed = Mathf.Max(radialSpeed, enemy.DriftSpeed * 0.3f);
+        }
+        else if (outOfFireRange)
+        {
+            float approachError = currentDistance - desiredDistance;
+            radialSpeed = -Mathf.Clamp(
+                approachError * responsiveness,
+                enemy.DriftSpeed * 0.35f,
+                enemy.DriftSpeed * 1.25f);
+        }
+        else if (currentDistance < desiredDistance - holdTolerance)
+        {
+            float closeError = (desiredDistance - holdTolerance) - currentDistance;
+            radialSpeed = Mathf.Clamp(
+                closeError * responsiveness,
+                enemy.DriftSpeed * 0.2f,
+                enemy.DriftSpeed);
+        }
+        else if (currentDistance > desiredDistance + holdTolerance)
+        {
+            // Враг дальше желаемой дистанции, но внутри дистанции атаки
+            float farError = currentDistance - (desiredDistance + holdTolerance);
+            radialSpeed = -Mathf.Clamp(
+                farError * responsiveness,
+                enemy.DriftSpeed * 0.2f,
+                enemy.DriftSpeed * 0.8f);
+        }
+        else
+        {
+            // Враг находится в пределах holdTolerance от желаемой дистанции.
+            // Добавим небольшое колебательное движение вперёд/назад, чтобы не стоять на месте.
+            float oscillation = Mathf.Sin(Time.time * 2f + enemy.StrafeJitterPhase) * 0.5f;
+            radialSpeed = oscillation * enemy.DriftSpeed * 0.15f;
+        }
+
+        float maxRetreat = enemy.DriftSpeed * Mathf.Max(1.2f, enemy.RetreatSpeedMultiplier) * (lowDurability ? Mathf.Max(1f, enemy.LowDurabilityRetreatSpeedMultiplier) : 1f);
+        // Ограничим максимальную скорость отступления, чтобы игрок мог догнать
+        maxRetreat = Mathf.Min(maxRetreat, enemy.DriftSpeed * 1.5f);
+        float maxApproach = enemy.DriftSpeed * 1.25f;
+        radialSpeed = Mathf.Clamp(radialSpeed, -maxApproach, maxRetreat);
+
+        float jitterAmplitude = Mathf.Max(0f, enemy.StrafeJitterAmplitude);
+        float jitterFrequency = Mathf.Max(0.1f, enemy.StrafeJitterFrequency);
+        float jitter = Mathf.Sin(Time.time * jitterFrequency + enemy.StrafeJitterPhase) * jitterAmplitude;
+        
+        // Базовая скорость орбиты (используется в фазе Flanking)
+        float orbitSpeed = enemy.OrbitSpeed * enemy.FlankDirection;
+        // Если враг в фазе Flanking, увеличиваем скорость орбиты для активного облёта
+        if (enemy.CombatPhase == EnemyCombatPhase.Flanking)
+        {
+            orbitSpeed *= 2.5f;
+        }
+        
+        // Возвращаем нормальное движение
+        Vector3 tangent = new Vector3(-radialDirection.y, radialDirection.x, 0f);
+        
+        Vector3 moveDelta;
+        if (enemy.Retreating)
+        {
+            // Уже ограничили скорость выше, просто применяем
+            moveDelta = radialDirection * radialSpeed * deltaTime;
+        }
+        else if (enemy.CombatPhase == EnemyCombatPhase.Attack)
+        {
+            // В фазе атаки движемся прямо к игроку (радиально), добавляем боковое движение для живости
+            float attackSway = enemy.ForceDirectAttack
+                ? 0f
+                : Mathf.Sin(Time.time * (jitterFrequency * (enemy.IsDrone ? 0.85f : 0.7f)) + enemy.StrafeJitterPhase * 1.7f)
+                    * (enemy.IsDrone ? 0.32f : 0.22f);
+            float tangentScale = enemy.ForceDirectAttack
+                ? 0f
+                : enemy.FlankDirection * (enemy.IsDrone ? 0.28f : 0.16f)
+                    + jitter * (enemy.IsDrone ? 0.42f : 0.28f)
+                    + attackSway;
+            // Минимальная радиальная скорость, чтобы не стоять на месте
+            float minRadialSpeed = enemy.DriftSpeed * 0.1f;
+            float effectiveRadialSpeed = Mathf.Abs(radialSpeed) < minRadialSpeed ? Mathf.Sign(radialSpeed) * minRadialSpeed : radialSpeed;
+            float weave = enemy.ForceDirectAttack ? 0f : Mathf.Sin(Time.time * 2.3f + enemy.OrbitAngle * 1.7f) * 1.35f;
+            moveDelta = (radialDirection * effectiveRadialSpeed + tangent * (enemy.DriftSpeed * tangentScale + weave)) * deltaTime;
+        }
+        else
+        {
+            // В облете движемся по дуге, сохраняя орбитальную дистанцию, используем orbitSpeed
+            float distError = currentDistance - enemy.OrbitDistance;
+            Vector3 radialCorrection = radialDirection * (-distError * responsiveness * 0.2f);
+            moveDelta = (tangent * orbitSpeed + radialCorrection) * deltaTime;
+            
+            // Медленно меняем OrbitAngle, чтобы враги распределялись по окружности
+            enemy.OrbitAngle += orbitSpeed * 0.5f * deltaTime;
+        }
+
+        // Запоминаем позицию до перемещения
+        if (deltaTime > 0.0001f)
+        {
+            Vector2 desiredVelocity = (Vector2)(moveDelta / deltaTime);
+            enemy.Velocity = Vector2.Lerp(enemy.Velocity, desiredVelocity, Mathf.Clamp01(deltaTime * 5.2f));
+            moveDelta = (Vector3)(enemy.Velocity * deltaTime);
+        }
+
+        Vector3 beforePos = enemy.Transform.position;
+        // Применяем перемещение с учётом коллизий
+        MoveEnemyWithBaseCollision(enemy, moveDelta);
+        // Вычисляем фактическое перемещение
+        appliedDelta = enemy.Transform.position - beforePos;
+    }
+
+    private static void TryActivateKamikazePhase(CombatUpdateContext context, EnemyShip enemy)
+    {
+        if (enemy == null || !enemy.KamikazeEnabled || enemy.IsKamikaze)
+        {
+            return;
+        }
+
+        float threshold = Mathf.Clamp01(enemy.KamikazeHealthThreshold);
+        if (GetDurabilityPercent(enemy) > threshold)
+        {
+            return;
+        }
+
+        enemy.IsKamikaze = true;
+        enemy.CombatPhase = EnemyCombatPhase.Attack;
+        enemy.Retreating = false;
+        enemy.PhaseTimer = 0f;
+        enemy.StrafeJitterAmplitude = 0f;
+        enemy.StrafeJitterFrequency = 0.1f;
+        enemy.DriftSpeed *= Mathf.Max(1.15f, enemy.KamikazeApproachMultiplier);
+        enemy.KamikazeApproachMultiplier = 1.25f;
+        context?.LogMessage?.Invoke(enemy.Id + ": ����� ���������", "warning");
+    }
+
+    private static float GetDurabilityPercent(EnemyShip enemy)
+    {
+        if (enemy == null)
+        {
+            return 0f;
+        }
+
+        float shieldMax = Mathf.Max(0f, enemy.MaxShield);
+        float armorMax = Mathf.Max(0f, enemy.MaxArmor);
+        float hullMax = Mathf.Max(0.01f, enemy.MaxHull);
+        float durabilityNow = Mathf.Max(0f, enemy.Shield) + Mathf.Max(0f, enemy.Armor) + Mathf.Max(0f, enemy.Hull);
+        float durabilityMax = Mathf.Max(0.01f, shieldMax + armorMax + hullMax);
+        return durabilityNow / durabilityMax;
+    }
+
+private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float distanceToPlayer)
+    {
+        if (context == null || context.Player == null || ResolveEnemyTargetTransform(context) == null || enemy == null || !enemy.IsKamikaze)
+        {
+            return false;
+        }
+
+        float impactRadius = Mathf.Max(0.2f, enemy.KamikazeImpactRadius);
+        if (distanceToPlayer > impactRadius)
+        {
+            return false;
+        }
+
+        Vector3 direction = playerPosition - enemy.Transform.position;
+        DamageInfo impactDamage = BuildDamageInfo(
+            amount: Mathf.Max(1f, enemy.KamikazeImpactDamage),
+            sourceFaction: CombatFaction.Enemy,
+            sourceObject: enemy.Transform != null ? enemy.Transform.gameObject : null,
+            weaponData: null,
+            hitPoint: playerPosition,
+            direction: direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.up);
+
+        ApplyDamageToPlayer(context, impactDamage, enemy.Id);
+        context.CameraShake?.Invoke(direction, 1f);
+        enemy.Shield = 0f;
+        enemy.Armor = 0f;
+        enemy.Hull = 0f;
+        enemy.AttackFlashTimer = 1f;
+        context.LogMessage?.Invoke(enemy.Id + ": Камикадзе", "warning");
+        return true;
+    }
+    private void TryUseEliteSkill(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float deltaTime)
+    {
+        if (context == null || context.Player == null || enemy == null || !enemy.IsElite || enemy.Transform == null)
+        {
+            return;
+        }
+
+        enemy.EliteSkillTimer -= Mathf.Max(0f, deltaTime);
+        if (enemy.EliteSkillTimer > 0f)
+        {
+            return;
+        }
+
+        float distanceToPlayer = Vector3.Distance(enemy.Transform.position, playerPosition);
+        if (distanceToPlayer > Mathf.Max(0.5f, enemy.EliteSkillRange))
+        {
+            return;
+        }
+
+        Vector3 direction = playerPosition - enemy.Transform.position;
+        DamageInfo pulseDamage = BuildDamageInfo(
+            amount: Mathf.Max(1f, enemy.EliteSkillDamage),
+            sourceFaction: CombatFaction.Enemy,
+            sourceObject: enemy.Transform.gameObject,
+            weaponData: null,
+            hitPoint: playerPosition,
+            direction: direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.up);
+
+        ApplyDamageToPlayer(context, pulseDamage, enemy.Id + " ELITE");
+        MissileExplosionVfx.Spawn(enemy.Transform.position, Mathf.Max(0.8f, enemy.EliteSkillRadius));
+        enemy.AttackFlashTimer = 1f;
+        enemy.EliteSkillTimer = Mathf.Max(1f, enemy.EliteSkillCooldown);
+        context.LogMessage?.Invoke(enemy.Id + ": elite pulse", "warning");
+    }
+
+
+    private static void MoveEnemyWithBaseCollision(EnemyShip enemy, Vector3 delta)
+    {
+        if (enemy == null || enemy.Transform == null || delta.sqrMagnitude <= 0.000001f)
+        {
+            return;
+        }
+
+        delta *= Mathf.Clamp(enemy.SectorMovementMultiplier, 0.1f, 1f);
+        Vector3 current = enemy.Transform.position;
+        float radius = ResolveCollisionRadius(enemy.Transform);
+        if (TryResolveBaseOverlap(current, radius, enemy.Transform, out Vector3 resolved))
+        {
+            enemy.Transform.position = resolved;
+            current = resolved;
+        }
+
+        Vector3 target = current + delta;
+
+        if (!IsBlockedByBase(target, radius, enemy.Transform))
+        {
+            enemy.Transform.position = target;
+            return;
+        }
+
+        Vector3 xOnly = current + new Vector3(delta.x, 0f, 0f);
+        Vector3 yOnly = current + new Vector3(0f, delta.y, 0f);
+        bool xFree = !IsBlockedByBase(xOnly, radius, enemy.Transform);
+        bool yFree = !IsBlockedByBase(yOnly, radius, enemy.Transform);
+
+        if (xFree && yFree)
+        {
+            enemy.Transform.position = Mathf.Abs(delta.x) >= Mathf.Abs(delta.y) ? xOnly : yOnly;
+            return;
+        }
+
+        if (xFree)
+        {
+            enemy.Transform.position = xOnly;
+            return;
+        }
+
+        if (yFree)
+        {
+            enemy.Transform.position = yOnly;
+            return;
+        }
+
+        if (TryMoveAlongBaseEdge(current, delta, radius, enemy.Transform, out Vector3 slidePosition))
+        {
+            enemy.Transform.position = slidePosition;
+        }
+    }
+
+    private static float ResolveCollisionRadius(Transform root)
+    {
+        if (root == null)
+        {
+            return EnemyBaseCollisionRadiusFallback;
+        }
+
+        Collider2D collider = root.GetComponentInChildren<Collider2D>();
+        if (collider != null)
+        {
+            Bounds bounds = collider.bounds;
+            float extent = Mathf.Max(bounds.extents.x, bounds.extents.y);
+            if (extent > 0.01f)
+            {
+                return extent * 0.9f;
+            }
+        }
+
+        return EnemyBaseCollisionRadiusFallback;
+    }
+
+    private static bool IsBlockedByBase(Vector3 position, float radius, Transform selfRoot)
+    {
+        int hitCount = Physics2D.OverlapCircleNonAlloc(position, Mathf.Max(0.1f, radius), EnemyMovementCollisionBuffer);
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider2D collider = EnemyMovementCollisionBuffer[i];
+            if (collider == null || collider.isTrigger)
+            {
+                continue;
+            }
+
+            Transform colliderRoot = collider.transform.root;
+            if (selfRoot != null && colliderRoot == selfRoot)
+            {
+                continue;
+            }
+
+            EnemyBaseLair baseLair = collider.GetComponentInParent<EnemyBaseLair>();
+            if (baseLair != null && baseLair.IsAlive)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryResolveBaseOverlap(Vector3 current, float radius, Transform selfRoot, out Vector3 resolvedPosition)
+    {
+        resolvedPosition = current;
+        if (!IsBlockedByBase(current, radius, selfRoot))
+        {
+            return false;
+        }
+
+        float step = Mathf.Max(0.2f, radius * 0.55f);
+        float maxDistance = Mathf.Max(step * 2f, radius * 4f);
+        Vector3[] directions =
+        {
+            Vector3.right, Vector3.left, Vector3.up, Vector3.down,
+            (Vector3.right + Vector3.up).normalized,
+            (Vector3.right + Vector3.down).normalized,
+            (Vector3.left + Vector3.up).normalized,
+            (Vector3.left + Vector3.down).normalized
+        };
+
+        for (float distance = step; distance <= maxDistance; distance += step)
+        {
+            for (int i = 0; i < directions.Length; i++)
+            {
+                Vector3 candidate = current + directions[i] * distance;
+                if (!IsBlockedByBase(candidate, radius, selfRoot))
+                {
+                    resolvedPosition = candidate;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryMoveAlongBaseEdge(Vector3 current, Vector3 delta, float radius, Transform selfRoot, out Vector3 slidePosition)
+    {
+        slidePosition = current;
+        if (delta.sqrMagnitude <= 0.000001f)
+        {
+            return false;
+        }
+
+        Vector3 dir = delta.normalized;
+        Vector3 tangentA = new Vector3(-dir.y, dir.x, 0f);
+        Vector3 tangentB = -tangentA;
+        float length = delta.magnitude;
+        Vector3 candidateA = current + tangentA * length;
+        Vector3 candidateB = current + tangentB * length;
+
+        bool freeA = !IsBlockedByBase(candidateA, radius, selfRoot);
+        bool freeB = !IsBlockedByBase(candidateB, radius, selfRoot);
+
+        if (freeA && freeB)
+        {
+            slidePosition = candidateA;
+            return true;
+        }
+
+        if (freeA)
+        {
+            slidePosition = candidateA;
+            return true;
+        }
+
+        if (freeB)
+        {
+            slidePosition = candidateB;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryFireEnemyWeapons(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float deltaTime)
+    {
+        if (enemy.WeaponInstances == null || enemy.WeaponInstances.Count == 0)
+        {
+            return false;
+        }
+
+        float playerRadius = context.EnemyTargetRadius > 0f
+            ? context.EnemyTargetRadius
+            : ResolveCollisionRadius(context.Player != null ? context.Player.Transform : null);
+        bool firedAny = false;
+        for (int i = 0; i < enemy.WeaponInstances.Count; i++)
+        {
+            WeaponInstance weapon = enemy.WeaponInstances[i];
+            if (weapon == null)
+            {
+                continue;
+            }
+
+            weapon.Tick(deltaTime);
+
+            // Keep the point stable for a short burst so the mount can track it smoothly.
+            Vector3 aimPoint = ResolveEnemyAimPoint(ResolveEnemyTargetTransform(context), enemy, i);
+            AimWeaponAt(weapon, aimPoint, deltaTime);
+            if (!weapon.CanFireAt(aimPoint, playerRadius))
+            {
+                continue;
+            }
+
+            if (!weapon.BeginFire())
+            {
+                continue;
+            }
+
+            if (enemy.IsDrone)
+            {
+                weapon.SelectNextAlternateMuzzle();
+            }
+
+            // The direction is calculated from the muzzle to the sampled hull point.
+            // Non-missile projectiles keep this direction after launch and can miss a moving ship.
+            Vector2 shotDirection = weapon.GetShotDirectionTo(aimPoint);
+            float shotDamage = weapon.Data != null
+                ? Mathf.Max(1f, weapon.Data.damage * Mathf.Max(0.1f, enemy.WeaponDamageMultiplier))
+                : Mathf.Max(1f, enemy.Damage);
+
+            bool fired = ExecuteWeaponFire(
+                context,
+                weapon,
+                shotDirection,
+                shotDamage,
+                aimPoint,
+                enemy.Id,
+                isDroneVisual: enemy.IsDrone);
+
+            firedAny |= fired;
+        }
+
+        return firedAny;
+    }
+
+    private void UpdateModules(CombatUpdateContext context, float deltaTime)
+    {
+        if (context.Modules == null || context.Player == null)
+        {
+            if (context.Player != null)
+            {
+                context.Player.SpeedMultiplier = 1f;
+            }
+
+            return;
+        }
+
+        bool afterburnerActive = false;
+
+        for (int i = 0; i < context.Modules.Count; i++)
+        {
+            ModuleState module = context.Modules[i];
+            if (module == null || module.Type == ModuleType.Weapon || !module.Active)
+            {
+                continue;
+            }
+
+            if (module.Type == ModuleType.Afterburner && module.EffectRemaining > 0f)
+            {
+                afterburnerActive = true;
+                context.Player.SpeedMultiplier = module.SpeedBonus;
+            }
+        }
+
+        if (!afterburnerActive)
+        {
+            context.Player.SpeedMultiplier = 1f;
+        }
+    }
+
+    private void UpdateInstalledWeapons(CombatUpdateContext context, float deltaTime)
+    {
+        if (context.EquipmentState == null || context.EquipmentState.RuntimeWeapons.Count == 0)
+        {
+            return;
+        }
+
+        ModuleState weaponControlModule = GetWeaponControlModule(context.Modules);
+        bool weaponGroupActive = weaponControlModule != null && weaponControlModule.Active;
+
+        for (int i = 0; i < context.EquipmentState.RuntimeWeapons.Count; i++)
+        {
+            WeaponInstance weapon = context.EquipmentState.RuntimeWeapons[i];
+            if (weapon == null)
+            {
+                if (i < context.EquipmentState.WeaponTimers.Count)
+                {
+                    context.EquipmentState.WeaponTimers[i] = 0f;
+                }
+                continue;
+            }
+
+            weapon.Tick(deltaTime);
+            if (i < context.EquipmentState.WeaponTimers.Count)
+            {
+                context.EquipmentState.WeaponTimers[i] = weapon.CooldownRemaining;
+            }
+
+            if (!weaponGroupActive || !context.HasPlayerTarget || !context.TargetAllowsWeaponFire)
+            {
+                continue;
+            }
+
+            Vector3 targetPosition = context.PlayerTargetPosition;
+            float targetRadius = Mathf.Max(0f, context.PlayerTargetRadius);
+            float weaponRangeBonus = Mathf.Max(0f, context.Player != null ? context.Player.BonusWeaponRange : 0f);
+            AimWeaponAt(weapon, targetPosition, deltaTime);
+            if (!weapon.CanFireAt(targetPosition, targetRadius, weaponRangeBonus))
+            {
+                continue;
+            }
+
+            float capacitorPerShot = Mathf.Max(0f, weapon.Data != null ? weapon.Data.capacitorPerShot : 0f);
+            if (capacitorPerShot > 0f && !context.Player.ConsumeCapacitor(capacitorPerShot))
+            {
+                context.UpdateModuleVisual?.Invoke(weaponControlModule);
+                continue;
+            }
+
+            if (!weapon.BeginFire())
+            {
+                continue;
+            }
+
+            Vector2 shotDirection = weapon.ApplySpread(weapon.GetForwardDirection());
+            float flatDamageBonus = Mathf.Max(0f, context.Player != null ? context.Player.BonusWeaponDamage : 0f);
+            float shotDamage = weapon.Data != null
+                ? Mathf.Max(1f, weapon.Data.damage * context.Player.DamageMultiplier + flatDamageBonus)
+                : Mathf.Max(1f, weaponControlModule.Damage * context.Player.DamageMultiplier + flatDamageBonus);
+            int extraProjectileCount = Mathf.Clamp(context.Player != null ? context.Player.ExtraProjectileCount : 0, 0, 1);
+            float missileExplosionRadiusBonus = Mathf.Max(0f, context.Player != null ? context.Player.BonusMissileExplosionRadius : 0f);
+            if (context.Player != null)
+            {
+                weapon.CooldownMultiplier = 1f / (1f + Mathf.Max(0f, context.Player.BonusAttackSpeedPercent));
+            }
+
+            bool fired = ExecuteWeaponFire(
+                context,
+                weapon,
+                shotDirection,
+                shotDamage,
+                targetPosition,
+                null,
+                weaponRangeBonus,
+                extraProjectileCount,
+                missileExplosionRadiusBonus);
+
+            if (!fired)
+            {
+                context.EquipmentState.WeaponTimers[i] = 0f;
+            }
+        }
+    }
+
+    private static void AimWeaponAt(WeaponInstance weapon, Vector3 targetWorldPosition, float deltaTime)
+    {
+        if (weapon == null || weapon.Data == null || weapon.MuzzleTransform == null)
+        {
+            return;
+        }
+
+        Transform mount = weapon.GetAimMountTransform();
+        Transform arcRoot = weapon.GetArcRootTransform();
+        if (mount == null || arcRoot == null)
+        {
+            return;
+        }
+
+        // ��������� ��������� �� pivot ���������, � �� �� Muzzle.
+        // Muzzle ������ ����� � ��� �������� ��� ��������� ������ pivot, ��� ��� ������ "��������".
+        Vector2 origin = mount.position;
+        Vector2 toTarget = (Vector2)targetWorldPosition - origin;
+        if (toTarget.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        Vector2 centerForward = weapon.GetArcCenterDirection();
+
+        float arc = Mathf.Clamp(weapon.Data.firingAngle, 0f, 360f);
+        float signedAngle = Vector2.SignedAngle(centerForward, toTarget.normalized);
+        if (arc < 359.9f)
+        {
+            signedAngle = Mathf.Clamp(signedAngle, -arc * 0.5f, arc * 0.5f);
+        }
+
+        Vector2 aimedForward = Quaternion.Euler(0f, 0f, signedAngle) * centerForward;
+        float targetAngle = Mathf.Atan2(aimedForward.y, aimedForward.x) * Mathf.Rad2Deg - 90f;
+        Quaternion targetRotation = Quaternion.Euler(0f, 0f, targetAngle);
+        float turnSpeed = Mathf.Max(1f, weapon.Data.aimTurnSpeed);
+        mount.rotation = Quaternion.RotateTowards(mount.rotation, targetRotation, turnSpeed * Mathf.Max(0f, deltaTime));
+    }
+
+    private bool ExecuteWeaponFire(
+        CombatUpdateContext context,
+        WeaponInstance weapon,
+        Vector2 shotDirection,
+        float shotDamage,
+        Vector3 fallbackTargetPosition,
+        string sourceEnemyId,
+        float bonusRange = 0f,
+        int extraProjectileCount = 0,
+        float missileExplosionRadiusBonus = 0f,
+        bool isDroneVisual = false)
+    {
+        if (weapon == null || weapon.Data == null)
+        {
+            return false;
+        }
+
+        CombatFaction ownerFaction = ResolveOwnerFaction(weapon);
+        FireMode mode = weapon.Data.fireMode;
+        bool useProjectile = mode == FireMode.Projectile || mode == FireMode.Missile;
+        int totalShots = Mathf.Clamp(1 + Mathf.Max(0, extraProjectileCount), 1, 2);
+        bool firedAny = false;
+
+        if (EnableWeaponDebugLogs)
+        {
+            Debug.Log(
+                $"{WeaponDebugPrefix} Fire request: owner={(weapon.OwnerObject != null ? weapon.OwnerObject.name : "None")} team={ownerFaction} weapon={weapon.Data.name} mode={mode}");
+        }
+
+        for (int shotIndex = 0; shotIndex < totalShots; shotIndex++)
+        {
+            Vector2 originOffset = GetMultiShotOriginOffset(shotDirection, shotIndex, totalShots);
+            bool fired = useProjectile
+                ? SpawnProjectile(context, weapon, ownerFaction, shotDirection, originOffset, shotDamage, fallbackTargetPosition, bonusRange, missileExplosionRadiusBonus)
+                : FireHitscan(context, weapon, ownerFaction, shotDirection, originOffset, shotDamage, fallbackTargetPosition, sourceEnemyId, bonusRange);
+
+            if (fired)
+            {
+                firedAny = true;
+            }
+        }
+        if (isDroneVisual && ownerFaction == CombatFaction.Enemy && mode == FireMode.Beam)
+        {
+            DroneLaserProjectileVisual.Spawn(weapon.Data.enemyProjectileVisualPrefab, weapon.GetMuzzlePosition(), fallbackTargetPosition);
+        }
+
+
+        if (firedAny)
+        {
+            SpawnMuzzleVfx(weapon);
+            context.PlayWeaponShot?.Invoke(weapon.Data, weapon.GetMuzzlePosition(), ownerFaction);
+        }
+
+        return firedAny;
+    }
+    private static void SpawnImpactVfx(WeaponDataSO weaponData, Vector2 hitPoint, Vector2 direction)
+    {
+        if (weaponData == null || weaponData.impactVfxPrefab == null)
+        {
+            return;
+        }
+
+        Quaternion rotation = direction.sqrMagnitude > 0.0001f
+            ? Quaternion.FromToRotation(Vector3.up, direction)
+            : Quaternion.identity;
+        GameObject effectObject = UnityEngine.Object.Instantiate(
+            weaponData.impactVfxPrefab,
+            new Vector3(hitPoint.x, hitPoint.y, 0f),
+            rotation);
+        if (effectObject == null)
+        {
+            return;
+        }
+
+        effectObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weaponData.impactVfxScale);
+        ParticleSystem[] particleSystems = effectObject.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < particleSystems.Length; i++)
+        {
+            if (particleSystems[i] != null)
+            {
+                particleSystems[i].Play(true);
+            }
+        }
+
+        float lifetime = weaponData.impactVfxLifetime;
+        if (lifetime <= 0f)
+        {
+            lifetime = 0.35f;
+        }
+
+        UnityEngine.Object.Destroy(effectObject, lifetime);
+    }
+
+    private static void SpawnMuzzleVfx(WeaponInstance weapon)
+    {
+        if (weapon == null || weapon.Data == null || weapon.Data.muzzleVfxPrefab == null)
+        {
+            return;
+        }
+
+        Vector3 position = weapon.GetMuzzlePosition();
+        Vector2 direction = weapon.GetForwardDirection();
+        Quaternion rotation = direction.sqrMagnitude > 0.0001f
+            ? Quaternion.FromToRotation(Vector3.up, direction)
+            : Quaternion.identity;
+
+        GameObject effectObject = UnityEngine.Object.Instantiate(
+            weapon.Data.muzzleVfxPrefab,
+            position,
+            rotation);
+        if (effectObject == null)
+        {
+            return;
+        }
+
+        effectObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weapon.Data.muzzleVfxScale);
+        ParticleSystem[] particleSystems = effectObject.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < particleSystems.Length; i++)
+        {
+            if (particleSystems[i] != null)
+            {
+                particleSystems[i].Play(true);
+            }
+        }
+
+        float lifetime = weapon.Data.muzzleVfxLifetime;
+        if (lifetime <= 0f)
+        {
+            lifetime = 0.25f;
+        }
+
+        UnityEngine.Object.Destroy(effectObject, lifetime);
+    }
+
+    private bool SpawnProjectile(
+        CombatUpdateContext context,
+        WeaponInstance weapon,
+        CombatFaction ownerFaction,
+        Vector2 shotDirection,
+        Vector2 originOffset,
+        float shotDamage,
+        Vector3 fallbackTargetPosition,
+        float bonusRange,
+        float missileExplosionRadiusBonus)
+    {
+        if (context.PoolService == null || context.ProjectileRoot == null)
+        {
+            return false;
+        }
+
+        GameObject projectilePrefab = weapon.Data.projectilePrefab;
+        if (projectilePrefab == null)
+        {
+            return false;
+        }
+
+        GameObject projectileObject = context.PoolService.Get(projectilePrefab, context.ProjectileRoot);
+        if (projectileObject == null)
+        {
+            return false;
+        }
+
+        Vector3 origin = weapon.GetMuzzlePosition();
+        origin.x += originOffset.x;
+        origin.y += originOffset.y;
+        origin.z = 0f;
+        projectileObject.transform.position = origin;
+        projectileObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, shotDirection) *
+                                              Quaternion.Euler(0f, 0f, weapon.Data.projectileRotationOffset);
+        projectileObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weapon.Data.projectileVisualScale);
+
+        SpriteRenderer renderer = projectileObject.GetComponent<SpriteRenderer>();
+        if (renderer != null)
+        {
+            renderer.sortingOrder = 6;
+        }
+
+        if (weapon.Data.projectileTrailPrefab == null)
+        {
+            ConfigureProjectileTrail(projectileObject, ownerFaction);
+        }
+        else
+        {
+            DisableFallbackProjectileTrail(projectileObject);
+        }
+
+        ProjectileBehaviour behaviour = projectileObject.GetComponent<ProjectileBehaviour>();
+        if (behaviour == null)
+        {
+            behaviour = projectileObject.AddComponent<ProjectileBehaviour>();
+        }
+
+        float baseMaxDistance = weapon.Data.projectileMaxDistance > 0f ? weapon.Data.projectileMaxDistance : weapon.GetEffectiveMaxRange(0f);
+        float maxDistance = Mathf.Max(0f, baseMaxDistance * (1f + Mathf.Max(0f, bonusRange)));
+        float lifetime = weapon.Data.projectileLifetime;
+        if (lifetime <= 0f && maxDistance > 0f && weapon.Data.projectileSpeed > 0f)
+        {
+            lifetime = maxDistance / weapon.Data.projectileSpeed;
+        }
+
+        behaviour.Initialize(
+            runtimePoolService: context.PoolService,
+            sourcePrefab: projectilePrefab,
+            sourceOwner: weapon.OwnerObject,
+            sourceFaction: ownerFaction,
+            sourceWeaponData: weapon.Data,
+            preferredTargetTransform: ownerFaction == CombatFaction.Player
+                ? context.PlayerTargetTransform
+                : context.EnemyTargetTransform,
+            startDirection: shotDirection,
+            preferredTargetPoint: fallbackTargetPosition,
+            projectileDamage: shotDamage,
+            projectileSpeed: Mathf.Max(0.5f, weapon.Data.projectileSpeed),
+            projectileMaxDistance: maxDistance,
+            projectileLifetime: lifetime,
+            sourceImpactVfxPrefab: weapon.Data.impactVfxPrefab,
+            sourceImpactVfxLifetime: weapon.Data.impactVfxLifetime,
+            sourceImpactVfxScale: weapon.Data.impactVfxScale,
+            sourceProjectileTrailPrefab: weapon.Data.projectileTrailPrefab,
+            sourceProjectileTrailScale: weapon.Data.projectileTrailScale,
+            sourceDetachTrailOnDespawn: weapon.Data.detachTrailOnDespawn,
+            sourceDetachedTrailLifetime: weapon.Data.detachedTrailLifetime,
+            sourceMissileExplosionRadiusBonus: missileExplosionRadiusBonus);
+
+        CombatLayerUtility.ApplyProjectileLayer(projectileObject, ownerFaction);
+        if (EnableWeaponDebugLogs)
+        {
+            Debug.Log(
+                $"{WeaponDebugPrefix} Projectile spawned: muzzle={(weapon.MuzzleTransform != null ? weapon.MuzzleTransform.name : "None")} position={origin} scale={projectileObject.transform.localScale.x:0.###}");
+        }
+        return true;
+    }
+
+    private static void ConfigureProjectileTrail(GameObject projectileObject, CombatFaction ownerFaction)
+    {
+        if (projectileObject == null)
+        {
+            return;
+        }
+
+        TrailRenderer trail = projectileObject.GetComponent<TrailRenderer>();
+        if (trail == null)
+        {
+            trail = projectileObject.AddComponent<TrailRenderer>();
+        }
+
+        trail.time = 0.28f;
+        trail.minVertexDistance = 0.02f;
+        trail.widthMultiplier = 0.08f;
+        trail.autodestruct = false;
+        trail.enabled = true;
+        trail.emitting = true;
+        trail.sortingOrder = 5;
+        trail.material = GetProjectileTrailMaterial();
+        Color start = ownerFaction == CombatFaction.Player
+            ? new Color(0.35f, 0.9f, 1f, 0.95f)
+            : new Color(1f, 0.38f, 0.24f, 0.95f);
+        Color end = new Color(start.r, start.g, start.b, 0f);
+        trail.startColor = start;
+        trail.endColor = end;
+        trail.Clear();
+    }
+
+    private static void DisableFallbackProjectileTrail(GameObject projectileObject)
+    {
+        if (projectileObject == null)
+        {
+            return;
+        }
+
+        TrailRenderer trail = projectileObject.GetComponent<TrailRenderer>();
+        if (trail == null)
+        {
+            return;
+        }
+
+        bool looksLikeGeneratedFallback =
+            trail.sharedMaterial == GetProjectileTrailMaterial() ||
+            (Mathf.Approximately(trail.time, 0.28f) &&
+             Mathf.Approximately(trail.widthMultiplier, 0.08f) &&
+             trail.sortingOrder == 5);
+        if (!looksLikeGeneratedFallback)
+        {
+            return;
+        }
+
+        trail.emitting = false;
+        trail.enabled = false;
+        trail.Clear();
+    }
+
+    private static Material projectileTrailMaterial;
+
+    private static Material GetProjectileTrailMaterial()
+    {
+        if (projectileTrailMaterial != null)
+        {
+            return projectileTrailMaterial;
+        }
+
+        Shader shader = Shader.Find("Sprites/Default");
+        projectileTrailMaterial = shader != null ? new Material(shader) : null;
+        return projectileTrailMaterial;
+    }
+
+    private static Vector2 GetMultiShotOriginOffset(Vector2 direction, int shotIndex, int totalShots)
+    {
+        if (totalShots <= 1)
+        {
+            return Vector2.zero;
+        }
+
+        // ������� ������� ������ ���� ����������� � ����, � �� ����������� ������.
+        Vector2 normalizedDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.up;
+        Vector2 perpendicular = new Vector2(-normalizedDirection.y, normalizedDirection.x);
+        float normalizedIndex = shotIndex - (totalShots - 1) * 0.5f;
+        return perpendicular * (normalizedIndex * MultiShotLateralSpacing);
+    }
+
+    private bool FireHitscan(
+        CombatUpdateContext context,
+        WeaponInstance weapon,
+        CombatFaction ownerFaction,
+        Vector2 shotDirection,
+        Vector2 originOffset,
+        float shotDamage,
+        Vector3 fallbackTargetPosition,
+        string sourceEnemyId,
+        float bonusRange = 0f)
+    {
+        Vector3 origin3 = weapon.GetMuzzlePosition();
+        origin3.x += originOffset.x;
+        origin3.y += originOffset.y;
+        origin3.z = 0f;
+        Vector2 origin = origin3;
+
+        float range = weapon.GetEffectiveMaxRange(bonusRange);
+        if (range <= 0f)
+        {
+            range = 100f;
+        }
+
+        RaycastHit2D[] hits = Physics2D.RaycastAll(origin, shotDirection, range, Physics2D.DefaultRaycastLayers);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider2D collider = hits[i].collider;
+            if (collider == null)
+            {
+                continue;
+            }
+
+            if (IsOwnedCollider(collider, weapon.OwnerObject))
+            {
+                if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: owner collider.");
+                continue;
+            }
+
+            TeamMember teamMember = ResolveTeamMember(collider);
+            if (teamMember == null)
+            {
+                if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: no TeamMember.");
+                continue;
+            }
+
+            if (ownerFaction != CombatFaction.Neutral && teamMember.Faction == ownerFaction)
+            {
+                if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: same team {ownerFaction}.");
+                continue;
+            }
+
+            IDamageable damageable = ResolveDamageable(collider);
+            if (damageable == null)
+            {
+                if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan ignored {collider.name}: no IDamageable.");
+                continue;
+            }
+
+            DamageInfo info = BuildDamageInfo(
+                amount: shotDamage,
+                sourceFaction: ownerFaction,
+                sourceObject: weapon.OwnerObject,
+                weaponData: weapon.Data,
+                hitPoint: hits[i].point,
+                direction: shotDirection);
+
+            damageable.TakeDamage(info);
+            SpawnImpactVfx(weapon.Data, hits[i].point, shotDirection);
+
+            if (weapon.Data.fireMode == FireMode.Beam)
+            {
+                bool isLightning = weapon.Data.name.IndexOf("Lightning", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   weapon.Data.name.IndexOf("Дуговой", StringComparison.OrdinalIgnoreCase) >= 0;
+                SpawnBeamOrLightningVfx(origin, hits[i].point, isLightning);
+                if (isLightning)
+                {
+                    int totalJumps = 2 + (ownerFaction == CombatFaction.Player && context.Player != null ? context.Player.BonusChainTargets : 0);
+                    TriggerChainLightning(context, weapon, ownerFaction, hits[i].point, teamMember, shotDamage * 0.65f, totalJumps);
+                }
+            }
+            if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan damage applied to {collider.name}: {shotDamage:0.##}");
+
+            if (ownerFaction == CombatFaction.Enemy)
+            {
+                context.Player.HitFlashTimer = 1f;
+                string sourceId = string.IsNullOrEmpty(sourceEnemyId) ? "Enemy" : sourceEnemyId;
+                context.LogMessage?.Invoke(sourceId + context.Localize("log_enemy_hits") + Mathf.RoundToInt(shotDamage), "hit");
+            }
+            else
+            {
+                EnemyShip hitEnemy = FindEnemyByTeamMember(context.Enemies, teamMember);
+                if (hitEnemy != null)
+                {
+                    hitEnemy.HitFlashTimer = 1f;
+                    context.LogMessage?.Invoke(context.Localize("log_hit") + hitEnemy.Id + context.Localize("log_for") + Mathf.RoundToInt(shotDamage), "hit");
+                }
+                else
+                {
+                    context.LogMessage?.Invoke(context.Localize("log_hit") + Mathf.RoundToInt(shotDamage), "hit");
+                }
+            }
+
+            return true;
+        }
+
+        if (ownerFaction == CombatFaction.Enemy)
+        {
+            return false;
+        }
+
+        context.LogMessage?.Invoke(context.Localize("log_shot_missed"), "miss");
+        return false;
+    }
+
+    private static void TriggerChainLightning(
+        CombatUpdateContext context,
+        WeaponInstance weapon,
+        CombatFaction ownerFaction,
+        Vector2 originPoint,
+        TeamMember primaryTarget,
+        float chainDamage,
+        int maxJumps)
+    {
+        if (maxJumps <= 0 || chainDamage <= 0f) return;
+
+        Collider2D[] nearby = Physics2D.OverlapCircleAll(originPoint, 6.0f);
+        Vector2 currentOrigin = originPoint;
+        int jumps = 0;
+        var hitSet = new HashSet<TeamMember>();
+        if (primaryTarget != null) hitSet.Add(primaryTarget);
+
+        for (int i = 0; i < nearby.Length && jumps < maxJumps; i++)
+        {
+            Collider2D col = nearby[i];
+            if (col == null || IsOwnedCollider(col, weapon.OwnerObject)) continue;
+            TeamMember tm = ResolveTeamMember(col);
+            if (tm == null || hitSet.Contains(tm)) continue;
+            if (ownerFaction != CombatFaction.Neutral && tm.Faction == ownerFaction) continue;
+            IDamageable dmg = ResolveDamageable(col);
+            if (dmg == null) continue;
+
+            hitSet.Add(tm);
+            Vector2 targetPt = col.bounds.center;
+            Vector2 dir = (targetPt - currentOrigin).sqrMagnitude > 0.001f ? (targetPt - currentOrigin).normalized : Vector2.up;
+            dmg.TakeDamage(BuildDamageInfo(chainDamage, ownerFaction, weapon.OwnerObject, weapon.Data, targetPt, dir));
+            SpawnBeamOrLightningVfx(currentOrigin, targetPt, true);
+            SpawnImpactVfx(weapon.Data, targetPt, dir);
+            currentOrigin = targetPt;
+            jumps++;
+        }
+    }
+
+    private static void SpawnBeamOrLightningVfx(Vector2 start, Vector2 end, bool isLightning)
+    {
+        GameObject go = new GameObject(isLightning ? "LightningArcVFX" : "BeamVFX");
+        LineRenderer lr = go.AddComponent<LineRenderer>();
+        lr.useWorldSpace = true;
+        lr.sortingOrder = 18;
+        Shader shader = Shader.Find("Sprites/Default");
+        if (shader != null) lr.material = new Material(shader);
+
+        if (isLightning)
+        {
+            const int segs = 10;
+            lr.positionCount = segs + 1;
+            lr.startWidth = 0.14f;
+            lr.endWidth = 0.08f;
+            lr.startColor = new Color(0.75f, 0.96f, 1f, 0.98f);
+            lr.endColor = new Color(0.28f, 0.72f, 1f, 0.90f);
+
+            Vector2 delta = end - start;
+            Vector2 perp = new Vector2(-delta.y, delta.x).normalized;
+            float dist = delta.magnitude;
+            for (int s = 0; s <= segs; s++)
+            {
+                float t = (float)s / segs;
+                Vector2 pt = Vector2.Lerp(start, end, t);
+                if (s > 0 && s < segs)
+                {
+                    float jitter = UnityEngine.Random.Range(-1f, 1f) * Mathf.Min(0.45f, dist * 0.09f);
+                    pt += perp * jitter;
+                }
+                lr.SetPosition(s, new Vector3(pt.x, pt.y, 0f));
+            }
+            UnityEngine.Object.Destroy(go, 0.14f);
+        }
+        else
+        {
+            lr.positionCount = 2;
+            lr.startWidth = 0.09f;
+            lr.endWidth = 0.05f;
+            lr.startColor = new Color(0.4f, 0.9f, 1f, 0.9f);
+            lr.endColor = new Color(0.2f, 0.7f, 1f, 0.6f);
+            lr.SetPosition(0, new Vector3(start.x, start.y, 0f));
+            lr.SetPosition(1, new Vector3(end.x, end.y, 0f));
+            UnityEngine.Object.Destroy(go, 0.09f);
+        }
+    }
+
+    private static EnemyShip FindEnemyByTeamMember(List<EnemyShip> enemies, TeamMember teamMember)
+    {
+        if (enemies == null || teamMember == null)
+        {
+            return null;
+        }
+
+        Transform teamTransform = teamMember.transform;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy == null || enemy.Transform == null)
+            {
+                continue;
+            }
+
+            if (teamTransform == enemy.Transform || teamTransform.IsChildOf(enemy.Transform))
+            {
+                return enemy;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsOwnedCollider(Collider2D collider, GameObject ownerObject)
+    {
+        if (collider == null || ownerObject == null)
+        {
+            return false;
+        }
+
+        Transform ownerTransform = ownerObject.transform;
+        return collider.transform == ownerTransform || collider.transform.IsChildOf(ownerTransform);
+    }
+
+    private static TeamMember ResolveTeamMember(Collider2D collider)
+    {
+        if (collider == null)
+        {
+            return null;
+        }
+
+        Transform hierarchyRoot = collider.transform.root;
+        TeamMember rootMember = hierarchyRoot != null ? hierarchyRoot.GetComponent<TeamMember>() : null;
+        return rootMember != null ? rootMember : collider.GetComponentInParent<TeamMember>();
+    }
+
+    private static IDamageable ResolveDamageable(Collider2D collider)
+    {
+        if (collider == null)
+        {
+            return null;
+        }
+
+        Transform hierarchyRoot = collider.transform.root;
+        IDamageable rootDamageable = hierarchyRoot != null ? hierarchyRoot.GetComponent<IDamageable>() : null;
+        return rootDamageable != null ? rootDamageable : collider.GetComponentInParent<IDamageable>();
+    }
+
+    private static DamageInfo BuildDamageInfo(
+        float amount,
+        CombatFaction sourceFaction,
+        GameObject sourceObject,
+        WeaponDataSO weaponData,
+        Vector2 hitPoint,
+        Vector2 direction)
+    {
+        return new DamageInfo
+        {
+            Amount = Mathf.Max(0f, amount),
+            SourceFaction = sourceFaction,
+            Source = sourceObject,
+            WeaponData = weaponData,
+            HitPoint = hitPoint,
+            Direction = direction
+        };
+    }
+
+private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, string enemyId)
+    {
+        if (context == null || context.Player == null)
+        {
+            return;
+        }
+        ShipDamageReceiver receiver = context.EnemyTargetDamageReceiver != null
+            ? context.EnemyTargetDamageReceiver
+            : context.Player.DamageReceiver;
+        receiver?.TakeDamage(info);
+        if (receiver == context.Player.DamageReceiver)
+        {
+            context.Player.HitFlashTimer = 1f;
+        }
+        context.LogMessage?.Invoke(enemyId + context.Localize("log_enemy_hits") + Mathf.RoundToInt(info.Amount), "hit");
+    }
+
+    private static ModuleState GetWeaponControlModule(List<ModuleState> modules)
+    {
+        if (modules == null)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < modules.Count; i++)
+        {
+            if (modules[i].Type == ModuleType.Weapon)
+            {
+                return modules[i];
+            }
+        }
+
+        return null;
+    }
+
+    private static CombatFaction ResolveOwnerFaction(WeaponInstance weapon)
+    {
+        if (weapon?.OwnerObject != null)
+        {
+            TeamMember member = weapon.OwnerObject.GetComponentInParent<TeamMember>();
+            if (member != null)
+            {
+                return member.Faction;
+            }
+        }
+
+        return weapon != null ? weapon.OwnerFaction : CombatFaction.Neutral;
+    }
+
+    private void CleanupDestroyedEnemies(CombatUpdateContext context)
+    {
+        for (int i = context.Enemies.Count - 1; i >= 0; i--)
+        {
+            EnemyShip enemy = context.Enemies[i];
+            if (enemy == null || enemy.IsAlive())
+            {
+                continue;
+            }
+
+            HandleEnemyDestroyed(context, enemy);
+        }
+    }
+
+    private void HandleEnemyDestroyed(CombatUpdateContext context, EnemyShip enemy)
+    {
+        context.LogMessage?.Invoke(enemy.Id + context.Localize("log_destroyed"), "warning");
+        int reward = enemy.ScoreValue > 0 ? enemy.ScoreValue : 40;
+        reward += Mathf.Max(0, context.Wave * 8);
+
+        float playerShare = 1f;
+        if (enemy.TotalDamageContributed > 0f)
+        {
+            playerShare = Mathf.Clamp01(enemy.PlayerDamageContributed / enemy.TotalDamageContributed);
+            playerShare = Mathf.Max(0.2f, playerShare);
+        }
+
+        int playerReward = reward > 0
+            ? Mathf.Clamp(Mathf.CeilToInt(reward * playerShare), 1, reward)
+            : 0;
+        if (GameSettingsService.SpellBrigadeMode && context.SpawnSurvivalXpPickup != null)
+        {
+            int instantXp = Mathf.Max(2, playerReward / 4);
+            int orbXp = Mathf.Max(8, playerReward - instantXp);
+            context.Player.AddExperience(instantXp);
+            if (enemy.Transform != null)
+            {
+                context.SpawnSurvivalXpPickup.Invoke(enemy.Transform.position, enemy, orbXp);
+            }
+        }
+        else
+        {
+            context.Player.AddExperience(playerReward);
+        }
+        if (enemy.Transform != null)
+        {
+            ShipDeathExplosionVfx.Spawn(enemy.Transform, ResolveEnemyVisualRadius(enemy));
+            context.SpawnScrapPickup?.Invoke(enemy.Transform.position, enemy);
+        }
+        context.Enemies.Remove(enemy);
+
+        if (enemy.Transform != null)
+        {
+            if (enemy.Prefab != null && context.PoolService != null)
+            {
+                context.PoolService.Return(enemy.Prefab, enemy.Transform.gameObject);
+            }
+            else
+            {
+                UnityEngine.Object.Destroy(enemy.Transform.gameObject);
+            }
+        }
+
+        if (context.TargetEnemy == enemy)
+        {
+            context.TargetEnemy = context.Enemies.Count > 0 ? context.Enemies[0] : null;
+        }
+
+        if (context.Player.Experience >= context.Player.ExperienceToNext)
+        {
+            levelUpRequested = true;
+        }
+    }
+
+    private static float ResolveEnemyVisualRadius(EnemyShip enemy)
+    {
+        if (enemy == null)
+        {
+            return 0.8f;
+        }
+
+        if (enemy.BodyRenderer != null)
+        {
+            Bounds bounds = enemy.BodyRenderer.bounds;
+            return Mathf.Max(bounds.extents.x, bounds.extents.y, 0.55f);
+        }
+
+        if (enemy.Transform != null)
+        {
+            Vector3 scale = enemy.Transform.lossyScale;
+            return Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), 0.55f);
+        }
+
+        return 0.8f;
+    }
+
+
+private static Vector3 ResolveEnemyAimPoint(Transform targetTransform, EnemyShip enemy, int weaponIndex)
+    {
+        if (targetTransform == null)
+        {
+            return enemy != null && enemy.Transform != null ? enemy.Transform.position : Vector3.zero;
+        }
+
+        int timeBucket = Mathf.FloorToInt(Time.time / EnemyAimPointRetargetInterval);
+        int baseSeed = targetTransform.GetHashCode() * 397;
+        baseSeed ^= (enemy != null && enemy.Transform != null ? enemy.Transform.GetHashCode() : 0) * 17;
+        baseSeed ^= weaponIndex * 7919;
+        baseSeed ^= timeBucket * 104729;
+
+        Collider2D[] colliders = targetTransform.GetComponentsInChildren<Collider2D>(true);
+        int validColliderCount = 0;
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            Collider2D collider = colliders[i];
+            if (collider != null && collider.enabled && collider.gameObject.activeInHierarchy && !collider.isTrigger)
+            {
+                validColliderCount++;
+            }
+        }
+
+        if (validColliderCount > 0)
+        {
+            int selectedIndex = PositiveModulo(baseSeed, validColliderCount);
+            int currentIndex = 0;
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                Collider2D collider = colliders[i];
+                if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy || collider.isTrigger)
+                {
+                    continue;
+                }
+                if (currentIndex != selectedIndex)
+                {
+                    currentIndex++;
+                    continue;
+                }
+                Bounds bounds = collider.bounds;
+                for (int attempt = 0; attempt < 12; attempt++)
+                {
+                    float x = Hash01(baseSeed + attempt * 31);
+                    float y = Hash01(baseSeed + attempt * 47 + 11);
+                    Vector2 candidate = new Vector2(
+                        Mathf.Lerp(bounds.min.x, bounds.max.x, x),
+                        Mathf.Lerp(bounds.min.y, bounds.max.y, y));
+                    if (collider.OverlapPoint(candidate))
+                    {
+                        return candidate;
+                    }
+                }
+                return collider.ClosestPoint(bounds.center);
+            }
+        }
+
+        SpriteRenderer[] renderers = targetTransform.GetComponentsInChildren<SpriteRenderer>(true);
+        Bounds visualBounds = new Bounds(targetTransform.position, Vector3.zero);
+        bool hasVisualBounds = false;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer renderer = renderers[i];
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.sprite == null)
+            {
+                continue;
+            }
+            if (!hasVisualBounds)
+            {
+                visualBounds = renderer.bounds;
+                hasVisualBounds = true;
+            }
+            else
+            {
+                visualBounds.Encapsulate(renderer.bounds);
+            }
+        }
+
+        if (hasVisualBounds)
+        {
+            return new Vector3(
+                Mathf.Lerp(visualBounds.min.x, visualBounds.max.x, Hash01(baseSeed + 101)),
+                Mathf.Lerp(visualBounds.min.y, visualBounds.max.y, Hash01(baseSeed + 151)),
+                targetTransform.position.z);
+        }
+
+        return targetTransform.position;
+    }
+
+    private static int PositiveModulo(int value, int length)
+    {
+        if (length <= 0)
+        {
+            return 0;
+        }
+
+        int result = value % length;
+        return result < 0 ? result + length : result;
+    }
+
+    private static float Hash01(int value)
+    {
+        return Mathf.Repeat(Mathf.Sin(value * 12.9898f) * 43758.5453f, 1f);
+    }
+
+
+private static Transform ResolveEnemyTargetTransform(CombatUpdateContext context)
+    {
+        if (context == null)
+        {
+            return null;
+        }
+
+        if (context.EnemyTargetTransform != null && context.Player != null && context.Player.Transform != null)
+        {
+            float distToStation = (context.EnemyTargetTransform.position - context.Player.Transform.position).sqrMagnitude;
+            if (distToStation <= 14f * 14f)
+            {
+                return context.Player.Transform;
+            }
+            return context.EnemyTargetTransform;
+        }
+
+        return context.EnemyTargetTransform != null
+            ? context.EnemyTargetTransform
+            : context.Player != null ? context.Player.Transform : null;
+    }
+}
+
+

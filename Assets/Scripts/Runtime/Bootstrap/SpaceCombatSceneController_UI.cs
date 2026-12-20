@@ -13,6 +13,8 @@ public partial class SpaceCombatSceneController
     {
         combatHudPresenter?.RefreshLocalizedTexts();
         pauseMenuPresenter?.RefreshLocalizedTexts();
+        RefreshPauseMenuSettings();
+        RefreshPauseRunSummary();
         perkSelectionPresenter?.RefreshLocalizedTexts();
         gameOverPresenter?.RefreshLocalizedTexts();
         confirmationDialogPresenter?.RefreshLocalizedTexts();
@@ -48,7 +50,42 @@ public partial class SpaceCombatSceneController
             currentLanguage == LanguageOption.RU,
             selectedFpsIndex,
             useVirtualJoystick,
-            Mathf.RoundToInt(masterVolume * 100f));
+            Mathf.RoundToInt(masterVolume * 100f),
+            GameSettingsService.ControlMode);
+    }
+
+    private void RefreshPauseMenuSettings()
+    {
+        pauseMenuPresenter?.RefreshSettings(
+            currentLanguage == LanguageOption.RU,
+            selectedFpsIndex,
+            Mathf.RoundToInt(masterVolume * 100f),
+            GameSettingsService.ControlMode);
+    }
+
+    private void RefreshPauseRunSummary()
+    {
+        if (pauseMenuPresenter == null)
+        {
+            return;
+        }
+
+        ShipDataSO ship = availableShips != null && selectedShipIndex >= 0 && selectedShipIndex < availableShips.Count
+            ? availableShips[selectedShipIndex]
+            : null;
+        string shipLabel = ship != null && !string.IsNullOrWhiteSpace(ship.displayName)
+            ? Localize("ship_label") + ship.displayName
+            : string.Empty;
+        string sectorLabel = currentLanguage == LanguageOption.RU
+            ? "Волна: " + wave
+            : "Wave: " + wave;
+        pauseMenuPresenter.UpdateRunSummary(shipLabel, sectorLabel);
+    }
+
+    private void OpenEquipmentFromPause()
+    {
+        SetPaused(false);
+        ToggleEquipmentMenu();
     }
 
     private void BuildHud()
@@ -98,6 +135,12 @@ public partial class SpaceCombatSceneController
             BindAlliedBaseInteractionUi(uiRoot);
             EnsurePerkSelectionPresenter();
             perkSelectionPresenter.Bind(uiRoot);
+            EnsureEncounterChoicePresenter();
+            encounterChoicePresenter.BindOrUpgrade(uiRoot);
+            EnsureNonCombatEncounterPresenter();
+            nonCombatEncounterPresenter.BindOrUpgrade(uiRoot);
+            EnsureRewardChoicePresenter();
+            rewardChoicePresenter.Bind(uiRoot);
             EnsureGameOverPresenter();
             gameOverPresenter.Bind(uiRoot);
             EnsureConfirmationDialogPresenter();
@@ -463,212 +506,112 @@ private void CreateStatusLabel(Transform parent)
 
     private void CreateEquipmentMenuButton(Transform parent)
     {
+        string buttonCaption = GameSettingsService.IsRussian ? "СНАРЯЖЕНИЕ" : "LOADOUT";
         Transform existing = parent.Find("EquipmentMenuButton");
         if (existing != null)
         {
-            Button existingButton = existing.GetComponent<Button>();
-            if (existingButton == null)
+            Image existingBg = existing.GetComponent<Image>();
+            if (existingBg != null)
             {
-                existingButton = existing.gameObject.AddComponent<Button>();
+                existingBg.color = MenuTheme.ButtonBg;
             }
+            MenuTheme.EnsureBorder(existing.gameObject, MenuTheme.ButtonOutline, 1.4f);
+            MenuTheme.EnsureButtonAnimator(existing.gameObject);
 
+            Button existingButton = MenuTheme.GetOrAddComponent<Button>(existing.gameObject);
+            MenuTheme.ConfigureButtonStyle(existingButton, existingBg);
             existingButton.onClick.RemoveAllListeners();
             existingButton.onClick.AddListener(ToggleEquipmentMenu);
+
+            if (existing.GetComponent<RectTransform>() is RectTransform existingRect)
+            {
+                existingRect.anchorMin = new Vector2(0.5f, 0f);
+                existingRect.anchorMax = new Vector2(0.5f, 0f);
+                existingRect.pivot = new Vector2(0.5f, 0f);
+                existingRect.sizeDelta = new Vector2(52f, 52f);
+                existingRect.anchoredPosition = new Vector2(-12f, 14f);
+            }
+
             if (existing.Find("Label") is Transform labelTransform)
             {
                 TMP_Text label = labelTransform.GetComponent<TMP_Text>();
                 if (label != null)
                 {
-                    label.text = "LOADOUT";
+                    label.text = buttonCaption;
+                    label.fontSize = 12.5f;
+                    label.color = MenuTheme.TitleColor;
+                    MenuTheme.ApplyTextStyle(label);
                 }
             }
 
             return;
         }
 
-        UiButtonView button = CreateMenuButton(parent, "EquipmentMenuButton", new Vector2(1f, 1f), new Vector2(-122f, -64f), new Vector2(110f, 40f));
-        if (button.Label != null)
-        {
-            button.Label.text = "LOADOUT";
-            button.Label.fontSize = 16f;
-        }
-
-        Button buttonComponent = button.Rect.GetComponent<Button>();
-        buttonComponent.onClick.RemoveAllListeners();
-        buttonComponent.onClick.AddListener(ToggleEquipmentMenu);
+        UiButtonView button = MenuTheme.CreateButton(
+            parent,
+            "EquipmentMenuButton",
+            buttonCaption,
+            new Vector2(0.5f, 0f),
+            new Vector2(12f, 14f),
+            new Vector2(114f, 44f),
+            MenuTheme.GetOrCreateSquareSprite(squareSprite),
+            false,
+            13);
+        MenuTheme.RebindClick(button, ToggleEquipmentMenu);
     }
 
     private void EnsureEncounterChoiceUi()
     {
-        if (encounterChoicePresenter != null && encounterChoicePresenter.HasPanel)
-        {
-            return;
-        }
-
         if (hudCanvas == null)
         {
             return;
         }
 
         EnsureEncounterChoicePresenter();
-        GameObject panelObject = new GameObject("EncounterChoicePanel", typeof(RectTransform));
-        panelObject.transform.SetParent(hudCanvas.transform, false);
-        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
-        StretchToParent(rootRect);
-
-        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
-        StretchToParent(dim.rectTransform);
-
-        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(560f, 360f);
-        AddOutline(panel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-        TMP_Text titleText = CreateText("Title", panel.transform, "Выберите следующую локацию", 28, FontStyle.Bold, Color.white);
-        titleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
-
-        TMP_Text bodyText = CreateText("Body", panel.transform, string.Empty, 16, FontStyle.Normal, new Color(0.74f, 0.86f, 0.96f));
-        bodyText.alignment = TextAlignmentOptions.Center;
-        bodyText.textWrappingMode = TextWrappingModes.Normal;
-        SetAnchoredRect(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(34f, -76f), new Vector2(-34f, -124f));
-
-        List<Button> buttons = new List<Button>();
-        List<TMP_Text> labels = new List<TMP_Text>();
-        for (int i = 0; i < 3; i++)
+        if (!encounterChoicePresenter.HasPanel)
         {
-            UiButtonView buttonView = CreateMenuButton(
-                panel.transform,
-                "encounter_choice_" + (i + 1),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 48f - i * 72f),
-                new Vector2(450f, 58f));
-
-            if (buttonView.Label != null)
-            {
-                buttonView.Label.fontSize = 17f;
-                buttonView.Label.textWrappingMode = TextWrappingModes.Normal;
-            }
-
-            buttons.Add(buttonView.Rect.GetComponent<Button>());
-            labels.Add(buttonView.Label);
+            GameObject panelObject = new GameObject("EncounterChoicePanel", typeof(RectTransform));
+            panelObject.transform.SetParent(hudCanvas.transform, false);
+            panelObject.SetActive(false);
         }
 
-        encounterChoicePresenter.Configure(panelObject, titleText, bodyText, buttons, labels);
+        encounterChoicePresenter.BindOrUpgrade(hudCanvas.transform);
     }
 
     private void EnsureNonCombatUi()
     {
-        if (nonCombatEncounterPresenter != null && nonCombatEncounterPresenter.HasPanel)
-        {
-            return;
-        }
-
         if (hudCanvas == null)
         {
             return;
         }
 
         EnsureNonCombatEncounterPresenter();
-        GameObject panelObject = new GameObject("NonCombatEncounterPanel", typeof(RectTransform));
-        panelObject.transform.SetParent(hudCanvas.transform, false);
-        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
-        StretchToParent(rootRect);
+        if (!nonCombatEncounterPresenter.HasPanel)
+        {
+            GameObject panelObject = new GameObject("NonCombatEncounterPanel", typeof(RectTransform));
+            panelObject.transform.SetParent(hudCanvas.transform, false);
+            panelObject.SetActive(false);
+        }
 
-        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
-        StretchToParent(dim.rectTransform);
-
-        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(560f, 320f);
-        AddOutline(panel.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-        TMP_Text titleText = CreateText("Title", panel.transform, "Локация", 28, FontStyle.Bold, Color.white);
-        titleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
-
-        TMP_Text bodyText = CreateText("Body", panel.transform, string.Empty, 17, FontStyle.Normal, new Color(0.82f, 0.92f, 1f));
-        bodyText.alignment = TextAlignmentOptions.Center;
-        bodyText.textWrappingMode = TextWrappingModes.Normal;
-        SetAnchoredRect(bodyText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(38f, -84f), new Vector2(-38f, -214f));
-
-        UiButtonView actionButtonView = CreateMenuButton(
-            panel.transform,
-            "non_combat_action",
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0f, -112f),
-            new Vector2(250f, 56f));
-        actionButtonView.Label.text = "Продолжить";
-
-        nonCombatEncounterPresenter.Configure(
-            panelObject,
-            titleText,
-            bodyText,
-            actionButtonView.Rect.GetComponent<Button>(),
-            actionButtonView.Label);
+        nonCombatEncounterPresenter.BindOrUpgrade(hudCanvas.transform);
     }
 
     private void EnsureRewardChoiceUi()
     {
-        if (rewardChoicePresenter != null && rewardChoicePresenter.HasPanel)
-        {
-            return;
-        }
-
         if (hudCanvas == null)
         {
             return;
         }
 
         EnsureRewardChoicePresenter();
-        GameObject panelObject = new GameObject("RewardChoicePanel", typeof(RectTransform));
-        panelObject.transform.SetParent(hudCanvas.transform, false);
-        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
-        StretchToParent(rootRect);
-
-        Image dim = CreateImage("Dimmer", panelObject.transform, new Color(0f, 0f, 0f, 0.58f));
-        StretchToParent(dim.rectTransform);
-
-        Image panel = CreateImage("Panel", panelObject.transform, new Color(0.04f, 0.08f, 0.12f, 0.98f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(590f, 330f);
-        AddOutline(panel.gameObject, new Color(0.38f, 0.54f, 0.22f, 1f));
-
-        TMP_Text titleText = CreateText("Title", panel.transform, "Выберите награду", 28, FontStyle.Bold, Color.white);
-        titleText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -24f), new Vector2(-24f, -66f));
-
-        List<Button> buttons = new List<Button>();
-        List<TMP_Text> labels = new List<TMP_Text>();
-        for (int i = 0; i < 3; i++)
+        if (rewardChoicePresenter.HasPanel)
         {
-            UiButtonView buttonView = CreateMenuButton(
-                panel.transform,
-                "reward_choice_" + (i + 1),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 56f - i * 78f),
-                new Vector2(480f, 66f));
-
-            if (buttonView.Label != null)
-            {
-                buttonView.Label.fontSize = 16f;
-                buttonView.Label.textWrappingMode = TextWrappingModes.Normal;
-            }
-
-            buttons.Add(buttonView.Rect.GetComponent<Button>());
-            labels.Add(buttonView.Label);
+            rewardChoicePresenter.Bind(hudCanvas.transform);
         }
-
-        rewardChoicePresenter.Configure(panelObject, titleText, buttons, labels);
+        else
+        {
+            rewardChoicePresenter.Build(hudCanvas.transform, uiFactory, uiFont, squareSprite);
+        }
     }
 
     private UiButtonView CreateMenuButton(Transform parent, string id, Vector2 anchor, Vector2 anchoredPosition, Vector2 size)
@@ -707,6 +650,12 @@ private void CreateStatusLabel(Transform parent)
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
+            if (pauseMenuPresenter != null && pauseMenuPresenter.IsSettingsVisible)
+            {
+                pauseMenuPresenter.OpenMainPage();
+                return;
+            }
+
             ResumeRun();
             return;
         }
@@ -714,32 +663,12 @@ private void CreateStatusLabel(Transform parent)
         if (startMenuPresenter != null && startMenuPresenter.IsVisible)
         {
             HandleStartMenuInput();
-            return;
         }
-
-        Vector2 pointerPosition;
-        if (!TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            return;
-        }
-
-        pauseMenuPresenter?.HandlePointerDown(pointerPosition);
     }
 
     private void HandleGameOverInput()
     {
-        if (HandleConfirmationInput())
-        {
-            return;
-        }
-
-        Vector2 pointerPosition;
-        if (!TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            return;
-        }
-
-        gameOverPresenter?.TickInput(pointerPosition);
+        HandleConfirmationInput();
     }
 
     private void ShowGameOverPanel(bool show)
@@ -758,6 +687,8 @@ private void CreateStatusLabel(Transform parent)
     {
         if (show)
         {
+            RefreshPauseRunSummary();
+            RefreshPauseMenuSettings();
             pauseMenuPresenter?.Show();
         }
         else
@@ -773,10 +704,9 @@ private void CreateStatusLabel(Transform parent)
 
     private void OpenPauseSettings()
     {
-        ShowPauseMenu(false);
         pauseSettingsOpened = true;
-        ShowStartMenu(true);
-        startMenuPresenter?.SetPage(StartMenuPage.Settings);
+        RefreshPauseMenuSettings();
+        pauseMenuPresenter?.OpenSettingsPage();
     }
 
     private void HandleStartMenuBackRequested()
@@ -821,13 +751,13 @@ private void CreateStatusLabel(Transform parent)
             return false;
         }
 
-        Vector2 pointerPosition;
-        if (!TryGetPrimaryPointerDown(out pointerPosition))
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
-            return true;
+            confirmationDialogPresenter.CancelFromKeyboard();
         }
 
-        return confirmationDialogPresenter.HandlePointerDown(pointerPosition);
+        return true;
     }
 
     private void CancelPendingConfirmation()

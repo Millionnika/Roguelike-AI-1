@@ -133,6 +133,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField, Min(0f)] private float enemyBaseSpawnStartDelay = 2f;
     [Tooltip("Префаб союзной ремонтной базы.")]
     [SerializeField] private GameObject alliedRepairBasePrefab;
+    [Tooltip("Префаб дока (верфи) рядом с домашней станцией. Визуал полностью авторенный, поведение — компонент ShipDock.")]
+    [SerializeField] private GameObject shipDockPrefab;
+    [Tooltip("Смещение дока относительно домашней станции (настраивается в инспекторе).")]
+    [SerializeField] private Vector3 shipDockSpawnOffset = new Vector3(0f, -11.5f, 0f);
+    private readonly List<ShipDock> activeShipDocks = new List<ShipDock>();
     [Tooltip("Заготовка названий союзных станций. Стартовая станция всегда называется Пилигрим.")]
     [SerializeField] private List<string> alliedStationNames = new List<string>
     {
@@ -195,7 +200,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [Tooltip("Дистанция, на которой появляется кнопка взаимодействия со станцией.")]
     [SerializeField, Min(1f)] private float alliedBaseInteractDistance = 8f;
     [Tooltip("Вертикальный сдвиг кнопки взаимодействия над станцией в мировых единицах.")]
-    [SerializeField, Min(0f)] private float alliedBaseButtonWorldOffset = 2.6f;
+    [SerializeField, Min(0f)] private float alliedBaseButtonWorldOffset = 4.6f;
     private enum LanguageOption
     {
         RU,

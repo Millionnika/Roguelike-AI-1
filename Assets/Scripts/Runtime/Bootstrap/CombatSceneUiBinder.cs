@@ -202,7 +202,30 @@ internal static class CombatSceneUiBinder
             return;
         }
 
-        references.SetGateHintText(FindText(panel, "Text"));
+        if (panel is RectTransform panelRt && panelRt.sizeDelta.x < 420f)
+        {
+            panelRt.sizeDelta = new Vector2(420f, Mathf.Max(38f, panelRt.sizeDelta.y));
+        }
+        Image gateBg = panel.GetComponent<Image>();
+        if (gateBg != null)
+        {
+            gateBg.color = MenuTheme.WindowBg;
+        }
+        Outline oldOutline = panel.GetComponent<Outline>();
+        if (oldOutline != null) oldOutline.enabled = false;
+        MenuTheme.EnsureBorder(panel.gameObject, MenuTheme.AccentFrameOutline, 1.2f);
+        TMP_Text gateText = FindText(panel, "Text");
+        if (gateText != null)
+        {
+            gateText.textWrappingMode = TextWrappingModes.Normal;
+            gateText.overflowMode = TextOverflowModes.Ellipsis;
+            gateText.enableAutoSizing = true;
+            gateText.fontSizeMin = 10f;
+            gateText.fontSizeMax = 13.5f;
+            gateText.color = MenuTheme.BodyTextColor;
+            MenuTheme.ApplyTextStyle(gateText);
+        }
+        references.SetGateHintText(gateText);
     }
 
     public static void BindModulePanel(Transform uiRoot, PlayerModuleController playerModuleController, CombatSceneReferences references)

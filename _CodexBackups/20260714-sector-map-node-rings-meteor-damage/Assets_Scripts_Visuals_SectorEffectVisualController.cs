@@ -1,0 +1,311 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+[DisallowMultipleComponent]
+public sealed class SectorEffectVisualController : MonoBehaviour
+{
+    [Header("Общие настройки")]
+    [SerializeField, Min(0.5f)] private float gravityVisualRadius = 12f;
+    [SerializeField, Min(0.5f)] private float blackHoleRadius = 10f;
+    [SerializeField, Min(1)] private int meteorCount = 48;
+    [SerializeField, Min(0.1f)] private float meteorSpeed = 5.5f;
+    [SerializeField, Min(0.1f)] private float meteorFieldRadius = 60f;
+
+    [Header("Урон метеоритов")]
+    [SerializeField, Min(0f)] private float meteorDamage = 24f;
+    [SerializeField, Min(0.1f)] private float meteorContactRadius = 0.9f;
+    [Tooltip("Дополнительный радиус контакта для игрока. Позволяет учитывать размер корпуса корабля.")]
+    [SerializeField, Min(0.1f)] private float meteorPlayerContactRadius = 1.35f;
+    [SerializeField, Min(0.05f)] private float meteorDamageInterval = 0.65f;
+    private float meteorDamageTimer;
+
+    private readonly List<Transform> meteorites = new List<Transform>();
+    private ShipDamageReceiver playerDamageReceiver;
+    private SectorEffectType activeEffect;
+    private Vector3 fieldCenter;
+    private Sprite circleSprite;
+    private Sprite ringSprite;
+    private Sprite streakSprite;
+
+    public void SetPlayerDamageReceiver(ShipDamageReceiver receiver)
+    {
+        playerDamageReceiver = receiver;
+    }
+
+    public void Show(SectorEffectType effect, Transform parent, Vector3 origin)
+    {
+        ClearVisual();
+        activeEffect = effect;
+        if (effect == SectorEffectType.None || parent == null)
+        {
+            return;
+        }
+
+        transform.SetParent(parent, false);
+        fieldCenter = origin + ResolveOffset(effect);
+        transform.position = fieldCenter;
+        name = "SectorEffectVisual_" + effect;
+
+        switch (effect)
+        {
+            case SectorEffectType.GravityWell:
+                BuildGravityWell(new Color(0.95f, 0.64f, 0.18f, 0.9f), gravityVisualRadius, "StarGravityWell");
+                break;
+            case SectorEffectType.BlackHole:
+                BuildBlackHole();
+                break;
+            case SectorEffectType.MeteorStorm:
+                BuildMeteorStorm();
+                break;
+            case SectorEffectType.AlliedDefense:
+                BuildGravityWell(new Color(0.18f, 0.92f, 0.52f, 0.65f), 5.5f, "AlliedDefenseZone");
+                break;
+        }
+    }
+
+public void ClearVisual()
+    {
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Destroy(transform.GetChild(i).gameObject);
+        }
+
+        meteorites.Clear();
+        meteorDamageTimer = 0f;
+        activeEffect = SectorEffectType.None;
+    }
+
+private void Update()
+    {
+        if (activeEffect != SectorEffectType.MeteorStorm)
+        {
+            return;
+        }
+
+        float deltaTime = Time.deltaTime;
+        meteorDamageTimer -= deltaTime;
+        for (int i = meteorites.Count - 1; i >= 0; i--)
+        {
+            Transform meteor = meteorites[i];
+            if (meteor == null)
+            {
+                meteorites.RemoveAt(i);
+                continue;
+            }
+
+            meteor.Translate(Vector3.right * meteorSpeed * deltaTime, Space.World);
+            if (Vector2.Distance(meteor.position, fieldCenter) > meteorFieldRadius * 1.5f)
+            {
+                meteor.position = fieldCenter + new Vector3(-meteorFieldRadius, Random.Range(-meteorFieldRadius, meteorFieldRadius), 0f);
+            }
+        }
+
+        if (meteorDamageTimer <= 0f)
+        {
+            ApplyMeteorContactDamage();
+            meteorDamageTimer = Mathf.Max(0.05f, meteorDamageInterval);
+        }
+    }
+
+    private void ApplyMeteorContactDamage()
+    {
+        if (meteorDamage <= 0f || meteorites.Count == 0)
+        {
+            return;
+        }
+
+        ShipDamageReceiver[] receivers = FindObjectsOfType<ShipDamageReceiver>(true);
+        ShipDamageReceiver resolvedPlayer = playerDamageReceiver;
+        if (resolvedPlayer == null)
+        {
+            for (int i = 0; i < receivers.Length; i++)
+            {
+                if (receivers[i] != null && receivers[i].Faction == CombatFaction.Player)
+                {
+                    resolvedPlayer = receivers[i];
+                    break;
+                }
+            }
+        }
+
+        if (resolvedPlayer != null)
+        {
+            TryDamageReceiver(resolvedPlayer, meteorPlayerContactRadius);
+        }
+
+        for (int receiverIndex = 0; receiverIndex < receivers.Length; receiverIndex++)
+        {
+            ShipDamageReceiver receiver = receivers[receiverIndex];
+            if (receiver == null || receiver == resolvedPlayer)
+            {
+                continue;
+            }
+
+            TryDamageReceiver(receiver, meteorContactRadius);
+        }
+    }
+
+    private void TryDamageReceiver(ShipDamageReceiver receiver, float contactRadius)
+    {
+        if (receiver == null || !receiver.gameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        float radius = Mathf.Max(0.1f, contactRadius);
+        for (int meteorIndex = 0; meteorIndex < meteorites.Count; meteorIndex++)
+        {
+            Transform meteor = meteorites[meteorIndex];
+            if (meteor == null || Vector2.Distance(receiver.transform.position, meteor.position) > radius)
+            {
+                continue;
+            }
+
+            Vector2 direction = (receiver.transform.position - meteor.position).normalized;
+            receiver.TakeDamage(new DamageInfo
+            {
+                Amount = meteorDamage,
+                SourceFaction = CombatFaction.Neutral,
+                Source = gameObject,
+                HitPoint = receiver.transform.position,
+                Direction = direction.sqrMagnitude > 0.0001f ? direction : Vector2.up
+            });
+            return;
+        }
+    }
+
+    private void BuildGravityWell(Color accent, float radius, string objectName)
+    {
+        GameObject root = new GameObject(objectName);
+        root.transform.SetParent(transform, false);
+        root.transform.localPosition = Vector3.zero;
+
+        SpriteRenderer body = CreateSprite(root.transform, "Planet", GetCircleSprite(), new Color(accent.r * 0.28f, accent.g * 0.35f, accent.b * 0.42f, 0.95f), radius * 0.42f, 3);
+
+        CreateSprite(root.transform, "GravityRing", GetRingSprite(), new Color(accent.r, accent.g, accent.b, 0.42f), radius, 2);
+        CreateSprite(root.transform, "GravityGlow", GetRingSprite(), new Color(accent.r, accent.g, accent.b, 0.18f), radius * 1.28f, 1);
+    }
+
+    private void BuildBlackHole()
+    {
+        GameObject root = new GameObject("BlackHole");
+        root.transform.SetParent(transform, false);
+        root.transform.localPosition = Vector3.zero;
+
+        CreateSprite(root.transform, "AccretionDisk", GetRingSprite(), new Color(1f, 0.34f, 0.08f, 0.8f), blackHoleRadius * 1.15f, 2);
+        CreateSprite(root.transform, "EventHorizon", GetCircleSprite(), new Color(0.005f, 0.008f, 0.015f, 1f), blackHoleRadius * 0.42f, 4);
+        CreateSprite(root.transform, "BlackHoleGlow", GetRingSprite(), new Color(0.8f, 0.18f, 0.06f, 0.24f), blackHoleRadius * 1.65f, 1);
+        root.AddComponent<BlackHoleRotation>();
+    }
+
+private void BuildMeteorStorm()
+    {
+        GameObject root = new GameObject("MeteorField");
+        root.transform.SetParent(transform, false);
+        root.transform.localPosition = Vector3.zero;
+
+        for (int i = 0; i < Mathf.Max(1, meteorCount); i++)
+        {
+            GameObject meteor = new GameObject("Meteor_" + i);
+            meteor.transform.SetParent(transform, false);
+            meteor.transform.position = fieldCenter + new Vector3(
+                Random.Range(-meteorFieldRadius, meteorFieldRadius),
+                Random.Range(-meteorFieldRadius, meteorFieldRadius),
+                0f);
+            float scale = Random.Range(0.3f, 0.7f);
+            CreateSprite(meteor.transform, "Rock", GetCircleSprite(), new Color(0.64f, 0.47f, 0.34f, 1f), scale, 5);
+            CreateSprite(meteor.transform, "Trail", GetStreakSprite(), new Color(1f, 0.42f, 0.15f, 0.72f), scale * 2.6f, 4);
+            meteorites.Add(meteor.transform);
+        }
+    }
+
+    private Vector3 ResolveOffset(SectorEffectType effect)
+    {
+        switch (effect)
+        {
+            case SectorEffectType.BlackHole: return new Vector3(10f, 7f, 0f);
+            case SectorEffectType.GravityWell: return new Vector3(-9f, 7f, 0f);
+            case SectorEffectType.MeteorStorm: return Vector3.zero;
+            case SectorEffectType.AlliedDefense: return new Vector3(0f, 8f, 0f);
+            default: return Vector3.zero;
+        }
+    }
+
+    private SpriteRenderer CreateSprite(Transform parent, string objectName, Sprite sprite, Color color, float scale, int sortingOrder)
+    {
+        GameObject obj = new GameObject(objectName);
+        obj.transform.SetParent(parent, false);
+        obj.transform.localScale = Vector3.one * scale;
+        SpriteRenderer renderer = obj.AddComponent<SpriteRenderer>();
+        renderer.sprite = sprite;
+        renderer.color = color;
+        renderer.sortingOrder = sortingOrder;
+        return renderer;
+    }
+
+    private Sprite GetCircleSprite()
+    {
+        if (circleSprite != null) return circleSprite;
+        circleSprite = CreateProceduralSprite("SectorCircle", false);
+        return circleSprite;
+    }
+
+    private Sprite GetRingSprite()
+    {
+        if (ringSprite != null) return ringSprite;
+        ringSprite = CreateProceduralSprite("SectorRing", true);
+        return ringSprite;
+    }
+
+    private Sprite GetStreakSprite()
+    {
+        if (streakSprite != null) return streakSprite;
+        streakSprite = CreateProceduralSprite("MeteorStreak", false);
+        return streakSprite;
+    }
+
+    private static Sprite CreateProceduralSprite(string name, bool ring)
+    {
+        const int size = 128;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.name = name;
+        texture.filterMode = FilterMode.Bilinear;
+        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+        Color[] pixels = new Color[size * size];
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x, y), center) / (size * 0.5f);
+                float alpha;
+                if (ring)
+                {
+                    alpha = Mathf.Clamp01(1f - Mathf.Abs(distance - 0.72f) / 0.08f);
+                }
+                else
+                {
+                    alpha = Mathf.Clamp01(1f - distance);
+                }
+
+                pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+            }
+        }
+
+        texture.SetPixels(pixels);
+        texture.Apply(false, false);
+        Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
+        sprite.name = name;
+        return sprite;
+    }
+}
+
+public sealed class BlackHoleRotation : MonoBehaviour
+{
+    [SerializeField, Min(1f)] private float rotationSpeed = 16f;
+
+    private void Update()
+    {
+        transform.Rotate(0f, 0f, rotationSpeed * Time.deltaTime);
+    }
+}

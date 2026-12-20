@@ -5,308 +5,352 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-[DisallowMultipleComponent]
 public sealed class PerkSelectionPresenter : MonoBehaviour
-{
-    private const int MaxOptions = 4;
-
-    [Header("Выбор улучшения")]
-    [Tooltip("Корневой объект панели выбора улучшения. Если не назначен, presenter создаст runtime-панель.")]
-    [SerializeField] private GameObject panelObject;
-    [Tooltip("Заголовок панели выбора улучшения.")]
-    [SerializeField] private TMP_Text titleText;
-    [Tooltip("Подсказка под списком вариантов улучшения.")]
-    [SerializeField] private TMP_Text hintText;
-
-    private readonly TMP_Text[] optionTexts = new TMP_Text[MaxOptions];
-    private readonly RectTransform[] optionRects = new RectTransform[MaxOptions];
-    private int visibleChoiceCount;
-    private Func<string, string> localize;
-
-    public Action<int> OnPerkSelected;
-
-    public bool IsVisible => panelObject != null && panelObject.activeSelf;
-
-    public void Initialize(Func<string, string> localizeCallback)
     {
-        localize = localizeCallback;
-    }
+        private const int MaxOptions = 4;
 
-    public void Bind(Transform uiRoot)
-    {
-        Transform root = uiRoot != null ? uiRoot.Find("PerkPanel") : null;
-        panelObject = root != null ? root.gameObject : null;
-        Transform content = root != null ? root.Find("Content") : null;
-        titleText = FindText(content, "Title");
-        hintText = FindText(content, "Choices");
+        [SerializeField] private GameObject panelObject;
+        [SerializeField] private TMP_Text titleText;
+        [SerializeField] private Button[] optionButtons = new Button[MaxOptions];
+        [SerializeField] private TMP_Text[] optionTexts = new TMP_Text[MaxOptions];
 
-        for (int i = 0; i < optionTexts.Length; i++)
+        private readonly List<PerkChoice> currentChoices = new List<PerkChoice>(MaxOptions);
+        private readonly MenuTheme.ChoiceCardView[] cardViews = new MenuTheme.ChoiceCardView[MaxOptions];
+
+        private RectTransform contentRoot;
+        private RectTransform cardsGrid;
+        private TMP_Text subtitleText;
+        private TMP_Text footerHintText;
+        private Func<string, string> localize;
+        private bool builtUi;
+
+        public Action<int> OnPerkSelected;
+
+        public bool IsVisible => panelObject != null && panelObject.activeSelf;
+
+        public void Initialize(Func<string, string> localizeCallback)
         {
-            Transform option = content != null ? content.Find("PerkOption_" + i) : null;
-            if (option == null && content != null)
+            localize = localizeCallback;
+        }
+
+        public void Bind(Transform uiRoot)
+        {
+            if (uiRoot == null)
             {
-                option = CreateAuthoredOption(content, i);
-            }
-
-            optionRects[i] = option != null ? option.GetComponent<RectTransform>() : null;
-            optionTexts[i] = FindText(option, "Label");
-            EnsureButton(option);
-        }
-
-        Hide();
-    }
-
-    internal void Build(Transform parent, ISpaceCombatUiFactory uiFactory, Font uiFont, Sprite squareSprite)
-    {
-        if (panelObject != null || parent == null || uiFactory == null)
-        {
-            return;
-        }
-
-        panelObject = new GameObject("PerkPanel", typeof(RectTransform));
-        panelObject.transform.SetParent(parent, false);
-        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
-        rootRect.anchorMin = Vector2.zero;
-        rootRect.anchorMax = Vector2.one;
-        rootRect.offsetMin = Vector2.zero;
-        rootRect.offsetMax = Vector2.zero;
-
-        Image dim = uiFactory.CreateImage("Dimmer", panelObject.transform, squareSprite, new Color(0f, 0f, 0f, 0.45f));
-        RectTransform dimRect = dim.rectTransform;
-        dimRect.anchorMin = Vector2.zero;
-        dimRect.anchorMax = Vector2.one;
-        dimRect.offsetMin = Vector2.zero;
-        dimRect.offsetMax = Vector2.zero;
-
-        Image panel = uiFactory.CreateImage("Content", panelObject.transform, squareSprite, new Color(0.05f, 0.11f, 0.16f, 0.97f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(560f, 310f);
-        uiFactory.AddOutline(panel.gameObject, new Color(0.32f, 0.64f, 0.8f, 1f));
-
-        titleText = uiFactory.CreateText("Title", panel.transform, uiFont, Localize("perk_title"), 28, FontStyle.Bold, new Color(1f, 0.87f, 0.38f));
-        uiFactory.SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -18f), new Vector2(-18f, -56f));
-
-        hintText = uiFactory.CreateText("Choices", panel.transform, uiFont, string.Empty, 18, FontStyle.Bold, new Color(0.88f, 0.94f, 1f));
-        hintText.alignment = TextAlignmentOptions.Center;
-        uiFactory.SetAnchoredRect(hintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(24f, 18f), new Vector2(-24f, 44f));
-
-        for (int i = 0; i < optionTexts.Length; i++)
-        {
-            Image option = uiFactory.CreateImage("PerkOption_" + i, panel.transform, squareSprite, new Color(0.08f, 0.16f, 0.22f, 0.96f));
-            option.gameObject.AddComponent<Button>();
-            EnsureButtonScaleAnimator(option.gameObject);
-            RectTransform optionRect = option.rectTransform;
-            optionRect.anchorMin = new Vector2(0f, 1f);
-            optionRect.anchorMax = new Vector2(1f, 1f);
-            optionRect.pivot = new Vector2(0.5f, 1f);
-            optionRect.sizeDelta = new Vector2(-48f, 42f);
-            optionRect.anchoredPosition = new Vector2(0f, -72f - i * 50f);
-            uiFactory.AddOutline(option.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-            TMP_Text optionText = uiFactory.CreateText("Label", option.transform, uiFont, string.Empty, 17, FontStyle.Bold, Color.white);
-            optionText.alignment = TextAlignmentOptions.Center;
-            uiFactory.SetAnchoredRect(optionText.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            optionRects[i] = optionRect;
-            optionTexts[i] = optionText;
-        }
-
-        Hide();
-    }
-
-    public void RefreshLocalizedTexts()
-    {
-        if (titleText != null) titleText.text = Localize("perk_title");
-        if (hintText != null && IsVisible) hintText.text = Localize("perk_pick");
-    }
-
-    internal void Show(IReadOnlyList<PerkChoice> choices)
-    {
-        visibleChoiceCount = choices != null ? Mathf.Min(choices.Count, optionTexts.Length) : 0;
-
-        for (int i = 0; i < visibleChoiceCount; i++)
-        {
-            if (optionTexts[i] == null)
-            {
-                continue;
-            }
-
-            optionTexts[i].text = (i + 1) + ". " + choices[i].Label;
-            optionTexts[i].transform.parent.gameObject.SetActive(true);
-        }
-
-        for (int i = visibleChoiceCount; i < optionTexts.Length; i++)
-        {
-            if (optionTexts[i] != null)
-            {
-                optionTexts[i].text = string.Empty;
-                optionTexts[i].transform.parent.gameObject.SetActive(false);
-            }
-        }
-
-        if (hintText != null) hintText.text = Localize("perk_pick");
-        RefreshLocalizedTexts();
-
-        if (panelObject != null)
-        {
-            panelObject.SetActive(true);
-        }
-    }
-
-    public void Hide()
-    {
-        if (panelObject != null)
-        {
-            panelObject.SetActive(false);
-        }
-    }
-
-    public void TickInput()
-    {
-        if (!IsVisible)
-        {
-            return;
-        }
-
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null)
-        {
-            if (keyboard.digit1Key.wasPressedThisFrame) Select(0);
-            if (keyboard.digit2Key.wasPressedThisFrame) Select(1);
-            if (keyboard.digit3Key.wasPressedThisFrame) Select(2);
-            if (keyboard.digit4Key.wasPressedThisFrame) Select(3);
-        }
-
-        Vector2 pointerPosition;
-        if (TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            SelectFromPointer(pointerPosition);
-        }
-    }
-
-    private void SelectFromPointer(Vector2 screenPosition)
-    {
-        for (int i = 0; i < visibleChoiceCount && i < optionRects.Length; i++)
-        {
-            RectTransform optionRect = optionRects[i];
-            if (optionRect != null && RectTransformUtility.RectangleContainsScreenPoint(optionRect, screenPosition, null))
-            {
-                Select(i);
                 return;
             }
-        }
-    }
 
-    private void Select(int index)
-    {
-        if (index < 0 || index >= visibleChoiceCount)
-        {
-            return;
-        }
-
-        OnPerkSelected?.Invoke(index);
-    }
-
-    private string Localize(string key)
-    {
-        return localize != null ? localize(key) : key;
-    }
-
-    private static TMP_Text FindText(Transform root, string path)
-    {
-        Transform child = root != null ? root.Find(path) : null;
-        return child != null ? child.GetComponent<TMP_Text>() : null;
-    }
-
-    private static void EnsureButton(Transform buttonTransform)
-    {
-        if (buttonTransform == null)
-        {
-            return;
-        }
-
-        if (buttonTransform.GetComponent<Button>() == null)
-        {
-            buttonTransform.gameObject.AddComponent<Button>();
-        }
-
-        EnsureButtonScaleAnimator(buttonTransform.gameObject);
-    }
-
-    private static void EnsureButtonScaleAnimator(GameObject buttonObject)
-    {
-        if (buttonObject != null && buttonObject.GetComponent<UIButtonScaleAnimator>() == null)
-        {
-            buttonObject.AddComponent<UIButtonScaleAnimator>();
-        }
-    }
-
-    private static Transform CreateAuthoredOption(Transform parent, int index)
-    {
-        GameObject optionObject = new GameObject("PerkOption_" + index, typeof(RectTransform), typeof(Image), typeof(Button));
-        optionObject.transform.SetParent(parent, false);
-
-        RectTransform optionRect = optionObject.GetComponent<RectTransform>();
-        optionRect.anchorMin = new Vector2(0f, 1f);
-        optionRect.anchorMax = new Vector2(1f, 1f);
-        optionRect.pivot = new Vector2(0.5f, 1f);
-        optionRect.sizeDelta = new Vector2(-48f, 42f);
-        optionRect.anchoredPosition = new Vector2(0f, -72f - index * 50f);
-
-        Image optionImage = optionObject.GetComponent<Image>();
-        optionImage.color = new Color(0.08f, 0.16f, 0.22f, 0.96f);
-
-        Outline outline = optionObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.22f, 0.42f, 0.58f, 1f);
-        outline.effectDistance = new Vector2(1f, -1f);
-
-        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-        labelObject.transform.SetParent(optionObject.transform, false);
-        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
-        labelRect.anchorMin = Vector2.zero;
-        labelRect.anchorMax = Vector2.one;
-        labelRect.offsetMin = Vector2.zero;
-        labelRect.offsetMax = Vector2.zero;
-
-        TMP_Text label = labelObject.GetComponent<TMP_Text>();
-        label.text = string.Empty;
-        label.fontSize = 17;
-        label.fontStyle = FontStyles.Bold;
-        label.color = Color.white;
-        label.alignment = TextAlignmentOptions.Center;
-        label.raycastTarget = false;
-
-        EnsureButtonScaleAnimator(optionObject);
-        return optionObject.transform;
-    }
-
-    private static bool TryGetPrimaryPointerDown(out Vector2 screenPosition)
-    {
-        Mouse mouse = Mouse.current;
-        if (mouse != null && mouse.leftButton.wasPressedThisFrame)
-        {
-            screenPosition = mouse.position.ReadValue();
-            return true;
-        }
-
-        Touchscreen touchscreen = Touchscreen.current;
-        if (touchscreen != null)
-        {
-            for (int i = 0; i < touchscreen.touches.Count; i++)
+            if (panelObject == null)
             {
-                var touch = touchscreen.touches[i];
-                if (touch.press.wasPressedThisFrame)
+                Transform panelTransform = uiRoot.Find("PerkPanel");
+                panelObject = panelTransform != null ? panelTransform.gameObject : null;
+            }
+
+            if (panelObject == null)
+            {
+                return;
+            }
+
+            bool wasActive = panelObject.activeSelf;
+            RebuildInsideRoot(panelObject.transform);
+            panelObject.SetActive(wasActive);
+        }
+
+        internal void Build(Transform parent, ISpaceCombatUiFactory uiFactory, Font uiFont, Sprite squareSprite)
+        {
+            if (panelObject != null)
+            {
+                RebuildInsideRoot(panelObject.transform);
+                return;
+            }
+
+            if (parent == null)
+            {
+                return;
+            }
+
+            Transform existing = parent.Find("PerkPanel");
+            if (existing != null)
+            {
+                panelObject = existing.gameObject;
+                RebuildInsideRoot(panelObject.transform);
+                return;
+            }
+
+            GameObject root = new GameObject("PerkPanel", typeof(RectTransform), typeof(Image));
+            root.transform.SetParent(parent, false);
+            MenuTheme.Stretch(root);
+
+            panelObject = root;
+            RebuildInsideRoot(root.transform);
+            panelObject.SetActive(false);
+        }
+
+        private void RebuildInsideRoot(Transform rootTransform)
+        {
+            if (rootTransform == null)
+            {
+                return;
+            }
+
+            if (builtUi && rootTransform.Find("Content/WindowHeader") != null && rootTransform.Find("Content/CardsGrid") != null)
+            {
+                return;
+            }
+
+            MenuTheme.Stretch(rootTransform.gameObject);
+
+            Image backdrop = MenuTheme.GetOrAddComponent<Image>(rootTransform.gameObject);
+            backdrop.color = new Color(0.02f, 0.03f, 0.06f, 0.80f);
+            backdrop.raycastTarget = true;
+
+            MenuTheme.ClearChildren(rootTransform);
+
+            contentRoot = MenuTheme.CreateFrame(rootTransform, "Content", MenuTheme.WindowBg, MenuTheme.HeroFrameOutline);
+            contentRoot.anchorMin = new Vector2(0.5f, 0.5f);
+            contentRoot.anchorMax = new Vector2(0.5f, 0.5f);
+            contentRoot.pivot = new Vector2(0.5f, 0.5f);
+            contentRoot.sizeDelta = new Vector2(1140f, 510f);
+            contentRoot.anchoredPosition = Vector2.zero;
+            MenuTheme.EnsureBorder(contentRoot.gameObject, MenuTheme.HeroFrameOutline, 1.8f);
+
+            MenuTheme.CreateModalHeader(
+                contentRoot,
+                out titleText,
+                out subtitleText,
+                L("perk_title", "LEVEL UP! PICK AN UPGRADE"),
+                L("perk_subtitle", "CHOOSE ONE SYSTEM ENHANCEMENT FOR THIS RUN"),
+                MenuTheme.HeroFrameOutline);
+
+            GameObject gridObject = new GameObject("CardsGrid", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            gridObject.transform.SetParent(contentRoot, false);
+            cardsGrid = gridObject.GetComponent<RectTransform>();
+            MenuTheme.SetAnchoredRect(cardsGrid, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(28f, 54f), new Vector2(-28f, -94f));
+
+            HorizontalLayoutGroup layout = gridObject.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing = 16f;
+            layout.padding = new RectOffset(0, 0, 0, 0);
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = true;
+
+            if (optionButtons == null || optionButtons.Length < MaxOptions)
+            {
+                optionButtons = new Button[MaxOptions];
+            }
+            if (optionTexts == null || optionTexts.Length < MaxOptions)
+            {
+                optionTexts = new TMP_Text[MaxOptions];
+            }
+
+            for (int i = 0; i < MaxOptions; i++)
+            {
+                int capturedIndex = i;
+                MenuTheme.ChoiceCardView card = MenuTheme.CreateChoiceCard(
+                    cardsGrid,
+                    $"PerkCard_{i + 1}",
+                    i + 1,
+                    false,
+                    () => SelectIndex(capturedIndex));
+                cardViews[i] = card;
+                optionButtons[i] = card.Button;
+                optionTexts[i] = card.TitleText;
+            }
+
+            footerHintText = MenuTheme.CreateText(
+                "FooterHint",
+                contentRoot,
+                "[1 - 4] " + L("perk_pick_card", "SELECT"),
+                12,
+                FontStyles.Bold,
+                MenuTheme.MutedTextColor);
+            footerHintText.alignment = TextAlignmentOptions.Center;
+            MenuTheme.SetAnchoredRect(footerHintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(28f, 14f), new Vector2(-28f, 40f));
+
+            MenuTheme.AttachPanelAnimation(contentRoot.gameObject, cardsGrid);
+            builtUi = true;
+        }
+
+        public void RefreshLocalizedTexts()
+        {
+            if (titleText != null)
+            {
+                titleText.text = L("perk_title", "LEVEL UP! PICK AN UPGRADE");
+            }
+
+            if (subtitleText != null)
+            {
+                subtitleText.text = L("perk_subtitle", "CHOOSE ONE SYSTEM ENHANCEMENT FOR THIS RUN");
+            }
+
+            if (footerHintText != null)
+            {
+                footerHintText.text = L("perk_pick_card", "SELECT A CARD OR PRESS [1 - 4]");
+            }
+
+            string actionCaption = GameSettingsService.IsRussian ? "ВЫБРАТЬ" : "SELECT";
+            for (int i = 0; i < MaxOptions; i++)
+            {
+                if (cardViews[i]?.ActionText != null)
                 {
-                    screenPosition = touch.position.ReadValue();
-                    return true;
+                    cardViews[i].ActionText.text = actionCaption;
+                }
+            }
+
+            if (currentChoices.Count > 0)
+            {
+                BindChoicesVisuals();
+            }
+        }
+
+        internal void Show(IReadOnlyList<PerkChoice> choices)
+        {
+            currentChoices.Clear();
+            if (choices != null)
+            {
+                for (int i = 0; i < choices.Count && i < MaxOptions; i++)
+                {
+                    currentChoices.Add(choices[i]);
+                }
+            }
+
+            if (panelObject != null && (!builtUi || panelObject.transform.Find("Content/WindowHeader") == null))
+            {
+                RebuildInsideRoot(panelObject.transform);
+            }
+
+            RefreshLocalizedTexts();
+            BindChoicesVisuals();
+
+            if (panelObject != null)
+            {
+                panelObject.SetActive(true);
+                MenuTheme.BringToFront(panelObject.transform);
+                MenuPanelAnimator animator = contentRoot != null ? contentRoot.GetComponent<MenuPanelAnimator>() : null;
+                if (animator != null)
+                {
+                    animator.PlayShow();
                 }
             }
         }
 
-        screenPosition = Vector2.zero;
-        return false;
+        public void Hide()
+        {
+            if (panelObject != null)
+            {
+                panelObject.SetActive(false);
+            }
+        }
+
+        public void TickInput()
+        {
+            if (!IsVisible || Keyboard.current == null || currentChoices.Count == 0)
+            {
+                return;
+            }
+
+            if (Keyboard.current.digit1Key.wasPressedThisFrame && currentChoices.Count >= 1) SelectIndex(0);
+            else if (Keyboard.current.digit2Key.wasPressedThisFrame && currentChoices.Count >= 2) SelectIndex(1);
+            else if (Keyboard.current.digit3Key.wasPressedThisFrame && currentChoices.Count >= 3) SelectIndex(2);
+            else if (Keyboard.current.digit4Key.wasPressedThisFrame && currentChoices.Count >= 4) SelectIndex(3);
+        }
+
+        private void BindChoicesVisuals()
+        {
+            for (int i = 0; i < MaxOptions; i++)
+            {
+                Button button = optionButtons != null && i < optionButtons.Length ? optionButtons[i] : null;
+                if (i >= currentChoices.Count)
+                {
+                    if (button != null)
+                    {
+                        button.gameObject.SetActive(false);
+                    }
+                    continue;
+                }
+
+                PerkChoice choice = currentChoices[i];
+                if (button != null)
+                {
+                    button.gameObject.SetActive(true);
+                    button.interactable = true;
+                }
+
+                ResolveCategoryVisuals(choice.Category, out Color frameBg, out Color outlineColor, out Color stripBg, out string catLabel);
+
+                MenuTheme.ChoiceCardView card = cardViews[i];
+                MenuTheme.ApplyChoiceCardTheme(card, frameBg, outlineColor, stripBg);
+
+                if (card?.TagText != null) card.TagText.text = catLabel;
+                if (card?.BadgeText != null) card.BadgeText.text = $"[{i + 1}]";
+                if (optionTexts != null && i < optionTexts.Length && optionTexts[i] != null)
+                {
+                    optionTexts[i].text = !string.IsNullOrEmpty(choice.Label) ? choice.Label : $"PERK {i + 1}";
+                }
+                if (card?.DescriptionText != null)
+                {
+                    card.DescriptionText.text = choice.Description ?? string.Empty;
+                }
+            }
+        }
+
+        private void ResolveCategoryVisuals(
+            PerkCategory category,
+            out Color frameBg,
+            out Color outlineColor,
+            out Color stripBg,
+            out string label)
+        {
+            switch (category)
+            {
+                case PerkCategory.Offense:
+                    frameBg = MenuTheme.DangerFrameBg;
+                    outlineColor = new Color(0.95f, 0.42f, 0.36f, 0.96f);
+                    stripBg = new Color(0.22f, 0.08f, 0.10f, 0.95f);
+                    label = L("perk_cat_offense", "[ARMAMENT]");
+                    break;
+                case PerkCategory.Defense:
+                    frameBg = MenuTheme.AccentFrameBg;
+                    outlineColor = MenuTheme.AccentFrameOutline;
+                    stripBg = new Color(0.06f, 0.16f, 0.24f, 0.95f);
+                    label = L("perk_cat_defense", "[DEFENSE]");
+                    break;
+                case PerkCategory.Reactor:
+                    frameBg = MenuTheme.HeroFrameBg;
+                    outlineColor = MenuTheme.HeroFrameOutline;
+                    stripBg = new Color(0.20f, 0.15f, 0.06f, 0.95f);
+                    label = L("perk_cat_reactor", "[REACTOR]");
+                    break;
+                default:
+                    frameBg = MenuTheme.StatsFrameBg;
+                    outlineColor = MenuTheme.StatsFrameOutline;
+                    stripBg = new Color(0.06f, 0.18f, 0.17f, 0.95f);
+                    label = L("perk_cat_systems", "[SYSTEMS]");
+                    break;
+            }
+        }
+
+        private void SelectIndex(int index)
+        {
+            if (index >= 0 && index < currentChoices.Count)
+            {
+                OnPerkSelected?.Invoke(index);
+            }
+        }
+
+        private string L(string key, string fallback)
+        {
+            if (localize != null)
+            {
+                string value = localize.Invoke(key);
+                if (!string.IsNullOrEmpty(value))
+                {
+                    return value;
+                }
+            }
+
+            return fallback;
+        }
     }
-}

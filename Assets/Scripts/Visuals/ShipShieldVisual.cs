@@ -7,6 +7,8 @@ public sealed class ShipShieldVisual : MonoBehaviour
     [Header("References")]
     [Tooltip("SpriteRenderer щита (обычно Shield_0 или Aura), у которого будет меняться прозрачность и цвет.")]
     [SerializeField] private SpriteRenderer shieldRenderer;
+    [Tooltip("Физический коллайдер слоя щита. Он перехватывает попадания, пока прочность щита выше нуля.")]
+    [SerializeField] private CircleCollider2D shieldCollider;
     [Tooltip("Материал щита. Оставьте пустым, если хотите использовать материал со SpriteRenderer.")]
     [SerializeField] private Material shieldMaterial;
     [Tooltip("Спрайт для короткой вспышки/кольца в точке попадания по щиту.")]
@@ -91,6 +93,8 @@ public sealed class ShipShieldVisual : MonoBehaviour
             return;
         }
 
+        EnsurePhysicalShieldCollider();
+
         if (shieldMaterial != null)
         {
             shieldRenderer.sharedMaterial = shieldMaterial;
@@ -105,9 +109,18 @@ public sealed class ShipShieldVisual : MonoBehaviour
         }
         else if (baseColor.a <= 0f)
         {
-            baseColor = fallbackBaseColor.a > 0.001f ? fallbackBaseColor : Color.white;
+            baseColor = fallbackBaseColor.a > 0.001f ? fallbackBaseColor : new Color(0.24f, 0.82f, 1f, 0.62f);
         }
+        // В покое щит еле заметный (прозрачный с лёгким переливом), ярко проявляется при попадании
+        Color targetCol = (baseColor.r > baseColor.b * 1.15f)
+            ? new Color(1f, 0.48f, 0.18f, 0.10f)
+            : new Color(0.22f, 0.84f, 1f, 0.11f);
+        baseColor = targetCol;
+        wasShieldUp = true;
     }
+
+    private bool wasShieldUp;
+    private float shieldBreakTimer;
 
     public void SetShieldState(float shieldPercent, float hitFlash)
     {
@@ -117,13 +130,45 @@ public sealed class ShipShieldVisual : MonoBehaviour
         }
 
         float percent = Mathf.Clamp01(shieldPercent);
+        if (shieldCollider != null)
+        {
+            shieldCollider.enabled = percent > 0.001f;
+        }
+
+        if (percent <= 0.001f)
+        {
+            if (wasShieldUp)
+            {
+                wasShieldUp = false;
+                shieldBreakTimer = 0.28f;
+            }
+            if (shieldBreakTimer > 0f)
+            {
+                shieldBreakTimer -= Time.deltaTime;
+                float t = Mathf.Clamp01(shieldBreakTimer / 0.28f);
+                shieldRenderer.enabled = true;
+                shieldRenderer.color = new Color(0.55f, 0.92f, 1f, t * 0.85f);
+                shieldRenderer.transform.localScale = baseShieldScale * (1f + (1f - t) * 0.28f);
+                return;
+            }
+            shieldRenderer.enabled = false;
+            return;
+        }
+
+        wasShieldUp = true;
+        shieldBreakTimer = 0f;
         float hit = Mathf.Clamp01(hitFlash);
         float localHit = GetShieldHitPulse01();
         float combinedHit = Mathf.Clamp01(Mathf.Max(hit, localHit));
-        float pulse = 1f + Mathf.Sin((Time.time + pulseOffset) * pulseSpeed) * pulseAlpha;
-        float alpha = baseColor.a * percent * pulse * (1f + hit * hitAlphaBoost + localHit * shieldHitPulseAlphaBoost);
+        float pulse = 1f + Mathf.Sin((Time.time + pulseOffset) * pulseSpeed) * 0.25f;
+        float shimmer = 0.5f + 0.5f * Mathf.Sin((Time.time + pulseOffset) * 2.1f);
+        Color altTint = (baseColor.r > baseColor.b * 1.15f)
+            ? new Color(1f, 0.72f, 0.28f, baseColor.a)
+            : new Color(0.35f, 0.98f, 0.88f, baseColor.a);
+        Color idleTint = Color.Lerp(baseColor, altTint, shimmer);
+        float alpha = baseColor.a * percent * pulse + combinedHit * 0.52f;
 
-        Color color = Color.Lerp(baseColor, hitTint, hit * hitTintStrength);
+        Color color = Color.Lerp(idleTint, hitTint, hit * hitTintStrength);
         color = Color.Lerp(color, shieldHitPulseColor, localHit);
         color.a = Mathf.Clamp01(alpha);
         shieldRenderer.color = color;
@@ -136,6 +181,38 @@ public sealed class ShipShieldVisual : MonoBehaviour
         }
     }
 
+    private void EnsurePhysicalShieldCollider()
+    {
+        if (shieldRenderer == null)
+        {
+            return;
+        }
+
+        string objectName = shieldRenderer.gameObject.name;
+        if (objectName.IndexOf("shield", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+            objectName.IndexOf("aura", System.StringComparison.OrdinalIgnoreCase) < 0)
+        {
+            return;
+        }
+
+        if (shieldCollider == null)
+        {
+            shieldCollider = shieldRenderer.GetComponent<CircleCollider2D>();
+        }
+        if (shieldCollider == null)
+        {
+            shieldCollider = shieldRenderer.gameObject.AddComponent<CircleCollider2D>();
+        }
+
+        shieldCollider.isTrigger = true;
+        if (shieldRenderer.sprite != null)
+        {
+            Bounds spriteBounds = shieldRenderer.sprite.bounds;
+            shieldCollider.offset = spriteBounds.center;
+            shieldCollider.radius = Mathf.Max(0.05f, Mathf.Max(spriteBounds.extents.x, spriteBounds.extents.y));
+        }
+    }
+
     public void PlayImpact(Vector2 worldPoint, float absorbedShieldDamage)
     {
         if (absorbedShieldDamage <= 0f)
@@ -145,10 +222,12 @@ public sealed class ShipShieldVisual : MonoBehaviour
 
         TriggerShieldPulse(absorbedShieldDamage);
 
-        if (shieldRenderer == null || impactSprite == null)
+        if (shieldRenderer == null)
         {
             return;
         }
+
+        Sprite rippleSprite = impactSprite != null ? impactSprite : GetFallbackImpactSprite();
 
         GameObject rippleObject = new GameObject("ShieldImpactRipple");
         rippleObject.transform.SetParent(transform, true);
@@ -156,7 +235,7 @@ public sealed class ShipShieldVisual : MonoBehaviour
         rippleObject.transform.rotation = Quaternion.identity;
 
         SpriteRenderer rippleRenderer = rippleObject.AddComponent<SpriteRenderer>();
-        rippleRenderer.sprite = impactSprite;
+        rippleRenderer.sprite = rippleSprite;
         rippleRenderer.sortingLayerID = shieldRenderer.sortingLayerID;
         rippleRenderer.sortingOrder = shieldRenderer.sortingOrder + impactSortingOrderOffset;
         rippleRenderer.sharedMaterial = shieldRenderer.sharedMaterial;
@@ -166,8 +245,32 @@ public sealed class ShipShieldVisual : MonoBehaviour
         {
             Renderer = rippleRenderer,
             Timer = 0f,
-            Intensity = Mathf.Max(0.15f, intensity)
+            Intensity = Mathf.Max(0.45f, intensity)
         });
+    }
+
+    private static Sprite fallbackImpactSprite;
+    private static Sprite GetFallbackImpactSprite()
+    {
+        if (fallbackImpactSprite != null) return fallbackImpactSprite;
+        const int size = 32;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+        float maxR = size * 0.48f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c) / maxR;
+                float ring = Mathf.Exp(-Mathf.Pow((d - 0.65f) * 4.5f, 2f));
+                float core = Mathf.Clamp01(1f - d) * 0.45f;
+                float a = d <= 1f ? Mathf.Clamp01(ring + core) : 0f;
+                tex.SetPixel(x, y, new Color(0.55f, 0.92f, 1f, a));
+            }
+        }
+        tex.Apply();
+        fallbackImpactSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 32f);
+        return fallbackImpactSprite;
     }
 
     private void Update()

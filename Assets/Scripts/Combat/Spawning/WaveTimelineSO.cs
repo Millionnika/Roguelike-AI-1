@@ -8,7 +8,8 @@ public enum SpawnPatternType
     Continuous,
     Burst,
     Ring,
-    Wall
+    Wall,
+    PlayerProximity
 }
 
 [Serializable]

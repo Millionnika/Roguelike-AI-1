@@ -151,7 +151,7 @@ public sealed class WeaponInstance
             range = 6f;
         }
 
-        return Mathf.Max(0f, range + Mathf.Max(0f, bonusRange));
+        return Mathf.Max(0f, range * (1f + Mathf.Max(0f, bonusRange)));
     }
 
     public void Tick(float deltaTime)

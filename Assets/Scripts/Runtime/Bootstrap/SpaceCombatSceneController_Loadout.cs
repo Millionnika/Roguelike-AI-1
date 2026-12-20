@@ -179,6 +179,12 @@ public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
             return false;
         }
 
+        if (targetIndex >= ShipEquipmentState.InventoryCapacity) return false;
+        int[] owners = new int[ShipEquipmentState.InventoryCapacity];
+        bool[] isWep = new bool[ShipEquipmentState.InventoryCapacity];
+        WeaponGridLayout.BuildCombinedInventoryOccupancyMap(state.OwnedModules, state.OwnedWeapons, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows, owners, isWep);
+        if (owners[targetIndex] >= 0 && isWep[targetIndex]) return false;
+
         EnsureOwnedInventoryCapacity(state.OwnedModules, targetIndex);
         ModuleDataSO targetModule = state.OwnedModules[targetIndex];
         state.OwnedModules[targetIndex] = fromModule;
@@ -236,6 +242,26 @@ public bool TrySwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
 
         NotifyEquipmentStateChanged();
         return true;
+    }
+
+    public bool TryUnequipWeaponToInventory(int weaponSlotIndex, int targetInventoryIndex = -1)
+    {
+        return playerShipController != null && playerShipController.UnequipWeaponToInventory(weaponSlotIndex, targetInventoryIndex);
+    }
+
+    public bool TryEquipOwnedWeapon(int ownedWeaponIndex, int targetWeaponSlot = -1)
+    {
+        return playerShipController != null && playerShipController.EquipOwnedWeapon(ownedWeaponIndex, targetWeaponSlot);
+    }
+
+    public bool TryMoveOwnedWeapon(int fromOwnedIndex, int toOwnedIndex)
+    {
+        return playerShipController != null && playerShipController.MoveOwnedWeapon(fromOwnedIndex, toOwnedIndex);
+    }
+
+    public bool TryDestroyOwnedWeapon(int ownedIndex)
+    {
+        return playerShipController != null && playerShipController.DestroyOwnedWeapon(ownedIndex);
     }
 
     public bool TryDestroyOwnedModule(int ownedIndex)

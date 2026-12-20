@@ -11,10 +11,10 @@ public sealed class PlayerProgressionController : MonoBehaviour
     private const float FlatDurabilityBonus = 250f;
     private const float FlatCapacitorBonus = 250f;
     private const float ShieldRegenBonus = 8f;
-    private const float ArmorRegenBonus = 6f;
+    private const float ArmorRegenBonus = 10f;
     private const float HullRegenBonus = 3f;
     private const float CapacitorRegenBonus = 0.25f;
-    private const float WeaponRangeBonus = 4f;
+    private const float WeaponRangeBonus = 0.12f;
     private const float PickupRangeBonus = 5f;
     private const float MissileExplosionRadiusBonus = 1.2f;
     private const float SpeedBonus = 1f;
@@ -24,9 +24,9 @@ public sealed class PlayerProgressionController : MonoBehaviour
     [SerializeField] private bool levelUpPending;
 
     [Header("Кривая прогресса")]
-    [SerializeField, Min(50f)] private int baseExperienceToNext = 100;
-    [SerializeField, Range(1.05f, 1.5f)] private float experienceGrowthFactor = 1.22f;
-    [SerializeField, Min(0f)] private float experienceLevelBonus = 12f;
+    [SerializeField, Min(30f)] private int baseExperienceToNext = 55;
+    [SerializeField, Range(1.05f, 1.5f)] private float experienceGrowthFactor = 1.16f;
+    [SerializeField, Min(0f)] private float experienceLevelBonus = 15f;
 
     [SerializeField, Min(0f)] private float shieldGrowthFlat = 20f;
     [SerializeField, Min(0f)] private float shieldGrowthPercent = 0.08f;
@@ -139,9 +139,12 @@ public sealed class PlayerProgressionController : MonoBehaviour
     private int CalculateExperienceToNext(int level)
     {
         int levelIndex = Mathf.Max(1, level);
-        float scaled = baseExperienceToNext * Mathf.Pow(experienceGrowthFactor, levelIndex - 1);
-        float total = scaled + (levelIndex - 1) * experienceLevelBonus;
-        return Mathf.Max(baseExperienceToNext, Mathf.RoundToInt(total));
+        int baseXp = GameSettingsService.SpellBrigadeMode ? 32 : baseExperienceToNext;
+        float growth = GameSettingsService.SpellBrigadeMode ? 1.14f : experienceGrowthFactor;
+        float bonus = GameSettingsService.SpellBrigadeMode ? 10f : experienceLevelBonus;
+        float scaled = baseXp * Mathf.Pow(growth, levelIndex - 1);
+        float total = scaled + (levelIndex - 1) * bonus;
+        return Mathf.Max(baseXp, Mathf.RoundToInt(total));
     }
 
     private void ApplyCoreGrowth(int level)
@@ -171,13 +174,40 @@ public sealed class PlayerProgressionController : MonoBehaviour
             CreateCapacitorRegenPerk(),
             CreateWeaponRangePerk(),
             CreatePickupRangePerk(),
-            CreateMissileExplosionPerk(),
-            CreateSpeedPerk()
+            CreateSpeedPerk(),
+            CreateBonusDronePerk(),
+            CreateSpellOverloadPerk()
         };
+
+        if (HasMissileWeapon())
+        {
+            pool.Add(CreateMissileExplosionPerk());
+        }
 
         if (player.ExtraProjectileCount <= 0)
         {
             pool.Add(CreateDoubleShotPerk());
+        }
+
+        pool.Add(CreatePiercePerk());
+        pool.Add(CreateRicochetPerk());
+        pool.Add(CreateChainTargetsPerk());
+        pool.Add(CreateAttackSpeedPerk());
+
+        List<PerkChoice> spellPool = BuildSpellDraftChoices();
+        if (GameSettingsService.SpellBrigadeMode && spellPool.Count > 0)
+        {
+            int spellSlots = Mathf.Min(2, spellPool.Count);
+            for (int s = 0; s < spellSlots; s++)
+            {
+                int idx = UnityEngine.Random.Range(0, spellPool.Count);
+                activePerks.Add(spellPool[idx]);
+                spellPool.RemoveAt(idx);
+            }
+        }
+        else if (spellPool.Count > 0)
+        {
+            pool.AddRange(spellPool);
         }
 
         while (activePerks.Count < LevelUpChoiceCount && pool.Count > 0)
@@ -188,11 +218,62 @@ public sealed class PlayerProgressionController : MonoBehaviour
         }
     }
 
+    private List<PerkChoice> BuildSpellDraftChoices()
+    {
+        List<PerkChoice> list = new List<PerkChoice>();
+        CombatSpellAndVfxController spells = FindAnyObjectByType<CombatSpellAndVfxController>();
+        if (spells == null) return list;
+
+        bool isRu = GameSettingsService.IsRussian;
+        for (int i = 0; i < 5; i++)
+        {
+            CombatSpellAndVfxController.SpellId id = (CombatSpellAndVfxController.SpellId)i;
+            int rank = spells.GetSpellRank(id);
+            if (rank >= 5) continue;
+
+            string title = CombatSpellAndVfxController.GetSpellDisplayName(id, isRu);
+            bool isUnlock = rank <= 0;
+            string rankStr = isUnlock
+                ? (isRu ? "<color=#4CFF7A>ОТКРЫТЬ УМЕНИЕ (Ранг I)</color>" : "<color=#4CFF7A>UNLOCK ABILITY (Rank I)</color>")
+                : (isRu ? $"<color=#4CFF7A>Ранг {rank} -> {rank + 1} (+Урон, +Область)</color>" : $"<color=#4CFF7A>Rank {rank} -> {rank + 1} (+Damage, +Area)</color>");
+
+            list.Add(new PerkChoice
+            {
+                Label = isUnlock ? $"{title} [NEW]" : $"{title} +{rank + 1}",
+                Description = GetSpellFlavorDescription(id, isRu) + "\n" + rankStr,
+                Category = PerkCategory.Offense,
+                Apply = () => spells.UpgradeSpell(id)
+            });
+        }
+        return list;
+    }
+
+    private static string GetSpellFlavorDescription(CombatSpellAndVfxController.SpellId id, bool isRu)
+    {
+        switch (id)
+        {
+            case CombatSpellAndVfxController.SpellId.ChainLightning:
+                return isRu ? "Молния перескакивает между ближайшими врагами." : "Lightning chains across nearby enemies.";
+            case CombatSpellAndVfxController.SpellId.PlasmaNova:
+                return isRu ? "Импульсная волна вокруг корабля отбрасывает и сжигает орды." : "Radial plasma pulse damages surrounding swarms.";
+            case CombatSpellAndVfxController.SpellId.OrbitBlades:
+                return isRu ? "Плазменные сферы вращаются вокруг корабля, рассекая врагов." : "Spinning plasma spheres orbit your ship and slice foes.";
+            case CombatSpellAndVfxController.SpellId.MeteorStrike:
+                return isRu ? "Орбитальный удар с задержкой обрушивается на скопления врагов." : "Targeted orbital blast strikes dense enemy packs.";
+            case CombatSpellAndVfxController.SpellId.ArcaneBarrage:
+                return isRu ? "Веер пробивных зарядов вылетает в ближайшую орду." : "Fires piercing fan bolts into nearby enemy swarms.";
+            default:
+                return string.Empty;
+        }
+    }
+
     private PerkChoice CreateFlatDamagePerk()
     {
         return new PerkChoice
         {
             Label = Localize("perk_flat_damage"),
+            Description = Localize("perk_flat_damage_desc"),
+            Category = PerkCategory.Offense,
             Apply = () => player.BonusWeaponDamage += FlatDamageBonus
         };
     }
@@ -202,6 +283,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_flat_shield"),
+            Description = Localize("perk_flat_shield_desc"),
+            Category = PerkCategory.Defense,
             Apply = () =>
             {
                 player.MaxShield += FlatDurabilityBonus;
@@ -215,6 +298,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_flat_armor"),
+            Description = Localize("perk_flat_armor_desc"),
+            Category = PerkCategory.Defense,
             Apply = () =>
             {
                 player.MaxArmor += FlatDurabilityBonus;
@@ -228,6 +313,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_flat_hull"),
+            Description = Localize("perk_flat_hull_desc"),
+            Category = PerkCategory.Defense,
             Apply = () =>
             {
                 player.MaxHull += FlatDurabilityBonus;
@@ -241,6 +328,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_flat_capacitor"),
+            Description = Localize("perk_flat_capacitor_desc"),
+            Category = PerkCategory.Reactor,
             Apply = () =>
             {
                 player.MaxCapacitor += FlatCapacitorBonus;
@@ -254,6 +343,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_regen_shield"),
+            Description = Localize("perk_regen_shield_desc"),
+            Category = PerkCategory.Defense,
             Apply = () => player.ShieldRegenPerSecond += ShieldRegenBonus
         };
     }
@@ -263,6 +354,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_regen_armor"),
+            Description = Localize("perk_regen_armor_desc"),
+            Category = PerkCategory.Defense,
             Apply = () => player.ArmorRegenPerSecond += ArmorRegenBonus
         };
     }
@@ -272,6 +365,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_regen_hull"),
+            Description = Localize("perk_regen_hull_desc"),
+            Category = PerkCategory.Defense,
             Apply = () => player.HullRegenPerSecond += HullRegenBonus
         };
     }
@@ -281,6 +376,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_regen_capacitor"),
+            Description = Localize("perk_regen_capacitor_desc"),
+            Category = PerkCategory.Reactor,
             Apply = () => player.CapacitorRechargeRate += CapacitorRegenBonus
         };
     }
@@ -290,6 +387,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_weapon_range"),
+            Description = Localize("perk_weapon_range_desc"),
+            Category = PerkCategory.Offense,
             Apply = () => player.BonusWeaponRange += WeaponRangeBonus
         };
     }
@@ -299,6 +398,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_pickup_range"),
+            Description = Localize("perk_pickup_range_desc"),
+            Category = PerkCategory.Systems,
             Apply = () => player.BonusPickupRange += PickupRangeBonus
         };
     }
@@ -308,16 +409,101 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_double_shot"),
+            Description = Localize("perk_double_shot_desc"),
+            Category = PerkCategory.Offense,
             Apply = () => player.ExtraProjectileCount = Mathf.Max(player.ExtraProjectileCount, 1)
+        };
+    }
+
+    private bool HasMissileWeapon()
+    {
+        var ctrl = FindAnyObjectByType<SpaceCombatSceneController>();
+        var weapons = ctrl != null && ctrl.CurrentEquipmentState != null ? ctrl.CurrentEquipmentState.InstalledWeapons : null;
+        if (weapons == null) return false;
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            var w = weapons[i];
+            if (w != null && (w.fireMode == FireMode.Missile || w.name.Contains("Missile") || w.name.Contains("Ракет")))
+                return true;
+        }
+        return false;
+    }
+
+    private PerkChoice CreateSpellOverloadPerk()
+    {
+        bool isRu = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = isRu ? "Импульсная перегрузка +14%" : "Pulse Overload +14%",
+            Description = isRu ? "Увеличивает урон всего оружия, дронов и Плазменной Новы на +14%." : "Boosts all weapon, drone and Plasma Nova damage by +14%.",
+            Category = PerkCategory.Offense,
+            Apply = () => player.DamageMultiplier *= 1.14f
         };
     }
 
     private PerkChoice CreateMissileExplosionPerk()
     {
+        bool isRu = GameSettingsService.IsRussian;
+        float cur = player != null ? player.BonusMissileExplosionRadius : 0f;
+        float next = cur + MissileExplosionRadiusBonus;
         return new PerkChoice
         {
             Label = Localize("perk_missile_explosion"),
+            Description = Localize("perk_missile_explosion_desc") + (isRu ? $"\n<color=#4CFF7A>Бонус: +{cur:0.0} -> +{next:0.0}</color>" : $"\n<color=#4CFF7A>Bonus: +{cur:0.0} -> +{next:0.0}</color>"),
+            Category = PerkCategory.Offense,
             Apply = () => player.BonusMissileExplosionRadius += MissileExplosionRadiusBonus
+        };
+    }
+
+    private PerkChoice CreatePiercePerk()
+    {
+        bool isRu = GameSettingsService.IsRussian;
+        int cur = player != null ? player.BonusPierceCount : 0;
+        return new PerkChoice
+        {
+            Label = isRu ? "Пробитие насквозь <color=#4CFF7A>+1</color>" : "Projectile Pierce <color=#4CFF7A>+1</color>",
+            Description = (isRu ? "Снаряды пробивают врагов насквозь." : "Projectiles pierce through enemies.") + $"\n<color=#4CFF7A>{cur} -> {cur + 1}</color>",
+            Category = PerkCategory.Offense,
+            Apply = () => player.BonusPierceCount += 1
+        };
+    }
+
+    private PerkChoice CreateRicochetPerk()
+    {
+        bool isRu = GameSettingsService.IsRussian;
+        int cur = player != null ? player.BonusRicochetCount : 0;
+        return new PerkChoice
+        {
+            Label = isRu ? "Рикошет <color=#4CFF7A>+1</color>" : "Ricochet <color=#4CFF7A>+1</color>",
+            Description = (isRu ? "Снаряды отскакивают в ближайшего врага." : "Projectiles bounce to a nearby enemy.") + $"\n<color=#4CFF7A>{cur} -> {cur + 1}</color>",
+            Category = PerkCategory.Offense,
+            Apply = () => player.BonusRicochetCount += 1
+        };
+    }
+
+    private PerkChoice CreateChainTargetsPerk()
+    {
+        bool isRu = GameSettingsService.IsRussian;
+        int cur = 2 + (player != null ? player.BonusChainTargets : 0);
+        return new PerkChoice
+        {
+            Label = isRu ? "Цепная молния <color=#4CFF7A>+1 цель</color>" : "Chain Lightning <color=#4CFF7A>+1 Target</color>",
+            Description = (isRu ? "Дуговой излучатель поражает ещё одну цель." : "Chain Lightning jumps to one extra target.") + $"\n<color=#4CFF7A>{cur} -> {cur + 1}</color>",
+            Category = PerkCategory.Offense,
+            Apply = () => player.BonusChainTargets += 1
+        };
+    }
+
+    private PerkChoice CreateAttackSpeedPerk()
+    {
+        bool isRu = GameSettingsService.IsRussian;
+        int curPct = Mathf.RoundToInt((player != null ? player.BonusAttackSpeedPercent : 0f) * 100f);
+        return new PerkChoice
+        {
+            Label = isRu ? "Скорость атаки <color=#4CFF7A>+12%</color>" : "Attack Speed <color=#4CFF7A>+12%</color>",
+            Description = (isRu ? "Ускоряет перезарядку всех орудий корабля." : "Increases fire rate of all ship weapons.") + $"\n<color=#4CFF7A>+{curPct}% -> +{curPct + 12}%</color>",
+            Category = PerkCategory.Offense,
+            Apply = () => player.BonusAttackSpeedPercent += 0.12f
         };
     }
 
@@ -326,7 +512,21 @@ public sealed class PlayerProgressionController : MonoBehaviour
         return new PerkChoice
         {
             Label = Localize("perk_flat_speed"),
+            Description = Localize("perk_flat_speed_desc"),
+            Category = PerkCategory.Systems,
             Apply = () => player.Speed += SpeedBonus
+        };
+    }
+
+    private PerkChoice CreateBonusDronePerk()
+    {
+        bool isRu = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = isRu ? $"Дрон <color=#FFD740>{CompanionDroneService.GetVariantDisplayName(true)}</color> +1" : $"Drone <color=#FFD740>{CompanionDroneService.GetVariantDisplayName(false)}</color> +1",
+            Description = isRu ? "Открывает дополнительный слот дрона и усиливает поддержку флота." : "Unlocks an extra companion drone slot for fleet support.",
+            Category = PerkCategory.Systems,
+            Apply = () => CompanionDroneService.AddBonusDroneSlot()
         };
     }
 

@@ -43,12 +43,16 @@ internal sealed class EnemyShip
     public bool IsElite;
     public bool IsDrone;
     public bool IsKamikazeVariant;
+    public bool ForceDirectAttack;
+    public bool IsBoss;
+    public BossAbilityController BossAbility;
     public EnemyCombatPhase CombatPhase = EnemyCombatPhase.Attack;
     public float PhaseTimer;
     public float FlankDirection = 1f;
     public string Id;
     public string Type;
     public Transform Transform;
+    public Vector2 Velocity;
     public SpriteRenderer BodyRenderer;
     public SpriteRenderer ShieldRenderer;
     public ShipShieldVisual ShieldVisual;
@@ -176,10 +180,15 @@ internal sealed class ModuleState
 
 public sealed class ShipEquipmentState
 {
+    public const int InventoryColumns = 10;
+    public const int InventoryRows = 5;
+    public const int InventoryCapacity = InventoryColumns * InventoryRows;
+
     public ShipDataSO ShipData;
     public readonly List<WeaponDataSO> InstalledWeapons = new List<WeaponDataSO>();
     public readonly List<ModuleDataSO> InstalledModules = new List<ModuleDataSO>();
     public readonly List<ModuleDataSO> OwnedModules = new List<ModuleDataSO>();
+    public readonly List<WeaponDataSO> OwnedWeapons = new List<WeaponDataSO>();
     public readonly List<Transform> WeaponMuzzles = new List<Transform>();
     public readonly List<WeaponInstance> RuntimeWeapons = new List<WeaponInstance>();
     public readonly List<float> WeaponTimers = new List<float>();
@@ -236,9 +245,19 @@ public sealed class ShipEquipmentState
     }
 }
 
+internal enum PerkCategory
+{
+    Offense = 0,
+    Defense = 1,
+    Reactor = 2,
+    Systems = 3
+}
+
 internal sealed class PerkChoice
 {
     public string Label;
+    public string Description;
+    public PerkCategory Category;
     public Action Apply;
 }
 

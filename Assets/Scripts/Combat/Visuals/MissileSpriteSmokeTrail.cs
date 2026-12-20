@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 [DisallowMultipleComponent]
 public sealed class MissileSpriteSmokeTrail : MonoBehaviour
@@ -11,6 +12,8 @@ public sealed class MissileSpriteSmokeTrail : MonoBehaviour
 
     private float timer;
     private bool emitting;
+    private readonly List<GameObject> spawnedPuffs = new List<GameObject>();
+    private Color teamTint = Color.white;
 
     private void OnEnable()
     {
@@ -38,9 +41,42 @@ public sealed class MissileSpriteSmokeTrail : MonoBehaviour
         }
     }
 
-    public void StopEmission()
+    public void StopEmission(bool clearExistingPuffs = false)
     {
         emitting = false;
+        if (!clearExistingPuffs)
+        {
+            return;
+        }
+
+        for (int i = spawnedPuffs.Count - 1; i >= 0; i--)
+        {
+            if (spawnedPuffs[i] != null)
+            {
+                Destroy(spawnedPuffs[i]);
+            }
+        }
+        spawnedPuffs.Clear();
+    }
+
+    public void SetFactionTint(CombatFaction faction)
+    {
+        teamTint = faction == CombatFaction.Player
+            ? Color.white
+            : faction == CombatFaction.Enemy
+                ? new Color(1f, 0.78f, 0.58f, 1f)
+                : Color.white;
+
+        for (int i = spawnedPuffs.Count - 1; i >= 0; i--)
+        {
+            if (spawnedPuffs[i] == null)
+            {
+                spawnedPuffs.RemoveAt(i);
+                continue;
+            }
+
+            ApplyFactionTint(spawnedPuffs[i]);
+        }
     }
 
     private void SpawnPuff()
@@ -54,6 +90,23 @@ public sealed class MissileSpriteSmokeTrail : MonoBehaviour
         {
             float scale = Random.Range(0.82f, 1.18f);
             puff.transform.localScale *= scale;
+            spawnedPuffs.Add(puff);
+            ApplyFactionTint(puff);
+        }
+    }
+
+    private void ApplyFactionTint(GameObject puff)
+    {
+        SpriteRenderer[] renderers = puff.GetComponentsInChildren<SpriteRenderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null)
+            {
+                continue;
+            }
+
+            Color color = renderers[i].color;
+            renderers[i].color = new Color(color.r * teamTint.r, color.g * teamTint.g, color.b * teamTint.b, color.a);
         }
     }
 }

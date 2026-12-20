@@ -33,12 +33,16 @@ namespace SpaceFrontier.Player
         public float BonusPickupRange;
         public float BonusMissileExplosionRadius;
         public int ExtraProjectileCount;
+        public int BonusPierceCount;
+        public int BonusRicochetCount;
+        public int BonusChainTargets;
+        public float BonusAttackSpeedPercent;
 
         private float baseDamageMultiplier = 1f;
         private float baseSpeedMultiplier = 1f;
         private float baseRepairMultiplier = 1f;
         private float baseShieldRegenPerSecond = 12f;
-        private float baseArmorRegenPerSecond = 8f;
+        private float baseArmorRegenPerSecond = 14f;
         private float baseHullRegenPerSecond = 3.5f;
 
         private float weaponEnergyMultiplier = 1f;
@@ -52,19 +56,19 @@ namespace SpaceFrontier.Player
 
         public float DamageMultiplier
         {
-            get => baseDamageMultiplier * weaponEnergyMultiplier;
+            get => baseDamageMultiplier * weaponEnergyMultiplier * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier();
             set => baseDamageMultiplier = value / Mathf.Max(0.01f, weaponEnergyMultiplier);
         }
 
         public float SpeedMultiplier
         {
-            get => baseSpeedMultiplier * engineEnergyMultiplier;
+            get => baseSpeedMultiplier * engineEnergyMultiplier * HomeSectorUpgradeService.GetPlayerSpeedMultiplier();
             set => baseSpeedMultiplier = value / Mathf.Max(0.01f, engineEnergyMultiplier);
         }
 
         public float RepairMultiplier
         {
-            get => baseRepairMultiplier * shieldEnergyMultiplier;
+            get => baseRepairMultiplier * shieldEnergyMultiplier * HomeSectorUpgradeService.GetBaseDefenseMultiplier();
             set => baseRepairMultiplier = value / Mathf.Max(0.01f, shieldEnergyMultiplier);
         }
 

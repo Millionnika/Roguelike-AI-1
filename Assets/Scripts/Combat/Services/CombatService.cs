@@ -26,6 +26,7 @@ internal sealed class CombatUpdateContext
     public Action<ModuleState> UpdateModuleVisual;
     public Action<WeaponDataSO, Vector3, CombatFaction> PlayWeaponShot;
     public Action<Vector3, EnemyShip> SpawnScrapPickup;
+    public Action<Vector3, EnemyShip, int> SpawnSurvivalXpPickup;
     public Action<Vector2, float> CameraShake;
 
 }
@@ -111,9 +112,12 @@ internal sealed class CombatService : ICombatService
 
     private void UpdateEnemies(CombatUpdateContext context, float deltaTime)
     {
-        Vector3 playerPosition = ResolveEnemyTargetTransform(context) != null
+        Vector3 fallbackTargetPosition = ResolveEnemyTargetTransform(context) != null
             ? ResolveEnemyTargetTransform(context).position
             : Vector3.zero;
+        Vector3 actualPlayerPos = context.Player != null && context.Player.Transform != null
+            ? context.Player.Transform.position
+            : fallbackTargetPosition;
 
         for (int i = context.Enemies.Count - 1; i >= 0; i--)
         {
@@ -123,8 +127,22 @@ internal sealed class CombatService : ICombatService
                 continue;
             }
 
+            if (enemy.ForceDirectAttack && enemy.CombatPhase != EnemyCombatPhase.Attack)
+            {
+                enemy.CombatPhase = EnemyCombatPhase.Attack;
+                enemy.PhaseTimer = 0f;
+            }
+
+            bool aggroOnPlayer = enemy.PlayerDamageContributed > 0f ||
+                Vector3.Distance(enemy.Transform.position, actualPlayerPos) <= 8f;
+            Vector3 playerPosition = aggroOnPlayer ? actualPlayerPos : fallbackTargetPosition;
+
             enemy.AttackFlashTimer = Mathf.Max(0f, enemy.AttackFlashTimer - deltaTime * 4f);
             enemy.HitFlashTimer = Mathf.Max(0f, enemy.HitFlashTimer - deltaTime * 4f);
+            if (enemy.BossAbility != null && enemy.BossAbility.Tick(context, enemy, deltaTime))
+            {
+                continue;
+            }
             TryActivateKamikazePhase(context, enemy);
             TryUseEliteSkill(context, enemy, playerPosition, deltaTime);
 
@@ -150,10 +168,10 @@ internal sealed class CombatService : ICombatService
             enemy.PhaseTimer += deltaTime;
 
             // Управление фазами
-            if (enemy.CombatPhase == EnemyCombatPhase.Attack)
+            if (enemy.CombatPhase == EnemyCombatPhase.Attack || !isAtOptimalDistance)
             {
                 // Если на оптимальной дистанции и не отступаем, с вероятностью переходим в облёт
-                bool canStartFlanking = enemy.PhaseTimer >= MinAttackPhaseDuration;
+                bool canStartFlanking = !enemy.ForceDirectAttack && enemy.PhaseTimer >= MinAttackPhaseDuration;
                 float flankChanceThisFrame = AttackToFlankChancePerSecond * deltaTime;
                 if (canStartFlanking && isAtOptimalDistance && !enemy.Retreating && UnityEngine.Random.value < flankChanceThisFrame)
                 {
@@ -178,7 +196,7 @@ internal sealed class CombatService : ICombatService
 
             // Ориентация врага по направлению фактического перемещения (как у игрока)
             // В фазе Flanking ориентация уже выполнена в UpdateEnemyPosition, но можно дополнительно скорректировать
-            if (enemy.CombatPhase == EnemyCombatPhase.Attack)
+            if (enemy.CombatPhase == EnemyCombatPhase.Attack || !isAtOptimalDistance)
             {
                 Vector3 toPlayerDir = playerPosition - enemy.Transform.position;
                 if (toPlayerDir.sqrMagnitude > 0.0001f)
@@ -455,15 +473,20 @@ internal sealed class CombatService : ICombatService
         else if (enemy.CombatPhase == EnemyCombatPhase.Attack)
         {
             // В фазе атаки движемся прямо к игроку (радиально), добавляем боковое движение для живости
-            float attackSway = Mathf.Sin(Time.time * (jitterFrequency * (enemy.IsDrone ? 0.85f : 0.7f)) + enemy.StrafeJitterPhase * 1.7f)
-                * (enemy.IsDrone ? 0.32f : 0.22f);
-            float tangentScale = enemy.FlankDirection * (enemy.IsDrone ? 0.28f : 0.16f)
-                + jitter * (enemy.IsDrone ? 0.42f : 0.28f)
-                + attackSway; // ����������, �� �������������� ������
+            float attackSway = enemy.ForceDirectAttack
+                ? 0f
+                : Mathf.Sin(Time.time * (jitterFrequency * (enemy.IsDrone ? 0.85f : 0.7f)) + enemy.StrafeJitterPhase * 1.7f)
+                    * (enemy.IsDrone ? 0.32f : 0.22f);
+            float tangentScale = enemy.ForceDirectAttack
+                ? 0f
+                : enemy.FlankDirection * (enemy.IsDrone ? 0.28f : 0.16f)
+                    + jitter * (enemy.IsDrone ? 0.42f : 0.28f)
+                    + attackSway;
             // Минимальная радиальная скорость, чтобы не стоять на месте
             float minRadialSpeed = enemy.DriftSpeed * 0.1f;
             float effectiveRadialSpeed = Mathf.Abs(radialSpeed) < minRadialSpeed ? Mathf.Sign(radialSpeed) * minRadialSpeed : radialSpeed;
-            moveDelta = (radialDirection * effectiveRadialSpeed + tangent * enemy.DriftSpeed * tangentScale) * deltaTime;
+            float weave = enemy.ForceDirectAttack ? 0f : Mathf.Sin(Time.time * 2.3f + enemy.OrbitAngle * 1.7f) * 1.35f;
+            moveDelta = (radialDirection * effectiveRadialSpeed + tangent * (enemy.DriftSpeed * tangentScale + weave)) * deltaTime;
         }
         else
         {
@@ -477,6 +500,13 @@ internal sealed class CombatService : ICombatService
         }
 
         // Запоминаем позицию до перемещения
+        if (deltaTime > 0.0001f)
+        {
+            Vector2 desiredVelocity = (Vector2)(moveDelta / deltaTime);
+            enemy.Velocity = Vector2.Lerp(enemy.Velocity, desiredVelocity, Mathf.Clamp01(deltaTime * 5.2f));
+            moveDelta = (Vector3)(enemy.Velocity * deltaTime);
+        }
+
         Vector3 beforePos = enemy.Transform.position;
         // Применяем перемещение с учётом коллизий
         MoveEnemyWithBaseCollision(enemy, moveDelta);
@@ -787,7 +817,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
             weapon.Tick(deltaTime);
 
             // Keep the point stable for a short burst so the mount can track it smoothly.
-            Vector3 aimPoint = ResolveEnemyAimPoint(ResolveEnemyTargetTransform(context), enemy, i);
+            Vector3 aimPoint = ResolveShipAimPoint(ResolveEnemyTargetTransform(context), enemy.Transform, i);
             AimWeaponAt(weapon, aimPoint, deltaTime);
             if (!weapon.CanFireAt(aimPoint, playerRadius))
             {
@@ -894,7 +924,10 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
                 continue;
             }
 
-            Vector3 targetPosition = context.PlayerTargetPosition;
+            Transform targetTransform = context.PlayerTargetTransform;
+            Vector3 targetPosition = targetTransform != null
+                ? ResolveShipAimPoint(targetTransform, context.Player != null ? context.Player.Transform : null, i)
+                : context.PlayerTargetPosition;
             float targetRadius = Mathf.Max(0f, context.PlayerTargetRadius);
             float weaponRangeBonus = Mathf.Max(0f, context.Player != null ? context.Player.BonusWeaponRange : 0f);
             AimWeaponAt(weapon, targetPosition, deltaTime);
@@ -922,6 +955,10 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
                 : Mathf.Max(1f, weaponControlModule.Damage * context.Player.DamageMultiplier + flatDamageBonus);
             int extraProjectileCount = Mathf.Clamp(context.Player != null ? context.Player.ExtraProjectileCount : 0, 0, 1);
             float missileExplosionRadiusBonus = Mathf.Max(0f, context.Player != null ? context.Player.BonusMissileExplosionRadius : 0f);
+            if (context.Player != null)
+            {
+                weapon.CooldownMultiplier = 1f / (1f + Mathf.Max(0f, context.Player.BonusAttackSpeedPercent));
+            }
 
             bool fired = ExecuteWeaponFire(
                 context,
@@ -1173,7 +1210,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         }
 
         float baseMaxDistance = weapon.Data.projectileMaxDistance > 0f ? weapon.Data.projectileMaxDistance : weapon.GetEffectiveMaxRange(0f);
-        float maxDistance = Mathf.Max(0f, baseMaxDistance + Mathf.Max(0f, bonusRange));
+        float maxDistance = Mathf.Max(0f, baseMaxDistance * (1f + Mathf.Max(0f, bonusRange)));
         float lifetime = weapon.Data.projectileLifetime;
         if (lifetime <= 0f && maxDistance > 0f && weapon.Data.projectileSpeed > 0f)
         {
@@ -1364,9 +1401,24 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
                 weaponData: weapon.Data,
                 hitPoint: hits[i].point,
                 direction: shotDirection);
+            string hitObjectName = collider.gameObject.name;
+            info.HitShieldSurface = hitObjectName.IndexOf("shield", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    hitObjectName.IndexOf("aura", StringComparison.OrdinalIgnoreCase) >= 0;
 
             damageable.TakeDamage(info);
             SpawnImpactVfx(weapon.Data, hits[i].point, shotDirection);
+
+            if (weapon.Data.fireMode == FireMode.Beam)
+            {
+                bool isLightning = weapon.Data.name.IndexOf("Lightning", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   weapon.Data.name.IndexOf("Дуговой", StringComparison.OrdinalIgnoreCase) >= 0;
+                SpawnBeamOrLightningVfx(origin, hits[i].point, isLightning);
+                if (isLightning)
+                {
+                    int totalJumps = 2 + (ownerFaction == CombatFaction.Player && context.Player != null ? context.Player.BonusChainTargets : 0);
+                    TriggerChainLightning(context, weapon, ownerFaction, hits[i].point, teamMember, shotDamage * 0.65f, totalJumps);
+                }
+            }
             if (EnableWeaponDebugLogs) Debug.Log($"{WeaponDebugPrefix} Hitscan damage applied to {collider.name}: {shotDamage:0.##}");
 
             if (ownerFaction == CombatFaction.Enemy)
@@ -1399,6 +1451,91 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
 
         context.LogMessage?.Invoke(context.Localize("log_shot_missed"), "miss");
         return false;
+    }
+
+    private static void TriggerChainLightning(
+        CombatUpdateContext context,
+        WeaponInstance weapon,
+        CombatFaction ownerFaction,
+        Vector2 originPoint,
+        TeamMember primaryTarget,
+        float chainDamage,
+        int maxJumps)
+    {
+        if (maxJumps <= 0 || chainDamage <= 0f) return;
+
+        Collider2D[] nearby = Physics2D.OverlapCircleAll(originPoint, 6.0f);
+        Vector2 currentOrigin = originPoint;
+        int jumps = 0;
+        var hitSet = new HashSet<TeamMember>();
+        if (primaryTarget != null) hitSet.Add(primaryTarget);
+
+        for (int i = 0; i < nearby.Length && jumps < maxJumps; i++)
+        {
+            Collider2D col = nearby[i];
+            if (col == null || IsOwnedCollider(col, weapon.OwnerObject)) continue;
+            TeamMember tm = ResolveTeamMember(col);
+            if (tm == null || hitSet.Contains(tm)) continue;
+            if (ownerFaction != CombatFaction.Neutral && tm.Faction == ownerFaction) continue;
+            IDamageable dmg = ResolveDamageable(col);
+            if (dmg == null) continue;
+
+            hitSet.Add(tm);
+            Vector2 targetPt = col.bounds.center;
+            Vector2 dir = (targetPt - currentOrigin).sqrMagnitude > 0.001f ? (targetPt - currentOrigin).normalized : Vector2.up;
+            dmg.TakeDamage(BuildDamageInfo(chainDamage, ownerFaction, weapon.OwnerObject, weapon.Data, targetPt, dir));
+            SpawnBeamOrLightningVfx(currentOrigin, targetPt, true);
+            SpawnImpactVfx(weapon.Data, targetPt, dir);
+            currentOrigin = targetPt;
+            jumps++;
+        }
+    }
+
+    private static void SpawnBeamOrLightningVfx(Vector2 start, Vector2 end, bool isLightning)
+    {
+        GameObject go = new GameObject(isLightning ? "LightningArcVFX" : "BeamVFX");
+        LineRenderer lr = go.AddComponent<LineRenderer>();
+        lr.useWorldSpace = true;
+        lr.sortingOrder = 18;
+        Shader shader = Shader.Find("Sprites/Default");
+        if (shader != null) lr.material = new Material(shader);
+
+        if (isLightning)
+        {
+            const int segs = 10;
+            lr.positionCount = segs + 1;
+            lr.startWidth = 0.14f;
+            lr.endWidth = 0.08f;
+            lr.startColor = new Color(0.75f, 0.96f, 1f, 0.98f);
+            lr.endColor = new Color(0.28f, 0.72f, 1f, 0.90f);
+
+            Vector2 delta = end - start;
+            Vector2 perp = new Vector2(-delta.y, delta.x).normalized;
+            float dist = delta.magnitude;
+            for (int s = 0; s <= segs; s++)
+            {
+                float t = (float)s / segs;
+                Vector2 pt = Vector2.Lerp(start, end, t);
+                if (s > 0 && s < segs)
+                {
+                    float jitter = UnityEngine.Random.Range(-1f, 1f) * Mathf.Min(0.45f, dist * 0.09f);
+                    pt += perp * jitter;
+                }
+                lr.SetPosition(s, new Vector3(pt.x, pt.y, 0f));
+            }
+            UnityEngine.Object.Destroy(go, 0.14f);
+        }
+        else
+        {
+            lr.positionCount = 2;
+            lr.startWidth = 0.09f;
+            lr.endWidth = 0.05f;
+            lr.startColor = new Color(0.4f, 0.9f, 1f, 0.9f);
+            lr.endColor = new Color(0.2f, 0.7f, 1f, 0.6f);
+            lr.SetPosition(0, new Vector3(start.x, start.y, 0f));
+            lr.SetPosition(1, new Vector3(end.x, end.y, 0f));
+            UnityEngine.Object.Destroy(go, 0.09f);
+        }
     }
 
     private static EnemyShip FindEnemyByTeamMember(List<EnemyShip> enemies, TeamMember teamMember)
@@ -1559,7 +1696,20 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
         int playerReward = reward > 0
             ? Mathf.Clamp(Mathf.CeilToInt(reward * playerShare), 1, reward)
             : 0;
-        context.Player.AddExperience(playerReward);
+        if (GameSettingsService.SpellBrigadeMode && context.SpawnSurvivalXpPickup != null)
+        {
+            int instantXp = Mathf.Max(2, playerReward / 4);
+            int orbXp = Mathf.Max(8, playerReward - instantXp);
+            context.Player.AddExperience(instantXp);
+            if (enemy.Transform != null)
+            {
+                context.SpawnSurvivalXpPickup.Invoke(enemy.Transform.position, enemy, orbXp);
+            }
+        }
+        else
+        {
+            context.Player.AddExperience(playerReward);
+        }
         if (enemy.Transform != null)
         {
             ShipDeathExplosionVfx.Spawn(enemy.Transform, ResolveEnemyVisualRadius(enemy));
@@ -1613,16 +1763,16 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
     }
 
 
-private static Vector3 ResolveEnemyAimPoint(Transform targetTransform, EnemyShip enemy, int weaponIndex)
+private static Vector3 ResolveShipAimPoint(Transform targetTransform, Transform sourceTransform, int weaponIndex)
     {
         if (targetTransform == null)
         {
-            return enemy != null && enemy.Transform != null ? enemy.Transform.position : Vector3.zero;
+            return sourceTransform != null ? sourceTransform.position : Vector3.zero;
         }
 
         int timeBucket = Mathf.FloorToInt(Time.time / EnemyAimPointRetargetInterval);
         int baseSeed = targetTransform.GetHashCode() * 397;
-        baseSeed ^= (enemy != null && enemy.Transform != null ? enemy.Transform.GetHashCode() : 0) * 17;
+        baseSeed ^= (sourceTransform != null ? sourceTransform.GetHashCode() : 0) * 17;
         baseSeed ^= weaponIndex * 7919;
         baseSeed ^= timeBucket * 104729;
 
@@ -1725,6 +1875,17 @@ private static Transform ResolveEnemyTargetTransform(CombatUpdateContext context
         {
             return null;
         }
+
+        if (context.EnemyTargetTransform != null && context.Player != null && context.Player.Transform != null)
+        {
+            float distToStation = (context.EnemyTargetTransform.position - context.Player.Transform.position).sqrMagnitude;
+            if (distToStation <= 14f * 14f)
+            {
+                return context.Player.Transform;
+            }
+            return context.EnemyTargetTransform;
+        }
+
         return context.EnemyTargetTransform != null
             ? context.EnemyTargetTransform
             : context.Player != null ? context.Player.Transform : null;

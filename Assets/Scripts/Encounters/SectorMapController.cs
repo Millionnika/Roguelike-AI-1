@@ -149,6 +149,82 @@ public sealed class SectorMapController : MonoBehaviour
         }
     }
 
+    public SectorMapNode GetFinishNode()
+    {
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            if (nodes[i] != null && nodes[i].isFinish)
+            {
+                return nodes[i];
+            }
+        }
+
+        return null;
+    }
+
+    public SectorMapNode GetHomeNode()
+    {
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            if (nodes[i] != null && nodes[i].isHome)
+            {
+                return nodes[i];
+            }
+        }
+
+        return null;
+    }
+
+    public bool SelectHomeNodeForReturn(SectorMapNode homeNode)
+    {
+        if (homeNode == null || !homeNode.isHome || homeNode.encounter == null || !nodes.Contains(homeNode))
+        {
+            return false;
+        }
+
+        if (currentNode != null && currentNode != homeNode)
+        {
+            currentNode.current = false;
+            currentNode.visited = true;
+            currentNode.completed = true;
+            currentNode.reachable = false;
+        }
+
+        homeNode.visited = false;
+        homeNode.completed = false;
+        homeNode.current = false;
+        homeNode.reachable = false;
+        homeNode.locked = false;
+        SetCurrent(homeNode);
+        UpdateReachableNodes();
+        return true;
+    }
+
+    public bool SelectNodeForTesting(SectorMapNode node)
+    {
+        if (node == null || !node.isFinish || node.encounter == null || node.encounter.nodeType != LocationNodeType.Boss || !nodes.Contains(node))
+        {
+            return false;
+        }
+
+        if (currentNode != null && currentNode != node)
+        {
+            currentNode.current = false;
+            currentNode.visited = true;
+            currentNode.completed = true;
+            currentNode.reachable = false;
+        }
+
+        node.visited = false;
+        node.completed = false;
+        node.current = false;
+        node.reachable = false;
+        node.locked = false;
+        SetCurrent(node);
+        UpdateReachableNodes();
+        return true;
+    }
+
     public bool HasAvailableNextNodes()
     {
         if (currentNode != null && currentNode.isFinish)

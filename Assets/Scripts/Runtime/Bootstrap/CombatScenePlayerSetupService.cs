@@ -36,6 +36,16 @@ internal static class CombatScenePlayerSetupService
         }
 
         PlayerShip player = playerShipController.SpawnPlayer(worldRoot);
+        if (player != null && player.Transform != null)
+        {
+            ShipDock dock = Object.FindAnyObjectByType<ShipDock>();
+            if (dock != null)
+            {
+                player.Transform.position = dock.transform.position;
+                player.Transform.rotation = Quaternion.identity;
+                player.Velocity = Vector2.zero;
+            }
+        }
         BindPlayerSideEffects(player, combatAudioController, combatCameraController, playerModuleController, playerProgressionController);
         return player;
     }
@@ -48,7 +58,9 @@ internal static class CombatScenePlayerSetupService
         PlayerProgressionController playerProgressionController,
         CombatAudioController combatAudioController,
         CombatCameraController combatCameraController,
-        bool resetProgress)
+        bool resetProgress,
+        IPoolService poolService,
+        Transform projectileRoot)
     {
         if (playerShipController == null || ship == null)
         {
@@ -68,6 +80,8 @@ internal static class CombatScenePlayerSetupService
         {
             playerModuleController.CreateModules(ship.moduleSlotCount, ship);
         }
+
+        CompanionDroneService.SyncWithShip(ship, player != null ? player.Transform : null, worldRoot, poolService, projectileRoot);
 
         return player;
     }

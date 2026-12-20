@@ -7,7 +7,7 @@ public static class EngineVfxPrefabFactory
     internal const string VfxFolder = "Assets/Generated/VFX";
     internal const string EngineFolder = "Assets/Generated/VFX/Engine";
 
-    [MenuItem("Tools/Roguelike/VFX/Create Engine VFX Prefab")]
+    //[MenuItem("Tools/Roguelike/VFX/Create Engine VFX Prefab")]
     public static void OpenWizard()
     {
         ScriptableWizard.DisplayWizard<EngineVfxPrefabWizard>("Create Engine VFX Prefab", "Create Prefab");

@@ -96,6 +96,31 @@ public sealed class WeaponDataSO : ScriptableObject
     public float capacitorPerShot = 9f;
     [Tooltip("Минимальный класс корабля для установки оружия.")]
     public ShipClass requiredClass = ShipClass.Light;
+    [Min(1)] public int slotSize = 1;
+    [Tooltip("Ширина оружия в ячейках сетки (колонки). Например, 2x2 или 1x2.")]
+    [Min(1)] public int slotWidth = 1;
+    [Tooltip("Высота оружия в ячейках сетки (строки, до 2). Например, 2x2 или 1x2 (вертикально).")]
+    [Min(1)] public int slotHeight = 1;
+
+    public int SlotWidth
+    {
+        get
+        {
+            if (slotWidth <= 1 && slotHeight <= 1 && slotSize == 4) return 2;
+            return Mathf.Clamp(slotWidth, 1, 6);
+        }
+    }
+
+    public int SlotHeight
+    {
+        get
+        {
+            if (slotWidth <= 1 && slotHeight <= 1 && slotSize >= 2) return 2;
+            return Mathf.Clamp(slotHeight, 1, 2);
+        }
+    }
+
+    public int TotalSlotCount => SlotWidth * SlotHeight;
 
     [Header("Визуал")]
     [Tooltip("Иконка оружия для интерфейса.")]
@@ -166,11 +191,282 @@ public sealed class WeaponDataSO : ScriptableObject
         detachedTrailLifetime = Mathf.Max(0f, detachedTrailLifetime);
         muzzleVfxLifetime = Mathf.Max(0f, muzzleVfxLifetime);
         muzzleVfxScale = Mathf.Max(0.01f, muzzleVfxScale);
+        slotWidth = Mathf.Clamp(slotWidth, 1, 6);
+        slotHeight = Mathf.Clamp(slotHeight, 1, 2);
+        slotSize = Mathf.Max(1, TotalSlotCount);
         arcVisual ??= new WeaponArcVisualSettings();
         arcVisual.ClampValues();
         if (visualLocalScale.x <= 0.0001f || visualLocalScale.y <= 0.0001f || visualLocalScale.z <= 0.0001f)
         {
             visualLocalScale = Vector3.one;
         }
+    }
+}
+
+/// <summary>
+/// Единая 2D-логика раскладки оружия в сетке из 2 строк x N колонок (индексация column-major: col * 2 + row).
+/// </summary>
+public static class WeaponGridLayout
+{
+    public const int GridRows = 2;
+
+    public static void CollectOccupiedIndices(int rootIndex, WeaponDataSO weapon, int capacity, System.Collections.Generic.List<int> output)
+    {
+        if (output == null) return;
+        output.Clear();
+        if (weapon == null || rootIndex < 0 || rootIndex >= capacity) return;
+
+        int w = weapon.SlotWidth;
+        int h = weapon.SlotHeight;
+        int startCol = rootIndex / GridRows;
+        int startRow = rootIndex % GridRows;
+
+        if (startRow + h > GridRows)
+        {
+            output.Add(rootIndex);
+            return;
+        }
+
+        for (int dc = 0; dc < w; dc++)
+        {
+            for (int dr = 0; dr < h; dr++)
+            {
+                int idx = (startCol + dc) * GridRows + (startRow + dr);
+                if (idx >= 0 && idx < capacity)
+                {
+                    output.Add(idx);
+                }
+            }
+        }
+    }
+
+    public static void BuildSlotOccupancyMap(
+        System.Collections.Generic.IReadOnlyList<WeaponDataSO> installedWeapons,
+        int capacity,
+        int[] outOwnerRoots)
+    {
+        if (outOwnerRoots == null) return;
+        int len = outOwnerRoots.Length;
+        for (int i = 0; i < len; i++) outOwnerRoots[i] = -1;
+        if (installedWeapons == null) return;
+
+        int limit = Mathf.Min(capacity, Mathf.Min(installedWeapons.Count, len));
+        System.Collections.Generic.List<int> cells = new System.Collections.Generic.List<int>(6);
+        for (int i = 0; i < limit; i++)
+        {
+            WeaponDataSO w = installedWeapons[i];
+            if (w == null) continue;
+            CollectOccupiedIndices(i, w, limit, cells);
+            for (int c = 0; c < cells.Count; c++)
+            {
+                int idx = cells[c];
+                if (idx >= 0 && idx < len && outOwnerRoots[idx] < 0)
+                {
+                    outOwnerRoots[idx] = i;
+                }
+            }
+        }
+    }
+
+    public static int NormalizeDropRootIndex(int hoveredIndex, WeaponDataSO weapon)
+    {
+        return NormalizeDropRootIndex(hoveredIndex, weapon, -1);
+    }
+
+    public static int NormalizeDropRootIndex(int hoveredIndex, WeaponDataSO weapon, int capacity)
+    {
+        if (hoveredIndex < 0 || weapon == null) return hoveredIndex;
+        int col = hoveredIndex / GridRows;
+        int row = hoveredIndex % GridRows;
+
+        if (weapon.SlotHeight >= GridRows)
+        {
+            row = 0;
+        }
+        else if (row + weapon.SlotHeight > GridRows)
+        {
+            row = Mathf.Max(0, GridRows - weapon.SlotHeight);
+        }
+
+        if (capacity > 0 && weapon.SlotWidth > 1)
+        {
+            int totalCols = Mathf.Max(1, Mathf.CeilToInt(capacity / (float)GridRows));
+            if (col + weapon.SlotWidth > totalCols)
+            {
+                col = Mathf.Max(0, totalCols - weapon.SlotWidth);
+            }
+        }
+
+        int normalized = col * GridRows + row;
+        return capacity > 0 ? Mathf.Clamp(normalized, 0, capacity - 1) : normalized;
+    }
+
+    public static int NormalizeInventoryDropRootIndex(int hoveredIndex, WeaponDataSO weapon, int cols, int rows)
+    {
+        if (hoveredIndex < 0 || weapon == null || cols <= 0 || rows <= 0) return hoveredIndex;
+        int row = Mathf.Clamp(hoveredIndex / cols, 0, Mathf.Max(0, rows - weapon.SlotHeight));
+        int col = Mathf.Clamp(hoveredIndex % cols, 0, Mathf.Max(0, cols - weapon.SlotWidth));
+        return row * cols + col;
+    }
+
+    public static bool CanPlaceWeaponAt(
+        System.Collections.Generic.IReadOnlyList<WeaponDataSO> installedWeapons,
+        int capacity,
+        int rootIndex,
+        WeaponDataSO weapon,
+        int ignoreOwnerRoot = -1)
+    {
+        if (weapon == null || rootIndex < 0 || rootIndex >= capacity) return false;
+
+        int w = weapon.SlotWidth;
+        int h = weapon.SlotHeight;
+        int startCol = rootIndex / GridRows;
+        int startRow = rootIndex % GridRows;
+        if (startRow + h > GridRows) return false;
+
+        int[] ownerMap = new int[Mathf.Max(capacity, installedWeapons != null ? installedWeapons.Count : 0)];
+        BuildSlotOccupancyMap(installedWeapons, capacity, ownerMap);
+
+        for (int dc = 0; dc < w; dc++)
+        {
+            for (int dr = 0; dr < h; dr++)
+            {
+                int idx = (startCol + dc) * GridRows + (startRow + dr);
+                if (idx < 0 || idx >= capacity) return false;
+                int owner = ownerMap[idx];
+                if (owner >= 0 && owner != ignoreOwnerRoot)
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public static void CollectInventoryRectIndices(int rootIndex, int w, int h, int cols, int rows, System.Collections.Generic.List<int> output)
+    {
+        if (output == null) return;
+        output.Clear();
+        if (rootIndex < 0 || cols <= 0 || rows <= 0 || rootIndex >= cols * rows) return;
+
+        int startRow = rootIndex / cols;
+        int startCol = rootIndex % cols;
+        if (startCol + w > cols || startRow + h > rows)
+        {
+            output.Add(rootIndex);
+            return;
+        }
+
+        for (int dr = 0; dr < h; dr++)
+        {
+            for (int dc = 0; dc < w; dc++)
+            {
+                output.Add((startRow + dr) * cols + (startCol + dc));
+            }
+        }
+    }
+
+    public static void BuildCombinedInventoryOccupancyMap(
+        System.Collections.Generic.IReadOnlyList<ModuleDataSO> modules,
+        System.Collections.Generic.IReadOnlyList<WeaponDataSO> weapons,
+        int cols,
+        int rows,
+        int[] outOwnerRoots,
+        bool[] outIsWeapon)
+    {
+        int total = cols * rows;
+        int len = Mathf.Min(total, Mathf.Min(outOwnerRoots.Length, outIsWeapon.Length));
+        for (int i = 0; i < len; i++)
+        {
+            outOwnerRoots[i] = -1;
+            outIsWeapon[i] = false;
+        }
+
+        if (modules != null)
+        {
+            for (int i = 0; i < modules.Count && i < len; i++)
+            {
+                if (modules[i] != null)
+                {
+                    outOwnerRoots[i] = i;
+                    outIsWeapon[i] = false;
+                }
+            }
+        }
+
+        if (weapons != null)
+        {
+            var cells = new System.Collections.Generic.List<int>(6);
+            for (int i = 0; i < weapons.Count && i < len; i++)
+            {
+                WeaponDataSO w = weapons[i];
+                if (w == null) continue;
+                CollectInventoryRectIndices(i, w.SlotWidth, w.SlotHeight, cols, rows, cells);
+                for (int c = 0; c < cells.Count; c++)
+                {
+                    int idx = cells[c];
+                    if (idx >= 0 && idx < len && outOwnerRoots[idx] < 0)
+                    {
+                        outOwnerRoots[idx] = i;
+                        outIsWeapon[idx] = true;
+                    }
+                }
+            }
+        }
+    }
+
+    public static bool CanPlaceWeaponInInventory(
+        System.Collections.Generic.IReadOnlyList<ModuleDataSO> modules,
+        System.Collections.Generic.IReadOnlyList<WeaponDataSO> weapons,
+        int rootIndex,
+        WeaponDataSO weapon,
+        int cols,
+        int rows,
+        int ignoreWeaponRoot = -1)
+    {
+        if (weapon == null || rootIndex < 0) return false;
+        int w = weapon.SlotWidth;
+        int h = weapon.SlotHeight;
+        int startRow = rootIndex / cols;
+        int startCol = rootIndex % cols;
+        if (startCol + w > cols || startRow + h > rows) return false;
+
+        int total = cols * rows;
+        int[] owners = new int[total];
+        bool[] isWeapon = new bool[total];
+        BuildCombinedInventoryOccupancyMap(modules, weapons, cols, rows, owners, isWeapon);
+
+        for (int dr = 0; dr < h; dr++)
+        {
+            for (int dc = 0; dc < w; dc++)
+            {
+                int idx = (startRow + dr) * cols + (startCol + dc);
+                if (idx < 0 || idx >= total) return false;
+                if (owners[idx] >= 0 && !(isWeapon[idx] && owners[idx] == ignoreWeaponRoot))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public static int FindFirstFreeInventorySpot(
+        System.Collections.Generic.IReadOnlyList<ModuleDataSO> modules,
+        System.Collections.Generic.IReadOnlyList<WeaponDataSO> weapons,
+        WeaponDataSO weapon,
+        int cols,
+        int rows)
+    {
+        if (weapon == null) return -1;
+        int total = cols * rows;
+        for (int i = 0; i < total; i++)
+        {
+            if (CanPlaceWeaponInInventory(modules, weapons, i, weapon, cols, rows))
+            {
+                return i;
+            }
+        }
+        return -1;
     }
 }

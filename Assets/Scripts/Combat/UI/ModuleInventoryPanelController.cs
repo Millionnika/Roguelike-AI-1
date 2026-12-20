@@ -8,9 +8,9 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class ModuleInventoryPanelController : MonoBehaviour
 {
-    private const int InventoryColumns = 9;
-    private const int InventoryRows = 5;
-    private const int MinInventorySlots = InventoryColumns * InventoryRows;
+    private const int InventoryColumns = ShipEquipmentState.InventoryColumns;
+    private const int InventoryRows = ShipEquipmentState.InventoryRows;
+    private const int MinInventorySlots = ShipEquipmentState.InventoryCapacity;
 
     [Header("Связь со сценой")]
     [SerializeField] private SpaceCombatSceneController sceneController;
@@ -41,8 +41,18 @@ private RectTransform modulesContainer;
     private TMP_Text trashSlotLabel;
     private Button closeButton;
     private bool subscribed;
+
+    // Режим выбора корабля (меню базы / док): инвентарь показывает корпуса вместо модулей.
+    private bool shipSelectionMode;
+    private GameObject shipDescFrameObject;
+    private TMP_Text shipClassText;
+    private TMP_Text shipDescriptionText;
+    private TMP_Text inventoryFrameLabel;
+    private Button backToStationButton;
+    private Action onBackToStation;
     private int draggedWeaponSlotIndex = -1;
     private int draggedOwnedModuleIndex = -1;
+    private int draggedOwnedWeaponIndex = -1;
     private int draggedInstalledModuleIndex = -1;
     private DraggedItemKind draggedItemKind = DraggedItemKind.None;
     private Sprite draggedIcon;
@@ -56,6 +66,7 @@ private RectTransform modulesContainer;
         None,
         Weapon,
         OwnedModule,
+        OwnedWeapon,
         InstalledModule
     }
 
@@ -69,7 +80,7 @@ private RectTransform modulesContainer;
         Unsubscribe();
     }
 
-    public void Bind(SpaceCombatSceneController controller)
+public void Bind(SpaceCombatSceneController controller)
     {
         if (sceneController == controller && subscribed)
         {
@@ -97,11 +108,29 @@ private RectTransform modulesContainer;
         {
             HideTooltip();
             ResetDragState();
+            // При закрытии меню выходим из режима выбора корабля.
+            shipSelectionMode = false;
+            onBackToStation = null;
+        }
+
+        if (backToStationButton != null)
+        {
+            backToStationButton.gameObject.SetActive(visible && onBackToStation != null);
+        }
+
+        Transform upgBtn = rootRect != null ? rootRect.Find("Panel/StationPortUpgradesButton") : null;
+        if (upgBtn != null)
+        {
+            upgBtn.gameObject.SetActive(visible && shipSelectionMode);
         }
 
         if (rootRect != null)
         {
             rootRect.gameObject.SetActive(visible);
+            if (visible)
+            {
+                rootRect.SetAsLastSibling();
+            }
         }
 
         Time.timeScale = visible ? 0f : 1f;
@@ -115,6 +144,17 @@ private RectTransform modulesContainer;
     public void ToggleVisible()
     {
         SetVisible(rootRect == null || !rootRect.gameObject.activeSelf);
+    }
+
+    /// <summary>
+    /// Открыть меню в режиме выбора корабля (меню базы / док):
+    /// блок «Выбор корабля» показывает корпуса вместо модулей, под слотами — описание корабля.
+    /// </summary>
+    public void OpenShipSelection(Action returnToStationCallback = null)
+    {
+        shipSelectionMode = true;
+        onBackToStation = returnToStationCallback;
+        SetVisible(true);
     }
 
     public bool IsVisible()
@@ -136,33 +176,74 @@ private RectTransform modulesContainer;
         ShipDataSO ship = state != null ? state.ShipData : null;
         RefreshShip(ship);
         RefreshStats(state);
+        RefreshShipDescription(ship);
 
-        int weaponCount = Mathf.Max(GetMinimumVisibleSlotCount(weaponsContainer, weaponsReserveContainer), Mathf.Max(ship != null ? ship.weaponSlotCount : 0, state != null ? state.InstalledWeapons.Count : 0));
-        int moduleCount = Mathf.Max(GetMinimumVisibleSlotCount(modulesContainer, modulesReserveContainer), Mathf.Max(ship != null ? ship.moduleSlotCount : 0, state != null ? state.InstalledModules.Count : 0));
-        int inventoryCount = Mathf.Max(MinInventorySlots, state != null ? state.OwnedModules.Count : 0);
+        int shipWeaponCapacity = ship != null ? Mathf.Max(1, ship.weaponSlotCount) : (state != null ? Mathf.Max(1, state.InstalledWeapons.Count) : 6);
+        int shipModuleCapacity = ship != null ? Mathf.Max(1, ship.moduleSlotCount) : (state != null ? Mathf.Max(1, state.InstalledModules.Count) : 6);
+        if (weaponsReserveContainer != null) weaponsReserveContainer.gameObject.SetActive(false);
+        if (modulesReserveContainer != null) modulesReserveContainer.gameObject.SetActive(false);
 
-        EnsureSlots(weaponSlots, weaponCount, "WeaponSlot", weaponsContainer, weaponsReserveContainer);
-        EnsureSlots(moduleSlots, moduleCount, "ModuleSlot", modulesContainer, modulesReserveContainer);
+        int weaponCount = shipWeaponCapacity;
+        int moduleCount = shipModuleCapacity;
+        int inventoryCount = shipSelectionMode
+            ? Mathf.Max(15, sceneController != null && sceneController.GetAvailableShips() != null ? sceneController.GetAvailableShips().Count : 15)
+            : Mathf.Max(MinInventorySlots, ShipEquipmentState.InventoryCapacity);
+
+        ConfigureInventoryGridForMode();
+        ApplyModeResponsiveLayout(shipWeaponCapacity, shipModuleCapacity);
+
+        EnsureSlots(weaponSlots, weaponCount, "WeaponSlot", weaponsContainer);
+        EnsureSlots(moduleSlots, moduleCount, "ModuleSlot", modulesContainer);
         EnsureSlots(inventorySlots, inventoryCount, "InventorySlot", inventoryContainer);
+
+        int[] ownerRoots = new int[weaponSlots.Count];
+        WeaponGridLayout.BuildSlotOccupancyMap(state != null ? state.InstalledWeapons : null, Mathf.Min(shipWeaponCapacity, weaponSlots.Count), ownerRoots);
 
         for (int i = 0; i < weaponSlots.Count; i++)
         {
             int weaponSlotIndex = i;
-            WeaponDataSO weapon = state != null && i < state.InstalledWeapons.Count ? state.InstalledWeapons[i] : null;
-            weaponSlots[i].Bind(
-                weapon != null,
-                weapon != null ? weapon.icon : null,
-                weapon != null ? weapon.name : string.Empty,
-                false,
-                null,
-                weapon != null ? (UnityEngine.Events.UnityAction)(() => ShowWeaponTooltip(weapon, weaponSlots[weaponSlotIndex].RectTransform)) : null,
-                weapon != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
-                weapon != null ? (UnityEngine.Events.UnityAction)(() => BeginDragWeapon(weaponSlotIndex)) : null,
-                weapon != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
-                weapon != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
-                () => TryDropOnWeaponSlot(weaponSlotIndex),
-                weapon != null ? GetRarityColor(weapon.rarity) : (Color?)null);
+            int ownerRoot = ownerRoots[i];
+            if (ownerRoot == i && state != null && i < state.InstalledWeapons.Count && state.InstalledWeapons[i] != null)
+            {
+                WeaponDataSO weapon = state.InstalledWeapons[i];
+                string sizeTag = weapon.TotalSlotCount > 1 ? $"{weapon.SlotWidth}x{weapon.SlotHeight}" : weapon.name;
+                Color slotAccent = ResolveWeaponSlotTint(weapon);
+                weaponSlots[i].Bind(
+                    true,
+                    weapon.icon,
+                    sizeTag,
+                    true,
+                    () => { if (sceneController != null && sceneController.TryUnequipWeaponToInventory(weaponSlotIndex)) Refresh(sceneController.CurrentEquipmentState); },
+                    () => ShowWeaponTooltip(weapon, weaponSlots[weaponSlotIndex].RectTransform),
+                    HideTooltip,
+                    () => BeginDragWeapon(weaponSlotIndex),
+                    UpdateDragGhost,
+                    EndDragModule,
+                    () => TryDropOnWeaponSlot(weaponSlotIndex),
+                    slotAccent);
+            }
+            else if (ownerRoot >= 0 && ownerRoot != i && state != null && ownerRoot < state.InstalledWeapons.Count && state.InstalledWeapons[ownerRoot] != null)
+            {
+                WeaponDataSO ownerWeapon = state.InstalledWeapons[ownerRoot];
+                int capturedRoot = ownerRoot;
+                Color rarityCol = ResolveWeaponSlotTint(ownerWeapon);
+                weaponSlots[i].BindMultiSlotContinuation(
+                    ownerWeapon.icon,
+                    $"{ownerWeapon.SlotWidth}x{ownerWeapon.SlotHeight}",
+                    () => ShowWeaponTooltip(ownerWeapon, weaponSlots[weaponSlotIndex].RectTransform),
+                    HideTooltip,
+                    () => BeginDragWeapon(capturedRoot),
+                    UpdateDragGhost,
+                    EndDragModule,
+                    rarityCol);
+            }
+            else
+            {
+                weaponSlots[i].Bind(false, null, string.Empty, false, null, null, null, null, null, null, () => TryDropOnWeaponSlot(weaponSlotIndex), null);
+            }
         }
+
+        RefreshWeaponMultiSlotSpans(state, shipWeaponCapacity);
 
         for (int i = 0; i < moduleSlots.Count; i++)
         {
@@ -184,30 +265,1168 @@ private RectTransform modulesContainer;
                 module != null ? GetRarityColor(module.rarity) : (Color?)null);
         }
 
-        for (int i = 0; i < inventorySlots.Count; i++)
+        if (shipSelectionMode)
         {
-            int ownedIndex = i;
-            ModuleDataSO module = state != null && i < state.OwnedModules.Count ? state.OwnedModules[i] : null;
-            EquipmentSlotView view = inventorySlots[i];
-            view.Bind(
-                module != null,
-                module != null ? module.icon : null,
-                module != null ? module.displayName : string.Empty,
-                module != null,
-                module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryEquipOwnedModule(ownedIndex)) : null,
-                module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
-                module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
-                module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragOwnedModule(ownedIndex)) : null,
-                module != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
-                module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
-                () => TryDropOnInventorySlot(ownedIndex),
-                module != null ? GetRarityColor(module.rarity) : (Color?)null);
+            RefreshInventoryMultiSlotSpans(null);
+            RefreshShipSelectionSlots(inventorySlots);
+        }
+        else
+        {
+            int[] invOwners = new int[inventorySlots.Count];
+            bool[] invIsWeapon = new bool[inventorySlots.Count];
+            WeaponGridLayout.BuildCombinedInventoryOccupancyMap(
+                state != null ? state.OwnedModules : null,
+                state != null ? state.OwnedWeapons : null,
+                ShipEquipmentState.InventoryColumns,
+                ShipEquipmentState.InventoryRows,
+                invOwners,
+                invIsWeapon);
+
+            for (int i = 0; i < inventorySlots.Count; i++)
+            {
+                int ownedIndex = i;
+                EquipmentSlotView view = inventorySlots[i];
+                bool isWeaponCell = invOwners[i] >= 0 && invIsWeapon[i];
+
+                if (isWeaponCell)
+                {
+                    int wRoot = invOwners[i];
+                    WeaponDataSO weapon = state != null && wRoot < state.OwnedWeapons.Count ? state.OwnedWeapons[wRoot] : null;
+                    if (weapon != null)
+                    {
+                        Color tint = ResolveWeaponSlotTint(weapon);
+                        if (wRoot == i)
+                        {
+                            view.Bind(
+                                true,
+                                weapon.icon,
+                                weapon.TotalSlotCount > 1 ? $"{weapon.SlotWidth}x{weapon.SlotHeight}" : weapon.name,
+                                true,
+                                () => { if (sceneController != null && sceneController.TryEquipOwnedWeapon(wRoot)) Refresh(sceneController.CurrentEquipmentState); },
+                                () => ShowWeaponTooltip(weapon, view.RectTransform),
+                                HideTooltip,
+                                () => BeginDragOwnedWeapon(wRoot),
+                                UpdateDragGhost,
+                                EndDragModule,
+                                () => TryDropOnInventorySlot(ownedIndex),
+                                tint);
+                        }
+                        else
+                        {
+                            view.BindMultiSlotContinuation(
+                                weapon.icon,
+                                $"{weapon.SlotWidth}x{weapon.SlotHeight}",
+                                () => ShowWeaponTooltip(weapon, view.RectTransform),
+                                HideTooltip,
+                                () => BeginDragOwnedWeapon(wRoot),
+                                UpdateDragGhost,
+                                EndDragModule,
+                                tint);
+                        }
+                        if (view.RectTransform != null)
+                        {
+                            MenuTheme.EnsureBorder(view.RectTransform.gameObject, tint, 1.3f);
+                        }
+                        continue;
+                    }
+                }
+
+                ModuleDataSO module = state != null && i < state.OwnedModules.Count ? state.OwnedModules[i] : null;
+                view.Bind(
+                    module != null,
+                    module != null ? module.icon : null,
+                    module != null ? module.displayName : string.Empty,
+                    module != null,
+                    module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryEquipOwnedModule(ownedIndex)) : null,
+                    module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
+                    module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
+                    module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragOwnedModule(ownedIndex)) : null,
+                    module != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
+                    module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
+                    () => TryDropOnInventorySlot(ownedIndex),
+                    module != null ? GetRarityColor(module.rarity) : (Color?)null);
+
+                if (view.RectTransform != null)
+                {
+                    Color borderCol = module != null ? GetRarityColor(module.rarity) : MenuTheme.PrimaryFrameOutline;
+                    MenuTheme.EnsureBorder(view.RectTransform.gameObject, borderCol, 1.2f);
+                }
+            }
+
+            RefreshInventoryMultiSlotSpans(state);
+        }
+
+        if (inventoryFrameLabel != null)
+        {
+            inventoryFrameLabel.text = shipSelectionMode ? "ВЫБОР КОРАБЛЯ" : "ИНВЕНТАРЬ";
         }
 
         if (hintText != null)
         {
-            hintText.text = "I / Esc - закрыть. ЛКМ по модулю: установить или снять. Перетащите модуль в мусорку, чтобы уничтожить.";
+            hintText.text = shipSelectionMode
+                ? "Клик по иконке корабля - выбрать. Esc - закрыть."
+                : "I / Esc - закрыть. ЛКМ по модулю: установить или снять. Перетащите модуль в мусор, чтобы удалить.";
         }
+
+        if (trashSlotRect != null)
+        {
+            trashSlotRect.gameObject.SetActive(!shipSelectionMode);
+        }
+    }
+
+    /// <summary>
+    /// Режим выбора корабля: слоты «Выбор корабля» показывают корпуса вместо модулей.
+    /// Доступные — иконка + клик (выбор), остальные — «?» (будущие корабли).
+    /// </summary>
+    private void RefreshShipSelectionSlots(List<EquipmentSlotView> slots)
+    {
+        System.Collections.Generic.IReadOnlyList<ShipDataSO> ships =
+            sceneController != null ? sceneController.GetAvailableShips() : null;
+        int shipCount = ships != null ? ships.Count : 0;
+        int selected = sceneController != null ? sceneController.GetSelectedShipIndex() : -1;
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            int shipIndex = i;
+            ShipDataSO ship = shipIndex < shipCount ? ships[shipIndex] : null;
+            bool unlocked = ship == null || MetaProgressionService.IsShipUnlocked(ship);
+            EquipmentSlotView view = slots[shipIndex];
+            view.Bind(
+                ship != null,
+                ship != null ? ship.shipIcon : null,
+                ship != null && !string.IsNullOrWhiteSpace(ship.displayName) ? ship.displayName : "КОРАБЛЬ",
+                ship != null && unlocked,
+                ship != null && unlocked ? (UnityEngine.Events.UnityAction)(() => SelectShipFromUi(shipIndex)) : null,
+                ship != null ? (UnityEngine.Events.UnityAction)(() => ShowShipTooltip(ship, view.RectTransform)) : null,
+                ship != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
+                null,
+                null,
+                null,
+                null,
+                ship != null ? (unlocked ? GetRarityColor(ModuleRarity.Prototype) : new Color(0.28f, 0.30f, 0.34f, 0.8f)) : (Color?)null);
+
+            if (view.RectTransform != null)
+            {
+                Image bgImg = view.RectTransform.GetComponent<Image>();
+                if (bgImg != null)
+                {
+                    bgImg.color = unlocked ? MenuTheme.ButtonBg : new Color(0.10f, 0.12f, 0.15f, 0.92f);
+                }
+                Image iconImg = view.RectTransform.Find("Icon")?.GetComponent<Image>();
+                if (iconImg != null)
+                {
+                    iconImg.color = unlocked ? Color.white : new Color(0.28f, 0.30f, 0.35f, 0.55f);
+                }
+                Color borderColor = !unlocked
+                    ? new Color(0.35f, 0.38f, 0.44f, 0.8f)
+                    : (ship != null && shipIndex == selected
+                        ? Color.Lerp(MenuTheme.HeroFrameOutline, ship.accentColor, 0.5f)
+                        : MenuTheme.PrimaryFrameOutline);
+                MenuTheme.EnsureBorder(view.RectTransform.gameObject, borderColor, shipIndex == selected && unlocked ? 1.8f : 1.2f);
+            }
+        }
+    }
+
+    private void ConfigureInventoryGridForMode()
+    {
+        if (inventoryContainer == null)
+        {
+            return;
+        }
+
+        GridLayoutGroup grid = inventoryContainer.GetComponent<GridLayoutGroup>();
+        if (grid == null)
+        {
+            return;
+        }
+
+        if (shipSelectionMode)
+        {
+            grid.cellSize = new Vector2(72f, 72f);
+            grid.spacing = new Vector2(10f, 10f);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 5;
+            grid.childAlignment = TextAnchor.UpperCenter;
+        }
+        else
+        {
+            grid.cellSize = new Vector2(41f, 41f);
+            grid.spacing = new Vector2(6f, 6f);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = InventoryColumns;
+            grid.childAlignment = TextAnchor.UpperLeft;
+        }
+    }
+
+    private void ApplyModeResponsiveLayout(int weaponCap, int moduleCap)
+    {
+        Transform panel = rootRect != null ? rootRect.Find("Panel") : null;
+        if (panel == null)
+        {
+            return;
+        }
+
+        if (panel is RectTransform panelRt)
+        {
+            panelRt.sizeDelta = new Vector2(1060f, 580f);
+        }
+
+        if (panel.Find("ShipFrame") is RectTransform shipRect)
+        {
+            MenuTheme.SetAnchoredRect(shipRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -60f), new Vector2(206f, -180f));
+        }
+
+        bool compactWeapons = weaponCap <= 4;
+        float weaponsBottom = compactWeapons ? -154f : -184f;
+        float modulesTop = weaponsBottom - 6f;
+        float modulesBottom = modulesTop - 102f;
+
+        if (panel.Find("WeaponsFrame") is RectTransform weaponsRect)
+        {
+            MenuTheme.SetAnchoredRect(weaponsRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(216f, -60f), new Vector2(518f, weaponsBottom));
+            FitEquipmentSlotGrid(weaponsRect, "WeaponsContent", true, weaponCap);
+        }
+
+        if (panel.Find("ModulesFrame") is RectTransform modulesRect)
+        {
+            MenuTheme.SetAnchoredRect(modulesRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(216f, modulesTop), new Vector2(518f, modulesBottom));
+            FitEquipmentSlotGrid(modulesRect, "ModulesContent", false, moduleCap);
+        }
+
+        EnsureDroneHangarFrame(panel, modulesBottom - 6f);
+        EnsureAbilitiesFrame(panel, modulesBottom - 104f);
+
+        if (panel.Find("StatsFrame") is RectTransform statsRect)
+        {
+            MenuTheme.SetAnchoredRect(statsRect, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(20f, 44f), new Vector2(206f, -190f));
+        }
+
+        if (panel.Find("InventoryFrame") is RectTransform invRect)
+        {
+            float bottomOffset = shipSelectionMode ? 186f : 56f;
+            MenuTheme.SetAnchoredRect(invRect, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(528f, bottomOffset), new Vector2(-20f, -60f));
+        }
+
+        if (shipDescFrameObject != null && shipDescFrameObject.transform is RectTransform descRect)
+        {
+            MenuTheme.SetAnchoredRect(descRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(216f, 44f), new Vector2(-20f, 176f));
+        }
+
+        if (hintText != null)
+        {
+            MenuTheme.SetAnchoredRect(hintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(20f, 10f), new Vector2(-132f, 36f));
+        }
+
+        if (backToStationButton != null)
+        {
+            backToStationButton.gameObject.SetActive(onBackToStation != null);
+        }
+    }
+
+    private void EnsureDroneHangarFrame(Transform panel, float topY = -306f)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        Transform existing = panel.Find("DronesFrame");
+        if (shipSelectionMode)
+        {
+            if (existing != null) existing.gameObject.SetActive(false);
+            return;
+        }
+
+        RectTransform frameRect;
+        if (existing != null)
+        {
+            frameRect = existing as RectTransform;
+            frameRect.gameObject.SetActive(true);
+        }
+        else
+        {
+            frameRect = MenuTheme.CreateFrame(panel, "DronesFrame", MenuTheme.StatsFrameBg, MenuTheme.AccentFrameOutline);
+            MenuTheme.CreateFrameHeader(frameRect, "АНГАР ДРОНОВ", MenuTheme.AccentFrameOutline);
+            UiButtonView hangarToggleBtn = MenuTheme.CreateButton(
+                frameRect,
+                "DroneHangarToggleBtn",
+                GameSettingsService.IsRussian ? "В АНГАР" : "DOCK",
+                new Vector2(1f, 1f),
+                new Vector2(-58f, -15f),
+                new Vector2(104f, 22f),
+                MenuTheme.GetOrCreateSquareSprite(),
+                false,
+                11);
+            if (hangarToggleBtn != null)
+            {
+                bool recalledState = false;
+                MenuTheme.RebindClick(hangarToggleBtn, () =>
+                {
+                    recalledState = !recalledState;
+                    CompanionDrone[] drones = UnityEngine.Object.FindObjectsByType<CompanionDrone>(FindObjectsSortMode.None);
+                    for (int d = 0; d < drones.Length; d++)
+                    {
+                        if (drones[d] != null) drones[d].RecallToHangar(recalledState);
+                    }
+                    if (hangarToggleBtn.Label != null)
+                    {
+                        bool ru = GameSettingsService.IsRussian;
+                        hangarToggleBtn.Label.text = recalledState ? (ru ? "ВЗЛЁТ" : "LAUNCH") : (ru ? "В АНГАР" : "DOCK");
+                    }
+                });
+            }
+        }
+
+        if (frameRect != null)
+        {
+            MenuTheme.SetAnchoredRect(frameRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(216f, topY), new Vector2(518f, topY - 92f));
+        }
+
+        Transform oldInfo = frameRect != null ? frameRect.Find("DroneInfoText") : null;
+        if (oldInfo != null) oldInfo.gameObject.SetActive(false);
+
+        Transform slotsRoot = frameRect != null ? frameRect.Find("DroneSlotsRow") : null;
+        if (slotsRoot == null && frameRect != null)
+        {
+            GameObject rowGo = new GameObject("DroneSlotsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            rowGo.transform.SetParent(frameRect, false);
+            RectTransform rowRect = rowGo.GetComponent<RectTransform>();
+            MenuTheme.SetAnchoredRect(rowRect, Vector2.zero, Vector2.one, new Vector2(14f, 10f), new Vector2(-14f, -36f));
+
+            HorizontalLayoutGroup hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 12f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            slotsRoot = rowGo.transform;
+
+            for (int i = 0; i < 4; i++)
+            {
+                GameObject slotGo = new GameObject("DroneSlot_" + (i + 1), typeof(RectTransform), typeof(Image), typeof(EventTrigger));
+                slotGo.transform.SetParent(slotsRoot, false);
+                slotGo.GetComponent<RectTransform>().sizeDelta = new Vector2(48f, 48f);
+                Image bg = slotGo.GetComponent<Image>();
+                bg.color = MenuTheme.EmptyChipBg;
+
+                Image iconImg = MenuTheme.CreateImage("Icon", slotGo.transform, Color.white);
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
+                MenuTheme.Stretch(iconImg.rectTransform, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+
+                TMP_Text badge = MenuTheme.CreateText("Badge", slotGo.transform, string.Empty, 10, FontStyles.Bold, MenuTheme.GoldAccentColor);
+                badge.alignment = TextAlignmentOptions.BottomRight;
+                MenuTheme.SetAnchoredRect(badge.rectTransform, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-3f, -2f));
+            }
+        }
+
+        if (slotsRoot != null)
+        {
+            ShipDataSO activeShip = sceneController != null && sceneController.CurrentEquipmentState != null
+                ? sceneController.CurrentEquipmentState.ShipData
+                : null;
+            int shipBase = activeShip != null
+                ? Mathf.Max(1, activeShip.startingDroneCount) + (activeShip.spawnSupportCorvette ? 1 : 0)
+                : 1;
+            int shipMax = activeShip != null ? Mathf.Max(shipBase, activeShip.maxDroneSlots) : 4;
+            int activeCount = Mathf.Clamp(shipBase + CompanionDroneService.BonusDroneSlots, 1, shipMax);
+            bool isRu = GameSettingsService.IsRussian;
+            Sprite droneSprite = ResolveCurrentDroneSprite();
+            string variantName = CompanionDroneService.GetVariantDisplayName(isRu);
+
+            for (int i = 0; i < slotsRoot.childCount; i++)
+            {
+                Transform slotTf = slotsRoot.GetChild(i);
+                bool unlocked = i < activeCount;
+                Image bg = slotTf.GetComponent<Image>();
+                if (bg != null) bg.color = unlocked ? MenuTheme.PrimaryFrameBg : MenuTheme.EmptyChipBg;
+                MenuTheme.EnsureBorder(slotTf.gameObject, unlocked ? MenuTheme.AccentFrameOutline : MenuTheme.StatsFrameOutline, unlocked ? 1.4f : 1f);
+
+                Image iconImg = slotTf.Find("Icon")?.GetComponent<Image>();
+                if (iconImg != null)
+                {
+                    iconImg.sprite = unlocked ? droneSprite : null;
+                    iconImg.enabled = unlocked && droneSprite != null;
+                    iconImg.color = unlocked ? Color.white : Color.clear;
+                }
+
+                TMP_Text badge = slotTf.Find("Badge")?.GetComponent<TMP_Text>();
+                if (badge != null)
+                {
+                    badge.text = unlocked ? "D" + (i + 1) : (i >= shipMax ? "MAX" : "LOCK");
+                    badge.color = unlocked ? MenuTheme.GoldAccentColor : MenuTheme.MutedTextColor;
+                }
+
+                Transform lvlTf = slotTf.Find("LevelBadge");
+                TMP_Text lvlBadge = lvlTf != null ? lvlTf.GetComponent<TMP_Text>() : null;
+                if (lvlBadge == null)
+                {
+                    lvlBadge = MenuTheme.CreateText("LevelBadge", slotTf, string.Empty, 9, FontStyles.Bold, MenuTheme.AccentFrameOutline);
+                    lvlBadge.alignment = TextAlignmentOptions.TopLeft;
+                    MenuTheme.SetAnchoredRect(lvlBadge.rectTransform, Vector2.zero, Vector2.one, new Vector2(3f, 2f), new Vector2(-2f, -2f));
+                }
+                var pShip = sceneController != null ? sceneController.GetPlayerShipForExternalSystems() : null;
+                int dLvl = pShip != null ? Mathf.Max(1, pShip.Level) : 1;
+                lvlBadge.text = unlocked ? ((isRu ? "Ур." : "Lv.") + dLvl) : string.Empty;
+
+                EventTrigger trigger = slotTf.GetComponent<EventTrigger>();
+                if (trigger != null)
+                {
+                    trigger.triggers.Clear();
+                    RectTransform slotRt = slotTf as RectTransform;
+                    int slotIdx = i;
+                    AddEventTrigger(trigger, EventTriggerType.PointerEnter, () => ShowDroneTooltip(slotIdx, unlocked, variantName, slotRt));
+                    AddEventTrigger(trigger, EventTriggerType.PointerExit, HideTooltip);
+                }
+            }
+        }
+    }
+
+    private Sprite ResolveCurrentDroneSprite()
+    {
+        if (CompanionDroneService.Current != null)
+        {
+            SpriteRenderer sr = CompanionDroneService.Current.GetComponentInChildren<SpriteRenderer>();
+            if (sr != null && sr.sprite != null) return sr.sprite;
+        }
+        ShipDataSO ship = sceneController != null && sceneController.CurrentEquipmentState != null ? sceneController.CurrentEquipmentState.ShipData : null;
+        if (ship != null && ship.companionDronePrefab != null)
+        {
+            SpriteRenderer sr = ship.companionDronePrefab.GetComponentInChildren<SpriteRenderer>();
+            if (sr != null) return sr.sprite;
+        }
+        return null;
+    }
+
+    private void ShowDroneTooltip(int slotIndex, bool unlocked, string variantName, RectTransform sourceRect)
+    {
+        Transform panel = rootRect != null ? rootRect.Find("Panel") : null;
+        EnsureTooltip(panel != null ? panel : transform);
+        if (tooltipRect == null) return;
+
+        bool isRu = GameSettingsService.IsRussian;
+        tooltipRect.gameObject.SetActive(true);
+        tooltipRect.SetAsLastSibling();
+        if (tooltipIcon != null)
+        {
+            Sprite s = ResolveCurrentDroneSprite();
+            tooltipIcon.sprite = unlocked ? s : null;
+            tooltipIcon.color = Color.white;
+            tooltipIcon.preserveAspect = true;
+            tooltipIcon.enabled = unlocked && s != null;
+            SetRect(tooltipIcon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -74f), new Vector2(70f, -18f));
+        }
+        if (tooltipTitleText != null)
+        {
+            bool isCorvetteSlot = slotIndex == 3 && sceneController?.CurrentEquipmentState?.ShipData?.spawnSupportCorvette == true;
+            string roleName = isCorvetteSlot ? (isRu ? "Корвет" : "Corvette") : variantName;
+            tooltipTitleText.text = unlocked
+                ? (isRu ? $"Дрон <color=#FFD740>{roleName}</color> #{slotIndex + 1}" : $"Drone <color=#FFD740>{roleName}</color> #{slotIndex + 1}")
+                : (isRu ? "Заблокированный слот" : "Locked Slot");
+            tooltipTitleText.color = unlocked ? Color.white : MenuTheme.MutedTextColor;
+            tooltipTitleText.fontSize = 14f;
+            tooltipTitleText.textWrappingMode = TextWrappingModes.NoWrap;
+            SetRect(tooltipTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(82f, -40f), new Vector2(-14f, -14f));
+        }
+        if (tooltipRarityText != null)
+        {
+            tooltipRarityText.text = unlocked ? (isRu ? "АКТИВЕН | Автономный" : "ACTIVE | Autonomous") : (isRu ? "ТРЕБУЕТСЯ ПЕРК [ДРОН +1]" : "REQUIRES [DRONE +1] PERK");
+            tooltipRarityText.color = unlocked ? MenuTheme.AccentFrameOutline : MenuTheme.MutedTextColor;
+            tooltipRarityText.fontSize = 11.5f;
+            tooltipRarityText.textWrappingMode = TextWrappingModes.NoWrap;
+            SetRect(tooltipRarityText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(82f, -64f), new Vector2(-14f, -42f));
+        }
+        if (tooltipStatsText != null)
+        {
+            var playerShip = sceneController != null ? sceneController.GetPlayerShipForExternalSystems() : null;
+            int droneLevel = playerShip != null ? Mathf.Max(1, playerShip.Level) : 1;
+            float hpScale = (1f + (droneLevel - 1) * 0.15f) * HomeSectorUpgradeService.GetDroneDurabilityMultiplier();
+            float dmgScale = (1f + (droneLevel - 1) * 0.12f) * HomeSectorUpgradeService.GetDroneDamageMultiplier();
+            int hpBonusPct = Mathf.RoundToInt((hpScale - 1f) * 100f);
+            int dmgBonusPct = Mathf.RoundToInt((dmgScale - 1f) * 100f);
+
+            tooltipStatsText.text = unlocked
+                ? (isRu
+                    ? $"• Уровень дрона: {droneLevel}\n• Прочность: +{hpBonusPct}%  |  Урон: +{dmgBonusPct}%\n• Автономно атакует врагов и маневрирует"
+                    : $"• Drone Level: {droneLevel}\n• Durability: +{hpBonusPct}%  |  Damage: +{dmgBonusPct}%\n• Autonomously engages enemies")
+                : (isRu
+                    ? "Выберите перк «Дрон +1» при повышении уровня, чтобы разблокировать дополнительный слот."
+                    : "Pick [Drone +1] on Level Up to unlock this extra drone bay.");
+            SetRect(tooltipStatsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(14f, 14f), new Vector2(-14f, -84f));
+        }
+        // Скрываем любые лишние дочерние Image (например, старый белый квадрат сравнения), оставляя только фон, иконку и рамку
+        for (int c = 0; c < tooltipRect.childCount; c++)
+        {
+            Transform child = tooltipRect.GetChild(c);
+            if (child == null) continue;
+            if (tooltipIcon != null && child == tooltipIcon.transform) continue;
+            if (child.name == "UIRectBorder" || child.name.Contains("Border")) continue;
+            Image extraImg = child.GetComponent<Image>();
+            if (extraImg != null && extraImg.sprite == null && extraImg.color.r > 0.9f && extraImg.color.g > 0.9f)
+            {
+                child.gameObject.SetActive(false);
+            }
+        }
+        PositionTooltip(sourceRect);
+    }
+
+    private static void FitEquipmentSlotGrid(Transform frame, string gridName, bool isWeapon, int capacity)
+    {
+        Transform gridTf = frame != null ? frame.Find(gridName) : null;
+        if (gridTf is RectTransform gridRt)
+        {
+            gridRt.anchorMin = Vector2.zero;
+            gridRt.anchorMax = Vector2.one;
+            gridRt.offsetMin = new Vector2(12f, 8f);
+            gridRt.offsetMax = new Vector2(-12f, -32f);
+        }
+        GridLayoutGroup grid = gridTf != null ? gridTf.GetComponent<GridLayoutGroup>() : null;
+        if (grid != null)
+        {
+            grid.cellSize = new Vector2(36f, 36f);
+            grid.spacing = new Vector2(6f, 6f);
+            if (isWeapon)
+            {
+                if (capacity <= 4)
+                {
+                    grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+                    grid.constraint = GridLayoutGroup.Constraint.FixedRowCount;
+                    grid.constraintCount = 1;
+                }
+                else
+                {
+                    grid.startAxis = GridLayoutGroup.Axis.Vertical;
+                    grid.constraint = GridLayoutGroup.Constraint.FixedRowCount;
+                    grid.constraintCount = WeaponGridLayout.GridRows;
+                }
+            }
+            else
+            {
+                grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+                grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                grid.constraintCount = Mathf.Clamp(capacity, 4, 6);
+            }
+            grid.childAlignment = TextAnchor.MiddleCenter;
+        }
+    }
+
+    private static Color ResolveWeaponSlotTint(WeaponDataSO weapon)
+    {
+        if (weapon == null) return MenuTheme.PrimaryFrameOutline;
+        if (weapon.fireMode == FireMode.Beam || weapon.fireMode == FireMode.Hitscan || weapon.name.Contains("ChainLightning"))
+        {
+            return new Color(0.28f, 0.78f, 1f, 1f);
+        }
+        if (weapon.fireMode == FireMode.Missile || weapon.name.Contains("Torpedo"))
+        {
+            return new Color(0.98f, 0.64f, 0.22f, 1f);
+        }
+        return new Color(0.26f, 0.90f, 0.46f, 1f);
+    }
+
+    private void EnsureAbilitiesFrame(Transform panel, float topY)
+    {
+        if (panel == null) return;
+        Transform existing = panel.Find("AbilitiesFrame");
+        if (shipSelectionMode)
+        {
+            if (existing != null) existing.gameObject.SetActive(false);
+            return;
+        }
+
+        bool isRu = GameSettingsService.IsRussian;
+        RectTransform frameRect;
+        if (existing != null)
+        {
+            frameRect = existing as RectTransform;
+            frameRect.gameObject.SetActive(true);
+        }
+        else
+        {
+            frameRect = MenuTheme.CreateFrame(panel, "AbilitiesFrame", MenuTheme.StatsFrameBg, MenuTheme.HeroFrameOutline);
+            MenuTheme.CreateFrameHeader(frameRect, isRu ? "УМЕНИЯ" : "ABILITIES", MenuTheme.HeroFrameOutline);
+
+            GameObject rowGo = new GameObject("AbilitySlotsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            rowGo.transform.SetParent(frameRect, false);
+            MenuTheme.SetAnchoredRect(rowGo.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, new Vector2(8f, 6f), new Vector2(-8f, -28f));
+            HorizontalLayoutGroup hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 5f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+
+            for (int s = 0; s < 5; s++)
+            {
+                GameObject sGo = new GameObject("AbilitySlot_" + (s + 1), typeof(RectTransform), typeof(Image), typeof(Button), typeof(EventTrigger));
+                sGo.transform.SetParent(rowGo.transform, false);
+                sGo.GetComponent<RectTransform>().sizeDelta = new Vector2(52f, 50f);
+                sGo.GetComponent<Image>().color = MenuTheme.EmptyChipBg;
+
+                TMP_Text title = MenuTheme.CreateText("Name", sGo.transform, string.Empty, 8, FontStyles.Bold, Color.white);
+                title.alignment = TextAlignmentOptions.Top;
+                title.textWrappingMode = TextWrappingModes.Normal;
+                title.enableAutoSizing = true;
+                title.fontSizeMin = 5.2f;
+                title.fontSizeMax = 8f;
+                MenuTheme.SetAnchoredRect(title.rectTransform, Vector2.zero, Vector2.one, new Vector2(2f, 13f), new Vector2(-2f, -2f));
+
+                TMP_Text badge = MenuTheme.CreateText("Badge", sGo.transform, string.Empty, 8, FontStyles.Bold, MenuTheme.GoldAccentColor);
+                badge.alignment = TextAlignmentOptions.BottomRight;
+                MenuTheme.SetAnchoredRect(badge.rectTransform, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-4f, -2f));
+            }
+        }
+
+        MenuTheme.SetAnchoredRect(frameRect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(216f, topY), new Vector2(518f, topY - 92f));
+        Transform rowTf = frameRect.Find("AbilitySlotsRow");
+        if (rowTf == null) return;
+
+        ShipDataSO ship = sceneController?.CurrentEquipmentState?.ShipData;
+        CombatSpellAndVfxController spellCtrl = sceneController != null ? sceneController.GetComponent<CombatSpellAndVfxController>() : null;
+        var activeSpells = new List<CombatSpellAndVfxController.SpellUiSnapshot>(5);
+        spellCtrl?.CollectSpellUiSnapshots(activeSpells, isRu);
+
+        for (int i = 0; i < rowTf.childCount; i++)
+        {
+            Transform child = rowTf.GetChild(i);
+            Image bg = child.GetComponent<Image>();
+            TMP_Text label = child.Find("Name")?.GetComponent<TMP_Text>();
+            TMP_Text badge = child.Find("Badge")?.GetComponent<TMP_Text>();
+            Button btn = child.GetComponent<Button>();
+            EventTrigger trig = child.GetComponent<EventTrigger>();
+            RectTransform rt = child as RectTransform;
+
+            if (i == 0)
+            {
+                bool hasShipSkill = ship != null && ship.shipAbility != ShipAbilityType.None;
+                string skillName = hasShipSkill
+                    ? (ship.shipAbility == ShipAbilityType.RepairAura ? (isRu ? "Рем. аура" : "Repair Aura") : (isRu ? "Телепорт" : "Warp Blink"))
+                    : (isRu ? "Нет" : "None");
+                Color col = hasShipSkill ? MenuTheme.HeroFrameOutline : MenuTheme.StatsFrameOutline;
+                if (bg != null) bg.color = hasShipSkill ? MenuTheme.PrimaryFrameBg : MenuTheme.EmptyChipBg;
+                MenuTheme.EnsureBorder(child.gameObject, col, 1.3f);
+                if (label != null) label.text = skillName;
+                if (badge != null) badge.text = isRu ? "КОРП" : "HULL";
+                if (btn != null) btn.onClick.RemoveAllListeners();
+                if (trig != null)
+                {
+                    trig.triggers.Clear();
+                    if (hasShipSkill)
+                    {
+                        AddEventTrigger(trig, EventTriggerType.PointerEnter, () => ShowCustomAbilityTooltip(
+                            skillName,
+                            isRu ? "БОРТОВОЙ НАВЫК" : "SHIP ABILITY",
+                            isRu ? $"Перезарядка: {ship.shipAbilityCooldown:0} сек.\nРасход энергии: {ship.shipAbilityCapacitorCost:0}\nУникальный навык корпуса [6]." : $"Cooldown: {ship.shipAbilityCooldown:0}s\nCost: {ship.shipAbilityCapacitorCost:0}",
+                            col,
+                            rt));
+                        AddEventTrigger(trig, EventTriggerType.PointerExit, HideTooltip);
+                    }
+                }
+                continue;
+            }
+
+            int spellSlotIdx = i - 1;
+            bool hasSpell = spellCtrl != null && spellSlotIdx < activeSpells.Count;
+            if (hasSpell)
+            {
+                var snap = activeSpells[spellSlotIdx];
+                if (bg != null) bg.color = Color.Lerp(MenuTheme.PrimaryFrameBg, snap.Accent, 0.22f);
+                MenuTheme.EnsureBorder(child.gameObject, snap.Accent, 1.4f);
+                if (label != null) label.text = snap.Name;
+                if (badge != null) badge.text = snap.Rank > 1 ? ("Ур." + snap.Rank) : "Ур.1";
+
+                if (btn != null)
+                {
+                    btn.onClick.RemoveAllListeners();
+                    btn.onClick.AddListener(() =>
+                    {
+                        CycleOrReplaceAbility(spellCtrl, snap.Id);
+                        Refresh(sceneController?.CurrentEquipmentState);
+                    });
+                }
+                if (trig != null)
+                {
+                    trig.triggers.Clear();
+                    AddEventTrigger(trig, EventTriggerType.PointerEnter, () => ShowCustomAbilityTooltip(
+                        snap.Name,
+                        (isRu ? "БОЕВОЕ УМЕНИЕ | Уровень " : "COMBAT ABILITY | Lv.") + snap.Rank,
+                        isRu ? "Автоматически активируется в бою.\n\nЛКМ: заменить на другое\nПКМ: удалить умение" : "Auto-activates in combat.\n\nLMB: replace with another\nRMB: remove ability",
+                        snap.Accent,
+                        rt));
+                    AddEventTrigger(trig, EventTriggerType.PointerExit, HideTooltip);
+                    AddEventTrigger(trig, EventTriggerType.PointerClick, ev =>
+                    {
+                        if (ev is PointerEventData ped && ped.button == PointerEventData.InputButton.Right)
+                        {
+                            spellCtrl.RemoveSpell(snap.Id);
+                            HideTooltip();
+                            Refresh(sceneController?.CurrentEquipmentState);
+                        }
+                    });
+                }
+            }
+            else
+            {
+                if (bg != null) bg.color = MenuTheme.EmptyChipBg;
+                MenuTheme.EnsureBorder(child.gameObject, MenuTheme.StatsFrameOutline, 1.0f);
+                if (label != null) label.text = "+";
+                if (badge != null) badge.text = string.Empty;
+                if (btn != null)
+                {
+                    btn.onClick.RemoveAllListeners();
+                    if (spellCtrl != null)
+                    {
+                        btn.onClick.AddListener(() =>
+                        {
+                            UnlockFirstAvailableAbility(spellCtrl);
+                            Refresh(sceneController?.CurrentEquipmentState);
+                        });
+                    }
+                }
+                if (trig != null)
+                {
+                    trig.triggers.Clear();
+                    AddEventTrigger(trig, EventTriggerType.PointerEnter, () => ShowCustomAbilityTooltip(
+                        isRu ? "Пустая ячейка умения" : "Empty Ability Slot",
+                        isRu ? "СЛОТ СИСТЕМЫ УМЕНИЙ" : "ABILITY BAY",
+                        isRu ? "Нажмите ЛКМ, чтобы активировать бортовое умение." : "Click to equip an available combat ability.",
+                        MenuTheme.StatsFrameOutline,
+                        rt));
+                    AddEventTrigger(trig, EventTriggerType.PointerExit, HideTooltip);
+                }
+            }
+        }
+    }
+
+    private static void UnlockFirstAvailableAbility(CombatSpellAndVfxController spellCtrl)
+    {
+        if (spellCtrl == null) return;
+        for (int i = 0; i < 5; i++)
+        {
+            var id = (CombatSpellAndVfxController.SpellId)i;
+            if (spellCtrl.GetSpellRank(id) <= 0)
+            {
+                spellCtrl.UpgradeSpell(id);
+                return;
+            }
+        }
+    }
+
+    private static void CycleOrReplaceAbility(CombatSpellAndVfxController spellCtrl, CombatSpellAndVfxController.SpellId currentId)
+    {
+        if (spellCtrl == null) return;
+        int cur = (int)currentId;
+        for (int step = 1; step <= 5; step++)
+        {
+            var candidate = (CombatSpellAndVfxController.SpellId)((cur + step) % 5);
+            if (spellCtrl.GetSpellRank(candidate) <= 0)
+            {
+                spellCtrl.RemoveSpell(currentId);
+                spellCtrl.UpgradeSpell(candidate);
+                return;
+            }
+        }
+    }
+
+    private void ShowCustomAbilityTooltip(string title, string sub, string desc, Color borderCol, RectTransform sourceRect)
+    {
+        Transform panel = rootRect != null ? rootRect.Find("Panel") : null;
+        EnsureTooltip(panel != null ? panel : transform);
+        if (tooltipRect == null) return;
+
+        NormalizeTooltipLayout();
+        tooltipRect.gameObject.SetActive(true);
+        tooltipRect.SetAsLastSibling();
+
+        Outline outline = tooltipRect.GetComponent<Outline>();
+        if (outline != null) outline.effectColor = borderCol;
+        if (tooltipIcon != null) tooltipIcon.enabled = false;
+        if (tooltipTitleText != null)
+        {
+            tooltipTitleText.text = title;
+            tooltipTitleText.color = borderCol;
+        }
+        if (tooltipRarityText != null)
+        {
+            tooltipRarityText.text = sub;
+            tooltipRarityText.color = MenuTheme.GoldAccentColor;
+        }
+        if (tooltipStatsText != null)
+        {
+            tooltipStatsText.text = desc;
+        }
+        PositionTooltip(sourceRect);
+    }
+
+    private void RefreshInventoryMultiSlotSpans(ShipEquipmentState state)
+    {
+        if (inventoryContainer == null) return;
+        Transform invFrame = inventoryContainer.parent;
+        if (invFrame == null) return;
+
+        Transform overlayTf = invFrame.Find("MultiSlotSpansOverlay");
+        if (overlayTf != null)
+        {
+            for (int c = overlayTf.childCount - 1; c >= 0; c--)
+            {
+                GameObject old = overlayTf.GetChild(c).gameObject;
+                old.SetActive(false);
+                Destroy(old);
+            }
+        }
+
+        if (state == null || state.OwnedWeapons == null) return;
+
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(inventoryContainer);
+
+        bool createdAny = false;
+        List<int> coveredCells = new List<int>(6);
+        int limit = Mathf.Min(state.OwnedWeapons.Count, inventorySlots.Count);
+        for (int i = 0; i < limit; i++)
+        {
+            WeaponDataSO w = state.OwnedWeapons[i];
+            if (w == null || w.TotalSlotCount <= 1) continue;
+
+            if (overlayTf == null)
+            {
+                GameObject ovGo = new GameObject("MultiSlotSpansOverlay", typeof(RectTransform));
+                ovGo.transform.SetParent(invFrame, false);
+                RectTransform ovRt = ovGo.GetComponent<RectTransform>();
+                ovRt.anchorMin = inventoryContainer.anchorMin;
+                ovRt.anchorMax = inventoryContainer.anchorMax;
+                ovRt.offsetMin = inventoryContainer.offsetMin;
+                ovRt.offsetMax = inventoryContainer.offsetMax;
+                overlayTf = ovGo.transform;
+            }
+            overlayTf.SetAsLastSibling();
+
+            WeaponGridLayout.CollectInventoryRectIndices(i, w.SlotWidth, w.SlotHeight, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows, coveredCells);
+            if (coveredCells.Count == 0) continue;
+
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            bool hasBounds = false;
+            for (int c = 0; c < coveredCells.Count; c++)
+            {
+                int idx = coveredCells[c];
+                if (idx < 0 || idx >= inventorySlots.Count) continue;
+                RectTransform cellRt = inventorySlots[idx]?.RectTransform;
+                if (cellRt == null) continue;
+                float cMinX = cellRt.anchoredPosition.x - cellRt.rect.width * cellRt.pivot.x;
+                float cMaxX = cellRt.anchoredPosition.x + cellRt.rect.width * (1f - cellRt.pivot.x);
+                float cMaxY = cellRt.anchoredPosition.y + cellRt.rect.height * (1f - cellRt.pivot.y);
+                float cMinY = cellRt.anchoredPosition.y - cellRt.rect.height * cellRt.pivot.y;
+                if (!hasBounds) { minX = cMinX; maxX = cMaxX; minY = cMinY; maxY = cMaxY; hasBounds = true; }
+                else { minX = Mathf.Min(minX, cMinX); maxX = Mathf.Max(maxX, cMaxX); minY = Mathf.Min(minY, cMinY); maxY = Mathf.Max(maxY, cMaxY); }
+            }
+
+            if (hasBounds)
+            {
+                Color accent = ResolveWeaponSlotTint(w);
+                GameObject card = new GameObject($"InvSpan_{i}_{w.SlotWidth}x{w.SlotHeight}", typeof(RectTransform), typeof(Image));
+                card.transform.SetParent(overlayTf, false);
+                RectTransform cardRt = card.GetComponent<RectTransform>();
+                cardRt.anchorMin = new Vector2(0f, 1f);
+                cardRt.anchorMax = new Vector2(0f, 1f);
+                cardRt.pivot = new Vector2(0f, 1f);
+                cardRt.anchoredPosition = new Vector2(minX, maxY);
+                cardRt.sizeDelta = new Vector2(Mathf.Max(44f, maxX - minX), Mathf.Max(44f, maxY - minY));
+
+                Image bg = card.GetComponent<Image>();
+                bg.color = Color.Lerp(new Color(0.08f, 0.16f, 0.25f, 0.96f), accent, 0.28f);
+                bg.raycastTarget = false;
+                MenuTheme.EnsureBorder(card, accent, 1.8f);
+
+                if (w.icon != null)
+                {
+                    Image ico = CreateImage("SpanIcon", cardRt, Color.white);
+                    ico.sprite = w.icon;
+                    ico.preserveAspect = true;
+                    ico.raycastTarget = false;
+                    SetRect(ico.rectTransform, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
+                }
+
+                TMP_Text badge = CreateText("SpanBadge", cardRt, $"{w.SlotWidth}x{w.SlotHeight}", 10, FontStyle.Bold, MenuTheme.GoldAccentColor);
+                badge.alignment = TextAlignmentOptions.BottomRight;
+                SetRect(badge.rectTransform, Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-4f, -2f));
+                createdAny = true;
+            }
+        }
+
+        if (overlayTf != null) overlayTf.gameObject.SetActive(createdAny);
+    }
+
+    private void RefreshWeaponMultiSlotSpans(ShipEquipmentState state, int shipWeaponCapacity)
+    {
+        if (weaponsContainer == null)
+        {
+            return;
+        }
+
+        Transform weaponsFrame = weaponsContainer.parent;
+        if (weaponsFrame == null)
+        {
+            return;
+        }
+
+        Transform overlayTf = weaponsFrame.Find("MultiSlotSpansOverlay");
+        if (overlayTf != null)
+        {
+            for (int c = overlayTf.childCount - 1; c >= 0; c--)
+            {
+                GameObject oldSpan = overlayTf.GetChild(c).gameObject;
+                oldSpan.SetActive(false);
+                Destroy(oldSpan);
+            }
+        }
+
+        if (state == null || state.InstalledWeapons == null)
+        {
+            return;
+        }
+
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(weaponsContainer);
+
+        bool createdAny = false;
+        List<int> coveredCells = new List<int>(6);
+        int limit = Mathf.Min(state.InstalledWeapons.Count, Mathf.Min(shipWeaponCapacity, weaponSlots.Count));
+        for (int i = 0; i < limit; i++)
+        {
+            WeaponDataSO w = state.InstalledWeapons[i];
+            if (w == null || w.TotalSlotCount <= 1)
+            {
+                continue;
+            }
+
+            if (overlayTf == null)
+            {
+                GameObject ovGo = new GameObject("MultiSlotSpansOverlay", typeof(RectTransform));
+                ovGo.transform.SetParent(weaponsFrame, false);
+                RectTransform ovRt = ovGo.GetComponent<RectTransform>();
+                ovRt.anchorMin = weaponsContainer.anchorMin;
+                ovRt.anchorMax = weaponsContainer.anchorMax;
+                ovRt.offsetMin = weaponsContainer.offsetMin;
+                ovRt.offsetMax = weaponsContainer.offsetMax;
+                overlayTf = ovGo.transform;
+            }
+            overlayTf.SetAsLastSibling();
+
+            WeaponGridLayout.CollectOccupiedIndices(i, w, limit, coveredCells);
+            if (coveredCells.Count == 0) continue;
+
+            float minX = float.MaxValue;
+            float maxX = float.MinValue;
+            float minY = float.MaxValue;
+            float maxY = float.MinValue;
+            bool hasBounds = false;
+
+            for (int c = 0; c < coveredCells.Count; c++)
+            {
+                int idx = coveredCells[c];
+                if (idx < 0 || idx >= weaponSlots.Count) continue;
+                RectTransform cellRt = weaponSlots[idx]?.RectTransform;
+                if (cellRt == null) continue;
+
+                float cMinX = cellRt.anchoredPosition.x - cellRt.rect.width * cellRt.pivot.x;
+                float cMaxX = cellRt.anchoredPosition.x + cellRt.rect.width * (1f - cellRt.pivot.x);
+                float cMaxY = cellRt.anchoredPosition.y + cellRt.rect.height * (1f - cellRt.pivot.y);
+                float cMinY = cellRt.anchoredPosition.y - cellRt.rect.height * cellRt.pivot.y;
+
+                if (!hasBounds)
+                {
+                    minX = cMinX; maxX = cMaxX; minY = cMinY; maxY = cMaxY;
+                    hasBounds = true;
+                }
+                else
+                {
+                    if (cMinX < minX) minX = cMinX;
+                    if (cMaxX > maxX) maxX = cMaxX;
+                    if (cMinY < minY) minY = cMinY;
+                    if (cMaxY > maxY) maxY = cMaxY;
+                }
+            }
+
+            if (hasBounds)
+            {
+                Color rarityCol = GetRarityColor(w.rarity);
+                float width = Mathf.Max(36f, maxX - minX);
+                float height = Mathf.Max(36f, maxY - minY);
+
+                GameObject card = new GameObject($"MultiSpan_{i}_{w.SlotWidth}x{w.SlotHeight}", typeof(RectTransform), typeof(Image));
+                card.transform.SetParent(overlayTf, false);
+                RectTransform cardRt = card.GetComponent<RectTransform>();
+                cardRt.anchorMin = new Vector2(0f, 1f);
+                cardRt.anchorMax = new Vector2(0f, 1f);
+                cardRt.pivot = new Vector2(0f, 1f);
+                cardRt.anchoredPosition = new Vector2(minX, maxY);
+                cardRt.sizeDelta = new Vector2(width, height);
+
+                Image bg = card.GetComponent<Image>();
+                bg.color = Color.Lerp(new Color(0.08f, 0.16f, 0.25f, 0.96f), rarityCol, 0.30f);
+                bg.raycastTarget = false;
+                MenuTheme.EnsureBorder(card, rarityCol, 1.8f);
+
+                if (w.icon != null)
+                {
+                    Image ico = CreateImage("SpanIcon", cardRt, Color.white);
+                    ico.sprite = w.icon;
+                    ico.preserveAspect = true;
+                    ico.raycastTarget = false;
+                    SetRect(ico.rectTransform, Vector2.zero, Vector2.one, new Vector2(5f, 6f), new Vector2(-5f, -5f));
+                }
+
+                TMP_Text badge = CreateText("SpanBadge", cardRt, $"{w.SlotWidth}x{w.SlotHeight}", 9, FontStyle.Bold, MenuTheme.GoldAccentColor);
+                badge.alignment = TextAlignmentOptions.BottomRight;
+                SetRect(badge.rectTransform, Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-4f, -2f));
+                createdAny = true;
+            }
+        }
+
+        if (overlayTf != null)
+        {
+            overlayTf.gameObject.SetActive(createdAny);
+        }
+    }
+
+    private void SelectShipFromUi(int shipIndex)
+    {
+        if (sceneController == null)
+        {
+            return;
+        }
+
+        var ships = sceneController.GetAvailableShips();
+        if (ships != null && shipIndex >= 0 && shipIndex < ships.Count && !MetaProgressionService.IsShipUnlocked(ships[shipIndex]))
+        {
+            return;
+        }
+        sceneController.SelectShipFromUi(shipIndex);
+        Refresh(sceneController.CurrentEquipmentState);
+    }
+
+    /// <summary>Класс и краткое описание корабля под блоками Оружие/Модули.</summary>
+    private void RefreshShipDescription(ShipDataSO ship)
+    {
+        if (shipDescFrameObject != null)
+        {
+            shipDescFrameObject.SetActive(shipSelectionMode);
+        }
+
+        if (shipClassText != null)
+        {
+            shipClassText.text = ship != null ? BuildShipClassLabel(ship) : "КЛАСС КОРАБЛЯ";
+        }
+
+        if (shipDescriptionText != null)
+        {
+            shipDescriptionText.text = ship != null ? BuildShipDescription(ship) : "-";
+        }
+    }
+
+    private static string BuildShipClassLabel(ShipDataSO ship)
+    {
+        switch (ship.shipClass)
+        {
+            case ShipClass.Light: return "ЛЕГКИЙ КЛАСС";
+            case ShipClass.Heavy: return "ТЯЖЁЛЫЙ КЛАСС";
+            default: return "СРЕДНИЙ КЛАСС";
+        }
+    }
+
+    private static string BuildShipDescription(ShipDataSO ship)
+    {
+        string role = !string.IsNullOrWhiteSpace(ship.roleRu) ? ship.roleRu : ship.role;
+        string description = !string.IsNullOrWhiteSpace(ship.descriptionRu) ? ship.descriptionRu : ship.description;
+
+        System.Text.StringBuilder builder = new System.Text.StringBuilder(200);
+        if (!string.IsNullOrWhiteSpace(role))
+        {
+            builder.AppendLine(role);
+        }
+
+        int weaponFilled = ShipLoadoutSummaryView.CountNonNull(ship.startingWeapons);
+        int moduleFilled = ShipLoadoutSummaryView.CountNonNull(ship.startingModules);
+        string ability = ShipLoadoutSummaryView.GetAbilityLabel(ship, null);
+        string abilityRu = ship.shipAbility == ShipAbilityType.TeleportBehindTarget
+            ? "Телепорт"
+            : ship.shipAbility == ShipAbilityType.RepairAura
+                ? "Ремонтная аура"
+                : "Нет";
+
+        builder.Append("Оружие ").Append(weaponFilled).Append('/').Append(Mathf.Max(0, ship.weaponSlotCount))
+            .Append(" | Модули ").Append(moduleFilled).Append('/').Append(Mathf.Max(0, ship.moduleSlotCount))
+            .Append(" | Навык: ").Append(abilityRu)
+            .Append(" | Дрон: ").Append(ship.companionDroneEnabled ? "Да" : "Нет")
+            .AppendLine();
+
+        builder.Append("Скорость ").Append(ship.maxSpeed.ToString("0.0"))
+            .Append(" | Щит ").Append(Mathf.RoundToInt(ship.maxShield))
+            .Append(" | Броня ").Append(Mathf.RoundToInt(ship.maxArmor))
+            .Append(" | Корпус ").Append(Mathf.RoundToInt(ship.maxHull))
+            .AppendLine();
+
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            builder.Append(description);
+        }
+
+        return builder.ToString();
+    }
+
+    private void ShowShipTooltip(ShipDataSO ship, RectTransform sourceRect)
+    {
+        if (ship == null)
+        {
+            HideTooltip();
+            return;
+        }
+
+        EnsureTooltip(rootRect != null ? rootRect : transform);
+        if (tooltipRect == null)
+        {
+            return;
+        }
+
+        tooltipRect.gameObject.SetActive(true);
+        tooltipRect.SetAsLastSibling();
+
+        Outline outline = tooltipRect.GetComponent<Outline>();
+        if (outline != null)
+        {
+            outline.effectColor = ship.accentColor;
+        }
+
+        bool unlocked = MetaProgressionService.IsShipUnlocked(ship);
+        if (tooltipIcon != null)
+        {
+            tooltipIcon.sprite = ship.shipIcon;
+            tooltipIcon.color = !unlocked
+                ? new Color(0.28f, 0.30f, 0.35f, 0.6f)
+                : (ship.shipIcon != null ? Color.white : ship.accentColor);
+            tooltipIcon.enabled = true;
+        }
+
+        if (tooltipTitleText != null)
+        {
+            tooltipTitleText.text = ship.displayName;
+            tooltipTitleText.color = !unlocked ? new Color(0.62f, 0.66f, 0.72f, 1f) : ship.accentColor;
+        }
+
+        if (tooltipRarityText != null)
+        {
+            tooltipRarityText.text = !unlocked
+                ? (GameSettingsService.IsRussian ? "КОРПУС ЗАБЛОКИРОВАН" : "HULL LOCKED")
+                : (BuildShipClassLabel(ship) + "  |  " + (!string.IsNullOrWhiteSpace(ship.roleRu) ? ship.roleRu : ship.role));
+            tooltipRarityText.color = !unlocked ? MenuTheme.GoldAccentColor : new Color(0.82f, 0.92f, 1f);
+        }
+
+        if (tooltipStatsText != null)
+        {
+            tooltipStatsText.text = !unlocked
+                ? MetaProgressionService.GetUnlockQuestText(ship, GameSettingsService.IsRussian)
+                : BuildShipDescription(ship);
+        }
+
+        PositionTooltip(sourceRect);
     }
 
     private void EnsureUi()
@@ -258,6 +1477,13 @@ private RectTransform modulesContainer;
         hintText = FindText(panel, "Hint");
         closeButton = FindButton(panel, "CloseButton");
 
+        // Авторенная рамка описания корабля (класс + краткое описание) под блоками Оружие/Модули.
+        Transform shipDescFrame = panel.Find("ShipDescFrame");
+        shipDescFrameObject = shipDescFrame != null ? shipDescFrame.gameObject : null;
+        shipClassText = FindText(panel, "ShipDescFrame/ShipClassLabel");
+        shipDescriptionText = FindText(panel, "ShipDescFrame/ShipDescription");
+        inventoryFrameLabel = FindText(panel, "InventoryFrame/Label");
+
         if (weaponsContainer == null || modulesContainer == null || inventoryContainer == null)
         {
             return false;
@@ -271,7 +1497,132 @@ private RectTransform modulesContainer;
 
         EnsureTrashSlot(panel);
         EnsureTooltip(panel);
+        EnsureBackToStationButton(panel);
+        ApplyUnifiedEquipmentStyle(panel);
         return true;
+    }
+
+    private void EnsureBackToStationButton(Transform panel)
+    {
+        if (panel == null || backToStationButton != null)
+        {
+            return;
+        }
+
+        Transform existing = panel.Find("BackToStationButton");
+        if (existing != null)
+        {
+            backToStationButton = existing.GetComponent<Button>();
+        }
+        else
+        {
+            UiButtonView backView = MenuTheme.CreateButton(
+                panel,
+                "BackToStationButton",
+                "< НА СТАНЦИЮ",
+                new Vector2(0f, 1f),
+                new Vector2(96f, -24f),
+                new Vector2(150f, 30f),
+                null,
+                false,
+                12);
+            backToStationButton = backView.Rect.GetComponent<Button>();
+        }
+
+        if (backToStationButton != null)
+        {
+            backToStationButton.onClick.RemoveAllListeners();
+            backToStationButton.onClick.AddListener(ReturnToStationFromEquipment);
+            backToStationButton.gameObject.SetActive(false);
+        }
+
+        if (panel.Find("StationPortUpgradesButton") == null)
+        {
+            UiButtonView upgView = MenuTheme.CreateButton(
+                panel,
+                "StationPortUpgradesButton",
+                GameSettingsService.IsRussian ? "УЛУЧШЕНИЯ ПОРТА" : "PORT UPGRADES",
+                new Vector2(0f, 1f),
+                new Vector2(262f, -24f),
+                new Vector2(165f, 30f),
+                null,
+                true,
+                12);
+            MenuTheme.RebindClick(upgView, () =>
+            {
+                SetVisible(false);
+                sceneController?.OpenStationAndPortUpgradesFromUi();
+            });
+            upgView.Rect.gameObject.SetActive(false);
+        }
+    }
+
+    private void ReturnToStationFromEquipment()
+    {
+        Action callback = onBackToStation;
+        SetVisible(false);
+        callback?.Invoke();
+    }
+
+    private void ApplyUnifiedEquipmentStyle(Transform panel)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        Image panelBg = panel.GetComponent<Image>();
+        if (panelBg != null)
+        {
+            panelBg.color = MenuTheme.WindowBg;
+        }
+        MenuTheme.EnsureBorder(panel.gameObject, MenuTheme.WindowOutline, 1.6f);
+        MenuTheme.AttachPanelAnimation(panel.gameObject);
+
+        StyleFrameBorder(panel, "ShipFrame", MenuTheme.HeroFrameBg, MenuTheme.HeroFrameOutline);
+        StyleFrameBorder(panel, "WeaponsFrame", MenuTheme.PrimaryFrameBg, MenuTheme.AccentFrameOutline);
+        StyleFrameBorder(panel, "ModulesFrame", MenuTheme.PrimaryFrameBg, MenuTheme.PrimaryFrameOutline);
+        StyleFrameBorder(panel, "StatsFrame", MenuTheme.StatsFrameBg, MenuTheme.StatsFrameOutline);
+        StyleFrameBorder(panel, "InventoryFrame", MenuTheme.PrimaryFrameBg, MenuTheme.DangerFrameOutline);
+        StyleFrameBorder(panel, "ShipDescFrame", MenuTheme.StatsFrameBg, MenuTheme.StatsFrameOutline);
+
+        if (closeButton != null)
+        {
+            Image closeBg = closeButton.GetComponent<Image>();
+            if (closeBg != null)
+            {
+                closeBg.color = MenuTheme.ButtonBg;
+            }
+            MenuTheme.ConfigureButtonStyle(closeButton, closeBg);
+            MenuTheme.EnsureBorder(closeButton.gameObject, MenuTheme.ButtonOutline, 1.3f);
+            MenuTheme.EnsureButtonAnimator(closeButton.gameObject);
+        }
+
+        TMP_Text[] allTexts = panel.GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < allTexts.Length; i++)
+        {
+            if (allTexts[i] != null)
+            {
+                bool isHeader = allTexts[i].fontSize >= 16f && (allTexts[i].fontStyle & FontStyles.Bold) != 0;
+                MenuTheme.ApplyTextStyle(allTexts[i], isHeader);
+            }
+        }
+    }
+
+    private static void StyleFrameBorder(Transform panel, string frameName, Color bgColor, Color borderColor)
+    {
+        Transform frame = panel.Find(frameName);
+        if (frame == null)
+        {
+            return;
+        }
+
+        Image img = frame.GetComponent<Image>();
+        if (img != null)
+        {
+            img.color = bgColor;
+        }
+        MenuTheme.EnsureBorder(frame.gameObject, borderColor, 1.35f);
     }
 
     private void BuildFallbackUi(Transform parent)
@@ -345,6 +1696,7 @@ private RectTransform modulesContainer;
         if (shipPortraitImage != null)
         {
             shipPortraitImage.sprite = ship != null ? ship.shipIcon : null;
+            shipPortraitImage.preserveAspect = true;
             shipPortraitImage.color = ship != null && ship.shipIcon != null ? Color.white : new Color(0.12f, 0.15f, 0.18f, 1f);
         }
 
@@ -482,7 +1834,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
 
         RectTransform fallbackContainer = null;
         int globalIndex = 0;
-        for (int containerIndex = 0; containerIndex < containers.Length && globalIndex < targetCount; containerIndex++)
+        for (int containerIndex = 0; containerIndex < containers.Length; containerIndex++)
         {
             RectTransform container = containers[containerIndex];
             if (container == null)
@@ -491,11 +1843,20 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             }
 
             fallbackContainer = container;
-            for (int i = 0; i < container.childCount && globalIndex < targetCount; i++)
+            for (int i = 0; i < container.childCount; i++)
             {
                 Transform existing = container.GetChild(i);
-                slots.Add(CreateOrBindSlot(container, existing, prefix + "_" + (globalIndex + 1)));
-                globalIndex++;
+                bool shouldShow = globalIndex < targetCount;
+                if (existing != null)
+                {
+                    existing.gameObject.SetActive(shouldShow);
+                }
+
+                if (shouldShow)
+                {
+                    slots.Add(CreateOrBindSlot(container, existing, prefix + "_" + (globalIndex + 1)));
+                    globalIndex++;
+                }
             }
         }
 
@@ -596,14 +1957,36 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             trashSlotRect.anchorMin = new Vector2(1f, 0f);
             trashSlotRect.anchorMax = new Vector2(1f, 0f);
             trashSlotRect.pivot = new Vector2(1f, 0f);
-            trashSlotRect.sizeDelta = new Vector2(96f, 42f);
-            trashSlotRect.anchoredPosition = new Vector2(-18f, 52f);
+            trashSlotRect.sizeDelta = new Vector2(104f, 46f);
+            trashSlotRect.anchoredPosition = new Vector2(-22f, 12f);
             trashSlotImage = trashObject.GetComponent<Image>();
-            AddOutline(trashObject, new Color(0.95f, 0.28f, 0.22f, 1f));
+            MenuTheme.EnsureBorder(trashObject, MenuTheme.DangerButtonOutline, 1.3f);
 
-            trashSlotLabel = CreateText("Label", trashObject.transform, "МУСОР", 12, FontStyle.Bold, new Color(1f, 0.84f, 0.78f));
+            trashSlotLabel = CreateText("Label", trashObject.transform, "МУСОР", 12, FontStyle.Bold, MenuTheme.TitleColor);
             trashSlotLabel.alignment = TextAlignmentOptions.Center;
             Stretch(trashSlotLabel.rectTransform);
+        }
+
+        if (trashSlotRect != null)
+        {
+            trashSlotRect.anchorMin = new Vector2(1f, 0f);
+            trashSlotRect.anchorMax = new Vector2(1f, 0f);
+            trashSlotRect.pivot = new Vector2(1f, 0f);
+            trashSlotRect.sizeDelta = new Vector2(96f, 38f);
+            trashSlotRect.anchoredPosition = new Vector2(-20f, 10f);
+            MenuTheme.EnsureBorder(trashSlotRect.gameObject, MenuTheme.DangerButtonOutline, 1.3f);
+
+            for (int i = 0; i < trashSlotRect.childCount; i++)
+            {
+                Transform ch = trashSlotRect.GetChild(i);
+                if (ch.name == "_Border") continue;
+                Image childImg = ch.GetComponent<Image>();
+                if (childImg != null)
+                {
+                    childImg.preserveAspect = true;
+                    MenuTheme.Stretch(childImg.rectTransform, new Vector2(6f, 4f), new Vector2(-6f, -4f));
+                }
+            }
         }
 
         if (trashSlotImage == null)
@@ -663,9 +2046,27 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
     {
         draggedWeaponSlotIndex = slotIndex;
         draggedOwnedModuleIndex = -1;
+        draggedOwnedWeaponIndex = -1;
         draggedInstalledModuleIndex = -1;
         draggedItemKind = DraggedItemKind.Weapon;
         draggedIcon = GetInstalledWeapon(slotIndex)?.icon;
+        HideTooltip();
+        EnsureDragGhost();
+        ShowDragGhost(draggedIcon);
+        SetTrashHighlight(true);
+    }
+
+    private void BeginDragOwnedWeapon(int ownedWeaponRootIndex)
+    {
+        draggedWeaponSlotIndex = -1;
+        draggedOwnedModuleIndex = -1;
+        draggedOwnedWeaponIndex = ownedWeaponRootIndex;
+        draggedInstalledModuleIndex = -1;
+        draggedItemKind = DraggedItemKind.OwnedWeapon;
+        var state = sceneController != null ? sceneController.CurrentEquipmentState : null;
+        draggedIcon = state != null && ownedWeaponRootIndex >= 0 && ownedWeaponRootIndex < state.OwnedWeapons.Count
+            ? state.OwnedWeapons[ownedWeaponRootIndex]?.icon
+            : null;
         HideTooltip();
         EnsureDragGhost();
         ShowDragGhost(draggedIcon);
@@ -680,10 +2081,28 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
 
     private void TryDropOnWeaponSlot(int slotIndex)
     {
-        bool changed = draggedItemKind == DraggedItemKind.Weapon &&
-            sceneController != null &&
-            sceneController.TrySwapInstalledWeapons(draggedWeaponSlotIndex, slotIndex);
+        bool changed = false;
+        if (sceneController != null)
+        {
+            if (draggedItemKind == DraggedItemKind.Weapon && !IsWeaponSlotBlockedByOtherMultiSlot(slotIndex, draggedWeaponSlotIndex))
+            {
+                changed = sceneController.TrySwapInstalledWeapons(draggedWeaponSlotIndex, slotIndex);
+            }
+            else if (draggedItemKind == DraggedItemKind.OwnedWeapon)
+            {
+                changed = sceneController.TryEquipOwnedWeapon(draggedOwnedWeaponIndex, slotIndex);
+            }
+        }
         FinishDrop(changed);
+    }
+
+    private bool IsWeaponSlotBlockedByOtherMultiSlot(int slotIndex, int ignoreRoot)
+    {
+        ShipEquipmentState state = sceneController != null ? sceneController.CurrentEquipmentState : null;
+        if (state == null || state.InstalledWeapons == null || slotIndex < 0 || slotIndex >= state.InstalledWeapons.Count) return false;
+        int[] owners = new int[state.InstalledWeapons.Count];
+        WeaponGridLayout.BuildSlotOccupancyMap(state.InstalledWeapons, state.InstalledWeapons.Count, owners);
+        return owners[slotIndex] >= 0 && owners[slotIndex] != slotIndex && owners[slotIndex] != ignoreRoot;
     }
 
     private void TryDropOnModuleSlot(int slotIndex)
@@ -717,6 +2136,14 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             {
                 changed = sceneController.TryUnequipModuleToInventory(draggedInstalledModuleIndex, ownedIndex);
             }
+            else if (draggedItemKind == DraggedItemKind.Weapon)
+            {
+                changed = sceneController.TryUnequipWeaponToInventory(draggedWeaponSlotIndex, ownedIndex);
+            }
+            else if (draggedItemKind == DraggedItemKind.OwnedWeapon)
+            {
+                changed = sceneController.TryMoveOwnedWeapon(draggedOwnedWeaponIndex, ownedIndex);
+            }
         }
 
         FinishDrop(changed);
@@ -738,6 +2165,10 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
         {
             destroyed = sceneController != null && sceneController.TryDestroyInstalledWeapon(draggedWeaponSlotIndex);
         }
+        else if (draggedOwnedWeaponIndex >= 0)
+        {
+            destroyed = sceneController != null && sceneController.TryDestroyOwnedWeapon(draggedOwnedWeaponIndex);
+        }
         else if (draggedOwnedModuleIndex >= 0)
         {
             destroyed = sceneController != null && sceneController.TryDestroyOwnedModule(draggedOwnedModuleIndex);
@@ -758,6 +2189,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
     {
         draggedWeaponSlotIndex = -1;
         draggedOwnedModuleIndex = -1;
+        draggedOwnedWeaponIndex = -1;
         draggedInstalledModuleIndex = -1;
         draggedItemKind = DraggedItemKind.None;
         draggedIcon = null;
@@ -978,7 +2410,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             tooltipTitleText.gameObject.SetActive(true);
             tooltipTitleText.raycastTarget = false;
             tooltipTitleText.textWrappingMode = TextWrappingModes.NoWrap;
-            tooltipTitleText.overflowMode = TextOverflowModes.Ellipsis;
+            tooltipTitleText.overflowMode = TextOverflowModes.Truncate;
             SetRect(tooltipTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -36f), new Vector2(-12f, -12f));
         }
 
@@ -987,7 +2419,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             tooltipRarityText.gameObject.SetActive(true);
             tooltipRarityText.raycastTarget = false;
             tooltipRarityText.textWrappingMode = TextWrappingModes.NoWrap;
-            tooltipRarityText.overflowMode = TextOverflowModes.Ellipsis;
+            tooltipRarityText.overflowMode = TextOverflowModes.Truncate;
             SetRect(tooltipRarityText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(84f, -62f), new Vector2(-12f, -38f));
         }
 
@@ -998,6 +2430,25 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             tooltipStatsText.textWrappingMode = TextWrappingModes.Normal;
             tooltipStatsText.overflowMode = TextOverflowModes.Overflow;
             SetRect(tooltipStatsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 12f), new Vector2(-12f, -82f));
+        }
+
+        // Скрываем любые лишние дочерние Image-заглушки (например, старый белый квадрат сравнения)
+        for (int c = 0; c < tooltipRect.childCount; c++)
+        {
+            Transform child = tooltipRect.GetChild(c);
+            if (child == null) continue;
+            if (tooltipIcon != null && child == tooltipIcon.transform) continue;
+            if (child.name == "UIRectBorder" || child.name.Contains("Border")) continue;
+            if (child.name.StartsWith("Compare"))
+            {
+                child.gameObject.SetActive(false);
+                continue;
+            }
+            Image extraImg = child.GetComponent<Image>();
+            if (extraImg != null && extraImg.sprite == null && extraImg.color.r > 0.85f && extraImg.color.g > 0.85f)
+            {
+                child.gameObject.SetActive(false);
+            }
         }
     }
 
@@ -1016,6 +2467,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
         }
 
         Color rarityColor = GetRarityColor(module.rarity);
+        NormalizeTooltipLayout();
         tooltipRect.gameObject.SetActive(true);
         tooltipRect.SetAsLastSibling();
 
@@ -1067,6 +2519,7 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
         }
 
         Color weaponColor = GetRarityColor(weapon.rarity);
+        NormalizeTooltipLayout();
         tooltipRect.gameObject.SetActive(true);
         tooltipRect.SetAsLastSibling();
 
@@ -1085,7 +2538,9 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
 
         if (tooltipTitleText != null)
         {
-            tooltipTitleText.text = string.IsNullOrWhiteSpace(weapon.name) ? "Weapon" : weapon.name;
+            string rawWeaponName = string.IsNullOrWhiteSpace(weapon.name) ? "Weapon" : weapon.name;
+            if (rawWeaponName == "Weapon_HeavyTorpedo") rawWeaponName = "Тяжёлая торпеда";
+            tooltipTitleText.text = SpaceCombatLocalizationService.TranslateDisplayName(rawWeaponName, GameSettingsService.IsRussian);
             tooltipTitleText.color = weaponColor;
         }
 
@@ -1113,36 +2568,17 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
 
     private void PositionTooltip(RectTransform sourceRect)
     {
-        if (tooltipRect == null || sourceRect == null)
+        if (tooltipRect != null)
         {
-            return;
+            MenuTheme.EnsureBorder(tooltipRect.gameObject, MenuTheme.AccentFrameOutline, 1.3f);
+            if (tooltipBackground != null) tooltipBackground.color = new Color(0.03f, 0.06f, 0.10f, 0.97f);
+            TMP_Text[] texts = tooltipRect.GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i] != null) MenuTheme.ApplyTextStyle(texts[i]);
+            }
         }
-
-        RectTransform parentRect = tooltipRect.parent as RectTransform;
-        if (parentRect == null)
-        {
-            return;
-        }
-
-        Canvas canvas = parentRect.GetComponentInParent<Canvas>();
-        Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-        Vector3[] corners = new Vector3[4];
-        sourceRect.GetWorldCorners(corners);
-        Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, screenPoint, camera, out Vector2 localPoint))
-        {
-            return;
-        }
-
-        Rect parentBounds = parentRect.rect;
-        Vector2 topLeft = new Vector2(parentBounds.xMin, parentBounds.yMax);
-        Vector2 anchoredPosition = localPoint - topLeft + new Vector2(16f, -8f);
-        Vector2 size = tooltipRect.sizeDelta;
-        float maxX = Mathf.Max(8f, parentBounds.width - size.x - 8f);
-        float minY = Mathf.Min(-8f, -parentBounds.height + size.y + 8f);
-        anchoredPosition.x = Mathf.Clamp(anchoredPosition.x, 8f, maxX);
-        anchoredPosition.y = Mathf.Clamp(anchoredPosition.y, minY, -8f);
-        tooltipRect.anchoredPosition = anchoredPosition;
+        MenuTheme.PositionTooltipSmart(tooltipRect, sourceRect, 12f);
     }
 
 private static string BuildModuleBonusText(ModuleDataSO module)
@@ -1202,6 +2638,11 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
         if (weapon.fireMode == FireMode.Missile && weapon.missileExplosionRadius > 0f)
         {
             builder.Append("Радиус взрыва: ").Append(weapon.missileExplosionRadius.ToString("0.#")).AppendLine();
+        }
+        if (weapon.TotalSlotCount > 1)
+        {
+            builder.Append("Размер: ").Append(weapon.SlotWidth).Append('x').Append(weapon.SlotHeight)
+                .Append(" (").Append(weapon.TotalSlotCount).AppendLine(" яч.)");
         }
 
         return builder.ToString();
@@ -1312,6 +2753,7 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
         text.color = color;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Ellipsis;
+        MenuTheme.ApplyTextStyle(text, fontStyle == FontStyle.Bold && size >= 16);
         text.raycastTarget = false;
         return text;
     }
@@ -1365,9 +2807,7 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
 
     private static void AddOutline(GameObject target, Color color)
     {
-        Outline outline = target.AddComponent<Outline>();
-        outline.effectColor = color;
-        outline.effectDistance = new Vector2(1f, -1f);
+        MenuTheme.EnsureBorder(target, color, 1.25f);
     }
 
     private static void AddEventTrigger(EventTrigger trigger, EventTriggerType type, UnityEngine.Events.UnityAction action)
@@ -1477,6 +2917,84 @@ private static void AppendModuleBonus(System.Text.StringBuilder builder, float v
             this.eventTrigger = eventTrigger;
         }
 
+public void BindLockedSlot()
+        {
+            if (background != null)
+            {
+                background.color = new Color(0.03f, 0.05f, 0.07f, 0.45f);
+            }
+            if (icon != null)
+            {
+                icon.gameObject.SetActive(false);
+                icon.enabled = false;
+            }
+            if (label != null)
+            {
+                label.gameObject.SetActive(true);
+                label.text = "—";
+                label.fontSize = 11f;
+                label.alignment = TextAlignmentOptions.Center;
+                label.color = new Color(0.35f, 0.42f, 0.48f, 0.35f);
+            }
+            if (button != null)
+            {
+                button.onClick.RemoveAllListeners();
+                button.interactable = false;
+            }
+            if (eventTrigger != null)
+            {
+                eventTrigger.triggers.Clear();
+            }
+        }
+
+        public void BindMultiSlotContinuation(
+            Sprite itemIcon,
+            string badgeText,
+            UnityEngine.Events.UnityAction onPointerEnter,
+            UnityEngine.Events.UnityAction onPointerExit,
+            UnityEngine.Events.UnityAction onBeginDrag,
+            UnityEngine.Events.UnityAction<BaseEventData> onDrag,
+            UnityEngine.Events.UnityAction onEndDrag,
+            Color rarityTint)
+        {
+            if (background != null)
+            {
+                Color baseColor = new Color(0.10f, 0.19f, 0.28f, 0.96f);
+                background.color = Color.Lerp(baseColor, rarityTint, 0.36f);
+            }
+            if (icon != null)
+            {
+                icon.gameObject.SetActive(itemIcon != null);
+                icon.sprite = itemIcon;
+                icon.enabled = itemIcon != null;
+                icon.color = new Color(1f, 1f, 1f, 0.28f);
+                icon.raycastTarget = false;
+            }
+            if (label != null)
+            {
+                label.gameObject.SetActive(true);
+                label.alignment = TextAlignmentOptions.BottomRight;
+                label.text = badgeText ?? "4x";
+                label.fontSize = 9f;
+                label.color = MenuTheme.GoldAccentColor;
+                label.raycastTarget = false;
+            }
+            if (button != null)
+            {
+                button.onClick.RemoveAllListeners();
+                button.interactable = true;
+            }
+            if (eventTrigger != null)
+            {
+                eventTrigger.triggers.Clear();
+                if (onPointerEnter != null) AddEventTrigger(eventTrigger, EventTriggerType.PointerEnter, onPointerEnter);
+                if (onPointerExit != null) AddEventTrigger(eventTrigger, EventTriggerType.PointerExit, onPointerExit);
+                if (onBeginDrag != null) AddEventTrigger(eventTrigger, EventTriggerType.BeginDrag, onBeginDrag);
+                if (onDrag != null) AddEventTrigger(eventTrigger, EventTriggerType.Drag, onDrag);
+                if (onEndDrag != null) AddEventTrigger(eventTrigger, EventTriggerType.EndDrag, onEndDrag);
+            }
+        }
+
 public void Bind(
             bool hasItem,
             Sprite itemIcon,
@@ -1493,7 +3011,7 @@ public void Bind(
         {
             bool isWeaponSlot = rectTransform != null && rectTransform.name.StartsWith("WeaponSlot", StringComparison.OrdinalIgnoreCase);
             bool isInventorySlot = rectTransform != null && rectTransform.name.StartsWith("InventorySlot", StringComparison.OrdinalIgnoreCase);
-            string placeholderLabel = isWeaponSlot ? "●" : (isInventorySlot ? "?" : "■");
+            string placeholderLabel = string.Empty;
             Color placeholderColor = isWeaponSlot
                 ? new Color(0.45f, 0.82f, 1f, 0.42f)
                 : new Color(0.58f, 0.92f, 0.78f, 0.42f);

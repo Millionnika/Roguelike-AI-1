@@ -16,10 +16,10 @@ public sealed class CombatLogPresenter : MonoBehaviour
     private const string SuccessColor = "#7FE7A0";
     private const string NeutralColor = "#C7D5E0";
 
-    private static readonly Color FilterActiveColor = new Color(0.12f, 0.34f, 0.18f, 0.92f);
-    private static readonly Color FilterInactiveColor = new Color(0.08f, 0.14f, 0.2f, 0.6f);
-    private static readonly Color FilterActiveTextColor = new Color(0.88f, 1f, 0.9f, 1f);
-    private static readonly Color FilterInactiveTextColor = new Color(0.72f, 0.84f, 0.94f, 1f);
+    private static readonly Color FilterActiveColor = new Color(0.12f, 0.34f, 0.48f, 0.96f);
+    private static readonly Color FilterInactiveColor = new Color(0.06f, 0.12f, 0.18f, 0.85f);
+    private static readonly Color FilterActiveTextColor = new Color(0.94f, 0.98f, 1f, 1f);
+    private static readonly Color FilterInactiveTextColor = new Color(0.66f, 0.78f, 0.88f, 1f);
 
     private enum CombatLogFilter
     {
@@ -119,6 +119,10 @@ public sealed class CombatLogPresenter : MonoBehaviour
 
         EnsureToggleButton();
         ConfigureScrollRect();
+        if (panelRect != null) MenuTheme.EnsureBorder(panelRect.gameObject, MenuTheme.WindowOutline, 1.3f);
+        if (titleText != null) { titleText.color = MenuTheme.TitleColor; MenuTheme.ApplyTextStyle(titleText, true); }
+        if (logText != null) { logText.lineSpacing = 4f; MenuTheme.ApplyTextStyle(logText); }
+        if (scrollRect != null && scrollRect.transform is RectTransform srt && srt.parent == panelRect) { srt.offsetMax = new Vector2(srt.offsetMax.x, -62f); }
         isCollapsed = false;
         ApplyExpandedState(true);
         Refresh();
@@ -291,7 +295,11 @@ public sealed class CombatLogPresenter : MonoBehaviour
             {
                 binding.Label.color = active ? FilterActiveTextColor : FilterInactiveTextColor;
                 binding.Label.fontStyle = active ? FontStyles.Bold : FontStyles.Normal;
+                binding.Label.fontSize = 11f;
+                binding.Label.fontStyle = FontStyles.Normal;
+                MenuTheme.ApplyTextStyle(binding.Label);
             }
+            MenuTheme.EnsureBorder(binding.Button.gameObject, active ? MenuTheme.AccentFrameOutline : MenuTheme.StatsFrameOutline, 1.1f);
         }
     }
 
@@ -339,11 +347,13 @@ public sealed class CombatLogPresenter : MonoBehaviour
         buttonRect.anchoredPosition = new Vector2(-8f, -8f);
 
         Image buttonBackground = buttonObject.GetComponent<Image>();
-        buttonBackground.color = new Color(0.08f, 0.14f, 0.2f, 0.95f);
+        buttonBackground.color = MenuTheme.ButtonBg;
         buttonBackground.raycastTarget = true;
+        MenuTheme.EnsureBorder(buttonObject, MenuTheme.ButtonOutline, 1.15f);
+        MenuTheme.EnsureButtonAnimator(buttonObject);
 
         toggleButton = buttonObject.GetComponent<Button>();
-        toggleButton.transition = Selectable.Transition.ColorTint;
+        MenuTheme.ConfigureButtonStyle(toggleButton, buttonBackground);
 
         GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         labelObject.transform.SetParent(buttonObject.transform, false);
@@ -373,6 +383,16 @@ public sealed class CombatLogPresenter : MonoBehaviour
         toggleButton.onClick.RemoveListener(ToggleCollapsed);
         toggleButton.onClick.AddListener(ToggleCollapsed);
         UpdateToggleButtonLabel();
+        RefreshLanguageHeader();
+
+        for (int i = 0; i < filterBindings.Count; i++)
+        {
+            FilterBinding binding = filterBindings[i];
+            if (binding != null && binding.Button != null)
+            {
+                binding.Button.gameObject.SetActive(!isCollapsed);
+            }
+        }
     }
 
     private void ApplyExpandedState(bool expanded)
@@ -382,6 +402,14 @@ public sealed class CombatLogPresenter : MonoBehaviour
             Vector2 size = panelRect.sizeDelta;
             size.y = expanded ? expandedHeight : collapsedHeight;
             panelRect.sizeDelta = size;
+
+            Transform gateHint = panelRect.parent != null ? panelRect.parent.Find("GateHint") : null;
+            if (gateHint is RectTransform gateRt)
+            {
+                float logTopY = panelRect.anchoredPosition.y + size.y * (1f - panelRect.pivot.y);
+                float gateHalfOrFull = gateRt.sizeDelta.y * gateRt.pivot.y;
+                gateRt.anchoredPosition = new Vector2(gateRt.anchoredPosition.x, logTopY + 10f + gateHalfOrFull);
+            }
         }
 
         if (scrollRect != null)
@@ -404,21 +432,20 @@ public sealed class CombatLogPresenter : MonoBehaviour
             contentRect.gameObject.SetActive(expanded);
         }
 
-        if (panelBackground != null)
-        {
-            panelBackground.color = expanded
-                ? new Color(0.05f, 0.12f, 0.18f, 0.92f)
-                : new Color(0.05f, 0.12f, 0.18f, 0.86f);
-        }
-
-        if (panelOutline != null)
-        {
-            panelOutline.effectColor = expanded
-                ? new Color(0.34f, 0.62f, 0.84f, 0.9f)
-                : new Color(0.34f, 0.62f, 0.84f, 0.72f);
-        }
+        if (panelBackground != null) panelBackground.color = MenuTheme.WindowBg;
+        if (panelRect != null) MenuTheme.EnsureBorder(panelRect.gameObject, expanded ? MenuTheme.WindowOutline : MenuTheme.StatsFrameOutline, 1.3f);
 
         UpdateToggleButtonLabel();
+        RefreshLanguageHeader();
+
+        for (int i = 0; i < filterBindings.Count; i++)
+        {
+            FilterBinding binding = filterBindings[i];
+            if (binding != null && binding.Button != null)
+            {
+                binding.Button.gameObject.SetActive(!isCollapsed);
+            }
+        }
 
         if (toggleButton != null)
         {
@@ -429,6 +456,40 @@ public sealed class CombatLogPresenter : MonoBehaviour
         if (expanded)
         {
             Refresh();
+        }
+    }
+
+    private void RefreshLanguageHeader()
+    {
+        bool isRu = GameSettingsService.IsRussian;
+        if (panelRect != null)
+        {
+            Transform labelTf = panelRect.Find("Label");
+            if (labelTf != null && labelTf.GetComponent<TMP_Text>() is TMP_Text header)
+            {
+                header.text = isRu ? "ЖУРНАЛ БОЯ" : "COMBAT LOG";
+            }
+        }
+
+        for (int i = 0; i < filterBindings.Count; i++)
+        {
+            FilterBinding binding = filterBindings[i];
+            if (binding == null || binding.Label == null) continue;
+            switch (binding.Filter)
+            {
+                case CombatLogFilter.All:
+                    binding.Label.text = isRu ? "Все" : "All";
+                    break;
+                case CombatLogFilter.OutgoingDamage:
+                    binding.Label.text = isRu ? "Исх. урон" : "Out";
+                    break;
+                case CombatLogFilter.IncomingDamage:
+                    binding.Label.text = isRu ? "Вх. урон" : "In";
+                    break;
+                case CombatLogFilter.System:
+                    binding.Label.text = isRu ? "Сист." : "Sys";
+                    break;
+            }
         }
     }
 

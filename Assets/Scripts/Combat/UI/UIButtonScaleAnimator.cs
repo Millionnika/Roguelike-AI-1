@@ -19,9 +19,17 @@ public sealed class UIButtonScaleAnimator : MonoBehaviour, IPointerEnterHandler,
     [SerializeField] private Color pressedTint = new Color(0.72f, 0.12f, 0.12f, 1f);
     [SerializeField, Min(1f)] private float tintLerpSpeed = 18f;
 
+    [SerializeField] private bool highlightOutlineOnHover = true;
+    [SerializeField, Range(0f, 1f)] private float outlineHoverBoost = 0.45f;
+
     private UnityEngine.UI.Graphic cachedGraphic;
+    private UnityEngine.UI.Outline cachedOutline;
+    private UIRectBorder cachedBorder;
     private Color authoredBaseColor = Color.white;
-private bool pressed;
+    private Color authoredOutlineColor = Color.white;
+    private bool hasOutline;
+    private bool hasBorder;
+    private bool pressed;
 
 private void Awake()
     {
@@ -29,6 +37,7 @@ private void Awake()
         baseScale = authoredBaseScale;
         cachedGraphic = tintGraphic != null ? tintGraphic : GetComponent<UnityEngine.UI.Graphic>();
         authoredBaseColor = cachedGraphic != null ? cachedGraphic.color : Color.white;
+        RefreshBorderRefs();
     }
 
 private void OnEnable()
@@ -57,6 +66,40 @@ private void OnEnable()
         if (cachedGraphic != null)
         {
             cachedGraphic.color = authoredBaseColor;
+        }
+
+        RefreshBorderRefs();
+        if (hasBorder)
+        {
+            authoredOutlineColor = cachedBorder.color;
+            cachedBorder.color = authoredOutlineColor;
+        }
+        else if (hasOutline)
+        {
+            authoredOutlineColor = cachedOutline.effectColor;
+            cachedOutline.effectColor = authoredOutlineColor;
+        }
+    }
+
+    private void RefreshBorderRefs()
+    {
+        Transform borderTf = transform.Find("_Border");
+        cachedBorder = borderTf != null ? borderTf.GetComponent<UIRectBorder>() : null;
+        hasBorder = cachedBorder != null;
+
+        if (!hasBorder && cachedOutline == null)
+        {
+            cachedOutline = GetComponent<UnityEngine.UI.Outline>();
+        }
+        hasOutline = !hasBorder && cachedOutline != null && cachedOutline.enabled;
+
+        if (hasBorder)
+        {
+            authoredOutlineColor = cachedBorder.color;
+        }
+        else if (hasOutline)
+        {
+            authoredOutlineColor = cachedOutline.effectColor;
         }
     }
 
@@ -96,6 +139,24 @@ private void Update()
     
     private void UpdateTint()
     {
+        if (highlightOutlineOnHover)
+        {
+            if (hasBorder && cachedBorder != null)
+            {
+                Color targetOutline = hovered
+                    ? Color.Lerp(authoredOutlineColor, Color.white, outlineHoverBoost)
+                    : authoredOutlineColor;
+                cachedBorder.color = Color.Lerp(cachedBorder.color, targetOutline, tintLerpSpeed * Time.unscaledDeltaTime);
+            }
+            else if (hasOutline && cachedOutline != null)
+            {
+                Color targetOutline = hovered
+                    ? Color.Lerp(authoredOutlineColor, Color.white, outlineHoverBoost)
+                    : authoredOutlineColor;
+                cachedOutline.effectColor = Color.Lerp(cachedOutline.effectColor, targetOutline, tintLerpSpeed * Time.unscaledDeltaTime);
+            }
+        }
+
         if (cachedGraphic == null || !useHoverTint)
         {
             return;

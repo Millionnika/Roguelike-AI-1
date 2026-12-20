@@ -1,0 +1,2051 @@
+using System;
+using System.Collections.Generic;
+using SpaceFrontier.Player;
+using TMPro;
+using UnityEngine.EventSystems;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+public partial class SpaceCombatSceneController
+{
+    private static readonly List<RaycastResult> UiRaycastResults = new List<RaycastResult>(16);
+    private bool autoApproachNavigationTargetActive;
+
+    private void Update()
+    {
+        UpdateGameplayTimeScale();
+
+        if (gamePaused)
+        {
+            HandlePausedInput();
+            UpdateHud();
+            return;
+        }
+
+        if (!gameStarted)
+        {
+            HandleStartMenuInput();
+            UpdateHud();
+            return;
+        }
+
+        if (gameOver)
+        {
+            HandleGameOverInput();
+            UpdateHud();
+            return;
+        }
+
+        if (IsRewardChoicePanelVisible())
+        {
+            HandleRewardChoiceInput();
+            UpdateHud();
+            return;
+        }
+
+        if (IsNonCombatPanelVisible())
+        {
+            HandleNonCombatInput();
+            UpdateHud();
+            return;
+        }
+
+        if (IsEncounterChoicePanelVisible())
+        {
+            HandleEncounterChoiceInput();
+            UpdateHud();
+            return;
+        }
+
+        if (IsSectorMapPanelVisible())
+        {
+            UpdateHud();
+            return;
+        }
+
+        if (IsAlliedBaseInteractionMenuVisible())
+        {
+            HandleAlliedBaseInteractionInput();
+            UpdateHud();
+            return;
+        }
+
+        if (moduleInventoryPanelController != null && moduleInventoryPanelController.IsVisible())
+        {
+            HandleEquipmentMenuInput();
+            UpdateHud();
+            return;
+        }
+
+        if (worldRoot == null)
+        {
+            GameObject liveWorldRoot = GameObject.Find("SpaceWorld");
+            if (liveWorldRoot != null)
+            {
+                worldRoot = liveWorldRoot.transform;
+            }
+            else if (combatSceneReferences != null)
+            {
+                worldRoot = combatSceneReferences.WorldRoot;
+            }
+        }
+
+        if (playerShipController == null || playerModuleController == null || player == null)
+        {
+            EnsurePlayerShipController();
+            EnsurePlayerModuleController();
+            EnsurePlayerProgressionController();
+
+            if (player == null && availableShips != null && availableShips.Count > 0)
+            {
+                int shipIndex = Mathf.Clamp(selectedShipIndex, 0, availableShips.Count - 1);
+                ApplyShipDefinition(availableShips[shipIndex], false);
+            }
+        }
+
+        float deltaTime = Time.deltaTime;
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
+        {
+            ToggleEquipmentMenu();
+            UpdateHud();
+            return;
+        }
+
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            SetPaused(true);
+            UpdateHud();
+            return;
+        }
+
+        if (IsLevelUpPending())
+        {
+            UpdatePerkSelectionInput();
+            UpdateHud();
+            return;
+        }
+
+        if (IsSectorWarpInProgress())
+        {
+            backgroundController?.Tick();
+            UpdateVisuals();
+            UpdateHud();
+            return;
+        }
+
+        HandleInput(deltaTime);
+        UpdatePlayer(deltaTime);
+        UpdateCombat(deltaTime);
+        UpdateTimelineSpawner(deltaTime);
+        sectorObjectiveController?.Tick(deltaTime);
+        TryCompleteEncounter();
+        backgroundController?.Tick();
+        UpdateVisuals();
+        UpdateHud();
+    }
+
+    private void HandleStartMenuInput()
+    {
+        if (HandleConfirmationInput())
+        {
+            return;
+        }
+
+        startMenuPresenter?.TickInput();
+    }
+
+    private void HandleEquipmentMenuInput()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
+        {
+            ToggleEquipmentMenu();
+            return;
+        }
+
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            ToggleEquipmentMenu();
+        }
+    }
+
+    private void RefreshEquipmentUi()
+    {
+        if (equipmentUiController != null)
+        {
+            equipmentUiController.Refresh(CurrentEquipmentState);
+        }
+    }
+
+    private void StartRun(bool resetRunState = true)
+    {
+        if (availableShips == null || availableShips.Count == 0)
+        {
+            Debug.LogError("SpaceCombatSceneController: no ships configured in availableShips.");
+            return;
+        }
+
+        selectedShipIndex = Mathf.Clamp(selectedShipIndex, 0, availableShips.Count - 1);
+        EnsureEncounterFlowController();
+        if (resetRunState && encounterFlowController != null)
+        {
+            encounterFlowController.StartRun();
+        }
+
+        if (resetRunState)
+        {
+            SetAutoPilotEnabled(false);
+            firstEnemyModuleDropGranted = false;
+        }
+
+        ShowStartMenu(false);
+        CloseAlliedBaseInteractionMenu();
+        if (encounterFlowController != null)
+        {
+            encounterFlowController.ResetEncounterCompletionState();
+        }
+
+        gameStarted = true;
+        gameOver = false;
+        playerDeathExplosionSpawned = false;
+        gamePaused = false;
+        pauseSettingsOpened = false;
+        pendingConfirmAction = ConfirmAction.None;
+        suppressPointerMovementUntilRelease = false;
+        confirmationDialogPresenter?.Hide();
+        EnsurePlayerProgressionController();
+        playerProgressionController?.ResetRunState();
+        wave = 1;
+        enemySpawnSequence = 0;
+        targetingController?.ClearTarget();
+        autoApproachCommandActive = false;
+        autoApproachNavigationTargetActive = false;
+        postCombatCompletionPending = false;
+        postCombatCompletionTimer = -1f;
+        postCombatPortalOpen = false;
+        ShowGameOverPanel(false);
+        combatLogPresenter?.Clear();
+        CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
+        ResetSectorRuntimeState();
+        sectorObjectiveController?.CleanupObjective();
+        if (gateTransform != null)
+        {
+            gateTransform.gameObject.SetActive(false);
+        }
+        if (homePortalCountdownWorldText != null)
+        {
+            homePortalCountdownWorldText.gameObject.SetActive(false);
+            homePortalCountdownWorldText.text = string.Empty;
+        }
+        if (gateHintText != null)
+        {
+            gateHintText.transform.parent.gameObject.SetActive(false);
+        }
+        if (timelineSpawnController != null)
+        {
+            timelineSpawnController.ResetRuntime();
+            wave = timelineSpawnController.CurrentWave;
+        }
+
+        if (resetRunState)
+        {
+            playerModuleController?.ResetModules();
+        }
+
+        if (resetRunState)
+        {
+            ApplyShipDefinition(availableShips[selectedShipIndex], true);
+        }
+        else
+        {
+            PreparePlayerForNextEncounter();
+        }
+
+        TrySnapPlayerToCurrentSector();
+        bool isHomeSector = IsHomeSectorActive();
+        SpawnSectorBases();
+        minimapController?.RefreshForSector(player, combatSceneReferences != null && combatSceneReferences.HudCanvas != null ? combatSceneReferences.HudCanvas.transform : null);
+
+        if (!isHomeSector)
+        {
+            BeginAutoPilotSectorAnalysis();
+            BeginCurrentEncounterObjective();
+        }
+        else
+        {
+            sectorObjectiveController?.CleanupObjective();
+        }
+        encounterStartHullPercent = player != null ? player.HullPercent : 1f;
+        LogMessage(Localize("log_launch") + availableShips[selectedShipIndex].displayName);
+        if (!isHomeSector)
+        {
+            LogMessage(Localize("log_sector_scan"));
+        }
+
+        if (autoPilotEnabled && player != null && player.Transform != null)
+        {
+            playerModuleController?.EnableAutopilotCombatModules();
+            autoPilotRetargetDelayTimer = autoPilotAnalysisTimer;
+        }
+    }
+
+    private void ResumeRun()
+    {
+        if (!gameStarted || gameOver)
+        {
+            return;
+        }
+
+        SetPaused(false);
+        ShowStartMenu(false);
+    }
+
+    private void SetPaused(bool paused)
+    {
+        if (!gameStarted || gameOver)
+        {
+            paused = false;
+        }
+
+        gamePaused = paused;
+        ShowPauseMenu(paused);
+        if (paused)
+        {
+            ShowStartMenu(false);
+        }
+
+        UpdateGameplayTimeScale();
+    }
+
+    private void UpdateGameplayTimeScale()
+    {
+        bool freezeGameplay =
+            gamePaused ||
+            gameOver ||
+            IsRewardChoicePanelVisible() ||
+            IsNonCombatPanelVisible() ||
+            IsEncounterChoicePanelVisible() ||
+            IsSectorMapPanelVisible() ||
+            IsAlliedBaseInteractionMenuVisible() ||
+            IsEquipmentMenuVisible() ||
+            IsLevelUpPending();
+
+        Time.timeScale = freezeGameplay ? 0f : 1f;
+    }
+
+    private bool IsEncounterChoicePanelVisible()
+    {
+        return encounterFlowController != null && encounterFlowController.IsEncounterChoiceVisible;
+    }
+
+    private bool IsNonCombatPanelVisible()
+    {
+        return encounterFlowController != null && encounterFlowController.IsNonCombatVisible;
+    }
+
+    private bool IsSectorMapPanelVisible()
+    {
+        return encounterFlowController != null && encounterFlowController.IsSectorMapVisible;
+    }
+
+    private bool IsSectorWarpInProgress()
+    {
+        return encounterFlowController != null && encounterFlowController.IsSectorWarpInProgress;
+    }
+
+    private bool IsEquipmentMenuVisible()
+    {
+        return moduleInventoryPanelController != null && moduleInventoryPanelController.IsVisible();
+    }
+
+    private bool IsRewardChoicePanelVisible()
+    {
+        return encounterFlowController != null && encounterFlowController.IsRewardChoiceVisible;
+    }
+
+    private void HandleRewardChoiceInput()
+    {
+        Vector2 pointerPosition;
+        if (TryGetPrimaryPointerDown(out pointerPosition))
+        {
+            ConsumeUiPointerDown();
+            if (encounterFlowController != null &&
+                encounterFlowController.TryHandleRewardChoicePointer(pointerPosition))
+            {
+                return;
+            }
+        }
+
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+        {
+            return;
+        }
+
+        if (keyboard.digit1Key.wasPressedThisFrame)
+        {
+            encounterFlowController?.TrySelectRewardChoiceIndex(0);
+        }
+        else if (keyboard.digit2Key.wasPressedThisFrame)
+        {
+            encounterFlowController?.TrySelectRewardChoiceIndex(1);
+        }
+        else if (keyboard.digit3Key.wasPressedThisFrame)
+        {
+            encounterFlowController?.TrySelectRewardChoiceIndex(2);
+        }
+    }
+
+    private void HandleNonCombatInput()
+    {
+        Vector2 pointerPosition;
+        if (TryGetPrimaryPointerDown(out pointerPosition))
+        {
+            ConsumeUiPointerDown();
+            if (encounterFlowController != null &&
+                encounterFlowController.TryHandleNonCombatPointer(pointerPosition))
+            {
+                return;
+            }
+        }
+
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null &&
+            (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
+        {
+            encounterFlowController?.CompleteActiveNonCombatEncounter();
+        }
+    }
+
+    private void RestorePlayerHull(float percent)
+    {
+        EnsurePlayerShipController();
+        player = CombatScenePlayerSetupService.RestorePlayerHull(playerShipController, percent);
+        RefreshPlayerBindings(player);
+    }
+
+    private void AddObjectiveScrapReward(int amount)
+    {
+        if (amount <= 0 || encounterFlowController == null || encounterFlowController.RunManager == null)
+        {
+            return;
+        }
+
+        encounterFlowController.RunManager.AddScrap(amount);
+    }
+
+private void BeginCurrentEncounterObjective()
+    {
+        EnsureSectorObjectiveController();
+        if (sectorObjectiveController == null)
+        {
+            return;
+        }
+
+        EncounterSO currentEncounter = encounterFlowController != null && encounterFlowController.RunManager != null
+            ? encounterFlowController.RunManager.CurrentEncounter
+            : null;
+
+        SectorObjectiveSO objective = currentEncounter != null ? currentEncounter.objective : null;
+        SectorEffectType effect = encounterFlowController != null
+            ? encounterFlowController.CurrentSectorEffect
+            : SectorEffectType.None;
+        ApplyCurrentSectorMovementModifier();
+
+        if (effect == SectorEffectType.AlliedDefense && alliedRepairBaseInstance != null)
+        {
+            sectorObjectiveController.BeginAlliedDefense(
+                alliedRepairBaseInstance,
+                player != null ? player.Transform : null);
+            return;
+        }
+
+        sectorObjectiveController.BeginObjective(objective, player != null ? player.Transform : null);
+    }
+
+    private void ApplyCurrentSectorMovementModifier()
+    {
+        SectorEffectType effect = encounterFlowController != null
+            ? encounterFlowController.CurrentSectorEffect
+            : SectorEffectType.None;
+
+        float multiplier = effect == SectorEffectType.BlackHole
+            ? 0.45f
+            : effect == SectorEffectType.GravityWell
+                ? 0.68f
+                : 1f;
+
+        if (player != null)
+        {
+            player.SectorMovementMultiplier = multiplier;
+            if (sectorEffectVisualController == null)
+            {
+                sectorEffectVisualController = GetComponent<SectorEffectVisualController>();
+                if (sectorEffectVisualController == null)
+                {
+                    sectorEffectVisualController = gameObject.AddComponent<SectorEffectVisualController>();
+                }
+            }
+
+            ShipDamageReceiver playerReceiver = player.DamageReceiver != null
+                ? player.DamageReceiver
+                : player.Transform.GetComponentInChildren<ShipDamageReceiver>(true);
+            sectorEffectVisualController.SetPlayerDamageReceiver(playerReceiver);
+
+            Vector3 effectOrigin = player.Transform.position;
+            if (encounterFlowController != null && encounterFlowController.TryGetCurrentSectorWorldPosition(out Vector3 sectorOrigin))
+            {
+                effectOrigin = sectorOrigin;
+            }
+            sectorEffectVisualController.Show(effect, worldRoot, effectOrigin);
+        }
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            if (enemies[i] != null)
+            {
+                enemies[i].SectorMovementMultiplier = multiplier;
+            }
+        }
+    }
+
+    private void TryCompleteEncounter()
+    {
+        if (gameOver || IsLevelUpPending() || encounterFlowController == null)
+        {
+            return;
+        }
+
+        RunManager flowRunManager = encounterFlowController.RunManager;
+        EncounterSO currentEncounter = flowRunManager != null ? flowRunManager.CurrentEncounter : null;
+        int aliveEnemyBaseCount = GetAliveEnemyBaseCount();
+        int aliveEnemyCount = GetAliveEnemyCount();
+
+        WaveTimelineSO activeTimeline = GetActiveTimeline();
+        bool hasCombatTimeline = activeTimeline != null && activeTimeline.events != null && activeTimeline.events.Count > 0;
+        bool requiresBaseObjective = sectorUsesBaseObjective;
+        bool requiresCombatResolution = hasCombatTimeline || requiresBaseObjective;
+
+        bool combatCompleted = true;
+        if (requiresBaseObjective)
+        {
+            combatCompleted = aliveEnemyBaseCount <= 0;
+        }
+        else if (hasCombatTimeline)
+        {
+            combatCompleted = timelineSpawnController != null &&
+                              timelineSpawnController.IsTimelineFinished &&
+                              aliveEnemyCount <= 0;
+        }
+
+        bool encounterHasObjective =
+            currentEncounter != null &&
+            currentEncounter.objective != null &&
+            currentEncounter.objective.objectiveType != SectorObjectiveType.None;
+        bool objectiveCompleted = !encounterHasObjective ||
+                                 (sectorObjectiveController != null && sectorObjectiveController.IsObjectiveCompleted);
+        bool completionReady = combatCompleted && objectiveCompleted;
+
+        if (!completionReady)
+        {
+            postCombatCompletionPending = false;
+            postCombatCompletionTimer = -1f;
+            postCombatPortalOpen = false;
+            return;
+        }
+
+        if (postCombatPortalOpen)
+        {
+            if (gateHintText != null && gateHintText.transform.parent != null && gateTransform != null && gateTransform.gameObject.activeSelf)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                gateHintText.text = "Локация очищена. Подлетите к порталу для перехода.";
+            }
+            return;
+        }
+
+        if (!postCombatCompletionPending)
+        {
+            postCombatCompletionPending = true;
+            postCombatCompletionTimer = Mathf.Max(0.5f, postCombatCompletionDelay);
+            if (gateHintText != null && gateHintText.transform.parent != null)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                gateHintText.text = "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
+            }
+            return;
+        }
+
+        postCombatCompletionTimer -= Time.deltaTime;
+        if (postCombatCompletionTimer > 0f)
+        {
+            if (gateHintText != null && gateHintText.transform.parent != null)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                gateHintText.text = "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
+            }
+            return;
+        }
+
+        postCombatCompletionPending = false;
+        postCombatCompletionTimer = -1f;
+        postCombatPortalOpen = true;
+        homePortalTransitionTriggered = false;
+        homePortalCountdownTimer = -1f;
+
+        if (gateTransform != null)
+        {
+            if (player != null && player.Transform != null)
+            {
+                Vector3 portalOffset = new Vector3(0f, Mathf.Max(6f, homePortalSpawnRadius * 0.45f), 0f);
+                gateTransform.position = player.Transform.position + portalOffset;
+                gateTransform.position = new Vector3(gateTransform.position.x, gateTransform.position.y, 0f);
+            }
+
+            gateTransform.gameObject.SetActive(true);
+        }
+
+        if (gateHintText != null && gateHintText.transform.parent != null)
+        {
+            gateHintText.transform.parent.gameObject.SetActive(true);
+            gateHintText.text = "Локация очищена. Подлетите к порталу для перехода.";
+        }
+    }
+
+    private void HandleEncounterChoiceInput()
+    {
+        Vector2 pointerPosition;
+        if (TryGetPrimaryPointerDown(out pointerPosition))
+        {
+            ConsumeUiPointerDown();
+            if (encounterFlowController != null &&
+                encounterFlowController.TryHandleChoicePointer(pointerPosition))
+            {
+                return;
+            }
+        }
+
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+        {
+            return;
+        }
+
+        if (keyboard.digit1Key.wasPressedThisFrame)
+        {
+            encounterFlowController?.TrySelectChoiceIndex(0);
+        }
+        else if (keyboard.digit2Key.wasPressedThisFrame)
+        {
+            encounterFlowController?.TrySelectChoiceIndex(1);
+        }
+        else if (keyboard.digit3Key.wasPressedThisFrame)
+        {
+            encounterFlowController?.TrySelectChoiceIndex(2);
+        }
+    }
+
+    private void StartSelectedCombatEncounter(EncounterSO encounter)
+    {
+        StartRun(false);
+    }
+
+    private void OnSectorTravelStarted()
+    {
+        CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
+        CloseAlliedBaseInteractionMenu();
+        ResetSectorRuntimeState();
+        autoPilotRetargetDelayTimer = autoPilotEnabled ? 0.9f : 0f;
+        postCombatCompletionPending = false;
+        postCombatCompletionTimer = -1f;
+        sectorObjectiveController?.CleanupObjective();
+        if (timelineSpawnController != null)
+        {
+            timelineSpawnController.ResetRuntime();
+            wave = timelineSpawnController.CurrentWave;
+        }
+    }
+
+    private PlayerShip GetPlayerShip()
+    {
+        return ResolveActivePlayer();
+    }
+
+    public PlayerShip GetPlayerShipForExternalSystems()
+    {
+        return ResolveActivePlayer();
+    }
+
+    private void TrySnapPlayerToCurrentSector()
+    {
+        if (player == null || player.Transform == null || encounterFlowController == null)
+        {
+            return;
+        }
+
+        Vector3 sectorPosition;
+        if (!encounterFlowController.TryGetCurrentSectorWorldPosition(out sectorPosition))
+        {
+            return;
+        }
+
+        Vector3 target = new Vector3(sectorPosition.x, sectorPosition.y, player.Transform.position.z);
+        player.Transform.position = target;
+        player.Velocity = Vector2.zero;
+        player.MoveCommandActive = false;
+    }
+
+    private void ReturnToMainMenu()
+    {
+        if (startDirectlyFromExternalMenu && !string.IsNullOrWhiteSpace(mainMenuSceneName))
+        {
+            SceneManager.LoadScene(mainMenuSceneName, LoadSceneMode.Single);
+            return;
+        }
+
+        gameStarted = false;
+        gameOver = false;
+        playerDeathExplosionSpawned = false;
+        gamePaused = false;
+        EnsurePlayerProgressionController();
+        playerProgressionController?.ResetRunState();
+        CombatSceneCleanupService.ClearCombatRuntime(enemies, poolService, projectileRoot, activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
+        activeAlliedBases.Clear();
+        CloseAlliedBaseInteractionMenu();
+        ResetSectorRuntimeState();
+        ShowPauseMenu(false);
+        ShowGameOverPanel(false);
+        ShowStartMenu(true);
+        startMenuPresenter?.SetPage(StartMenuPage.Main);
+        UpdateHud();
+    }
+
+    private void HandleInput(float deltaTime)
+    {
+        EnsureServices();
+
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null || inputService == null || movementService == null)
+        {
+            return;
+        }
+
+        Keyboard keyboard = Keyboard.current;
+        UpdateVirtualJoystick();
+        if (combatCameraController != null)
+        {
+            combatCameraController.Tick(deltaTime);
+            mainCamera = combatCameraController.CurrentCamera;
+        }
+
+        Vector2 moveInput = GetMovementVector(keyboard);
+        if (moveInput.sqrMagnitude > 0.01f)
+        {
+            timeSinceManualMoveInput = 0f;
+        }
+        else
+        {
+            timeSinceManualMoveInput += Mathf.Max(0f, deltaTime);
+        }
+
+        if (moveInput.sqrMagnitude > 0.01f)
+        {
+            activePlayer.MoveCommandActive = false;
+        }
+
+        Vector2 pointerPosition;
+        if (TryGetPrimaryPointerDown(out pointerPosition))
+        {
+            if (pauseMenuPresenter != null && pauseMenuPresenter.IsHudButtonClicked(pointerPosition))
+            {
+                ConsumeUiPointerDown();
+                SetPaused(true);
+                return;
+            }
+
+
+            if (TrySelectTargetFromOverview(pointerPosition))
+            {
+                ConsumeUiPointerDown();
+                return;
+            }
+
+            if (IsGameplayHudBlocked(pointerPosition))
+            {
+                ConsumeUiPointerDown();
+                return;
+            }
+
+            if (TrySelectTargetFromWorld(pointerPosition))
+            {
+                suppressPointerMovementUntilRelease = true;
+                return;
+            }
+        }
+
+        playerModuleController?.TickCooldowns(deltaTime);
+        if (autoPilotEnabled)
+        {
+            playerModuleController?.TickAutopilotCombatModules();
+        }
+        playerModuleController?.HandleHotkeys(keyboard);
+        if (keyboard != null && keyboard.tKey.wasPressedThisFrame && targetingController != null)
+        {
+            targetingController.ToggleAutoTargetEnabled();
+            LogMessage(targetingController.AutoTargetEnabled ? "Автонаведение включено" : "Автонаведение выключено", "info");
+        }
+
+        PointerInputState pointerState = inputService.ReadPointerState();
+        if (suppressPointerMovementUntilRelease && (!pointerState.HasPointer || !pointerState.PrimaryPressed))
+        {
+            suppressPointerMovementUntilRelease = false;
+        }
+
+        bool pointerBlocked = pointerState.HasPointer &&
+                              (IsGameplayHudBlocked(pointerState.ScreenPosition) || suppressPointerMovementUntilRelease);
+        Vector3 pointerWorldPosition = pointerState.HasPointer
+            ? ScreenToWorldPosition(pointerState.ScreenPosition)
+            : activePlayer.Transform.position;
+
+        MovementUpdateContext movementContext = new MovementUpdateContext(
+            moveInput,
+            pointerBlocked,
+            pointerState,
+            pointerWorldPosition);
+        movementService.UpdateMovement(activePlayer, movementContext, deltaTime);
+
+        UpdatePlayerTargetAssist(deltaTime, moveInput, pointerState);
+    }
+
+    private void UpdatePlayerTargetAssist(float deltaTime, Vector2 moveInput, PointerInputState pointerState)
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null || targetingController == null)
+        {
+            return;
+        }
+
+        bool hasWeaponEnvelope = TryGetPrimaryWeaponEnvelope(out float weaponRange, out float weaponArcAngle);
+
+        TickAutoPilotSectorAnalysis(deltaTime);
+
+        if (autoPilotRetargetDelayTimer > 0f)
+        {
+            autoPilotRetargetDelayTimer = Mathf.Max(0f, autoPilotRetargetDelayTimer - deltaTime);
+        }
+
+        if (autoPilotEnabled)
+        {
+            UpdateAutoPilotTarget(activePlayer);
+        }
+
+        if (autoAcquireTargetInWeaponRange && hasWeaponEnvelope)
+        {
+            targetingController.TickAutoTarget(weaponRange);
+        }
+
+        if (!targetingController.TryGetCurrentTargetTransform(out Transform targetTransform) || targetTransform == null)
+        {
+            activePlayer.SuppressMovementRotation = false;
+            activePlayer.AutopilotMoveSpeedMultiplier = 1f;
+            if (autoApproachNavigationTargetActive && autoApproachCommandActive && activePlayer.MoveCommandActive)
+            {
+                // Keep the last navigation point if a portal/base briefly loses its target override.
+                return;
+            }
+
+            if (autoApproachCommandActive && activePlayer.MoveCommandActive)
+            {
+                activePlayer.MoveCommandActive = false;
+                autoApproachCommandActive = false;
+            }
+            return;
+        }
+
+        Vector2 toTarget = (Vector2)(targetTransform.position - activePlayer.Transform.position);
+        if (toTarget.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        float distance = toTarget.magnitude;
+        bool combatTarget = targetingController.TargetEnemy != null || targetingController.TargetBase != null;
+        if (combatTarget)
+        {
+            autoApproachNavigationTargetActive = false;
+        }
+        if (combatTarget && !hasWeaponEnvelope)
+        {
+            activePlayer.SuppressMovementRotation = false;
+            activePlayer.AutopilotMoveSpeedMultiplier = 1f;
+            return;
+        }
+
+        Vector2 forward = activePlayer.Transform.up.sqrMagnitude > 0.0001f ? (Vector2)activePlayer.Transform.up : Vector2.up;
+        float angleToTarget = Vector2.Angle(forward.normalized, toTarget.normalized);
+        bool inRange = distance <= weaponRange * 0.98f;
+        bool inArc = weaponArcAngle >= 359.9f || angleToTarget <= weaponArcAngle * 0.5f;
+
+        bool manualMoveNow = moveInput.sqrMagnitude > 0.01f ||
+                             (pointerState.HasPointer &&
+                              pointerState.PrimaryPressed &&
+                              !suppressPointerMovementUntilRelease &&
+                              !IsGameplayHudBlocked(pointerState.ScreenPosition));
+        if (manualMoveNow)
+        {
+            activePlayer.SuppressMovementRotation = false;
+            activePlayer.AutopilotMoveSpeedMultiplier = 1f;
+            if (autoApproachCommandActive)
+            {
+                autoApproachCommandActive = false;
+                autoApproachNavigationTargetActive = false;
+            }
+
+            if (targetingController.ManualAutoApproachRequested)
+            {
+                targetingController.ClearManualAutoApproachRequest();
+            }
+        }
+
+        bool forcePursuitTurn = targetingController.ManualAutoApproachRequested ||
+                                autoApproachCommandActive ||
+                                (autoPilotEnabled && combatTarget);
+        activePlayer.SuppressMovementRotation = autoPilotEnabled && combatTarget && !manualMoveNow;
+        if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow)
+        {
+            Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
+            float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * (autoPilotEnabled && combatTarget ? 0.85f : 0.75f);
+            activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookRotation, turnSpeed * deltaTime);
+        }
+
+        float targetRadius = ResolveTargetRadius(targetTransform);
+        float combatStandoffMultiplier = Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f);
+        float combatStandoff = Mathf.Max(weaponRange * combatStandoffMultiplier, weaponRange + targetRadius * 0.45f);
+        float navigationStandoff = Mathf.Clamp(targetRadius * 0.05f + 0.45f, 0.5f, 1.25f);
+        float desiredStandoff = combatTarget ? combatStandoff : navigationStandoff;
+        float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.3f;
+        bool tooFar = distance > desiredStandoff + standoffTolerance;
+        bool tooClose = combatTarget && distance < desiredStandoff - standoffTolerance;
+        bool canAutoApproachNow = autoPilotEnabled || timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
+        if (autoPilotEnabled && combatTarget && !manualMoveNow)
+        {
+            activePlayer.AutopilotMoveSpeedMultiplier = tooClose ? 0.34f : tooFar ? 0.82f : 0.42f;
+        }
+        else
+        {
+            activePlayer.AutopilotMoveSpeedMultiplier = 1f;
+        }
+
+        bool shouldAutoApproachManualTarget = targetingController.ManualAutoApproachRequested;
+
+        if (shouldAutoApproachManualTarget &&
+            targetingController.HasManualTargetSelection &&
+            !manualMoveNow &&
+            canAutoApproachNow)
+        {
+            if (combatTarget)
+            {
+                if (tooFar)
+                {
+                    Vector2 dirToTarget = toTarget.normalized;
+                    Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+                    standoffPoint.z = activePlayer.Transform.position.z;
+                    activePlayer.MoveCommandActive = true;
+                    activePlayer.MoveCommandTarget = standoffPoint;
+                    autoApproachCommandActive = true;
+                }
+                else
+                {
+                    activePlayer.MoveCommandActive = false;
+                    autoApproachCommandActive = false;
+                    autoApproachNavigationTargetActive = false;
+                    if (inRange && inArc)
+                    {
+                        targetingController.ClearManualAutoApproachRequest();
+                    }
+                }
+            }
+            else if (tooFar)
+            {
+                Vector2 dirToTarget = toTarget.normalized;
+                Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+                standoffPoint.z = activePlayer.Transform.position.z;
+                activePlayer.MoveCommandActive = true;
+                activePlayer.MoveCommandTarget = standoffPoint;
+                autoApproachCommandActive = true;
+            }
+            else
+            {
+                activePlayer.MoveCommandActive = false;
+                autoApproachCommandActive = false;
+                autoApproachNavigationTargetActive = false;
+                targetingController.ClearManualAutoApproachRequest();
+            }
+        }
+        else if (!autoPilotEnabled &&
+                 autoApproachCommandActive &&
+                 ((!combatTarget && !tooFar) ||
+                  (combatTarget && !tooFar && !tooClose && inRange && inArc)))
+        {
+            activePlayer.MoveCommandActive = false;
+            autoApproachCommandActive = false;
+            autoApproachNavigationTargetActive = false;
+            if (combatTarget ? inRange && inArc : !tooFar)
+            {
+                targetingController.ClearManualAutoApproachRequest();
+            }
+        }
+        else if (autoPilotEnabled &&
+                 combatTarget &&
+                 !manualMoveNow &&
+                 canAutoApproachNow &&
+                 (tooFar || tooClose))
+        {
+            Vector2 dirToTarget = toTarget.normalized;
+            Vector3 standoffPoint = tooClose
+                ? BuildShortRetreatPoint(activePlayer, dirToTarget, desiredStandoff - distance, weaponRange)
+                : targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+            standoffPoint.z = activePlayer.Transform.position.z;
+            activePlayer.MoveCommandActive = true;
+            activePlayer.MoveCommandTarget = standoffPoint;
+            autoApproachCommandActive = true;
+        }
+        else if (autoPilotEnabled &&
+                 combatTarget &&
+                 !manualMoveNow &&
+                 canAutoApproachNow &&
+                 inRange)
+        {
+            Vector2 dirToTarget = toTarget.normalized;
+            Vector3 maneuverPoint = BuildAutopilotManeuverPoint(activePlayer, dirToTarget, weaponRange);
+            activePlayer.MoveCommandActive = true;
+            activePlayer.MoveCommandTarget = maneuverPoint;
+            autoApproachCommandActive = true;
+        }
+
+        TickAutoPilotStuckGuard(activePlayer, deltaTime, combatTarget, inRange);
+    }
+
+    private static Vector3 BuildShortRetreatPoint(PlayerShip activePlayer, Vector2 dirToTarget, float distanceError, float weaponRange)
+    {
+        if (activePlayer == null || activePlayer.Transform == null || dirToTarget.sqrMagnitude <= 0.0001f)
+        {
+            return Vector3.zero;
+        }
+
+        // РЈС…РѕРґРёРј РєРѕСЂРѕС‚РєРёРј С€Р°РіРѕРј: С‚Р°Рє Р°РІС‚РѕРїРёР»РѕС‚ РЅРµ СЃС‚СЂРѕРёС‚ РґР»РёРЅРЅС‹Р№ РјР°СЂС€СЂСѓС‚ РЅР°Р·Р°Рґ Рё РЅРµ Р·Р°СЃС‚СЂРµРІР°РµС‚ РІ oscillation.
+        float retreatStep = Mathf.Clamp(
+            Mathf.Max(0f, distanceError) + 0.75f,
+            1.1f,
+            Mathf.Max(2.2f, weaponRange * 0.32f));
+        Vector3 point = activePlayer.Transform.position - (Vector3)(dirToTarget.normalized * retreatStep);
+        point.z = activePlayer.Transform.position.z;
+        return point;
+    }
+
+    private static Vector3 BuildAutopilotManeuverPoint(PlayerShip activePlayer, Vector2 dirToTarget, float weaponRange)
+    {
+        if (activePlayer == null || activePlayer.Transform == null || dirToTarget.sqrMagnitude <= 0.0001f)
+        {
+            return Vector3.zero;
+        }
+
+        // РќРµР±РѕР»СЊС€РѕР№ Р±РѕРєРѕРІРѕР№ РјР°РЅС‘РІСЂ РґРµР»Р°РµС‚ РїРѕР»С‘С‚ РјРµРЅРµРµ СЂРѕР±РѕС‚РёР·РёСЂРѕРІР°РЅРЅС‹Рј, РЅРѕ РЅРµ РІС‹РІРѕРґРёС‚ РєРѕСЂР°Р±Р»СЊ РёР· РґСѓРіРё РѕРіРЅСЏ.
+        Vector2 normalized = dirToTarget.normalized;
+        Vector2 tangent = new Vector2(-normalized.y, normalized.x);
+        float side = Mathf.Sin(Time.time * 0.72f) >= 0f ? 1f : -1f;
+        float step = Mathf.Clamp(weaponRange * 0.16f, 0.65f, 1.8f);
+        Vector3 point = activePlayer.Transform.position + (Vector3)(tangent * side * step);
+        point.z = activePlayer.Transform.position.z;
+        return point;
+    }
+
+    private static bool ContainsIgnoreCase(string value, string fragment)
+    {
+        return !string.IsNullOrEmpty(value) &&
+               value.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private static float ResolveTargetRadius(Transform targetTransform)
+    {
+        if (targetTransform == null)
+        {
+            return 0f;
+        }
+
+        Collider2D collider = targetTransform.GetComponentInChildren<Collider2D>();
+        if (collider != null)
+        {
+            Bounds bounds = collider.bounds;
+            return Mathf.Max(bounds.extents.x, bounds.extents.y);
+        }
+
+        SpriteRenderer renderer = targetTransform.GetComponentInChildren<SpriteRenderer>();
+        if (renderer != null)
+        {
+            Bounds bounds = renderer.bounds;
+            return Mathf.Max(bounds.extents.x, bounds.extents.y);
+        }
+
+        return 0f;
+    }
+
+    private bool TryGetPrimaryWeaponEnvelope(out float maxRange, out float maxFiringAngle)
+    {
+        maxRange = 0f;
+        maxFiringAngle = 0f;
+
+        ShipEquipmentState state = CurrentEquipmentState;
+        if (state == null || state.InstalledWeapons == null)
+        {
+            return false;
+        }
+
+        bool hasWeapon = false;
+        for (int i = 0; i < state.InstalledWeapons.Count; i++)
+        {
+            WeaponDataSO weapon = state.InstalledWeapons[i];
+            if (weapon == null)
+            {
+                continue;
+            }
+
+            float baseRange = weapon.maxRange > 0f ? weapon.maxRange : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
+            float range = baseRange + Mathf.Max(0f, player != null ? player.BonusWeaponRange : 0f);
+            maxRange = Mathf.Max(maxRange, range);
+            maxFiringAngle = Mathf.Max(maxFiringAngle, Mathf.Clamp(weapon.firingAngle, 0f, 360f));
+            hasWeapon = true;
+        }
+
+        if (!hasWeapon)
+        {
+            return false;
+        }
+
+        maxRange = Mathf.Max(0.1f, maxRange);
+        maxFiringAngle = Mathf.Clamp(maxFiringAngle, 1f, 360f);
+        return true;
+    }
+
+    private bool IsHomeSectorActive()
+    {
+        return encounterFlowController != null && encounterFlowController.IsCurrentSectorHome();
+    }
+
+    private void CompleteHomeSectorViaPortal()
+    {
+        if (encounterFlowController == null || gameOver || IsLevelUpPending())
+        {
+            return;
+        }
+
+        EncounterCompletionContext context = new EncounterCompletionContext(
+            LocationNodeType.Combat,
+            player != null ? player.HullPercent : 1f,
+            0f,
+            timelineSpawnController != null ? timelineSpawnController.GameTimer : 0f,
+            0,
+            true,
+            0);
+        postCombatPortalOpen = false;
+        homePortalTransitionTriggered = true;
+        homePortalCountdownTimer = -1f;
+        encounterFlowController.TryCompleteCombatEncounter(context);
+    }
+
+    private Vector2 GetMovementVector(Keyboard keyboard)
+    {
+        Vector2 moveInput = joystickVector;
+        if (keyboard != null)
+        {
+            if (keyboard.wKey.isPressed) moveInput.y += 1f;
+            if (keyboard.sKey.isPressed) moveInput.y -= 1f;
+            if (keyboard.aKey.isPressed) moveInput.x -= 1f;
+            if (keyboard.dKey.isPressed) moveInput.x += 1f;
+        }
+
+        return moveInput.sqrMagnitude > 1f ? moveInput.normalized : moveInput;
+    }
+
+    internal bool HandleOverviewPointerClick(Vector2 screenPosition, bool engageAutoApproach)
+    {
+        bool selected = combatHudPresenter != null &&
+                        combatHudPresenter.TrySelectTargetFromOverview(screenPosition, targetingController, engageAutoApproach);
+        if (selected && engageAutoApproach)
+        {
+            ApplyOverviewAutoApproach();
+        }
+
+        return selected;
+    }
+
+    private bool TrySelectTargetFromOverview(Vector2 screenPosition)
+    {
+        bool engageAutoApproach = IsOverviewDoubleClick(screenPosition);
+        bool selected = combatHudPresenter != null && combatHudPresenter.TrySelectTargetFromOverview(screenPosition, targetingController, engageAutoApproach);
+        if (selected)
+        {
+            lastOverviewClickTime = Time.unscaledTime;
+            lastOverviewClickPosition = screenPosition;
+            if (engageAutoApproach)
+            {
+                ApplyOverviewAutoApproach();
+            }
+        }
+
+        return selected;
+    }
+
+    private bool IsOverviewDoubleClick(Vector2 screenPosition)
+    {
+        float now = Time.unscaledTime;
+        if (now - lastOverviewClickTime > OverviewDoubleClickInterval)
+        {
+            return false;
+        }
+
+        return Vector2.Distance(lastOverviewClickPosition, screenPosition) <= OverviewDoubleClickMaxDistance;
+    }
+
+    private bool TrySelectTargetFromWorld(Vector2 screenPosition)
+    {
+        Vector3 worldPosition = ScreenToWorldPosition(screenPosition);
+        bool engageAutoApproach = IsWorldDoubleClick(screenPosition);
+        bool selected = targetingController != null && targetingController.TrySelectFromWorld(worldPosition, engageAutoApproach);
+        if (selected)
+        {
+            lastWorldClickTime = Time.unscaledTime;
+            lastWorldClickPosition = screenPosition;
+        }
+
+        return selected;
+    }
+
+    private bool IsWorldDoubleClick(Vector2 screenPosition)
+    {
+        float now = Time.unscaledTime;
+        if (now - lastWorldClickTime > WorldDoubleClickInterval)
+        {
+            return false;
+        }
+
+        return Vector2.Distance(lastWorldClickPosition, screenPosition) <= WorldDoubleClickMaxDistance;
+    }
+
+    private void ApplyOverviewAutoApproach()
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null || targetingController == null)
+        {
+            return;
+        }
+
+        if (!targetingController.TryGetCurrentTargetTransform(out Transform targetTransform) || targetTransform == null)
+        {
+            return;
+        }
+
+        bool combatTarget = targetingController.TargetEnemy != null || targetingController.TargetBase != null;
+        autoApproachNavigationTargetActive = !combatTarget;
+        Vector2 toTarget = (Vector2)(targetTransform.position - activePlayer.Transform.position);
+        if (toTarget.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        float targetRadius = ResolveTargetRadius(targetTransform);
+        float navigationStandoff = Mathf.Clamp(targetRadius * 0.05f + 0.45f, 0.5f, 1.25f);
+        float desiredStandoff = combatTarget
+            ? Mathf.Max(GetPrimaryWeaponRange() * Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f), GetPrimaryWeaponRange() + targetRadius * 0.45f)
+            : navigationStandoff;
+
+        Vector2 dirToTarget = toTarget.normalized;
+        Vector3 standoffPoint = targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
+        standoffPoint.z = activePlayer.Transform.position.z;
+        activePlayer.MoveCommandTarget = standoffPoint;
+        activePlayer.MoveCommandActive = true;
+        autoApproachCommandActive = true;
+
+        Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
+        float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * 0.75f;
+        activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
+    }
+
+    private float GetPrimaryWeaponRange()
+    {
+        if (playerModuleController == null || playerModuleController.Modules == null)
+        {
+            return 0f;
+        }
+
+        for (int i = 0; i < playerModuleController.Modules.Count; i++)
+        {
+            ModuleState module = playerModuleController.Modules[i];
+            if (module != null && module.Type == ModuleType.Weapon)
+            {
+                return Mathf.Max(0.1f, module.OptimalRange + module.FalloffRange);
+            }
+        }
+
+        return 0f;
+    }
+
+    private bool IsGameplayHudBlocked(Vector2 screenPosition)
+    {
+        if (IsPointerOverAnyUi(screenPosition))
+        {
+            return true;
+        }
+
+        if (combatHudPresenter != null && combatHudPresenter.IsOverviewBlocked(screenPosition))
+        {
+            return true;
+        }
+
+        if (playerModuleController != null && playerModuleController.IsModulePanelBlocked(screenPosition))
+        {
+            return true;
+        }
+
+        if (IsAlliedBaseInteractionMenuVisible())
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool IsPointerOverAnyUi(Vector2 screenPosition)
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null)
+        {
+            return false;
+        }
+
+        UiRaycastResults.Clear();
+        PointerEventData eventData = new PointerEventData(eventSystem)
+        {
+            position = screenPosition
+        };
+        eventSystem.RaycastAll(eventData, UiRaycastResults);
+
+        for (int i = 0; i < UiRaycastResults.Count; i++)
+        {
+            GameObject hitObject = UiRaycastResults[i].gameObject;
+            if (hitObject == null)
+            {
+                continue;
+            }
+
+            Selectable selectable = hitObject.GetComponentInParent<Selectable>();
+            if (selectable != null && selectable.interactable)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void UpdateVirtualJoystick()
+    {
+        if (!useVirtualJoystick || joystickAreaRect == null)
+        {
+            joystickVector = Vector2.zero;
+            return;
+        }
+
+        Vector2 pointerPosition = Vector2.zero;
+        bool pressed = false;
+
+        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+        {
+            pressed = true;
+            pointerPosition = Touchscreen.current.primaryTouch.position.ReadValue();
+        }
+        else if (Pointer.current != null && Pointer.current.press.isPressed)
+        {
+            pressed = true;
+            pointerPosition = Pointer.current.position.ReadValue();
+        }
+
+        if (!pressed)
+        {
+            joystickDragging = false;
+            joystickVector = Vector2.zero;
+            if (joystickKnobImage != null)
+            {
+                joystickKnobImage.rectTransform.anchoredPosition = Vector2.zero;
+            }
+            return;
+        }
+
+        bool insideJoystick = RectTransformUtility.RectangleContainsScreenPoint(joystickAreaRect, pointerPosition, null);
+        if (!joystickDragging && !insideJoystick)
+        {
+            joystickVector = Vector2.zero;
+            return;
+        }
+
+        joystickDragging = true;
+        Vector2 localPoint;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(joystickAreaRect, pointerPosition, null, out localPoint);
+        Vector2 halfSize = joystickAreaRect.sizeDelta * 0.5f;
+        Vector2 normalized = new Vector2(localPoint.x / halfSize.x, localPoint.y / halfSize.y);
+        joystickVector = Vector2.ClampMagnitude(normalized, 1f);
+        if (joystickKnobImage != null)
+        {
+            joystickKnobImage.rectTransform.anchoredPosition = joystickVector * 42f;
+        }
+    }
+
+    private bool TryGetPrimaryPointerDown(out Vector2 screenPosition)
+    {
+        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
+        {
+            screenPosition = Touchscreen.current.primaryTouch.position.ReadValue();
+            return true;
+        }
+
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            screenPosition = Mouse.current.position.ReadValue();
+            return true;
+        }
+
+        screenPosition = Vector2.zero;
+        return false;
+    }
+
+    private Vector3 ScreenToWorldPosition(Vector2 screenPosition)
+    {
+        Camera camera = mainCamera != null ? mainCamera : Camera.main;
+        if (camera == null)
+        {
+            return Vector3.zero;
+        }
+
+        Vector3 world = camera.ScreenToWorldPoint(screenPosition);
+        world.z = 0f;
+        return world;
+    }
+
+    private void UpdatePlayer(float deltaTime)
+    {
+        if (!player.IsAlive())
+        {
+            if (!playerDeathExplosionSpawned && player.Transform != null)
+            {
+                playerDeathExplosionSpawned = true;
+                ShipDeathExplosionVfx.Spawn(player.Transform.position, ResolvePlayerVisualRadius(player));
+            }
+
+            gameOver = true;
+            ShowGameOverPanel(true);
+            LogMessage(Localize("log_hull_breach"), "critical");
+            statusText.text = Localize("status_gameover");
+            return;
+        }
+
+        player.UpdateCapacitor(deltaTime);
+        player.UpdatePassiveRecovery(deltaTime);
+        player.HitFlashTimer = Mathf.Max(0f, player.HitFlashTimer - deltaTime * 3.6f);
+        player.ThrusterPulse += deltaTime * (2.4f + player.Velocity.magnitude * 0.4f);
+    }
+
+    private static float ResolvePlayerVisualRadius(PlayerShip activePlayer)
+    {
+        if (activePlayer == null || activePlayer.Transform == null)
+        {
+            return 1f;
+        }
+
+        SpriteRenderer renderer = activePlayer.Transform.GetComponentInChildren<SpriteRenderer>(true);
+        if (renderer != null)
+        {
+            Bounds bounds = renderer.bounds;
+            return Mathf.Max(bounds.extents.x, bounds.extents.y, 0.7f);
+        }
+
+        Vector3 scale = activePlayer.Transform.lossyScale;
+        return Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), 0.7f);
+    }
+
+    private void UpdateCombat(float deltaTime)
+    {
+        Vector3 targetPoint = Vector3.zero;
+        Transform playerTargetTransform = null;
+        bool hasPlayerTarget = targetingController != null && targetingController.TryGetCurrentTargetTransform(out playerTargetTransform);
+        if (hasPlayerTarget && playerTargetTransform != null)
+        {
+            targetPoint = playerTargetTransform.position;
+        }
+        float targetRadius = 0f;
+        if (targetingController != null)
+        {
+            targetingController.TryGetCurrentTargetRadius(out targetRadius);
+        }
+        if (combatAudioController != null)
+        {
+            combatAudioController.SetPlayerTransform(player != null ? player.Transform : null);
+        }
+        Action<WeaponDataSO, Vector3, CombatFaction> playWeaponShot = combatAudioController != null
+            ? combatAudioController.PlayWeaponShot
+            : null;
+
+        CombatUpdateContext context = new CombatUpdateContext
+        {
+            Player = player,
+            Enemies = enemies,
+            Modules = playerModuleController != null ? playerModuleController.Modules : null,
+            EquipmentState = CurrentEquipmentState,
+            TargetEnemy = targetingController != null ? targetingController.TargetEnemy : null,
+            HasPlayerTarget = hasPlayerTarget,
+            TargetAllowsWeaponFire = targetingController == null || targetingController.TargetAllowsWeaponFire,
+            PlayerTargetTransform = playerTargetTransform,
+            PlayerTargetPosition = targetPoint,
+            PlayerTargetRadius = targetRadius,            EnemyTargetTransform = encounterFlowController != null && encounterFlowController.CurrentSectorEffect == SectorEffectType.AlliedDefense && alliedRepairBaseInstance != null
+                ? alliedRepairBaseInstance.transform
+                : null,
+            EnemyTargetDamageReceiver = encounterFlowController != null && encounterFlowController.CurrentSectorEffect == SectorEffectType.AlliedDefense && alliedRepairBaseInstance != null
+                ? alliedRepairBaseInstance.DamageReceiver
+                : null,
+            EnemyTargetRadius = encounterFlowController != null && encounterFlowController.CurrentSectorEffect == SectorEffectType.AlliedDefense && alliedRepairBaseInstance != null
+                ? alliedRepairBaseInstance.DefenseZoneRadius * 0.45f
+                : 0f,
+
+            ProjectileRoot = projectileRoot,
+            PoolService = poolService,
+            Wave = wave,
+            Localize = Localize,
+            LogMessage = LogMessage,
+            UpdateModuleVisual = UpdateModuleVisual,
+            PlayWeaponShot = playWeaponShot,
+            SpawnScrapPickup = SpawnScrapPickup,
+             CameraShake = combatCameraController != null ? combatCameraController.AddExplosionShake : null
+
+        };
+
+        CombatUpdateResult result = combatService.UpdateFrame(context, deltaTime);
+        if (targetingController != null)
+        {
+            targetingController.SetTargetEnemy(result.TargetEnemy);
+        }
+
+        if (result.LevelUpRequested)
+        {
+            playerProgressionController?.HandleLevelUpRequested();
+        }
+    }
+
+    private void UpdatePerkSelectionInput()
+    {
+        Vector2 pointerPosition;
+        if (TryGetPrimaryPointerDown(out pointerPosition) && IsPointerOverAnyUi(pointerPosition))
+        {
+            ConsumeUiPointerDown();
+        }
+
+        playerProgressionController?.TickPerkSelectionInput();
+    }
+
+    private void ConsumeUiPointerDown()
+    {
+        suppressPointerMovementUntilRelease = true;
+        movementService?.ResetState();
+
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer != null)
+        {
+            activePlayer.MoveCommandActive = false;
+        }
+    }
+
+    private void SpawnScrapPickup(Vector3 position, EnemyShip enemy)
+    {
+        RunResources resources = encounterFlowController != null && encounterFlowController.RunManager != null
+            ? encounterFlowController.RunManager.Resources
+            : null;
+
+        if (resources == null || worldRoot == null)
+        {
+            return;
+        }
+
+        int amount = enemy != null && enemy.ScrapDropAmount > 0 ? enemy.ScrapDropAmount : UnityEngine.Random.Range(1, 4);
+        GameObject pickupObject = new GameObject("ScrapPickup");
+        pickupObject.transform.SetParent(worldRoot, true);
+        pickupObject.transform.position = new Vector3(position.x, position.y, 0f);
+
+        SpriteRenderer renderer = pickupObject.AddComponent<SpriteRenderer>();
+        renderer.sprite = circleSprite;
+        renderer.color = new Color(0.95f, 0.84f, 0.25f, 0.95f);
+        renderer.sortingOrder = 18;
+
+        ScrapPickupBehaviour pickup = pickupObject.AddComponent<ScrapPickupBehaviour>();
+        pickup.Initialize(
+            amount,
+            resources,
+            player != null ? player.Transform : null,
+            (collectedAmount, total) => LogMessage("Scrap +" + collectedAmount + " (всего: " + total + ")", "warning"),
+            player != null ? player.BonusPickupRange : 0f);
+        TrySpawnGuaranteedModulePickup(position);
+    }
+
+private void TrySpawnGuaranteedModulePickup(Vector3 position)
+    {
+        if (firstEnemyModuleDropGranted)
+        {
+            return;
+        }
+
+        List<ModuleDataSO> drops = new List<ModuleDataSO>();
+        if (guaranteedFirstKillModuleDrops != null && guaranteedFirstKillModuleDrops.Count > 0)
+        {
+            for (int i = 0; i < guaranteedFirstKillModuleDrops.Count; i++)
+            {
+                if (guaranteedFirstKillModuleDrops[i] != null)
+                {
+                    drops.Add(guaranteedFirstKillModuleDrops[i]);
+                }
+            }
+        }
+        else
+        {
+            AddResourceModuleDrop(drops, guaranteedFirstKillModuleDrop, "Modules/Reactor");
+            AddResourceModuleDrop(drops, null, "Modules/Armor");
+            AddResourceModuleDrop(drops, null, "Modules/Engine");
+        }
+
+        if (drops.Count <= 0 || worldRoot == null)
+        {
+            return;
+        }
+
+        firstEnemyModuleDropGranted = true;
+        for (int i = 0; i < drops.Count; i++)
+        {
+            float angle = drops.Count <= 1 ? 0f : (Mathf.PI * 2f * i) / drops.Count;
+            Vector3 offset = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 0.55f;
+            SpawnModulePickup(drops[i], position + offset);
+        }
+    }
+
+private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO preferredModule, string resourcePath)
+    {
+        if (drops == null)
+        {
+            return;
+        }
+
+        ModuleDataSO module = preferredModule != null ? preferredModule : Resources.Load<ModuleDataSO>(resourcePath);
+        if (module != null && !drops.Contains(module))
+        {
+            drops.Add(module);
+        }
+    }
+
+    private void SpawnModulePickup(ModuleDataSO module, Vector3 position)
+    {
+        if (module == null || worldRoot == null)
+        {
+            return;
+        }
+
+        GameObject pickupObject = guaranteedFirstKillModulePickupPrefab != null
+            ? Instantiate(guaranteedFirstKillModulePickupPrefab)
+            : new GameObject("ModulePickup_" + module.name);
+        pickupObject.name = "ModulePickup_" + module.name;
+        pickupObject.transform.SetParent(worldRoot, true);
+        pickupObject.transform.position = new Vector3(position.x, position.y, 0f);
+
+        SpriteRenderer renderer = pickupObject.GetComponent<SpriteRenderer>();
+        if (renderer == null)
+        {
+            renderer = pickupObject.AddComponent<SpriteRenderer>();
+        }
+
+        renderer.sortingOrder = 19;
+        renderer.sprite = module.icon != null ? module.icon : circleSprite;
+        renderer.color = module.icon != null ? Color.white : new Color(0.38f, 0.92f, 1f, 0.95f);
+
+        ModulePickupBehaviour pickup = pickupObject.GetComponent<ModulePickupBehaviour>();
+        if (pickup == null)
+        {
+            pickup = pickupObject.AddComponent<ModulePickupBehaviour>();
+        }
+
+        pickup.Initialize(
+            module,
+            player != null ? player.Transform : null,
+            collectedModule =>
+            {
+                AddModuleToInventory(collectedModule);
+                string moduleName = collectedModule != null && !string.IsNullOrWhiteSpace(collectedModule.displayName)
+                    ? collectedModule.displayName
+                    : "Module";
+                LogMessage("Модуль получен: " + moduleName, "info");
+            },
+            player != null ? player.BonusPickupRange : 0f);
+    }
+
+
+    private void UpdateTimelineSpawner(float deltaTime)
+    {
+        bool portalAvailable = postCombatPortalOpen || IsHomeSectorActive();
+        if (portalAvailable)
+        {
+            if (gateHintText != null && gateTransform != null && gateTransform.gameObject.activeSelf && player != null && player.Transform != null)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                float distance = Vector2.Distance(player.Transform.position, gateTransform.position);
+                bool canUse = distance <= Mathf.Max(1f, homePortalInteractDistance);
+                if (homePortalTransitionTriggered)
+                {
+                    gateHintText.text = "Переход...";
+                    UpdateHomePortalWorldCountdown(0);
+                    return;
+                }
+
+                if (!canUse)
+                {
+                    homePortalCountdownTimer = -1f;
+                    gateHintText.text = postCombatPortalOpen
+                        ? "Локация очищена: подлетите к порталу"
+                        : "Домашний сектор: подлетите к порталу";
+                    UpdateHomePortalWorldCountdown(-1);
+                    return;
+                }
+
+                if (homePortalCountdownTimer < 0f)
+                {
+                    homePortalCountdownTimer = Mathf.Max(0.5f, homePortalCountdownDuration);
+                }
+                else
+                {
+                    homePortalCountdownTimer -= deltaTime;
+                }
+
+                int secondsLeft = Mathf.Max(0, Mathf.CeilToInt(homePortalCountdownTimer));
+                gateHintText.text = postCombatPortalOpen
+                    ? "Переход через портал: " + secondsLeft
+                    : "Переход через портал: " + secondsLeft;
+                UpdateHomePortalWorldCountdown(secondsLeft);
+                if (homePortalCountdownTimer <= 0f)
+                {
+                    CompleteHomeSectorViaPortal();
+                }
+            }
+            return;
+        }
+
+        UpdateHomePortalWorldCountdown(-1);
+
+        if (sectorUsesBaseObjective)
+        {
+            if (gateHintText != null)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                int aliveEnemyBaseCount = GetAliveEnemyBaseCount();
+                gateHintText.text = aliveEnemyBaseCount > 0
+                    ? "Базы противника: " + aliveEnemyBaseCount + ". Уничтожьте все базы."
+                    : "Базы уничтожены. Добейте оставшихся противников.";
+            }
+            return;
+        }
+
+        WaveTimelineSO activeTimeline = GetActiveTimeline();
+        if (timelineSpawnController == null)
+        {
+            return;
+        }
+
+        timelineSpawnController.SetCamera(mainCamera != null ? mainCamera : Camera.main);
+        timelineSpawnController.Tick(
+            deltaTime,
+            activeTimeline,
+            player != null && player.Transform != null ? player.Transform.position : Vector3.zero);
+        wave = timelineSpawnController.CurrentWave;
+
+        if (activeTimeline == null || activeTimeline.events == null || activeTimeline.events.Count == 0)
+        {
+            if (gateHintText != null)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(true);
+                if (sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective)
+                {
+                    gateHintText.text = sectorObjectiveController.ProgressText;
+                }
+                else
+                {
+                    gateHintText.text = Localize("timeline_missing");
+                }
+            }
+            return;
+        }
+
+        if (timelineSpawnController.SpawnedThisFrame > 0)
+        {
+            targetingController?.UpdateTargetState();
+            LogMessage(Localize("log_hostiles") + enemies.Count);
+        }
+
+        if (gateHintText != null)
+        {
+            gateHintText.transform.parent.gameObject.SetActive(true);
+            float nextEventTime = timelineSpawnController.NextEventTime;
+            if (nextEventTime < 0f)
+            {
+                gateHintText.text = Localize("timeline_complete");
+            }
+            else
+            {
+                float timeLeft = Mathf.Max(0f, nextEventTime - timelineSpawnController.GameTimer);
+                gateHintText.text = Localize("timeline_next_event") + timeLeft.ToString("0.0") + Localize("seconds_short");
+            }
+        }
+    }
+
+    private void UpdateHomePortalWorldCountdown(int seconds)
+    {
+        if (homePortalCountdownWorldText == null)
+        {
+            return;
+        }
+
+        if (seconds < 0)
+        {
+            homePortalCountdownWorldText.text = string.Empty;
+            homePortalCountdownWorldText.gameObject.SetActive(false);
+            return;
+        }
+
+        homePortalCountdownWorldText.transform.localPosition = new Vector3(0f, homePortalCountdownTextHeight, 0f);
+        homePortalCountdownWorldText.fontSize = homePortalCountdownTextSize;
+        homePortalCountdownWorldText.text = seconds.ToString();
+        homePortalCountdownWorldText.gameObject.SetActive(true);
+    }
+
+    private void UpdateVisuals()
+    {
+        if (player != null && player.ShieldVisual != null)
+        {
+            player.ShieldVisual.SetShieldState(player.ShieldPercent, player.HitFlashTimer);
+        }
+        else if (player != null && player.AuraRenderer != null)
+        {
+            ApplyShieldVisual(player.AuraRenderer, player.BaseAuraColor, player.ShieldPercent, player.HitFlashTimer, 0f);
+        }
+
+        if (player != null && player.BodyRenderer != null)
+        {
+            player.BodyRenderer.color = Color.Lerp(player.BaseBodyColor, new Color(1f, 0.28f, 0.28f, 1f), player.HitFlashTimer);
+            player.BodyRenderer.transform.localRotation = player.BaseBodyLocalRotation;
+        }
+
+        if (player != null && player.VisualRoot != null)
+        {
+            bool sectorWarping = IsSectorWarpInProgress();
+            if (player.Transform != null && player.DodgePhysicalTimer > 0f)
+            {
+                float duration = Mathf.Max(0.01f, player.DodgePhysicalDuration);
+                float previousElapsed = Mathf.Clamp01((duration - player.DodgePhysicalTimer) / duration);
+                player.DodgePhysicalTimer = Mathf.Max(0f, player.DodgePhysicalTimer - Time.deltaTime);
+                float currentElapsed = Mathf.Clamp01((duration - player.DodgePhysicalTimer) / duration);
+                float previousCurve = 1f - Mathf.Pow(1f - previousElapsed, 3f);
+                float currentCurve = 1f - Mathf.Pow(1f - currentElapsed, 3f);
+                float deltaDistance = Mathf.Max(0f, player.DodgePhysicalDistance) * (currentCurve - previousCurve);
+                Vector2 physicalDirection = player.DodgePhysicalDirection.sqrMagnitude > 0.0001f
+                    ? player.DodgePhysicalDirection.normalized
+                    : Vector2.right;
+                player.Transform.position += new Vector3(physicalDirection.x, physicalDirection.y, 0f) * deltaDistance;
+                player.DodgePhysicalAppliedDistance += deltaDistance;
+            }
+
+            float speed01 = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
+            float playerSway = sectorWarping ? 0f : Mathf.Sin(Time.time * 3.2f) * 2.4f * speed01;
+            player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(0f, 0f, playerSway);
+
+            if (!sectorWarping && player.DodgeVisualTimer > 0f)
+            {
+                player.DodgeVisualTimer = Mathf.Max(0f, player.DodgeVisualTimer - Time.deltaTime);
+            }
+            else if (sectorWarping)
+            {
+                player.DodgeVisualTimer = 0f;
+            }
+
+            player.VisualRoot.localPosition = player.BaseVisualRootLocalPosition;
+        }
+
+        if (player != null && player.ThrusterRenderer != null)
+        {
+            float thrustAmount = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
+            float pulse = 0.7f + Mathf.Sin(player.ThrusterPulse * 7f) * 0.18f;
+            Color color = new Color(1f, 0.74f, 0.3f, Mathf.Lerp(0.12f, 0.78f, thrustAmount) * pulse);
+            player.ThrusterRenderer.color = color;
+        }
+        if (player != null && player.ThrusterEffect != null)
+        {
+            float thrustAmount = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
+            player.ThrusterEffect.SetIntensity(thrustAmount);
+        }
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy.ShieldVisual != null)
+            {
+                float shieldHitFlash = Mathf.Max(enemy.HitFlashTimer, enemy.AttackFlashTimer * 0.35f);
+                enemy.ShieldVisual.SetShieldState(enemy.ShieldPercent, shieldHitFlash);
+            }
+            else if (enemy.ShieldRenderer != null)
+            {
+                float shieldHitFlash = Mathf.Max(enemy.HitFlashTimer, enemy.AttackFlashTimer * 0.35f);
+                ApplyShieldVisual(enemy.ShieldRenderer, enemy.BaseShieldColor, enemy.ShieldPercent, shieldHitFlash, i * 0.47f);
+            }
+
+            if (enemy.BodyRenderer != null)
+            {
+                float flash = Mathf.Max(enemy.HitFlashTimer, enemy.AttackFlashTimer * 0.4f);
+                enemy.BodyRenderer.color = Color.Lerp(enemy.BaseBodyColor, new Color(1f, 0.25f, 0.25f, 1f), flash);
+                enemy.BodyRenderer.transform.localRotation = enemy.BaseBodyLocalRotation;
+            }
+
+            if (enemy.ThrusterRenderer != null)
+            {
+                float pulse = 0.4f + Mathf.Sin(Time.time * 8f + i) * 0.15f + enemy.AttackFlashTimer * 0.35f;
+                enemy.ThrusterRenderer.color = new Color(1f, 0.36f, 0.22f, Mathf.Clamp01(pulse));
+            }
+            if (enemy.ThrusterEffect != null)
+            {
+                enemy.ThrusterEffect.SetIntensity(0.55f + enemy.AttackFlashTimer * 0.35f);
+            }
+        }
+
+        targetingController?.TickVisuals();
+        moveCommandVisualController?.Tick();
+    }
+
+    private void ApplyShieldVisual(SpriteRenderer renderer, Color baseColor, float shieldPercent, float hitFlash, float pulseOffset)
+    {
+        if (renderer == null)
+        {
+            return;
+        }
+
+        float clampedPercent = Mathf.Clamp01(shieldPercent);
+        float hit = Mathf.Clamp01(hitFlash);
+        float pulse = 1f + Mathf.Sin((Time.time + pulseOffset) * shieldPulseSpeed) * shieldPulseAlpha;
+        float alpha = baseColor.a * clampedPercent * pulse * (1f + hit * shieldHitAlphaBoost);
+
+        Color shieldColor = Color.Lerp(baseColor, shieldHitTint, hit * shieldHitTintStrength);
+        shieldColor.a = Mathf.Clamp01(alpha);
+        renderer.color = shieldColor;
+        renderer.enabled = shieldColor.a > 0.001f;
+    }
+
+    private void UpdateSectorEffectWarning()
+    {
+        if (sectorEffectWarningText == null)
+        {
+            return;
+        }
+
+        SectorEffectType effect = gameStarted && !gameOver && encounterFlowController != null
+            ? encounterFlowController.CurrentSectorEffect
+            : SectorEffectType.None;
+        if (effect == SectorEffectType.None)
+        {
+            sectorEffectWarningText.text = string.Empty;
+            sectorEffectWarningText.gameObject.SetActive(false);
+            return;
+        }
+
+        bool debuff = effect.IsDebuff();
+        sectorEffectWarningText.color = debuff
+            ? new Color(1f, 0.42f, 0.24f, 1f)
+            : new Color(0.35f, 1f, 0.58f, 1f);
+        string prefix = debuff ? "ДЕБАФ СЕКТОРА: " : "ЭФФЕКТ СЕКТОРА: ";
+        sectorEffectWarningText.text = prefix + effect.GetDisplayName() + "  |  " + effect.GetDescription();
+        sectorEffectWarningText.gameObject.SetActive(true);
+    }
+
+    private void UpdateHud()
+    {
+        if (combatLogPresenter != null)
+        {
+            combatLogPresenter.Refresh();
+        }
+        bool levelUpPending = IsLevelUpPending();
+        pauseMenuPresenter?.SetHudButtonVisible(gameStarted && !gameOver && !gamePaused && !levelUpPending);
+        SetAutoPilotButtonVisible(gameStarted && !gameOver && !gamePaused && !levelUpPending);
+        UpdateAlliedBaseInteractionUi();
+        UpdateSectorEffectWarning();
+
+        string shipName = (availableShips != null && availableShips.Count > 0 && selectedShipIndex >= 0 && selectedShipIndex < availableShips.Count)
+            ? availableShips[selectedShipIndex].displayName
+            : "-";
+        int scrapAmount = 0;
+        if (encounterFlowController != null && encounterFlowController.RunManager != null && encounterFlowController.RunManager.Resources != null)
+        {
+            scrapAmount = encounterFlowController.RunManager.Resources.Scrap;
+        }
+        bool hasObjective = sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective;
+        string objectiveProgressText = hasObjective ? sectorObjectiveController.ProgressText : string.Empty;
+        float objectiveProgress01 = hasObjective ? sectorObjectiveController.Progress01 : 0f;
+        combatHudPresenter?.Tick(new CombatHudContext
+        {
+            Player = player,
+            Enemies = enemies,
+            EnemyBases = activeEnemyBases,
+            AlliedBases = activeAlliedBases,
+            Modules = playerModuleController != null ? playerModuleController.ReadOnlyModules : null,
+            EquipmentState = CurrentEquipmentState,
+            TargetingController = targetingController,
+            PortalTransform = ActivePortalTransform,
+            CurrentWave = wave,
+            GameStarted = gameStarted,
+            GameOver = gameOver,
+            LevelUpPending = levelUpPending,
+            UseVirtualJoystick = useVirtualJoystick,
+            ShipName = shipName,
+            Scrap = scrapAmount,
+            HasObjective = hasObjective,
+            ObjectiveProgressText = objectiveProgressText,
+            ObjectiveProgress01 = objectiveProgress01
+        });
+
+        if (statusText != null && (combatHudPresenter == null || combatHudPresenter.StatusText == null))
+        {
+            statusText.text = !gameStarted
+                ? Localize("status_menu")
+                : gameOver
+                    ? Localize("status_gameover")
+                    : levelUpPending
+                        ? Localize("status_levelup")
+                        : useVirtualJoystick ? Localize("status_play_mobile") : Localize("status_play_desktop");
+        }
+
+        if (!gameStarted && gateHintText != null && gateHintText.transform.parent != null)
+        {
+            gateHintText.transform.parent.gameObject.SetActive(false);
+        }
+    }
+
+    private bool IsLevelUpPending()
+    {
+        return playerProgressionController != null && playerProgressionController.LevelUpPending;
+    }
+
+    private void UpdateModuleVisual(ModuleState module)
+    {
+        combatHudPresenter?.UpdateModuleVisual(module);
+    }
+}

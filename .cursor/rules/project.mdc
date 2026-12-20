@@ -6,8 +6,8 @@
 - Verification: code scan confirms old global arc-style fields are gone from `TargetingController`, arc drawing now resolves style from `weapon.arcVisual`, and the new `AutoPilotController` no longer references stale `LiveEnemies/LiveEnemyBases` names.
 - Changed files: `Assets/Scripts/Runtime/Bootstrap/AutoPilotController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_AutoPilot.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs`, `Assets/Scripts/Combat/Weapons/WeaponDataSO.cs`, `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
 - Next step: wire selected-target arc preview and move overview target-lock UI out of `SpaceCombatSceneController` into dedicated controllers.
-# Project Memory
 
+# Project Memory
 ## Последнее изменение
 - Версия: v0.6.122-shipdata-targeting-cleanup.fix.
 - В `Assets/Scripts/Combat/Controllers/TargetingController.cs` восстановлены русские заголовки и подсказки инспектора, чтобы поля снова читались нормально, а не как мусор из кодировки.
@@ -17,6 +17,7 @@
 - Проверка: новые поля ShipDataSO и русские заголовки присутствуют; живую проверку в Unity Editor в этой сессии не запускал.
 - Изменены файлы: `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `Assets/Scripts/Data/ShipDataSO.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
 - Следующий шаг: если нужно, можно отдельно вынести и другие способности кораблей в отдельную структуру или ScriptableObject.
+
 
 
 ## Последнее изменение
@@ -29,6 +30,7 @@
 - Следующий шаг: если захочешь, можно отдельно так же перевести на configurable sprite и сам щитовой aura-рендер корабля.
 
 
+
 ## Последнее изменение
 - Версия: v0.6.120-scanpulse-sprite.fix.
 - `Assets/Scripts/Visuals/SectorScanPulseVfx.cs` переведен с `LineRenderer` на один `SpriteRenderer` с кольцом, чтобы убрать расчет точек окружности и снизить стоимость эффекта для автопилота и ремонтной ауры.
@@ -36,6 +38,7 @@
 - Проверка: в файле пульса больше нет `LineRenderer`; живую проверку через Unity Editor в этой сессии не запускал.
 - Изменены файлы: `Assets/Scripts/Visuals/SectorScanPulseVfx.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_AutoPilot.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
 - Следующий шаг: если FPS все еще проседает, смотреть `ShipShieldVisual` и частые обновления щита/ауры у кораблей.
+
 
 
 ## Последнее изменение
@@ -46,14 +49,18 @@
 - Следующий шаг: уже не про строки, а про живую проверку журнала и фильтров в Unity.
 
 
-## Последнее изменение
-- Версия: v0.6.118-combat-log-attribution-perf.fix.
-- В `SpaceCombatSceneController_Lifecycle.cs` разделена атрибуция урона: урон игрока учитывается в `player_damage_out`, а урон союзников — в `ally_damage_out`.
-- В `Assets/Scripts/Data/SpaceCombatModels.cs` для `EnemyShip` добавлены `PlayerDamageContributed` и `TotalDamageContributed`, чтобы сохранять вклад в уничтожение целей.
-- В `Assets/Scripts/Combat/Services/CombatService.cs` атрибуция урона от союзных источников переведена на общий путь с ограничением частоты обновления.
-- В `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs` и `Assets/Scripts/Combat/Controllers/TargetingController.cs` снижена частота обновления связанных записей и перерисовки журнала.
-- Изменены файлы: `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs`, `Assets/Scripts/Data/SpaceCombatModels.cs`, `Assets/Scripts/Combat/Services/CombatService.cs`, `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs`, `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
-- Проверка: живую проверку в Unity Editor в этой сессии не запускал; после восстановления кодировки проектные файлы не изменялись.
+## ????????? ?????????
+- ??????: v0.6.118-combat-log-attribution-perf.fix.
+- ? `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs` ?????? ??? ??? ????? ?????? ?????? ?? ??????????? ??????? ???? ? `player_damage_out`: ?????? ???? ?? `AlliedRepairBase/BaseDefenseBattery` ???? ????????? `ally_damage_out`, ? ???? ?????? ????????? ????????.
+- ? `Assets/Scripts/Data/SpaceCombatModels.cs` ? `EnemyShip` ????????? ???????? `PlayerDamageContributed` ? `TotalDamageContributed`, ????? ?????? ???? ?? ?????? ????? ??? ?????? ?????.
+- ? `Assets/Scripts/Combat/Services/CombatService.cs` ??????? ?? ???????? ?????? ??????? ?? ???? ????? ?????? ? ??????????? ????????? 20% ??????.
+- ? `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs` ???????? ????? ??? ?????? `ally_damage_out` ? ????????? throttle ?????????? ???????, ????? ?????? ????????? ?? ?????????????? UI ?????? ????.
+- ? `Assets/Scripts/Combat/Controllers/TargetingController.cs` ???????? throttle ??????????? ??? ??????, ????? ??????? ???????? ?? ??????????? redraw ? ???.
+- ???????? ?????: `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs`, `Assets/Scripts/Data/SpaceCombatModels.cs`, `Assets/Scripts/Combat/Services/CombatService.cs`, `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs`, `Assets/Scripts/Combat/Controllers/TargetingController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
+- ????????: live Unity Console ? ???? ?????? ?????????? ????? MCP, ??????? compile/runtime ????????? ????? ?????? ? ?????????; ????????? ???? ? ???? FPS ????????? ?????????????, ???????? ???? VFX ?? ????/????????? ? HUD-???????.
+
+﻿# Project Memory
+
 
 ## Последнее изменение
 - Версия: v0.6.117-module-autopilot-reactor-fps.fix.
@@ -65,14 +72,6 @@
 - Следующий риск: если просадка FPS останется, смотреть `SectorScanPulseVfx`, `UIButtonScaleAnimator` и другие частые UI/VFX-обновления.
 # Project Memory
 
-## Последнее изменение
-- Версия: v0.6.117-module-autopilot-reactor-fps.fix.
-- В `Assets/Scripts/Player/PlayerModuleController.cs` разделены ручной и автопилотный пути для toggle-способности: автопилот больше не переармливает выключенную вручную toggle-способность, а toggle-скилл включается автопилотом только при старте боя.
-- В `PlayerModuleController.TickCooldowns()` убрано per-frame обновление визуала реактора; реген энергии остался, но UI больше не дергается каждый кадр.
-- Изменены файлы: `Assets/Scripts/Player/PlayerModuleController.cs`, `VERSION.md`, `.cursor/rules/project.mdc`.
-- Проверка: сборка через `Rogulike AI 1.slnx` пока не проходит в корне, потому что в репозитории отсутствуют `Assembly-CSharp.csproj` и `Assembly-CSharp-Editor.csproj`; финальный compile-check нужно делать через Unity Editor.
-- Следующий риск: если просадка FPS останется, смотреть `CombatHudPresenter.UpdateModuleVisual`, `SectorScanPulseVfx` и другие частые UI/VFX-обновления.
-# Project Memory
 
 ## Последнее изменение
 - Версия: v0.6.116-localization-hud-russian.fix.
@@ -83,6 +82,7 @@
 - Проверка: код-скан больше не находит временные английские метки журнала боя (`YOU`, `DODGE`, `MISS`, `CRIT`, `WARN`, `DMG`) в боевых скриптах; видимые fallback-строки HUD переведены на русский.
 # Project Memory
 
+
 ## Последнее изменение
 - Версия: v0.6.115-combat-log-russian-warpgate.fix.
 - В `Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs` возвращены русские подписи журнала боя: `Вы`, `Уворот`, `Промах`, `Крит`, `Вним.`, `Урон`, `Инфо`. Английские ASCII-плейсхолдеры временно убраны.
@@ -91,6 +91,7 @@
 - Изменены файлы: Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs, Assets/Scripts/Combat/Controllers/TargetingController.cs, VERSION.md, .cursor/rules/project.mdc.
 - Проверка: код-скан подтверждает, что `YOU`/`DODGE`/`MISS` и английские warning-строки больше не используются в боевых сообщениях; `lastTargetLockLogName` присутствует в `TargetingController`.
 # Project Memory
+
 
 ## Последнее изменение
 - Версия: v0.6.114-combat-log-glyphs-fps.fix.
@@ -101,6 +102,7 @@
 - Проверка: в связанных скриптах `CombatLogPresenter.cs` и `SpaceCombatSceneController_ShipAbilities.cs` символ `U+FFFD` больше не найден; в Unity Console больше нет предупреждений `The character with Unicode value \uFFFD ... was replaced by \u25A1`.
 - Изменены файлы: Assets/Scripts/Combat/Presenters/CombatLogPresenter.cs, Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_ShipAbilities.cs, VERSION.md, .cursor/rules/project.mdc.
 # Project Memory
+
 
 ## Последнее изменение
 - Версия: v0.6.113-combat-log-buffer-aura-cycle.fix.

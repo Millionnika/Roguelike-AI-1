@@ -1276,10 +1276,10 @@ MonoBehaviour:
   shieldHitPulseAlphaBoost: 0.45
   shieldHitPulseColor: {r: 0.72, g: 0.95, b: 1, a: 1}
   shieldHitPulseScaleBoost: 0.04
-  impactDuration: 0.24
+  impactDuration: 0.32
   impactStartScale: 0.08
-  impactEndScale: 0.52
-  impactAlpha: 1.2
+  impactEndScale: 0.72
+  impactAlpha: 1.45
   impactDamageScale: 0.025
   impactColor: {r: 0.78, g: 0.97, b: 1, a: 1}
   impactSortingOrderOffset: 1

@@ -5,13 +5,13 @@ public static class WeaponMountPoseEditorTools
 {
     private const string CopyMenuPath = "Tools/Roguelike/Weapons/Copy Selected Mount Pose To WeaponData";
 
-    [MenuItem(CopyMenuPath, true)]
+    //[MenuItem(CopyMenuPath, true)]
     private static bool CanCopySelectedMountPose()
     {
         return TryResolveSelection(out _, out _);
     }
 
-    [MenuItem(CopyMenuPath)]
+    //[MenuItem(CopyMenuPath)]
     private static void CopySelectedMountPose()
     {
         if (!TryResolveSelection(out WeaponDataSO weaponData, out Transform mount))

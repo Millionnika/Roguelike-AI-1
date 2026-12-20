@@ -41,17 +41,16 @@ internal sealed class SpaceCombatUiFactory : ISpaceCombatUiFactory
         text.alignment = TextAlignmentOptions.MidlineLeft;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.overflowMode = TextOverflowModes.Overflow;
-        text.outlineWidth = 0.12f;
-        text.outlineColor = new Color(0f, 0f, 0f, 0.78f);
+        text.outlineWidth = 0f;
+        text.extraPadding = true;
+        text.characterSpacing = fontStyle == FontStyle.Bold ? 0.35f : 0.1f;
         text.raycastTarget = false;
         return text;
     }
 
     public void AddOutline(GameObject target, Color color)
     {
-        Outline outline = target.AddComponent<Outline>();
-        outline.effectColor = color;
-        outline.effectDistance = new Vector2(1f, -1f);
+        MenuTheme.EnsureBorder(target, color, 1.25f);
     }
 
     public Image CreateBar(Transform parent, Sprite squareSprite, Vector2 anchoredPosition, Color fillColor)

@@ -21,7 +21,14 @@ public sealed class RewardChoicePresenter : MonoBehaviour
     [SerializeField] private List<TMP_Text> choiceLabels = new List<TMP_Text>();
 
     private readonly List<RewardSO> currentChoices = new List<RewardSO>();
+    private readonly MenuTheme.ChoiceCardView[] cardViews = new MenuTheme.ChoiceCardView[MaxChoices];
+
+    private RectTransform windowPanel;
+    private RectTransform cardsGrid;
+    private TMP_Text subtitleText;
+    private TMP_Text footerHintText;
     private Action<RewardSO> onSelected;
+    private bool builtModernUi;
 
     public bool HasPanel => panelObject != null;
     public bool IsVisible => panelObject != null && panelObject.activeSelf;
@@ -35,18 +42,17 @@ public sealed class RewardChoicePresenter : MonoBehaviour
 
         if (buttons != null)
         {
-            for (int i = 0; i < buttons.Count; i++)
-            {
-                choiceButtons.Add(buttons[i]);
-            }
+            for (int i = 0; i < buttons.Count; i++) choiceButtons.Add(buttons[i]);
         }
 
         if (labels != null)
         {
-            for (int i = 0; i < labels.Count; i++)
-            {
-                choiceLabels.Add(labels[i]);
-            }
+            for (int i = 0; i < labels.Count; i++) choiceLabels.Add(labels[i]);
+        }
+
+        if (panelObject != null)
+        {
+            EnsureModernUi(panelObject.transform);
         }
 
         Hide();
@@ -55,86 +61,38 @@ public sealed class RewardChoicePresenter : MonoBehaviour
     public void Bind(Transform uiRoot)
     {
         Transform root = uiRoot != null ? uiRoot.Find("RewardChoicePanel") : null;
-        panelObject = root != null ? root.gameObject : null;
-        titleText = FindText(root, "Panel/Title");
+        if (root != null) panelObject = root.gameObject;
 
-        choiceButtons.Clear();
-        choiceLabels.Clear();
-
-        for (int i = 0; i < MaxChoices; i++)
+        if (panelObject != null)
         {
-            Transform buttonRoot = root != null ? root.Find("Panel/RewardOption_" + i) : null;
-            Button button = buttonRoot != null ? buttonRoot.GetComponent<Button>() : null;
-            TMP_Text label = FindText(buttonRoot, "Label");
-            if (button != null)
-            {
-                choiceButtons.Add(button);
-                choiceLabels.Add(label);
-            }
+            bool wasActive = panelObject.activeSelf;
+            EnsureModernUi(panelObject.transform);
+            panelObject.SetActive(wasActive);
+            if (!wasActive) Hide();
         }
-
-        Hide();
     }
 
     internal void Build(Transform parent, ISpaceCombatUiFactory uiFactory, Font uiFont, Sprite squareSprite)
     {
-        if (panelObject != null || parent == null || uiFactory == null)
+        if (panelObject == null && parent != null)
         {
-            return;
-        }
-
-        panelObject = new GameObject("RewardChoicePanel", typeof(RectTransform));
-        panelObject.transform.SetParent(parent, false);
-        RectTransform rootRect = panelObject.GetComponent<RectTransform>();
-        rootRect.anchorMin = Vector2.zero;
-        rootRect.anchorMax = Vector2.one;
-        rootRect.offsetMin = Vector2.zero;
-        rootRect.offsetMax = Vector2.zero;
-
-        Image dim = uiFactory.CreateImage("Dimmer", panelObject.transform, squareSprite, new Color(0f, 0f, 0f, 0.45f));
-        Stretch(dim.rectTransform);
-
-        Image panel = uiFactory.CreateImage("Panel", panelObject.transform, squareSprite, new Color(0.06f, 0.12f, 0.18f, 0.97f));
-        RectTransform panelRect = panel.rectTransform;
-        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-        panelRect.pivot = new Vector2(0.5f, 0.5f);
-        panelRect.sizeDelta = new Vector2(620f, 300f);
-        uiFactory.AddOutline(panel.gameObject, new Color(0.26f, 0.54f, 0.74f, 1f));
-
-        titleText = uiFactory.CreateText("Title", panel.transform, uiFont, "Выберите награду", 28, FontStyle.Bold, new Color(0.96f, 0.9f, 0.6f));
-        uiFactory.SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(20f, -18f), new Vector2(-20f, -58f));
-
-        choiceButtons.Clear();
-        choiceLabels.Clear();
-        for (int i = 0; i < MaxChoices; i++)
-        {
-            Image option = uiFactory.CreateImage("RewardOption_" + i, panel.transform, squareSprite, new Color(0.08f, 0.17f, 0.24f, 0.97f));
-            Button button = option.gameObject.GetComponent<Button>();
-            if (button == null)
+            Transform existing = parent.Find("RewardChoicePanel");
+            if (existing != null)
             {
-                button = option.gameObject.AddComponent<Button>();
+                panelObject = existing.gameObject;
             }
-
-            EnsureButtonScaleAnimator(option.gameObject);
-            RectTransform optionRect = option.rectTransform;
-            optionRect.anchorMin = new Vector2(0f, 1f);
-            optionRect.anchorMax = new Vector2(1f, 1f);
-            optionRect.pivot = new Vector2(0.5f, 1f);
-            optionRect.sizeDelta = new Vector2(-40f, 62f);
-            optionRect.anchoredPosition = new Vector2(0f, -72f - i * 72f);
-            uiFactory.AddOutline(option.gameObject, new Color(0.22f, 0.42f, 0.58f, 1f));
-
-            TMP_Text label = uiFactory.CreateText("Label", option.transform, uiFont, string.Empty, 18, FontStyle.Bold, Color.white);
-            label.alignment = TextAlignmentOptions.Center;
-            label.textWrappingMode = TextWrappingModes.Normal;
-            uiFactory.SetAnchoredRect(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(12f, 8f), new Vector2(-12f, -8f));
-
-            choiceButtons.Add(button);
-            choiceLabels.Add(label);
+            else
+            {
+                panelObject = new GameObject("RewardChoicePanel", typeof(RectTransform), typeof(Image));
+                panelObject.transform.SetParent(parent, false);
+            }
         }
 
-        Hide();
+        if (panelObject != null)
+        {
+            EnsureModernUi(panelObject.transform);
+            Hide();
+        }
     }
 
     public void Show(IReadOnlyList<RewardSO> choices, Action<RewardSO> selectedCallback)
@@ -146,10 +104,7 @@ public sealed class RewardChoicePresenter : MonoBehaviour
         {
             for (int i = 0; i < choices.Count && i < MaxChoices; i++)
             {
-                if (choices[i] != null)
-                {
-                    currentChoices.Add(choices[i]);
-                }
+                if (choices[i] != null) currentChoices.Add(choices[i]);
             }
         }
 
@@ -159,43 +114,71 @@ public sealed class RewardChoicePresenter : MonoBehaviour
             return;
         }
 
-        if (titleText != null)
+        if (panelObject != null) EnsureModernUi(panelObject.transform);
+
+        bool isRu = GameSettingsService.IsRussian;
+        if (titleText != null) titleText.text = isRu ? "НАГРАДА СЕКТОРА" : "SECTOR REWARD";
+        if (subtitleText != null)
         {
-            titleText.text = "Выберите награду";
+            subtitleText.text = isRu
+                ? "ВЫБЕРИТЕ ТРОФЕЙ ИЛИ УСИЛЕНИЕ ПО ИТОГАМ БОЯ"
+                : "CLAIM ONE SALVAGE REWARD FOR YOUR SHIP";
+        }
+        if (footerHintText != null)
+        {
+            footerHintText.text = isRu ? "[1 - 3] ЗАБРАТЬ НАГРАДУ" : "[1 - 3] CLAIM REWARD";
         }
 
         for (int i = 0; i < choiceButtons.Count; i++)
         {
             Button button = choiceButtons[i];
-            if (button == null)
-            {
-                continue;
-            }
-
-            button.onClick.RemoveAllListeners();
             bool isActive = i < currentChoices.Count;
-            button.gameObject.SetActive(isActive);
-            if (!isActive)
+            if (button != null)
             {
-                continue;
+                button.onClick.RemoveAllListeners();
+                button.gameObject.SetActive(isActive);
+                if (isActive)
+                {
+                    button.interactable = true;
+                    int capturedIndex = i;
+                    button.onClick.AddListener(() => SelectByIndex(capturedIndex));
+                }
             }
 
-            int index = i;
-            button.onClick.AddListener(() => Select(index));
+            if (!isActive) continue;
 
-            TMP_Text label = i < choiceLabels.Count ? choiceLabels[i] : button.GetComponentInChildren<TMP_Text>(true);
-            if (label != null)
+            RewardSO reward = currentChoices[i];
+            ResolveRarityVisuals(reward.rarity, isRu, out Color frameBg, out Color outlineColor, out Color stripBg, out string rarityTag);
+
+            MenuTheme.ChoiceCardView card = cardViews[i];
+            MenuTheme.ApplyChoiceCardTheme(card, frameBg, outlineColor, stripBg);
+
+            if (card?.TagText != null) card.TagText.text = rarityTag;
+            if (card?.BadgeText != null) card.BadgeText.text = $"[{i + 1}]";
+
+            TMP_Text label = i < choiceLabels.Count ? choiceLabels[i] : null;
+            if (label != null) label.text = !string.IsNullOrWhiteSpace(reward.displayName) ? reward.displayName : reward.name;
+
+            if (card?.StatText != null)
             {
-                RewardSO reward = currentChoices[index];
-                string name = string.IsNullOrWhiteSpace(reward.displayName) ? reward.name : reward.displayName;
-                string description = string.IsNullOrWhiteSpace(reward.description) ? string.Empty : reward.description;
-                label.text = name + "\n" + description;
+                card.StatText.text = FormatRewardEffect(reward, isRu);
+                card.StatText.color = outlineColor;
             }
+            if (card?.DescriptionText != null)
+            {
+                card.DescriptionText.text = !string.IsNullOrWhiteSpace(reward.description)
+                    ? reward.description.Trim()
+                    : FormatRewardEffect(reward, isRu);
+            }
+            if (card?.ActionText != null) card.ActionText.text = isRu ? "ПОЛУЧИТЬ" : "CLAIM";
         }
 
         if (panelObject != null)
         {
             panelObject.SetActive(true);
+            MenuTheme.BringToFront(panelObject.transform);
+            MenuPanelAnimator animator = windowPanel != null ? windowPanel.GetComponent<MenuPanelAnimator>() : null;
+            if (animator != null) animator.PlayShow();
         }
     }
 
@@ -203,26 +186,17 @@ public sealed class RewardChoicePresenter : MonoBehaviour
     {
         for (int i = 0; i < choiceButtons.Count; i++)
         {
-            if (choiceButtons[i] != null)
-            {
-                choiceButtons[i].onClick.RemoveAllListeners();
-            }
+            if (choiceButtons[i] != null) choiceButtons[i].onClick.RemoveAllListeners();
         }
 
         currentChoices.Clear();
         onSelected = null;
-        if (panelObject != null)
-        {
-            panelObject.SetActive(false);
-        }
+        if (panelObject != null) panelObject.SetActive(false);
     }
 
     public bool TrySelectAt(Vector2 screenPosition)
     {
-        if (!IsVisible)
-        {
-            return false;
-        }
+        if (!IsVisible) return false;
 
         for (int i = 0; i < currentChoices.Count && i < choiceButtons.Count; i++)
         {
@@ -240,62 +214,136 @@ public sealed class RewardChoicePresenter : MonoBehaviour
 
     public bool SelectByIndex(int index)
     {
-        if (!IsVisible || index < 0 || index >= currentChoices.Count)
-        {
-            return false;
-        }
-
+        if (!IsVisible || index < 0 || index >= currentChoices.Count) return false;
         Select(index);
         return true;
     }
 
     public void TickInput()
     {
-        if (!IsVisible)
+        if (!IsVisible || Keyboard.current == null) return;
+
+        if (Keyboard.current.digit1Key.wasPressedThisFrame) SelectByIndex(0);
+        else if (Keyboard.current.digit2Key.wasPressedThisFrame) SelectByIndex(1);
+        else if (Keyboard.current.digit3Key.wasPressedThisFrame) SelectByIndex(2);
+    }
+
+    private void EnsureModernUi(Transform rootTransform)
+    {
+        if (rootTransform == null) return;
+        if (builtModernUi && rootTransform.Find("Panel/WindowHeader") != null && rootTransform.Find("Panel/CardsGrid") != null) return;
+
+        MenuTheme.Stretch(rootTransform.gameObject);
+
+        Image backdrop = MenuTheme.GetOrAddComponent<Image>(rootTransform.gameObject);
+        backdrop.color = new Color(0.02f, 0.03f, 0.06f, 0.80f);
+        backdrop.raycastTarget = true;
+
+        MenuTheme.ClearChildren(rootTransform);
+
+        windowPanel = MenuTheme.CreateFrame(rootTransform, "Panel", MenuTheme.WindowBg, MenuTheme.StatsFrameOutline);
+        windowPanel.anchorMin = new Vector2(0.5f, 0.5f);
+        windowPanel.anchorMax = new Vector2(0.5f, 0.5f);
+        windowPanel.pivot = new Vector2(0.5f, 0.5f);
+        windowPanel.sizeDelta = new Vector2(980f, 470f);
+        windowPanel.anchoredPosition = Vector2.zero;
+        MenuTheme.EnsureBorder(windowPanel.gameObject, MenuTheme.StatsFrameOutline, 1.8f);
+
+        MenuTheme.CreateModalHeader(
+            windowPanel,
+            out titleText,
+            out subtitleText,
+            "НАГРАДА СЕКТОРА",
+            "ВЫБЕРИТЕ ТРОФЕЙ ПО ИТОГАМ БОЯ",
+            MenuTheme.StatsFrameOutline);
+
+        GameObject gridObject = new GameObject("CardsGrid", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        gridObject.transform.SetParent(windowPanel, false);
+        cardsGrid = gridObject.GetComponent<RectTransform>();
+        MenuTheme.SetAnchoredRect(cardsGrid, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(28f, 52f), new Vector2(-28f, -94f));
+
+        HorizontalLayoutGroup layout = gridObject.GetComponent<HorizontalLayoutGroup>();
+        layout.spacing = 18f;
+        layout.padding = new RectOffset(0, 0, 0, 0);
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = true;
+
+        choiceButtons.Clear();
+        choiceLabels.Clear();
+
+        for (int i = 0; i < MaxChoices; i++)
         {
-            return;
+            MenuTheme.ChoiceCardView card = MenuTheme.CreateChoiceCard(
+                cardsGrid,
+                $"RewardOption_{i}",
+                i + 1,
+                true,
+                null);
+            cardViews[i] = card;
+            choiceButtons.Add(card.Button);
+            choiceLabels.Add(card.TitleText);
         }
 
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard == null)
-        {
-            return;
-        }
+        footerHintText = MenuTheme.CreateText("FooterHint", windowPanel, "[1 - 3] ЗАБРАТЬ НАГРАДУ", 12, FontStyles.Bold, MenuTheme.MutedTextColor);
+        footerHintText.alignment = TextAlignmentOptions.Center;
+        MenuTheme.SetAnchoredRect(footerHintText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(28f, 14f), new Vector2(-28f, 40f));
 
-        if (keyboard.digit1Key.wasPressedThisFrame) Select(0);
-        else if (keyboard.digit2Key.wasPressedThisFrame) Select(1);
-        else if (keyboard.digit3Key.wasPressedThisFrame) Select(2);
+        MenuTheme.AttachPanelAnimation(windowPanel.gameObject, cardsGrid);
+        builtModernUi = true;
     }
 
     private void Select(int index)
     {
-        if (index < 0 || index >= currentChoices.Count)
-        {
-            return;
-        }
-
+        if (index < 0 || index >= currentChoices.Count) return;
         onSelected?.Invoke(currentChoices[index]);
     }
 
-    private static TMP_Text FindText(Transform root, string path)
+    private static string FormatRewardEffect(RewardSO reward, bool isRu)
     {
-        Transform child = root != null ? root.Find(path) : null;
-        return child != null ? child.GetComponent<TMP_Text>() : null;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-    }
-
-    private static void EnsureButtonScaleAnimator(GameObject buttonObject)
-    {
-        if (buttonObject != null && buttonObject.GetComponent<UIButtonScaleAnimator>() == null)
+        int value = Mathf.RoundToInt(reward.amount);
+        switch (reward.rewardType)
         {
-            buttonObject.AddComponent<UIButtonScaleAnimator>();
+            case RewardType.Scrap: return isRu ? $"+{value} ЛОМ" : $"+{value} SCRAP";
+            case RewardType.HullRepairPercent: return isRu ? $"+{value}% КОРПУС" : $"+{value}% HULL";
+            case RewardType.ShieldRestorePercent: return isRu ? $"+{value}% ЩИТЫ" : $"+{value}% SHIELDS";
+            case RewardType.DamageMultiplierPercent: return isRu ? $"+{value}% УРОН" : $"+{value}% DAMAGE";
+            case RewardType.FireRatePercent: return isRu ? $"+{value}% СКОРОСТРЕЛЬНОСТЬ" : $"+{value}% FIRE RATE";
+            case RewardType.CapacitorMaxPercent: return isRu ? $"+{value}% КОНДЕНСАТОР" : $"+{value}% CAPACITOR";
+            default: return $"+{value}";
+        }
+    }
+
+    private static void ResolveRarityVisuals(
+        RewardRarity rarity,
+        bool isRu,
+        out Color frameBg,
+        out Color outlineColor,
+        out Color stripBg,
+        out string rarityTag)
+    {
+        switch (rarity)
+        {
+            case RewardRarity.Epic:
+                frameBg = MenuTheme.HeroFrameBg;
+                outlineColor = MenuTheme.HeroFrameOutline;
+                stripBg = new Color(0.20f, 0.14f, 0.05f, 0.95f);
+                rarityTag = isRu ? "[ЭПИЧЕСКАЯ]" : "[EPIC]";
+                break;
+            case RewardRarity.Rare:
+                frameBg = MenuTheme.AccentFrameBg;
+                outlineColor = MenuTheme.AccentFrameOutline;
+                stripBg = new Color(0.06f, 0.16f, 0.24f, 0.95f);
+                rarityTag = isRu ? "[РЕДКАЯ]" : "[RARE]";
+                break;
+            default:
+                frameBg = MenuTheme.StatsFrameBg;
+                outlineColor = MenuTheme.StatsFrameOutline;
+                stripBg = new Color(0.06f, 0.18f, 0.17f, 0.95f);
+                rarityTag = isRu ? "[ОБЫЧНАЯ]" : "[COMMON]";
+                break;
         }
     }
 }

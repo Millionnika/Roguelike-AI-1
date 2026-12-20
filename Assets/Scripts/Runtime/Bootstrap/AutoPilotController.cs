@@ -26,6 +26,7 @@ internal sealed class AutoPilotController
     private Button autoPilotButton;
     private Image autoPilotButtonImage;
     private Outline autoPilotButtonOutline;
+    private UIRectBorder autoPilotButtonBorder;
     private TMP_Text autoPilotButtonLabel;
     private float autoPilotAnalysisTimer;
     private float autoPilotPostAnalysisHoldTimer;
@@ -60,14 +61,26 @@ internal sealed class AutoPilotController
         autoPilotButton.onClick.RemoveAllListeners();
         autoPilotButton.onClick.AddListener(Toggle);
 
+        if (buttonRoot is RectTransform apRect)
+        {
+            apRect.anchorMin = new Vector2(0.5f, 0f);
+            apRect.anchorMax = new Vector2(0.5f, 0f);
+            apRect.pivot = new Vector2(0.5f, 0f);
+            apRect.sizeDelta = new Vector2(52f, 52f);
+            apRect.anchoredPosition = new Vector2(-12f, 72f);
+        }
+
         autoPilotButtonImage = buttonRoot.GetComponent<Image>();
+        autoPilotButtonBorder = MenuTheme.EnsureBorder(buttonRoot.gameObject, MenuTheme.DangerButtonOutline, 1.4f);
         autoPilotButtonOutline = buttonRoot.GetComponent<Outline>();
         Transform labelRoot = buttonRoot.Find("Label");
         autoPilotButtonLabel = labelRoot != null ? labelRoot.GetComponent<TMP_Text>() : null;
-        if (buttonRoot.GetComponent<UIButtonScaleAnimator>() == null)
+        if (autoPilotButtonLabel != null)
         {
-            buttonRoot.gameObject.AddComponent<UIButtonScaleAnimator>();
+            autoPilotButtonLabel.fontSize = 13f;
+            MenuTheme.ApplyTextStyle(autoPilotButtonLabel);
         }
+        MenuTheme.EnsureButtonAnimator(buttonRoot.gameObject);
 
         RefreshButton();
     }
@@ -180,6 +193,22 @@ internal sealed class AutoPilotController
 
         if (IsLiveHostileTargetSelected())
         {
+            // Если появилась существенно более близкая вражеская цель (на 45% ближе текущей), переключаемся на неё
+            if (targetingController.TryGetPlayerTargetPosition(out Vector3 currentTargetPos) &&
+                TrySelectNearestHostile(activePlayer, out EnemyShip closerEnemy, out EnemyBaseLair closerBase))
+            {
+                float curDistSqr = ((Vector2)currentTargetPos - (Vector2)activePlayer.Transform.position).sqrMagnitude;
+                Transform bestTf = closerEnemy != null ? closerEnemy.Transform : (closerBase != null ? closerBase.transform : null);
+                if (bestTf != null)
+                {
+                    float bestDistSqr = ((Vector2)bestTf.position - (Vector2)activePlayer.Transform.position).sqrMagnitude;
+                    if (bestDistSqr < curDistSqr * 0.55f)
+                    {
+                        if (closerEnemy != null) targetingController.TrySelectFromOverview(closerEnemy, false);
+                        else if (closerBase != null) targetingController.TrySelectFromOverview(closerBase, false);
+                    }
+                }
+            }
             TryActivateShipAbility();
             return;
         }
@@ -303,7 +332,7 @@ internal sealed class AutoPilotController
                 ? "SCAN..."
                 : IsEnabled && autoPilotPostAnalysisHoldTimer > 0f
                     ? "READY..."
-                    : IsEnabled ? "AUTO ON" : "AUTO OFF";
+                    : IsEnabled ? "AUTO\nON" : "AUTO\nOFF";
         }
 
         if (autoPilotButtonImage == null && autoPilotButton != null)
@@ -314,20 +343,21 @@ internal sealed class AutoPilotController
         if (autoPilotButtonImage != null)
         {
             autoPilotButtonImage.color = IsEnabled
-                ? new Color(0.08f, 0.42f, 0.28f, 1f)
-                : new Color(0.05f, 0.1f, 0.14f, 0.96f);
+                ? new Color(0.08f, 0.36f, 0.24f, 0.98f)
+                : MenuTheme.ButtonBg;
         }
 
-        if (autoPilotButtonOutline == null && autoPilotButton != null)
-        {
-            autoPilotButtonOutline = autoPilotButton.GetComponent<Outline>();
-        }
+        Color statusBorder = IsEnabled
+            ? new Color(0.18f, 0.90f, 0.46f, 1f)
+            : MenuTheme.DangerButtonOutline;
 
-        if (autoPilotButtonOutline != null)
+        if (autoPilotButtonBorder != null)
         {
-            autoPilotButtonOutline.effectColor = IsEnabled
-                ? new Color(0.12f, 0.92f, 0.42f, 1f)
-                : new Color(0.86f, 0.22f, 0.22f, 1f);
+            autoPilotButtonBorder.color = statusBorder;
+        }
+        else if (autoPilotButtonOutline != null)
+        {
+            autoPilotButtonOutline.effectColor = statusBorder;
         }
 
         if (autoPilotButtonLabel != null)

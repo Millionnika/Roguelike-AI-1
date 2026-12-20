@@ -1,0 +1,102 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ba9b335aad7b47408e6553b105e0455, type: 3}
+  m_Name: Ship_Centurion
+  m_EditorClassIdentifier: Assembly-CSharp::ShipDataSO
+  displayName: "\u0426\u0435\u043D\u0442\u0443\u0440\u0438\u043E\u043D"
+  role: Custom Hull
+  description: "\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t"
+  roleRu: "\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0439
+    \u043A\u043E\u0440\u043F\u0443\u0441"
+  descriptionRu: "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0447\u0435\u0440\u0435\u0437
+    Ship Factory."
+  shipClass: 1
+  allowedWeaponMode: 0
+  maxSpeed: 6.1
+  acceleration: 8.6
+  rotationSpeed: 6.6
+  drag: 1.32
+  enemyBehaviorPreset: 2
+  enemyPreferredDistance: 0
+  enemyPreferredDistanceFromRange: 0.82
+  enemyPreferredDistanceVariance: 0.55
+  enemyDistanceTolerance: 0.45
+  enemyOutOfRangeApproachFactor: 0.92
+  enemyLowDurabilityRetreatThreshold: 0.38
+  enemyLowDurabilityRetreatDistanceBonus: 1.6
+  enemyLowDurabilityRetreatSpeedMultiplier: 1.45
+  enemyStrafeJitterAmplitude: 0.24
+  enemyStrafeJitterFrequency: 1.4
+  maxShield: 6200
+  maxArmor: 5000
+  maxHull: 3800
+  capacitor: 1050
+  capacitorRechargeTime: 5
+  capacitorRechargeRate: 1
+  scoreReward: 40
+  scrapDropAmount: 0
+  projectileDodgeChance: 0.35
+  projectileDodgeCapacitorCost: 35
+  projectileDodgeCooldown: 0.55
+  weaponSlotCount: 6
+  moduleSlotCount: 6
+  damageMultiplier: 1
+  repairMultiplier: 1
+  shipPrefab: {fileID: 2101523389554617440, guid: e86f7f022e04de648a0fa89836d72841, type: 3}
+  startingWeapons:
+  - {fileID: 11400000, guid: e594034b8d81d0341a502c60d613948a, type: 2}
+  - {fileID: 11400000, guid: c236d706051ee3c4fb1f8b72abb9c1ac, type: 2}
+  - {fileID: 11400000, guid: 31c41014c2abfb1418ef35355a15d4d8, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  startingModules:
+  - {fileID: 11400000, guid: 0f5baf3d946847bfa06d0675ce0a7419, type: 2}
+  - {fileID: 11400000, guid: 86deb6aaa00c43d5a1bc955cef82b135, type: 2}
+  - {fileID: 11400000, guid: 9ebec036f9d94c9d8a7cbfbfd56a04d4, type: 2}
+  - {fileID: 11400000, guid: 6f4d4e7d1d3c4f50a5a49d6c8df8c4e1, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  lootModules: []
+  moduleDropChance: 0.18
+  companionDroneEnabled: 1
+  companionDronePrefab: {fileID: 2028250468480151051, guid: b69d37921dd91c04e9db423b2b67cf6d, type: 3}
+  startingDroneCount: 2
+  maxDroneSlots: 2
+  spawnSupportCorvette: 0
+  shipAbility: 2
+  shipAbilityDisplayName: Aura
+  shipAbilityCooldown: 5
+  shipAbilityCapacitorCost: 0
+  shipAbilityRangeFactor: 1
+  shipAbilitySafetyOffset: 0
+  repairAuraShieldFraction: 0.025
+  repairAuraArmorFraction: 0.018
+  repairAuraHullFraction: 0.012
+  repairAuraCapacitorFraction: 0.01
+  repairAuraPulseSprite: {fileID: -6717884257390833292, guid: 9a5e9cbbb9f2b1546b691fa490288b65, type: 3}
+  repairAuraPulseColor: {r: 0.18, g: 1, b: 0.42, a: 0.72}
+  repairAuraRadius: 30
+  repairAuraFollowOwner: 1
+  targetArcAlphaMultiplier: 0.06
+  targetArcColor: {r: 0.72, g: 0.76, b: 0.8, a: 1}
+  engineVfxPrefab: {fileID: 0}
+  engineIdleEmissionRate: 2
+  engineMovingEmissionRate: 60
+  engineAfterburnerEmissionMultiplier: 2
+  engineEmissionLerpSpeed: 8
+  engineVfxScale: 4
+  accentColor: {r: 0.95, g: 0.56, b: 0.25, a: 1}
+  auraColor: {r: 0.38, g: 0.76, b: 1, a: 0.72}
+  shipIcon: {fileID: -3801291228667850813, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  hullSpriteOverride: {fileID: -3801291228667850813, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  hullVisualScale: 1.14

@@ -25,6 +25,7 @@ public struct DamageInfo
     public Vector2 HitPoint;
     public Vector2 Direction;
     public bool WasDodged;
+    public bool HitShieldSurface;
 }
 
 public enum DamageLayerType

@@ -238,6 +238,8 @@ public sealed class EnemySpawner : MonoBehaviour
             IsElite = isElite,
             IsDrone = droneFlight,
             IsKamikazeVariant = isKamikazeVariant,
+            ForceDirectAttack = shipData.forceDirectAttack,
+            IsBoss = shipData.isBoss,
             Transform = enemyObject.transform,
             BodyRenderer = bodyRenderer,
             ShieldRenderer = shieldRenderer,
@@ -307,7 +309,20 @@ public sealed class EnemySpawner : MonoBehaviour
         roleVisual.Configure(bodyRenderer, isElite, isKamikazeVariant);
         enemy.RoleVisual = roleVisual;
 
-        enemy.ShieldVisual = ConfigureShieldVisual(enemyObject, enemy.ShieldRenderer, enemy.BaseShieldColor, enemyIndexForVisualOffset * 0.47f, droneFlight);
+        if (enemy.IsBoss)
+        {
+            BossAbilityController bossAbility = enemyObject.GetComponent<BossAbilityController>();
+            if (bossAbility == null)
+            {
+                bossAbility = enemyObject.AddComponent<BossAbilityController>();
+            }
+            enemy.BossAbility = bossAbility;
+            bossAbility.ResetForSpawn();
+        }
+
+        Color enemyShieldColor = new Color(1f, 0.48f, 0.18f, 0.25f);
+        enemy.BaseShieldColor = enemyShieldColor;
+        enemy.ShieldVisual = ConfigureShieldVisual(enemyObject, enemy.ShieldRenderer, enemyShieldColor, enemyIndexForVisualOffset * 0.47f, droneFlight);
 
         if (compatibleWeapons.Count == 0 && enemyWeapon != null)
         {

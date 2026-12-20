@@ -220,6 +220,11 @@ public sealed class EncounterFlowController : MonoBehaviour
         EnsureRunManagerReference();
         EncounterSO completedEncounter = runManager != null ? runManager.CurrentEncounter : null;
         encounterCompleted = true;
+        MetaProgressionService.RecordCombatSectorCleared();
+        if (context.completedNodeType == LocationNodeType.Boss)
+        {
+            MetaProgressionService.RecordBossDefeated();
+        }
 
         EncounterResult result = new EncounterResult(
             context.completedNodeType,
@@ -328,6 +333,41 @@ public sealed class EncounterFlowController : MonoBehaviour
         startCombatEncounter?.Invoke(encounter);
     }
 
+    public bool StartBossTestTravel()
+    {
+        EnsureReferences();
+        SectorMapNode finishNode = sectorMapController != null ? sectorMapController.GetFinishNode() : null;
+        if (finishNode == null || finishNode.encounter == null || !sectorMapController.SelectNodeForTesting(finishNode))
+        {
+            Debug.LogWarning("EncounterFlowController: не удалось найти финальную босс-локацию для тестового портала.", this);
+            return false;
+        }
+
+        HideSectorMap();
+        EnsureRunManagerReference();
+        runManager?.SelectEncounter(finishNode.encounter);
+        onSectorTravelStarted?.Invoke();
+
+        PlayerShip playerShip = getPlayerShip != null ? getPlayerShip() : null;
+        EnsureSectorWarpControllerReference();
+        if (sectorWarpController == null || playerShip == null)
+        {
+            SelectEncounter(finishNode.encounter);
+            return true;
+        }
+
+        bool started = sectorWarpController.StartWarp(
+            playerShip,
+            finishNode.WorldPosition,
+            () => SelectEncounter(finishNode.encounter));
+        if (!started && runManager != null && runManager.CurrentEncounter != finishNode.encounter)
+        {
+            SelectEncounter(finishNode.encounter);
+        }
+
+        return true;
+    }
+
     public void SelectReward(RewardSO reward)
     {
         if (!awaitingRewardSelection || reward == null)
@@ -395,6 +435,13 @@ public sealed class EncounterFlowController : MonoBehaviour
 
     private void ShowNextEncounterSelection()
     {
+        if (sectorMapController != null && sectorMapController.CurrentNode != null && sectorMapController.CurrentNode.isFinish)
+        {
+            HideSectorMap();
+            HideChoices();
+            return;
+        }
+
         if (TryShowSectorMap())
         {
             return;
@@ -816,6 +863,56 @@ public sealed class EncounterFlowController : MonoBehaviour
         return sectorMapController != null &&
                sectorMapController.CurrentNode != null &&
                sectorMapController.CurrentNode.isHome;
+    }
+
+    public bool IsCurrentSectorFinish()
+    {
+        return sectorMapController != null &&
+               sectorMapController.CurrentNode != null &&
+               sectorMapController.CurrentNode.isFinish;
+    }
+
+    public bool ReturnHomeFromFinalSector()
+    {
+        EnsureReferences();
+        if (!IsCurrentSectorFinish() || sectorMapController == null)
+        {
+            return false;
+        }
+
+        SectorMapNode homeNode = sectorMapController.GetHomeNode();
+        if (homeNode == null || !sectorMapController.SelectHomeNodeForReturn(homeNode))
+        {
+            Debug.LogWarning("EncounterFlowController: не удалось найти домашний сектор для возврата после босса.", this);
+            return false;
+        }
+
+        HideSectorMap();
+        HideChoices();
+        HideRewardChoices();
+        HideNonCombat();
+        EnsureRunManagerReference();
+        runManager?.SelectEncounter(homeNode.encounter);
+        onSectorTravelStarted?.Invoke();
+
+        PlayerShip playerShip = getPlayerShip != null ? getPlayerShip() : null;
+        EnsureSectorWarpControllerReference();
+        if (sectorWarpController == null || playerShip == null)
+        {
+            SelectEncounter(homeNode.encounter);
+            return true;
+        }
+
+        bool started = sectorWarpController.StartWarp(
+            playerShip,
+            homeNode.WorldPosition,
+            () => SelectEncounter(homeNode.encounter));
+        if (!started)
+        {
+            SelectEncounter(homeNode.encounter);
+        }
+
+        return true;
     }
 
     private void Log(string message, string kind)

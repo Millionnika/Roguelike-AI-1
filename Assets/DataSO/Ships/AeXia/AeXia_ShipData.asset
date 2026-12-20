@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ba9b335aad7b47408e6553b105e0455, type: 3}
   m_Name: AeXia_ShipData
   m_EditorClassIdentifier: Assembly-CSharp::ShipDataSO
-  displayName: AeXia
+  displayName: "\u042D\u043A\u0441\u0438\u044F"
   role: Custom Hull
   description: "\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t"
   roleRu: "\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0439
@@ -21,10 +21,10 @@ MonoBehaviour:
     Ship Factory."
   shipClass: 0
   allowedWeaponMode: 1
-  maxSpeed: 12
-  acceleration: 11
-  rotationSpeed: 8.5
-  drag: 1.6
+  maxSpeed: 9.2
+  acceleration: 18.5
+  rotationSpeed: 13.5
+  drag: 2.4
   enemyBehaviorPreset: 2
   enemyPreferredDistance: 0
   enemyPreferredDistanceFromRange: 0.82
@@ -39,9 +39,9 @@ MonoBehaviour:
   maxShield: 4300
   maxArmor: 3200
   maxHull: 2200
-  capacitor: 900
-  capacitorRechargeTime: 5
-  capacitorRechargeRate: 1.05
+  capacitor: 1150
+  capacitorRechargeTime: 3.8
+  capacitorRechargeRate: 1.65
   scoreReward: 40
   scrapDropAmount: 0
   projectileDodgeChance: 0.55
@@ -64,12 +64,23 @@ MonoBehaviour:
   - {fileID: 0}
   lootModules: []
   moduleDropChance: 0.18
+  companionDroneEnabled: 1
+  companionDronePrefab: {fileID: 2028250468480151051, guid: b69d37921dd91c04e9db423b2b67cf6d, type: 3}
+  startingDroneCount: 1
+  maxDroneSlots: 1
+  spawnSupportCorvette: 0
   shipAbility: 1
   shipAbilityDisplayName: Teleport
   shipAbilityCooldown: 5
   shipAbilityCapacitorCost: 85
   shipAbilityRangeFactor: 0.92
   shipAbilitySafetyOffset: 0.8
+  repairAuraShieldFraction: 0.025
+  repairAuraArmorFraction: 0.018
+  repairAuraHullFraction: 0.012
+  repairAuraCapacitorFraction: 0.01
+  repairAuraPulseSprite: {fileID: 0}
+  repairAuraPulseColor: {r: 0.18, g: 1, b: 0.42, a: 0.72}
   repairAuraRadius: 0
   repairAuraFollowOwner: 1
   targetArcAlphaMultiplier: 0.06
@@ -80,6 +91,8 @@ MonoBehaviour:
   engineAfterburnerEmissionMultiplier: 2
   engineEmissionLerpSpeed: 8
   engineVfxScale: 1
-  accentColor: {r: 0.28, g: 0.6, b: 0.94, a: 1}
+  accentColor: {r: 0.2, g: 0.88, b: 1, a: 1}
   auraColor: {r: 0.38, g: 0.76, b: 1, a: 0.72}
-  shipIcon: {fileID: 2394634068722355287, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  shipIcon: {fileID: -6699261396354587704, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  hullSpriteOverride: {fileID: -6699261396354587704, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  hullVisualScale: 0.94

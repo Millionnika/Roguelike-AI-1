@@ -1,0 +1,678 @@
+fileFormatVersion: 2
+guid: 6144e001e1e58394a8aeca4285780521
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4142646801363432840
+    second: ship_4_0
+  - first:
+      213: 6877327858658358130
+    second: ship_4_1
+  - first:
+      213: -3517978891466579040
+    second: ship_4_2
+  - first:
+      213: 1832884453313145506
+    second: ship_4_3
+  - first:
+      213: 4710526762936145663
+    second: ship_4_4
+  - first:
+      213: -7087275466883249351
+    second: ship_4_5
+  - first:
+      213: -3645817979494634510
+    second: ship_4_6
+  - first:
+      213: -8262491998799160702
+    second: ship_4_7
+  - first:
+      213: -2616865874904537631
+    second: ship_4_8
+  - first:
+      213: 3730487557419467113
+    second: ship_4_9
+  - first:
+      213: -7817524506263136231
+    second: ship_4_10
+  - first:
+      213: 9072035341485120746
+    second: ship_4_11
+  - first:
+      213: 446510424418310161
+    second: ship_4_12
+  - first:
+      213: -3987873446917411901
+    second: ship_4_13
+  - first:
+      213: -4861094620857080245
+    second: ship_4_14
+  - first:
+      213: 4004210921515454877
+    second: ship_4_15
+  - first:
+      213: -1265530169324331538
+    second: ship_4_16
+  - first:
+      213: 7671323114085864101
+    second: ship_4_17
+  - first:
+      213: -6617545258778914217
+    second: ship_4_18
+  - first:
+      213: -3423475928786282164
+    second: ship_4_19
+  - first:
+      213: 2019080241337219738
+    second: ship_4_20
+  - first:
+      213: -8702750979883692826
+    second: ship_4_21
+  - first:
+      213: -7283820557070643653
+    second: ship_4_22
+  - first:
+      213: -4309390410921569515
+    second: ship_4_23
+  - first:
+      213: -1509634740060005683
+    second: ship_4_24
+  - first:
+      213: 7484062570418026482
+    second: ship_4_25
+  - first:
+      213: -7927250468936124228
+    second: ship_4_26
+  - first:
+      213: 346997002023812581
+    second: ship_4_27
+  - first:
+      213: 2148965447733332631
+    second: ship_4_28
+  - first:
+      213: 643607831268196845
+    second: ship_4_29
+  - first:
+      213: -8395447749640220370
+    second: ship_4_30
+  - first:
+      213: 6346989983276231712
+    second: ship_4_31
+  - first:
+      213: -6073487551663463190
+    second: ship_4_32
+  - first:
+      213: 2079344320175164820
+    second: ship_4_33
+  - first:
+      213: 2340050537493692098
+    second: ship_4_34
+  - first:
+      213: -1297616783286858025
+    second: ship_4_35
+  - first:
+      213: -6561220991903086501
+    second: ship_4_36
+  - first:
+      213: 7146375421877142336
+    second: ship_4_37
+  - first:
+      213: -5448885933306881008
+    second: ship_4_38
+  - first:
+      213: -1249173391039543365
+    second: ship_4_39
+  - first:
+      213: 253325251670064687
+    second: ship_4_40
+  - first:
+      213: 1707697482593701187
+    second: ship_4_41
+  - first:
+      213: 2713662498226109208
+    second: ship_4_42
+  - first:
+      213: 959577298368294626
+    second: ship_4_43
+  - first:
+      213: -1560582417800402984
+    second: ship_4_44
+  - first:
+      213: 5905753291889396849
+    second: ship_4_45
+  - first:
+      213: 8452426094682839382
+    second: ship_4_46
+  - first:
+      213: -5974482076524537835
+    second: ship_4_47
+  - first:
+      213: -6488849725864798499
+    second: ship_4_48
+  - first:
+      213: 7252267450268780463
+    second: ship_4_49
+  - first:
+      213: 5832583973748843887
+    second: ship_4_50
+  - first:
+      213: 6183417195622094164
+    second: ship_4_51
+  - first:
+      213: 7487571464199788596
+    second: ship_4_52
+  - first:
+      213: -5008099939361798657
+    second: ship_4_53
+  - first:
+      213: -1278069586006134188
+    second: ship_4_54
+  - first:
+      213: -6885579949674384652
+    second: ship_4_55
+  - first:
+      213: -5975070753260761980
+    second: ship_4_56
+  - first:
+      213: -5534104733801432379
+    second: ship_4_57
+  - first:
+      213: -3840858474120175931
+    second: ship_4_58
+  - first:
+      213: -2867930755287649055
+    second: ship_4_59
+  - first:
+      213: -9195079318270356335
+    second: ship_4_60
+  - first:
+      213: -3223685418417383859
+    second: ship_4_61
+  - first:
+      213: 906430218288924607
+    second: ship_4_62
+  - first:
+      213: -2906172485024405197
+    second: ship_4_63
+  - first:
+      213: -3610122842740190681
+    second: ship_4_64
+  - first:
+      213: 702542481278763250
+    second: ship_4_65
+  - first:
+      213: -8643378038442853662
+    second: ship_4_66
+  - first:
+      213: 8117016903347870750
+    second: ship_4_67
+  - first:
+      213: -1615832339699058431
+    second: ship_4_68
+  - first:
+      213: 9213632195278219437
+    second: ship_4_69
+  - first:
+      213: -6158958388690088990
+    second: ship_4_70
+  - first:
+      213: 4249154315544460228
+    second: ship_4_71
+  - first:
+      213: 2103228062346481787
+    second: ship_4_72
+  - first:
+      213: 7042663524705829400
+    second: ship_4_73
+  - first:
+      213: -8499641586270902890
+    second: ship_4_74
+  - first:
+      213: 5712447076700943813
+    second: ship_4_75
+  - first:
+      213: -5460701143170424608
+    second: ship_4_76
+  - first:
+      213: 8489027081309555805
+    second: ship_4_77
+  - first:
+      213: -3319023332237484327
+    second: ship_4_78
+  - first:
+      213: 6149210503465234405
+    second: ship_4_79
+  - first:
+      213: 30501107879457380
+    second: ship_4_80
+  - first:
+      213: -4135925755740750202
+    second: ship_4_81
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ship_4_5
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 876
+        width: 483
+        height: 145
+      alignment: 9
+      pivot: {x: 0.362843, y: 0.4195301}
+      border: {x: 0, y: 0, z: 148, w: 26}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93b451b4380f4ad90800000000000000
+      internalID: -7087275466883249351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_7
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 869
+        width: 350
+        height: 126
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28a911cbd4bb55d80800000000000000
+      internalID: -8262491998799160702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_14
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 729
+        width: 350
+        height: 117
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b466040923ce98cb0800000000000000
+      internalID: -4861094620857080245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_16
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 727
+        width: 332
+        height: 118
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eed12ec140fef6ee0800000000000000
+      internalID: -1265530169324331538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_26
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 517
+        width: 424
+        height: 196
+      alignment: 9
+      pivot: {x: 0.5023887, y: 0.4431613}
+      border: {x: 0, y: 0, z: 0, w: 24}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb87389e2bfbcf190800000000000000
+      internalID: -7927250468936124228
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_28
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 492
+        width: 452
+        height: 196
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79acbb260b8a2dd10800000000000000
+      internalID: 2148965447733332631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_60
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 276
+        width: 503
+        height: 205
+      alignment: 9
+      pivot: {x: 0.49816176, y: 0.56177574}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19454f0e314846080800000000000000
+      internalID: -9195079318270356335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_69
+      rect:
+        serializedVersion: 2
+        x: 522
+        y: 276
+        width: 492
+        height: 204
+      alignment: 9
+      pivot: {x: 0.4981207, y: 0.5657613}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da829aa6aa56ddf70800000000000000
+      internalID: 9213632195278219437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_79
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 22
+        width: 509
+        height: 205
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ef652c7f52665550800000000000000
+      internalID: 6149210503465234405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4_81
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 29
+        width: 468
+        height: 193
+      alignment: 9
+      pivot: {x: 0.50098777, y: 0.49761704}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68efeaf207d3a96c0800000000000000
+      internalID: -4135925755740750202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 8e67863696652bf41b161b87178aca5b
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ship_4_0: -4142646801363432840
+      ship_4_1: 6877327858658358130
+      ship_4_10: -7817524506263136231
+      ship_4_11: 9072035341485120746
+      ship_4_12: 446510424418310161
+      ship_4_13: -3987873446917411901
+      ship_4_14: -4861094620857080245
+      ship_4_15: 4004210921515454877
+      ship_4_16: -1265530169324331538
+      ship_4_17: 7671323114085864101
+      ship_4_18: -6617545258778914217
+      ship_4_19: -3423475928786282164
+      ship_4_2: -3517978891466579040
+      ship_4_20: 2019080241337219738
+      ship_4_21: -8702750979883692826
+      ship_4_22: -7283820557070643653
+      ship_4_23: -4309390410921569515
+      ship_4_24: -1509634740060005683
+      ship_4_25: 7484062570418026482
+      ship_4_26: -7927250468936124228
+      ship_4_27: 346997002023812581
+      ship_4_28: 2148965447733332631
+      ship_4_29: 643607831268196845
+      ship_4_3: 1832884453313145506
+      ship_4_30: -8395447749640220370
+      ship_4_31: 6346989983276231712
+      ship_4_32: -6073487551663463190
+      ship_4_33: 2079344320175164820
+      ship_4_34: 2340050537493692098
+      ship_4_35: -1297616783286858025
+      ship_4_36: -6561220991903086501
+      ship_4_37: 7146375421877142336
+      ship_4_38: -5448885933306881008
+      ship_4_39: -1249173391039543365
+      ship_4_4: 4710526762936145663
+      ship_4_40: 253325251670064687
+      ship_4_41: 1707697482593701187
+      ship_4_42: 2713662498226109208
+      ship_4_43: 959577298368294626
+      ship_4_44: -1560582417800402984
+      ship_4_45: 5905753291889396849
+      ship_4_46: 8452426094682839382
+      ship_4_47: -5974482076524537835
+      ship_4_48: -6488849725864798499
+      ship_4_49: 7252267450268780463
+      ship_4_5: -7087275466883249351
+      ship_4_50: 5832583973748843887
+      ship_4_51: 6183417195622094164
+      ship_4_52: 7487571464199788596
+      ship_4_53: -5008099939361798657
+      ship_4_54: -1278069586006134188
+      ship_4_55: -6885579949674384652
+      ship_4_56: -5975070753260761980
+      ship_4_57: -5534104733801432379
+      ship_4_58: -3840858474120175931
+      ship_4_59: -2867930755287649055
+      ship_4_6: -3645817979494634510
+      ship_4_60: -9195079318270356335
+      ship_4_61: -3223685418417383859
+      ship_4_62: 906430218288924607
+      ship_4_63: -2906172485024405197
+      ship_4_64: -3610122842740190681
+      ship_4_65: 702542481278763250
+      ship_4_66: -8643378038442853662
+      ship_4_67: 8117016903347870750
+      ship_4_68: -1615832339699058431
+      ship_4_69: 9213632195278219437
+      ship_4_7: -8262491998799160702
+      ship_4_70: -6158958388690088990
+      ship_4_71: 4249154315544460228
+      ship_4_72: 2103228062346481787
+      ship_4_73: 7042663524705829400
+      ship_4_74: -8499641586270902890
+      ship_4_75: 5712447076700943813
+      ship_4_76: -5460701143170424608
+      ship_4_77: 8489027081309555805
+      ship_4_78: -3319023332237484327
+      ship_4_79: 6149210503465234405
+      ship_4_8: -2616865874904537631
+      ship_4_80: 30501107879457380
+      ship_4_81: -4135925755740750202
+      ship_4_9: 3730487557419467113
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

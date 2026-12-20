@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5d4e9234307b3d4ea7f4ae0e54c9efd, type: 3}
+  m_Name: Missile_Green
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponDataSO
+  fireMode: 3
+  rarity: 1
+  damageProfile: {fileID: 11400000, guid: 23f95f92bd4e4f4482a5d98bb2e0f002, type: 2}
+  damage: 38
+  cooldown: 2.3
+  maxRange: 15.5
+  firingAngle: 360
+  spreadAngle: 0
+  aimTurnSpeed: 720
+  projectileRotationOffset: 90
+  projectilePrefab: {fileID: 2057760485177685113, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
+  projectileSpeed: 17
+  projectileMaxDistance: 17
+  projectileLifetime: 3
+  projectileVisualScale: 0.16
+  missileTurnSpeed: 260
+  missileSeekRadius: 19
+  missileExplosionRadius: 1.55
+  missileExplosionEdgeDamageMultiplier: 0.5
+  missileWobbleAmplitude: 0
+  missileWobbleFrequency: 8
+  missileAcceleration: 0.7
+  missileLaunchSpeedMultiplier: 0.35
+  missileLaunchDuration: 0.22
+  missileAimPauseDuration: 0.14
+  missileAimPauseSpeedMultiplier: 0.03
+  missileBoostSpeedMultiplier: 3
+  missileBoostAcceleration: 50
+  fireRate: 2.3
+  capacitorPerShot: 13
+  requiredClass: 0
+  icon: {fileID: -3087264978319007404, guid: c4d375201ad035d418c8b02e2444571a, type: 3}
+  visualPrefab: {fileID: 2610444728062856946, guid: 3b755526923535040bcc79ab2ab09b21, type: 3}
+  impactVfxPrefab: {fileID: 0}
+  impactVfxLifetime: 0.75
+  impactVfxScale: 1
+  projectileTrailPrefab: {fileID: 0}
+  projectileTrailScale: 1
+  detachTrailOnDespawn: 1
+  detachedTrailLifetime: 0.4
+  fireSound: {fileID: 8300000, guid: 606d91d801d3736449900c3075805664, type: 3}

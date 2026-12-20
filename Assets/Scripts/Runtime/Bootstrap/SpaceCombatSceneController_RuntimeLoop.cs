@@ -139,12 +139,45 @@ public partial class SpaceCombatSceneController
         HandleInput(deltaTime);
         UpdatePlayer(deltaTime);
         UpdateCombat(deltaTime);
-        UpdateTimelineSpawner(deltaTime);
+        if (!GameSettingsService.SpellBrigadeMode)
+        {
+            UpdateTimelineSpawner(deltaTime);
+        }
+        UpdateSurvivalMode(deltaTime);
         sectorObjectiveController?.Tick(deltaTime);
         TryCompleteEncounter();
         backgroundController?.Tick();
         UpdateVisuals();
         UpdateHud();
+    }
+
+    private SpellBrigadeSurvivalDirector survivalDirector;
+
+    private SpellBrigadeSurvivalDirector EnsureSurvivalDirector()
+    {
+        if (survivalDirector == null)
+        {
+            survivalDirector = GetComponent<SpellBrigadeSurvivalDirector>();
+            if (survivalDirector == null)
+            {
+                survivalDirector = gameObject.AddComponent<SpellBrigadeSurvivalDirector>();
+            }
+        }
+        return survivalDirector;
+    }
+
+    private void UpdateSurvivalMode(float deltaTime)
+    {
+        Transform hudCanvas = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
+            ? combatSceneReferences.HudCanvas.transform
+            : null;
+        EnsureSurvivalDirector().Tick(
+            this,
+            player,
+            enemies,
+            GetComponent<CombatSpellAndVfxController>(),
+            hudCanvas,
+            deltaTime);
     }
 
     private void HandleStartMenuInput()
@@ -217,7 +250,10 @@ public partial class SpaceCombatSceneController
         suppressPointerMovementUntilRelease = false;
         confirmationDialogPresenter?.Hide();
         EnsurePlayerProgressionController();
-        playerProgressionController?.ResetRunState();
+        if (resetRunState)
+        {
+            playerProgressionController?.ResetRunState();
+        }
         wave = 1;
         enemySpawnSequence = 0;
         targetingController?.ClearTarget();
@@ -268,9 +304,52 @@ public partial class SpaceCombatSceneController
         TrySnapPlayerToCurrentSector();
         bool isHomeSector = IsHomeSectorActive();
         SpawnSectorBases();
-        minimapController?.RefreshForSector(player, combatSceneReferences != null && combatSceneReferences.HudCanvas != null ? combatSceneReferences.HudCanvas.transform : null);
 
-        if (!isHomeSector)
+        CombatSpellAndVfxController spellCtrl = GetComponent<CombatSpellAndVfxController>();
+        if (spellCtrl == null)
+        {
+            spellCtrl = gameObject.AddComponent<CombatSpellAndVfxController>();
+        }
+
+        Transform survivalHudParent = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
+            ? combatSceneReferences.HudCanvas.transform
+            : null;
+        if (resetRunState)
+        {
+            spellCtrl.ResetForRun(GameSettingsService.SpellBrigadeMode);
+            EnsureSurvivalDirector().ResetForRun(GameSettingsService.SpellBrigadeMode, survivalHudParent);
+        }
+        combatHudPresenter?.SetSurvivalModeHud(GameSettingsService.SpellBrigadeMode);
+
+        if (GameSettingsService.SpellBrigadeMode)
+        {
+            if (resetRunState && player != null)
+            {
+                player.ExperienceToNext = 32;
+            }
+            if (gateHintText != null && gateHintText.transform.parent != null)
+            {
+                gateHintText.transform.parent.gameObject.SetActive(false);
+            }
+            targetingController?.SetAutoTargetEnabled(true);
+            if (player != null && player.Transform != null)
+            {
+                Vector3 center = player.Transform.position;
+                for (int i = 0; i < 10; i++)
+                {
+                    float ang = (i * 36f) * Mathf.Deg2Rad;
+                    float rad = UnityEngine.Random.Range(12.5f, 16.5f);
+                    SpawnSurvivalPackEnemy(center + new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * rad, 1f, false, false);
+                }
+            }
+        }
+        else
+        {
+            minimapController?.RefreshForSector(player, survivalHudParent);
+        }
+        combatHudPresenter?.SetSurvivalModeHud(GameSettingsService.SpellBrigadeMode);
+
+        if (!isHomeSector && !GameSettingsService.SpellBrigadeMode)
         {
             BeginAutoPilotSectorAnalysis();
             BeginCurrentEncounterObjective();
@@ -369,17 +448,6 @@ public partial class SpaceCombatSceneController
 
     private void HandleRewardChoiceInput()
     {
-        Vector2 pointerPosition;
-        if (TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            ConsumeUiPointerDown();
-            if (encounterFlowController != null &&
-                encounterFlowController.TryHandleRewardChoicePointer(pointerPosition))
-            {
-                return;
-            }
-        }
-
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
         {
@@ -402,17 +470,6 @@ public partial class SpaceCombatSceneController
 
     private void HandleNonCombatInput()
     {
-        Vector2 pointerPosition;
-        if (TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            ConsumeUiPointerDown();
-            if (encounterFlowController != null &&
-                encounterFlowController.TryHandleNonCombatPointer(pointerPosition))
-            {
-                return;
-            }
-        }
-
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null &&
             (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
@@ -515,7 +572,7 @@ private void BeginCurrentEncounterObjective()
 
     private void TryCompleteEncounter()
     {
-        if (gameOver || IsLevelUpPending() || encounterFlowController == null)
+        if (GameSettingsService.SpellBrigadeMode || gameOver || IsLevelUpPending() || encounterFlowController == null)
         {
             return;
         }
@@ -563,7 +620,13 @@ private void BeginCurrentEncounterObjective()
             if (gateHintText != null && gateHintText.transform.parent != null && gateTransform != null && gateTransform.gameObject.activeSelf)
             {
                 gateHintText.transform.parent.gameObject.SetActive(true);
-                gateHintText.text = "Локация очищена. Подлетите к порталу для перехода.";
+                gateHintText.text = GameSettingsService.IsRussian
+                    ? (encounterFlowController.IsCurrentSectorFinish()
+                        ? "Босс уничтожен. Подлетите к порталу, чтобы вернуться домой."
+                        : "Локация очищена. Подлетите к порталу для перехода.")
+                    : (encounterFlowController.IsCurrentSectorFinish()
+                        ? "Boss defeated. Approach the portal to return home."
+                        : "Sector cleared. Approach the warp gate to jump.");
             }
             return;
         }
@@ -575,7 +638,9 @@ private void BeginCurrentEncounterObjective()
             if (gateHintText != null && gateHintText.transform.parent != null)
             {
                 gateHintText.transform.parent.gameObject.SetActive(true);
-                gateHintText.text = "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
+                gateHintText.text = encounterFlowController.IsCurrentSectorFinish()
+                    ? "Босс уничтожен. Портал домой откроется через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек."
+                    : "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
             }
             return;
         }
@@ -586,7 +651,9 @@ private void BeginCurrentEncounterObjective()
             if (gateHintText != null && gateHintText.transform.parent != null)
             {
                 gateHintText.transform.parent.gameObject.SetActive(true);
-                gateHintText.text = "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
+                gateHintText.text = encounterFlowController.IsCurrentSectorFinish()
+                    ? "Босс уничтожен. Портал домой откроется через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек."
+                    : "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
             }
             return;
         }
@@ -607,28 +674,24 @@ private void BeginCurrentEncounterObjective()
             }
 
             gateTransform.gameObject.SetActive(true);
+            ParticleSystem[] gateParticles = gateTransform.GetComponentsInChildren<ParticleSystem>(true);
+            for (int i = 0; i < gateParticles.Length; i++)
+            {
+                if (gateParticles[i] != null) gateParticles[i].Play(true);
+            }
         }
 
         if (gateHintText != null && gateHintText.transform.parent != null)
         {
             gateHintText.transform.parent.gameObject.SetActive(true);
-            gateHintText.text = "Локация очищена. Подлетите к порталу для перехода.";
+            gateHintText.text = encounterFlowController.IsCurrentSectorFinish()
+                ? "Босс уничтожен. Подлетите к порталу, чтобы вернуться домой."
+                : "Локация очищена. Подлетите к порталу для перехода.";
         }
     }
 
     private void HandleEncounterChoiceInput()
     {
-        Vector2 pointerPosition;
-        if (TryGetPrimaryPointerDown(out pointerPosition))
-        {
-            ConsumeUiPointerDown();
-            if (encounterFlowController != null &&
-                encounterFlowController.TryHandleChoicePointer(pointerPosition))
-            {
-                return;
-            }
-        }
-
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
         {
@@ -668,6 +731,15 @@ private void BeginCurrentEncounterObjective()
         {
             timelineSpawnController.ResetRuntime();
             wave = timelineSpawnController.CurrentWave;
+        }
+    }
+
+    private static void RecallAllDrones(bool recall)
+    {
+        CompanionDrone[] drones = FindObjectsByType<CompanionDrone>(FindObjectsSortMode.None);
+        for (int i = 0; i < drones.Length; i++)
+        {
+            if (drones[i] != null) drones[i].RecallToHangar(recall);
         }
     }
 
@@ -764,7 +836,6 @@ private void BeginCurrentEncounterObjective()
             if (pauseMenuPresenter != null && pauseMenuPresenter.IsHudButtonClicked(pointerPosition))
             {
                 ConsumeUiPointerDown();
-                SetPaused(true);
                 return;
             }
 
@@ -1134,7 +1205,7 @@ private void BeginCurrentEncounterObjective()
 
     private bool IsHomeSectorActive()
     {
-        return encounterFlowController != null && encounterFlowController.IsCurrentSectorHome();
+        return !GameSettingsService.SpellBrigadeMode && encounterFlowController != null && encounterFlowController.IsCurrentSectorHome();
     }
 
     private void CompleteHomeSectorViaPortal()
@@ -1144,14 +1215,29 @@ private void BeginCurrentEncounterObjective()
             return;
         }
 
+        bool bossFinishPortal = postCombatPortalOpen && encounterFlowController.IsCurrentSectorFinish();
         EncounterCompletionContext context = new EncounterCompletionContext(
-            LocationNodeType.Combat,
+            bossFinishPortal ? LocationNodeType.Boss : LocationNodeType.Combat,
             player != null ? player.HullPercent : 1f,
             0f,
             timelineSpawnController != null ? timelineSpawnController.GameTimer : 0f,
             0,
             true,
             0);
+
+        if (bossFinishPortal)
+        {
+            encounterFlowController.TryCompleteCombatEncounter(context);
+            if (!encounterFlowController.ReturnHomeFromFinalSector())
+            {
+                Debug.LogWarning("SpaceCombatSceneController: не удалось вернуться домой через портал босса.");
+            }
+
+            postCombatPortalOpen = false;
+            homePortalCountdownTimer = -1f;
+            return;
+        }
+
         postCombatPortalOpen = false;
         homePortalTransitionTriggered = true;
         homePortalCountdownTimer = -1f;
@@ -1528,11 +1614,18 @@ private void BeginCurrentEncounterObjective()
             UpdateModuleVisual = UpdateModuleVisual,
             PlayWeaponShot = playWeaponShot,
             SpawnScrapPickup = SpawnScrapPickup,
+            SpawnSurvivalXpPickup = SpawnSurvivalXpPickup,
              CameraShake = combatCameraController != null ? combatCameraController.AddExplosionShake : null
 
         };
 
         CombatUpdateResult result = combatService.UpdateFrame(context, deltaTime);
+        CombatSpellAndVfxController spellController = GetComponent<CombatSpellAndVfxController>();
+        if (spellController == null)
+        {
+            spellController = gameObject.AddComponent<CombatSpellAndVfxController>();
+        }
+        spellController.Tick(this, player, enemies, deltaTime);
         if (targetingController != null)
         {
             targetingController.SetTargetEnemy(result.TargetEnemy);
@@ -1567,8 +1660,26 @@ private void BeginCurrentEncounterObjective()
         }
     }
 
+    private void SpawnSurvivalXpPickup(Vector3 position, EnemyShip enemy, int xpAmount)
+    {
+        EnsureSurvivalDirector().RegisterEnemyKill(
+            position,
+            enemy,
+            xpAmount,
+            player,
+            worldRoot,
+            amount => AddExternalExperience(amount));
+    }
+
     private void SpawnScrapPickup(Vector3 position, EnemyShip enemy)
     {
+        CombatSpellAndVfxController spellController = GetComponent<CombatSpellAndVfxController>();
+        if (spellController != null)
+        {
+            bool isElite = enemy != null && enemy.IsElite;
+            spellController.SpawnExplosion(position, isElite ? new Color(1f, 0.45f, 0.22f, 1f) : new Color(0.35f, 0.88f, 1f, 1f), isElite ? 1.6f : 1.05f, isElite ? 16 : 10);
+        }
+
         RunResources resources = encounterFlowController != null && encounterFlowController.RunManager != null
             ? encounterFlowController.RunManager.Resources
             : null;
@@ -1698,6 +1809,11 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
 
     private void UpdateTimelineSpawner(float deltaTime)
     {
+        if (IsHomeSectorActive() && UpdateBossTestPortal(deltaTime))
+        {
+            return;
+        }
+
         bool portalAvailable = postCombatPortalOpen || IsHomeSectorActive();
         if (portalAvailable)
         {
@@ -1715,10 +1831,14 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
 
                 if (!canUse)
                 {
+                    if (homePortalCountdownTimer >= 0f)
+                    {
+                        RecallAllDrones(false);
+                    }
                     homePortalCountdownTimer = -1f;
                     gateHintText.text = postCombatPortalOpen
-                        ? "Локация очищена: подлетите к порталу"
-                        : "Домашний сектор: подлетите к порталу";
+                        ? (GameSettingsService.IsRussian ? "Локация очищена: подлетите к порталу" : "Sector cleared: approach the warp gate")
+                        : (GameSettingsService.IsRussian ? "Домашний сектор: подлетите к порталу" : "Home sector: approach the warp gate");
                     UpdateHomePortalWorldCountdown(-1);
                     return;
                 }
@@ -1726,6 +1846,7 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
                 if (homePortalCountdownTimer < 0f)
                 {
                     homePortalCountdownTimer = Mathf.Max(0.5f, homePortalCountdownDuration);
+                    RecallAllDrones(true);
                 }
                 else
                 {
@@ -1733,8 +1854,8 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
                 }
 
                 int secondsLeft = Mathf.Max(0, Mathf.CeilToInt(homePortalCountdownTimer));
-                gateHintText.text = postCombatPortalOpen
-                    ? "Переход через портал: " + secondsLeft
+                gateHintText.text = postCombatPortalOpen && encounterFlowController.IsCurrentSectorFinish()
+                    ? "Возврат домой через портал: " + secondsLeft
                     : "Переход через портал: " + secondsLeft;
                 UpdateHomePortalWorldCountdown(secondsLeft);
                 if (homePortalCountdownTimer <= 0f)
@@ -1767,6 +1888,9 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         }
 
         timelineSpawnController.SetCamera(mainCamera != null ? mainCamera : Camera.main);
+        timelineSpawnController.SetPlayerForward(player != null && player.Transform != null
+            ? player.Transform.up
+            : Vector2.up);
         timelineSpawnController.Tick(
             deltaTime,
             activeTimeline,

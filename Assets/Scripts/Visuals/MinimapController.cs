@@ -233,6 +233,8 @@ public void Tick()
         {
             minimapRawImage.texture = minimapRenderTexture;
             minimapRawImage.raycastTarget = false;
+            Transform oldOverlay = minimapRawImage.transform.Find("RadarGridOverlay");
+            if (oldOverlay != null) oldOverlay.gameObject.SetActive(false);
         }
 
         EnsureZoomUi(minimapPanel);
@@ -250,6 +252,44 @@ public void Tick()
 
         ClampZoomBounds();
         ApplyZoomToCamera();
+    }
+
+    private static Sprite radarOverlaySprite;
+    private static void EnsureRadarGridOverlay(Transform parent)
+    {
+        if (parent == null || parent.Find("RadarGridOverlay") != null) return;
+
+        if (radarOverlaySprite == null)
+        {
+            const int sz = 128;
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            Vector2 c = new Vector2(sz * 0.5f, sz * 0.5f);
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c);
+                    bool ring1 = Mathf.Abs(d - 28f) < 0.8f;
+                    bool ring2 = Mathf.Abs(d - 52f) < 0.8f;
+                    bool axis = (Mathf.Abs(x - 63.5f) < 0.6f || Mathf.Abs(y - 63.5f) < 0.6f) && ((x + y) % 4 < 2);
+                    float a = (ring1 || ring2) ? 0.28f : (axis ? 0.16f : 0f);
+                    tex.SetPixel(x, y, a > 0f ? new Color(0.32f, 0.85f, 1f, a) : Color.clear);
+                }
+            }
+            tex.Apply();
+            radarOverlaySprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+        }
+
+        GameObject go = new GameObject("RadarGridOverlay", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+        Image img = go.GetComponent<Image>();
+        img.sprite = radarOverlaySprite;
+        img.raycastTarget = false;
     }
 
     private RectTransform EnsureMarkerLayer(Transform minimapPanel, RawImage raw)

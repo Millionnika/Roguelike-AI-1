@@ -8,6 +8,11 @@ public sealed class BackgroundController : MonoBehaviour
     [Tooltip("Слои бесконечного фона. Если список пустой, компонент использует старые настройки из SpaceCombatSceneController или создаст простой runtime-fallback из звезд и туманности.")]
     [SerializeField] private List<BackgroundLayerConfig> backgroundLayers = new List<BackgroundLayerConfig>();
 
+    [Header("Космические объекты")]
+    [SerializeField] private List<Sprite> distantPlanetSprites = new List<Sprite>();
+    [SerializeField] private List<Sprite> midgroundWreckSprites = new List<Sprite>();
+    [SerializeField] private List<Sprite> foregroundAsteroidSprites = new List<Sprite>();
+
     private readonly List<BackgroundLayerConfig> effectiveLayers = new List<BackgroundLayerConfig>();
     private Transform starRoot;
     private Transform playerTransform;
@@ -18,6 +23,24 @@ public sealed class BackgroundController : MonoBehaviour
     private GameObject runtimeNebulaLayerPrefab;
     private GameObject runtimeAsteroidLayerPrefab;
     private bool warnedMissingLayers;
+    private Transform spaceObjectsRoot;
+    private readonly List<SpaceObjectState> spaceObjects = new List<SpaceObjectState>();
+    private Vector3 lastSpacePlayerPosition;
+    private bool hasLastSpacePlayerPosition;
+    private readonly List<SpriteRenderer> speedLineRenderers = new List<SpriteRenderer>();
+    private readonly List<Vector3> speedLineOffsets = new List<Vector3>();
+    private Transform speedLinesRoot;
+    private Vector3 lastPlayerPos;
+    private bool hasLastPlayerPos;
+
+    private sealed class SpaceObjectState
+    {
+        public Transform Transform;
+        public float ParallaxFactor;
+        public Vector2 DriftVelocity;
+        public float RotationSpeed;
+        public float WrapMargin;
+    }
 
     internal void Initialize(
         Transform worldRoot,
@@ -49,11 +72,271 @@ public sealed class BackgroundController : MonoBehaviour
         }
 
         BuildStarfield(fallbackLayers);
+        BuildSpaceObjects(worldRoot);
+        EnsureFlightSpeedLines(worldRoot);
+    }
+
+    private void Update()
+    {
+        UpdateSpaceObjects(Time.deltaTime);
+
+        if (playerTransform == null || speedLineRenderers.Count == 0)
+        {
+            return;
+        }
+
+        Vector3 currentPos = playerTransform.position;
+        if (!hasLastPlayerPos)
+        {
+            lastPlayerPos = currentPos;
+            hasLastPlayerPos = true;
+            return;
+        }
+
+        float dt = Time.deltaTime;
+        if (dt <= 0.0001f)
+        {
+            return;
+        }
+
+        Vector3 delta = currentPos - lastPlayerPos;
+        lastPlayerPos = currentPos;
+        float speed = delta.magnitude / dt;
+
+        speedLinesRoot.position = currentPos;
+        bool active = speed > 11.5f;
+        if (!active)
+        {
+            for (int i = 0; i < speedLineRenderers.Count; i++)
+            {
+                if (speedLineRenderers[i] != null) speedLineRenderers[i].enabled = false;
+            }
+            return;
+        }
+
+        Vector3 moveDir = delta.normalized;
+        float angle = Mathf.Atan2(moveDir.y, moveDir.x) * Mathf.Rad2Deg;
+        float intensity = Mathf.Clamp01((speed - 11.5f) / 14f);
+        float streakSpeed = Mathf.Lerp(22f, 65f, intensity);
+        float streakLength = Mathf.Lerp(1.1f, 3.8f, intensity);
+        Camera cam = Camera.main;
+        float halfHeight = cam != null && cam.orthographic ? cam.orthographicSize : 18f;
+        float halfWidth = halfHeight * (cam != null ? cam.aspect : 16f / 9f);
+
+        for (int i = 0; i < speedLineRenderers.Count; i++)
+        {
+            SpriteRenderer sr = speedLineRenderers[i];
+            if (sr == null) continue;
+            sr.enabled = true;
+
+            // Keep offsets normalized so the streak field expands with the camera viewport.
+            Vector3 offset = Vector3.Scale(speedLineOffsets[i], new Vector3(halfWidth, halfHeight, 1f));
+            offset -= moveDir * (streakSpeed * dt);
+            // Wrap at the current viewport edges, with a small margin for line length.
+            float wrapHalfWidth = halfWidth + streakLength;
+            float wrapHalfHeight = halfHeight + streakLength;
+            if (offset.x > wrapHalfWidth) offset.x -= wrapHalfWidth * 2f;
+            else if (offset.x < -wrapHalfWidth) offset.x += wrapHalfWidth * 2f;
+            if (offset.y > wrapHalfHeight) offset.y -= wrapHalfHeight * 2f;
+            else if (offset.y < -wrapHalfHeight) offset.y += wrapHalfHeight * 2f;
+
+            speedLineOffsets[i] = new Vector3(offset.x / halfWidth, offset.y / halfHeight, 0f);
+            sr.transform.localPosition = offset;
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            sr.transform.localScale = new Vector3(streakLength, 0.045f, 1f);
+            Color c = sr.color;
+            c.a = Mathf.Lerp(0.18f, 0.72f, intensity);
+            sr.color = c;
+        }
+    }
+
+    private void EnsureFlightSpeedLines(Transform worldRoot)
+    {
+        if (speedLinesRoot != null || worldRoot == null)
+        {
+            return;
+        }
+
+        GameObject rootGo = new GameObject("FlightSpeedLinesVFX");
+        rootGo.transform.SetParent(worldRoot, false);
+        speedLinesRoot = rootGo.transform;
+
+        Texture2D tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        tex.SetPixel(0, 0, Color.white);
+        tex.Apply();
+        Sprite lineSprite = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
+
+        for (int i = 0; i < 42; i++)
+        {
+            GameObject lineGo = new GameObject("Streak_" + i);
+            lineGo.transform.SetParent(speedLinesRoot, false);
+            Vector3 normalizedOffset = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0f);
+            lineGo.transform.localPosition = normalizedOffset;
+
+            SpriteRenderer sr = lineGo.AddComponent<SpriteRenderer>();
+            sr.sprite = lineSprite;
+            sr.color = (i % 3 == 0) ? new Color(0.55f, 0.9f, 1f, 0f) : new Color(0.9f, 0.96f, 1f, 0f);
+            sr.sortingOrder = -4;
+            sr.enabled = false;
+
+            speedLineRenderers.Add(sr);
+            speedLineOffsets.Add(normalizedOffset);
+        }
     }
 
     public void SetPlayer(PlayerShip player)
     {
         playerTransform = player != null ? player.Transform : null;
+    }
+
+    public void ConfigureSpaceObjectSprites(Sprite[] planets, Sprite[] wrecks, Sprite[] asteroids)
+    {
+        ReplaceSprites(distantPlanetSprites, planets);
+        ReplaceSprites(midgroundWreckSprites, wrecks);
+        ReplaceSprites(foregroundAsteroidSprites, asteroids);
+    }
+
+    private static void ReplaceSprites(List<Sprite> target, Sprite[] source)
+    {
+        target.Clear();
+        if (source == null) return;
+        for (int i = 0; i < source.Length; i++)
+        {
+            if (source[i] != null) target.Add(source[i]);
+        }
+    }
+
+    private void BuildSpaceObjects(Transform worldRoot)
+    {
+        if (worldRoot == null) return;
+
+        if (spaceObjectsRoot == null)
+        {
+            spaceObjectsRoot = new GameObject("LayeredSpaceObjects").transform;
+        }
+        spaceObjectsRoot.SetParent(worldRoot, false);
+        for (int i = spaceObjectsRoot.childCount - 1; i >= 0; i--)
+        {
+            Destroy(spaceObjectsRoot.GetChild(i).gameObject);
+        }
+        spaceObjects.Clear();
+        hasLastSpacePlayerPosition = false;
+
+        if (distantPlanetSprites.Count == 0 && midgroundWreckSprites.Count == 0 && foregroundAsteroidSprites.Count == 0)
+        {
+            return;
+        }
+
+        System.Random random = new System.Random(unchecked(GetInstanceID() * 397 ^ (int)(Time.realtimeSinceStartup * 1000f)));
+        SpawnSpaceObjectGroup(distantPlanetSprites, 3, 1.8f, 3.2f, 0.20f, -52, 0.035f, false, random);
+        SpawnSpaceObjectGroup(midgroundWreckSprites, 5, 0.72f, 1.15f, 0.14f, -26, 0.14f, false, random);
+        SpawnSpaceObjectGroup(foregroundAsteroidSprites, 10, 0.28f, 0.58f, 0.19f, -6, 0.34f, true, random);
+    }
+
+    private void SpawnSpaceObjectGroup(
+        List<Sprite> sprites,
+        int count,
+        float minScale,
+        float maxScale,
+        float alpha,
+        int sortingOrder,
+        float parallax,
+        bool drifting,
+        System.Random random)
+    {
+        if (sprites == null || sprites.Count == 0) return;
+
+        Camera camera = Camera.main;
+        float halfHeight = camera != null && camera.orthographic ? camera.orthographicSize : 18f;
+        float halfWidth = halfHeight * (camera != null ? camera.aspect : 16f / 9f);
+        Vector2 center = playerTransform != null ? playerTransform.position : Vector2.zero;
+        float margin = Mathf.Lerp(1.2f, 3.5f, maxScale / 3.2f);
+
+        for (int i = 0; i < count; i++)
+        {
+            Sprite sprite = sprites[random.Next(0, sprites.Count)];
+            if (sprite == null) continue;
+
+            GameObject item = new GameObject("SpaceObject_" + (spaceObjects.Count + 1));
+            item.transform.SetParent(spaceObjectsRoot, false);
+            Vector2 offset = new Vector2(
+                RandomRange(random, -halfWidth * 1.35f, halfWidth * 1.35f),
+                RandomRange(random, -halfHeight * 1.35f, halfHeight * 1.35f));
+            item.transform.position = center + offset;
+            float scale = RandomRange(random, minScale, maxScale);
+            item.transform.localScale = Vector3.one * scale;
+            item.transform.rotation = Quaternion.Euler(0f, 0f, RandomRange(random, -180f, 180f));
+
+            SpriteRenderer renderer = item.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = new Color(0.84f, 0.91f, 1f, alpha);
+            renderer.sortingOrder = sortingOrder;
+
+            Vector2 driftVelocity = Vector2.zero;
+            float rotationSpeed = 0f;
+            if (drifting)
+            {
+                float angle = RandomRange(random, 0f, Mathf.PI * 2f);
+                float speed = RandomRange(random, 0.10f, 0.34f);
+                driftVelocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed;
+                rotationSpeed = RandomRange(random, -9f, 9f);
+            }
+
+            spaceObjects.Add(new SpaceObjectState
+            {
+                Transform = item.transform,
+                ParallaxFactor = parallax,
+                DriftVelocity = driftVelocity,
+                RotationSpeed = rotationSpeed,
+                WrapMargin = margin
+            });
+        }
+    }
+
+    private void UpdateSpaceObjects(float deltaTime)
+    {
+        if (playerTransform == null || spaceObjects.Count == 0) return;
+
+        Vector3 playerPosition = playerTransform.position;
+        if (!hasLastSpacePlayerPosition)
+        {
+            lastSpacePlayerPosition = playerPosition;
+            hasLastSpacePlayerPosition = true;
+            return;
+        }
+
+        Vector2 playerDelta = playerPosition - lastSpacePlayerPosition;
+        lastSpacePlayerPosition = playerPosition;
+
+        Camera camera = Camera.main;
+        float halfHeight = camera != null && camera.orthographic ? camera.orthographicSize : 18f;
+        float halfWidth = halfHeight * (camera != null ? camera.aspect : 16f / 9f);
+        float dt = Mathf.Max(0f, deltaTime);
+        for (int i = 0; i < spaceObjects.Count; i++)
+        {
+            SpaceObjectState item = spaceObjects[i];
+            if (item == null || item.Transform == null) continue;
+
+            Vector3 position = item.Transform.position;
+            position += (Vector3)(playerDelta * item.ParallaxFactor + item.DriftVelocity * dt);
+            Vector2 relative = position - playerPosition;
+            float wrapX = halfWidth + item.WrapMargin;
+            float wrapY = halfHeight + item.WrapMargin;
+            if (relative.x > wrapX) relative.x -= wrapX * 2f;
+            else if (relative.x < -wrapX) relative.x += wrapX * 2f;
+            if (relative.y > wrapY) relative.y -= wrapY * 2f;
+            else if (relative.y < -wrapY) relative.y += wrapY * 2f;
+            item.Transform.position = new Vector3(playerPosition.x + relative.x, playerPosition.y + relative.y, position.z);
+            if (item.RotationSpeed != 0f)
+            {
+                item.Transform.Rotate(0f, 0f, item.RotationSpeed * dt, Space.Self);
+            }
+        }
+    }
+
+    private static float RandomRange(System.Random random, float min, float max)
+    {
+        return Mathf.Lerp(min, max, (float)random.NextDouble());
     }
 
     public void Tick()
@@ -152,13 +435,16 @@ public void Cleanup()
             tileSize = 36f,
             gridRadius = 2
         });
-        effectiveLayers.Add(new BackgroundLayerConfig
+        if (foregroundAsteroidSprites.Count == 0)
         {
-            prefab = GetRuntimeAsteroidLayerPrefab(),
-            parallaxFactor = 0.32f,
-            tileSize = 44f,
-            gridRadius = 2
-        });
+            effectiveLayers.Add(new BackgroundLayerConfig
+            {
+                prefab = GetRuntimeAsteroidLayerPrefab(),
+                parallaxFactor = 0.32f,
+                tileSize = 44f,
+                gridRadius = 2
+            });
+        }
     }
 
     private GameObject GetRuntimeStarLayerPrefab()
@@ -191,11 +477,13 @@ public void Cleanup()
         runtimeNebulaLayerPrefab = new GameObject("RuntimeNebulaLayerPrefab");
         runtimeNebulaLayerPrefab.SetActive(false);
         runtimeNebulaLayerPrefab.hideFlags = HideFlags.DontSave;
-        SpriteRenderer renderer = runtimeNebulaLayerPrefab.AddComponent<SpriteRenderer>();
-        renderer.sprite = fallbackCircleSprite;
-        renderer.color = new Color(0.1f, 0.24f, 0.35f, 0.16f);
-        renderer.sortingOrder = -30;
-        runtimeNebulaLayerPrefab.transform.localScale = new Vector3(5.5f, 3.8f, 1f);
+
+        // Бесшовные мягкие космические туманности (без квадратных тайлов и швов)
+        Sprite softNebula = GetSoftNebulaSprite();
+        CreateLayerSprite(runtimeNebulaLayerPrefab.transform, "NebulaCoreA", new Vector3(-6f, 4f, 0f), 14f, new Color(0.08f, 0.28f, 0.48f, 0.14f), -32, softNebula);
+        CreateLayerSprite(runtimeNebulaLayerPrefab.transform, "NebulaCoreB", new Vector3(9f, -5f, 0f), 16f, new Color(0.18f, 0.10f, 0.36f, 0.13f), -31, softNebula);
+        CreateLayerSprite(runtimeNebulaLayerPrefab.transform, "NebulaAccentC", new Vector3(2f, 9f, 0f), 11f, new Color(0.06f, 0.36f, 0.42f, 0.11f), -30, softNebula);
+        CreateLayerSprite(runtimeNebulaLayerPrefab.transform, "NebulaDustD", new Vector3(-11f, -8f, 0f), 12f, new Color(0.14f, 0.20f, 0.42f, 0.12f), -30, softNebula);
         return runtimeNebulaLayerPrefab;
     }
 
@@ -217,7 +505,7 @@ public void Cleanup()
         return runtimeAsteroidLayerPrefab;
     }
 
-    private void CreateLayerSprite(Transform parent, string objectName, Vector3 localPosition, float uniformScale, Color color, int sortingOrder)
+    private void CreateLayerSprite(Transform parent, string objectName, Vector3 localPosition, float uniformScale, Color color, int sortingOrder, Sprite overrideSprite = null)
     {
         GameObject go = new GameObject(objectName);
         go.transform.SetParent(parent, false);
@@ -225,8 +513,30 @@ public void Cleanup()
         go.transform.localScale = new Vector3(uniformScale, uniformScale, 1f);
 
         SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
-        renderer.sprite = fallbackCircleSprite;
+        renderer.sprite = overrideSprite != null ? overrideSprite : fallbackCircleSprite;
         renderer.color = color;
         renderer.sortingOrder = sortingOrder;
+    }
+
+    private static Sprite softNebulaSprite;
+    private static Sprite GetSoftNebulaSprite()
+    {
+        if (softNebulaSprite != null) return softNebulaSprite;
+        const int size = 64;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+        float maxR = size * 0.48f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), center) / maxR;
+                float a = d >= 1f ? 0f : Mathf.Exp(-d * d * 4.5f) * (1f - d);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.Apply();
+        softNebulaSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
+        return softNebulaSprite;
     }
 }

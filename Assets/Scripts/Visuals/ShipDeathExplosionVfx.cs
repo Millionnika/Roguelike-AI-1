@@ -5,7 +5,8 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
     private const int TextureSize = 32;
     private const int FragmentCount = 12;
     private const int SmokePuffCount = 9;
-    private const float Lifetime = 0.82f;
+    private const float StandardLifetime = 0.82f;
+    private const float EpicLifetime = 4.2f;
     private static Sprite cachedParticleSprite;
 
     private readonly SpriteRenderer[] fragments = new SpriteRenderer[FragmentCount];
@@ -21,6 +22,8 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
     private SpriteRenderer flashRenderer;
     private float elapsed;
     private float radius;
+    private float lifetime;
+    private bool epicExplosion;
     private int shipPartCount;
 
     public static void Spawn(Vector3 position, float visualRadius)
@@ -49,7 +52,14 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
 
     private void Initialize(float visualRadius, Transform sourceTransform)
     {
-        radius = Mathf.Clamp(visualRadius, 0.45f, 2.4f);
+        ShipDestructionParts authoredParts = sourceTransform != null
+            ? sourceTransform.GetComponent<ShipDestructionParts>()
+            : null;
+        epicExplosion = authoredParts != null && authoredParts.parts != null && authoredParts.parts.Count > 0;
+        lifetime = epicExplosion ? EpicLifetime : StandardLifetime;
+        radius = epicExplosion
+            ? Mathf.Clamp(visualRadius * 1.35f, 1.5f, 4.6f)
+            : Mathf.Clamp(visualRadius, 0.45f, 2.4f);
         Sprite sprite = GetParticleSprite();
 
         GameObject flashObject = new GameObject("Flash");
@@ -82,8 +92,10 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             fragment.sortingOrder = 5201;
 
             fragments[i] = fragment;
-            velocities[i] = direction * Random.Range(radius * 2.2f, radius * 4.2f);
-            angularSpeeds[i] = Random.Range(-360f, 360f);
+            velocities[i] = direction * (epicExplosion
+                ? Random.Range(radius * 0.55f, radius * 1.15f)
+                : Random.Range(radius * 2.2f, radius * 4.2f));
+            angularSpeeds[i] = epicExplosion ? Random.Range(-150f, 150f) : Random.Range(-360f, 360f);
         }
 
         for (int i = 0; i < SmokePuffCount; i++)
@@ -114,6 +126,47 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
     {
         if (sourceTransform == null)
         {
+            return;
+        }
+
+        ShipDestructionParts authoredParts = sourceTransform.GetComponent<ShipDestructionParts>();
+        if (authoredParts != null && authoredParts.parts != null && authoredParts.parts.Count > 0)
+        {
+            for (int i = 0; i < authoredParts.parts.Count && shipPartCount < shipPartFragments.Length; i++)
+            {
+                ShipDestructionPart authoredPart = authoredParts.parts[i];
+                if (authoredPart == null || authoredPart.sprite == null)
+                {
+                    continue;
+                }
+
+                GameObject partObject = new GameObject("ShipPart_" + shipPartCount);
+                partObject.transform.SetParent(transform, false);
+                partObject.transform.position = sourceTransform.TransformPoint(authoredPart.localPosition);
+                partObject.transform.rotation = sourceTransform.rotation;
+                partObject.transform.localScale = sourceTransform.lossyScale * Mathf.Max(0.01f, authoredPart.localScale);
+
+                SpriteRenderer part = partObject.AddComponent<SpriteRenderer>();
+                part.sprite = authoredPart.sprite;
+                part.sortingOrder = 5202;
+
+                Vector2 offset = Random.insideUnitCircle;
+                if (offset.sqrMagnitude <= 0.0001f)
+                {
+                    offset = Vector2.right;
+                }
+
+                shipPartFragments[shipPartCount] = part;
+                shipPartVelocities[shipPartCount] = new Vector3(offset.x, offset.y, 0f) *
+                                                     (epicExplosion
+                                                         ? Random.Range(radius * 0.45f, radius * 1.05f)
+                                                         : Random.Range(radius * 1.2f, radius * 2.8f));
+                shipPartAngularSpeeds[shipPartCount] = epicExplosion
+                    ? Random.Range(-125f, 125f)
+                    : Random.Range(-260f, 260f);
+                shipPartCount++;
+            }
+
             return;
         }
 
@@ -175,14 +228,23 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
     private void Update()
     {
         elapsed += Time.deltaTime;
-        float t = Mathf.Clamp01(elapsed / Lifetime);
+        float t = Mathf.Clamp01(elapsed / lifetime);
         float alpha = 1f - t;
 
         if (flashRenderer != null)
         {
-            flashRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 1.8f, radius * 3.1f, t);
             Color color = flashRenderer.color;
-            color.a = Mathf.Lerp(0.82f, 0f, t);
+            if (epicExplosion)
+            {
+                float pulse = GetEpicFlashPulse(elapsed);
+                flashRenderer.transform.localScale = Vector3.one * radius * (1.8f + Mathf.Min(elapsed, 3.2f) * 0.48f);
+                color.a = pulse * 0.88f;
+            }
+            else
+            {
+                flashRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 1.8f, radius * 3.1f, t);
+                color.a = Mathf.Lerp(0.82f, 0f, t);
+            }
             flashRenderer.color = color;
         }
 
@@ -242,6 +304,15 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         {
             Destroy(gameObject);
         }
+    }
+
+    private static float GetEpicFlashPulse(float time)
+    {
+        float first = Mathf.Exp(-Mathf.Abs(time - 0.04f) * 7f);
+        float second = Mathf.Exp(-Mathf.Pow((time - 0.86f) / 0.2f, 2f)) * 0.72f;
+        float third = Mathf.Exp(-Mathf.Pow((time - 1.72f) / 0.24f, 2f)) * 0.52f;
+        float fourth = Mathf.Exp(-Mathf.Pow((time - 2.62f) / 0.28f, 2f)) * 0.34f;
+        return Mathf.Clamp01(Mathf.Max(Mathf.Max(first, second), Mathf.Max(third, fourth)));
     }
 
     private static Sprite GetParticleSprite()

@@ -12,8 +12,12 @@ public sealed class TargetingController : MonoBehaviour
     [SerializeField] private Sprite targetFrameSourceSprite;
     [Tooltip("Цвет рамки цели.")]
     [SerializeField] private Color targetFrameColor = new Color(0.45f, 0.75f, 1f, 0.95f);
-    [Tooltip("Отступ рамки цели от объекта. Обычно 0.2-0.5.")]
-    [SerializeField, Min(0f)] private float targetFramePadding = 0.35f;
+    [Tooltip("Отступ рамки цели от корпуса объекта.")]
+    [SerializeField, Min(0f)] private float targetFramePadding = 0.12f;
+    [Tooltip("Во сколько раз рамка сжимается вокруг самых крупных целей.")]
+    [SerializeField, Range(0.85f, 1f)] private float targetFrameLargeObjectScale = 1f;
+    [Tooltip("Размер цели, с которого начинается сжатие рамки.")]
+    [SerializeField, Min(0.1f)] private float targetFrameLargeObjectStartSize = 3f;
     [Header("Линия цели")]
     [Tooltip("Цвет линии цели в бою.")]
     [SerializeField] private Color targetLineColor = new Color(0.9f, 0.96f, 1f, 1f);
@@ -435,12 +439,14 @@ public sealed class TargetingController : MonoBehaviour
 
         if (selectedAlliedBase != null)
         {
-            return TrySelectFromOverview(selectedAlliedBase, engageAutoApproach);
+            TrySelectFromOverview(selectedAlliedBase, engageAutoApproach);
+            return false;
         }
 
         if (selectedTransform != null)
         {
-            return TrySelectFromOverview(selectedTransform, selectedLabel, engageAutoApproach, false);
+            TrySelectFromOverview(selectedTransform, selectedLabel, engageAutoApproach, false);
+            return false;
         }
 
         return false;
@@ -871,7 +877,10 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
 
         if (targetFrameRenderer != null && targetFrameRenderer.sprite != null)
         {
-            Vector3 size = targetBounds.size + new Vector3(targetFramePadding, targetFramePadding, 0f);
+            float largestDimension = Mathf.Max(targetBounds.size.x, targetBounds.size.y);
+            float largeTargetBlend = Mathf.InverseLerp(targetFrameLargeObjectStartSize, targetFrameLargeObjectStartSize * 2.4f, largestDimension);
+            float boundsScale = Mathf.Lerp(1f, targetFrameLargeObjectScale, largeTargetBlend);
+            Vector3 size = targetBounds.size * boundsScale + new Vector3(targetFramePadding, targetFramePadding, 0f);
             size.x = Mathf.Max(0.6f, size.x);
             size.y = Mathf.Max(0.6f, size.y);
             Vector3 spriteSize = targetFrameRenderer.sprite.bounds.size;
@@ -1150,8 +1159,8 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
         angle = Vector2.Angle(forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector2.up, toTarget.normalized);
 
         int weaponCount = equipmentState.InstalledWeapons.Count;
-        bool hasWeapon = false;
-        float maxRange = 0f;
+        int validWeapons = 0;
+        float totalRange = 0f;
         float maxAngle = 0f;
         for (int i = 0; i < weaponCount; i++)
         {
@@ -1164,17 +1173,17 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
             float weaponRange = weapon.maxRange > 0f
                 ? weapon.maxRange
                 : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
-            maxRange = Mathf.Max(maxRange, weaponRange);
+            totalRange += weaponRange;
+            validWeapons++;
             maxAngle = Mathf.Max(maxAngle, Mathf.Clamp(weapon.firingAngle, 0f, 360f));
-            hasWeapon = true;
         }
 
-        if (!hasWeapon)
+        if (validWeapons == 0)
         {
             return false;
         }
 
-        range = Mathf.Max(0.1f, maxRange);
+        range = Mathf.Max(0.1f, totalRange / validWeapons);
         allowedAngle = Mathf.Max(1f, maxAngle);
         return true;
     }
@@ -1270,8 +1279,8 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
             return false;
         }
 
-        bool hasWeapon = false;
-        float maxRange = 0f;
+        int validWeapons = 0;
+        float totalRange = 0f;
         float maxAngle = 0f;
         for (int i = 0; i < equipmentState.InstalledWeapons.Count; i++)
         {
@@ -1282,18 +1291,18 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
             }
 
             float weaponRange = GetWeaponBaseRange(weapon);
-            maxRange = Mathf.Max(maxRange, weaponRange);
+            totalRange += weaponRange;
+            validWeapons++;
             maxAngle = Mathf.Max(maxAngle, Mathf.Clamp(weapon.firingAngle, 0f, 360f));
             visualWeapon ??= weapon;
-            hasWeapon = true;
         }
 
-        if (!hasWeapon)
+        if (validWeapons == 0)
         {
             return false;
         }
 
-        range = Mathf.Max(0.1f, maxRange);
+        range = Mathf.Max(0.1f, totalRange / validWeapons);
         allowedAngle = Mathf.Max(1f, maxAngle);
         return true;
     }
@@ -1759,7 +1768,7 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
     private static Sprite CreateGeneratedTargetFrameSprite()
     {
         const int size = 64;
-        const int thickness = 5;
+        const int thickness = 1;
         Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
         texture.filterMode = FilterMode.Point;
         texture.wrapMode = TextureWrapMode.Clamp;
@@ -1896,18 +1905,19 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
         }
 
         Collider2D[] colliders = targetRoot.GetComponentsInChildren<Collider2D>(false);
+        bool hasColliderBounds = false;
         for (int i = 0; i < colliders.Length; i++)
         {
             Collider2D collider = colliders[i];
-            if (collider == null)
+            if (collider == null || IsNonTargetCollider(collider))
             {
                 continue;
             }
 
-            if (!hasBounds)
+            if (!hasColliderBounds)
             {
                 bounds = collider.bounds;
-                hasBounds = true;
+                hasColliderBounds = true;
             }
             else
             {
@@ -1915,7 +1925,7 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
             }
         }
 
-        if (hasBounds)
+        if (hasColliderBounds)
         {
             return true;
         }
@@ -1932,7 +1942,23 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
                lowerName.Contains("shield") ||
                lowerName.Contains("thruster") ||
                lowerName.Contains("engine_fire") ||
-               lowerName.Contains("enginefire");
+               lowerName.Contains("enginefire") ||
+               lowerName.Contains("smoke") ||
+               lowerName.Contains("explosion") ||
+               lowerName.Contains("impact") ||
+               lowerName.Contains("muzzleflash");
+    }
+
+    private static bool IsNonTargetCollider(Collider2D collider)
+    {
+        string lowerName = collider.gameObject.name.ToLowerInvariant();
+        return lowerName.Contains("target") ||
+               lowerName.Contains("aura") ||
+               lowerName.Contains("shield") ||
+               lowerName.Contains("weapon") ||
+               lowerName.Contains("mount") ||
+               lowerName.Contains("muzzle") ||
+               lowerName.Contains("slot");
     }
 }
 

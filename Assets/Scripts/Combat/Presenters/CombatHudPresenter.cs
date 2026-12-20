@@ -52,6 +52,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
     private Image playerHullFill;
     private Image playerExperienceFill;
     private Image capacitorFill;
+    private readonly List<Image> capacitorSegments = new List<Image>();
     private TMP_Text targetShieldValueText;
     private TMP_Text targetArmorValueText;
     private TMP_Text targetHullValueText;
@@ -64,6 +65,78 @@ public sealed class CombatHudPresenter : MonoBehaviour
     private RectTransform overviewPanelRect;
     private RectTransform overviewRowsRoot;
     private ScrollRect overviewScrollRect;
+    private GameObject droneIconRoot;
+    private TMP_Text droneIconText;
+    private Button overviewCollapseButton;
+    private Button overviewRestoreButton;
+    private TMP_Text overviewRestoreLabel;
+    private bool overviewHidden;
+
+    private struct AnimatedBarState
+    {
+        public bool Initialized;
+        public float Current;
+        public float Trail;
+        public float HoldTimer;
+        public Image TrailImage;
+    }
+
+    private AnimatedBarState shieldBarState;
+    private AnimatedBarState armorBarState;
+    private AnimatedBarState hullBarState;
+    private float xpBarDisplay;
+    private float capBarDisplay = 1f;
+    private bool xpCapInitialized;
+    private float playerStatusBarMaxWidth = 176f;
+
+    private enum OverviewFilterMode
+    {
+        All = 0,
+        Hostiles = 1,
+        Friendly = 2
+    }
+
+    private OverviewFilterMode overviewFilterMode = OverviewFilterMode.All;
+    private readonly Button[] overviewFilterButtons = new Button[3];
+    private readonly Image[] overviewFilterImages = new Image[3];
+    private readonly TMP_Text[] overviewFilterLabels = new TMP_Text[3];
+
+    public void SetSurvivalModeHud(bool survivalActive)
+    {
+        Transform uiRoot = overviewPanelRect != null ? overviewPanelRect.parent : (equipmentUiController != null ? equipmentUiController.transform.parent : null);
+        if (uiRoot == null)
+        {
+            return;
+        }
+
+        if (overviewPanelRect != null)
+        {
+            overviewPanelRect.gameObject.SetActive(!survivalActive && !overviewHidden);
+        }
+
+        if (overviewRestoreButton != null)
+        {
+            overviewRestoreButton.gameObject.SetActive(!survivalActive && overviewHidden);
+        }
+
+        Transform minimap = uiRoot.Find("MinimapPanel");
+        if (minimap != null)
+        {
+            minimap.gameObject.SetActive(!survivalActive);
+        }
+
+        Transform gateHint = uiRoot.Find("GateHint");
+        if (gateHint != null && survivalActive)
+        {
+            gateHint.gameObject.SetActive(false);
+        }
+
+        Transform baseBtn = uiRoot.Find("AlliedBaseInteractButton");
+        if (baseBtn != null && survivalActive)
+        {
+            baseBtn.gameObject.SetActive(false);
+        }
+    }
 
     public EquipmentUIController EquipmentUiController => equipmentUiController;
     public TMP_Text StatusText => statusText;
@@ -112,6 +185,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         {
             BindOverviewPanel(uiRoot);
             BindPlayerStatusPanel(uiRoot);
+            CreateDroneRespawnIcon(uiRoot);
             BindEquipmentPanel(uiRoot);
             EnsureObjectiveTextFallback();
             statusText = FindText(uiRoot, "StatusLabel");
@@ -120,6 +194,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         CreateRightOverviewPanel(uiRoot);
         CreatePlayerStatusHud(uiRoot);
+        CreateDroneRespawnIcon(uiRoot);
         if (uiRoot.Find("EquipmentPanel") == null)
         {
             CreateEquipmentHud(uiRoot);
@@ -172,8 +247,14 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         UpdateTargetPanel(context.Player, targetEnemy, targetBase, context.TargetingController);
         UpdatePlayerBars(context.Player);
+        UpdateDroneRespawnIcon();
         UpdateOverviewRows(context.Player, context.Enemies, context.EnemyBases, context.AlliedBases, context.PortalTransform, context.TargetingController);
         UpdateStatus(context);
+
+        if (lastIsRussian != GameSettingsService.IsRussian)
+        {
+            RefreshLocalizedTexts();
+        }
 
         if (equipmentUiController != null)
         {
@@ -187,10 +268,36 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
     internal void RefreshLocalizedTexts()
     {
+        bool isRu = GameSettingsService.IsRussian;
+        lastIsRussian = isRu;
         if (overviewTitleText != null) overviewTitleText.text = Localize("overview");
         if (enemyHeaderText != null) enemyHeaderText.text = Localize("enemy_header");
         if (playerStatusTitleText != null) playerStatusTitleText.text = Localize("ship_status");
 
+        Transform statusPanel = playerStatusTitleText != null ? playerStatusTitleText.transform.parent : null;
+        if (statusPanel != null)
+        {
+            SetChildText(statusPanel, "ShieldLabel", isRu ? "Щит" : "Shield");
+            SetChildText(statusPanel, "ArmorLabel", isRu ? "Броня" : "Armor");
+            SetChildText(statusPanel, "HullLabel", isRu ? "Корпус" : "Hull");
+            SetChildText(statusPanel, "XPLabel", isRu ? "Опыт" : "XP");
+            SetChildText(statusPanel, "CapLabel", isRu ? "Заряд" : "Cap");
+        }
+
+        string[] filterNames = isRu ? new[] { "ВСЕ", "ВРАГ", "СОЮЗ" } : new[] { "ALL", "ENEMY", "ALLY" };
+        for (int i = 0; i < overviewFilterLabels.Length && i < filterNames.Length; i++)
+        {
+            if (overviewFilterLabels[i] != null) overviewFilterLabels[i].text = filterNames[i];
+        }
+    }
+
+    private static void SetChildText(Transform parent, string childName, string value)
+    {
+        Transform child = parent != null ? parent.Find(childName) : null;
+        if (child != null && child.GetComponent<TMP_Text>() is TMP_Text txt)
+        {
+            txt.text = value;
+        }
     }
 
     internal void UpdateModuleVisual(ModuleState module)
@@ -249,7 +356,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
 
         bool onCooldown = module.CooldownRemaining > 0f;
-        bool showArmedState = module.Active && !onCooldown;
+        bool isAttackToggle = module.Icon == null && module.Type != ModuleType.Empty;
+        bool showArmedState = (module.Active || isAttackToggle) && !onCooldown;
         int cooldownSeconds = onCooldown ? Mathf.CeilToInt(module.CooldownRemaining) : -1;
         float duration = Mathf.Max(0.01f, module.CooldownDuration);
         float cooldownFill = onCooldown ? Mathf.Clamp01(module.CooldownRemaining / duration) : 0f;
@@ -258,7 +366,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
                             module.LastVisualOnCooldown != onCooldown ||
                             module.LastVisualShowArmedState != showArmedState ||
                             module.LastVisualCooldownSeconds != cooldownSeconds ||
-                            Mathf.Abs(module.LastVisualCooldownFill - cooldownFill) > 0.01f ||
+                            Mathf.Abs(module.LastVisualCooldownFill - cooldownFill) > 0.035f ||
                             !string.Equals(module.LastVisualName, module.Name, System.StringComparison.Ordinal) ||
                             module.LastVisualIcon != module.Icon;
 
@@ -295,9 +403,12 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         if (module.SlotIcon != null)
         {
-            module.SlotIcon.sprite = module.Icon;
-            module.SlotIcon.enabled = module.Icon != null;
-            module.SlotIcon.color = module.Icon != null ? Color.white : new Color(1f, 1f, 1f, 0f);
+            Sprite resolvedIcon = module.Icon != null ? module.Icon : (isAttackToggle ? GetOrCreateAutoAttackSprite() : null);
+            module.SlotIcon.sprite = resolvedIcon;
+            module.SlotIcon.enabled = resolvedIcon != null;
+            module.SlotIcon.color = resolvedIcon != null
+                ? (module.Icon != null ? Color.white : (module.Active ? new Color(0.55f, 1f, 0.72f, 1f) : new Color(1f, 0.45f, 0.45f, 0.92f)))
+                : new Color(1f, 1f, 1f, 0f);
             module.SlotIcon.raycastTarget = false;
             if (module.SlotIcon.transform.parent != null && module.SlotIcon.transform.GetSiblingIndex() != 0)
             {
@@ -321,10 +432,22 @@ public sealed class CombatHudPresenter : MonoBehaviour
         {
             bool showStateText = onCooldown || showArmedState;
             module.CooldownText.gameObject.SetActive(showStateText);
-            module.CooldownText.text = onCooldown ? cooldownSeconds.ToString() : "ON";
-            module.CooldownText.color = onCooldown
-                ? new Color(1f, 0.9f, 0.55f, 1f)
-                : new Color(0.72f, 1f, 0.78f, 1f);
+            if (onCooldown)
+            {
+                module.CooldownText.text = cooldownSeconds.ToString();
+                module.CooldownText.fontSize = 13f;
+                module.CooldownText.alignment = TextAlignmentOptions.Center;
+                module.CooldownText.color = new Color(1f, 0.9f, 0.55f, 1f);
+            }
+            else if (showArmedState)
+            {
+                module.CooldownText.text = module.Active ? "ON" : "OFF";
+                module.CooldownText.fontSize = 9.5f;
+                module.CooldownText.alignment = TextAlignmentOptions.BottomRight;
+                module.CooldownText.color = module.Active
+                    ? new Color(0.72f, 1f, 0.78f, 0.95f)
+                    : new Color(1f, 0.62f, 0.62f, 0.95f);
+            }
             module.CooldownText.raycastTarget = false;
             Transform textTransform = module.CooldownText.transform;
             if (textTransform.parent != null && textTransform.GetSiblingIndex() != textTransform.parent.childCount - 1)
@@ -451,7 +574,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 {
                     rolePrefix += "KAMIKAZE  ";
                 }
-                targetNameText.text = rolePrefix + targetName;
+                targetNameText.text = rolePrefix + SpaceCombatLocalizationService.TranslateDisplayName(targetName, GameSettingsService.IsRussian);
             }
             if (targetDistanceText != null && player.Transform != null && targetEnemy.Transform != null)
             {
@@ -472,7 +595,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
             if (targetAlliedBase != null)
             {
                 ShipDurabilityState alliedState = targetAlliedBase.CurrentDurability;
-                if (targetNameText != null) targetNameText.text = targetAlliedBase.name + "  ALLY";
+                if (targetNameText != null) targetNameText.text = SpaceCombatLocalizationService.TranslateDisplayName(targetAlliedBase.name, GameSettingsService.IsRussian) + "  ALLY";
                 if (targetDistanceText != null && player.Transform != null)
                 {
                     targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetAlliedBase.transform.position).ToString("0.0") + " km";
@@ -518,7 +641,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
 
         ShipDurabilityState state = targetBase.CurrentDurability;
-        if (targetNameText != null) targetNameText.text = targetBase.name + "  BASE";
+        if (targetNameText != null) targetNameText.text = SpaceCombatLocalizationService.TranslateDisplayName(targetBase.name, GameSettingsService.IsRussian) + "  BASE";
         if (targetDistanceText != null && player.Transform != null)
         {
             targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetBase.transform.position).ToString("0.0") + " km";
@@ -537,17 +660,78 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
     private void UpdatePlayerBars(PlayerShip player)
     {
-        SetFillWidth(playerShieldFill, player.ShieldPercent, 180f);
-        SetFillWidth(playerArmorFill, player.ArmorPercent, 180f);
-        SetFillWidth(playerHullFill, player.HullPercent, 180f);
-        float experiencePercent = player.ExperienceToNext <= 0 ? 0f : player.Experience / (float)player.ExperienceToNext;
-        SetFillWidth(playerExperienceFill, experiencePercent, 180f);
+        float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
+        UpdateAnimatedHealthBar(ref shieldBarState, playerShieldFill, player.ShieldPercent, playerStatusBarMaxWidth, dt);
+        UpdateAnimatedHealthBar(ref armorBarState, playerArmorFill, player.ArmorPercent, playerStatusBarMaxWidth, dt);
+        UpdateAnimatedHealthBar(ref hullBarState, playerHullFill, player.HullPercent, playerStatusBarMaxWidth, dt);
+
+        float experiencePercent = player.ExperienceToNext <= 0 ? 0f : Mathf.Clamp01(player.Experience / (float)player.ExperienceToNext);
+        float capPercent = Mathf.Clamp01(player.CapacitorPercent);
+        if (!xpCapInitialized)
+        {
+            xpBarDisplay = experiencePercent;
+            capBarDisplay = capPercent;
+            xpCapInitialized = true;
+        }
+        else
+        {
+            xpBarDisplay = Mathf.MoveTowards(xpBarDisplay, experiencePercent, dt * 3.5f);
+            capBarDisplay = Mathf.Lerp(capBarDisplay, capPercent, 1f - Mathf.Exp(-14f * dt));
+        }
+
+        SetFillWidth(playerExperienceFill, xpBarDisplay, playerStatusBarMaxWidth);
+        SetFillHeight(capacitorFill, capBarDisplay, 64f);
+        UpdateCapacitorSegments(capBarDisplay);
+
         if (playerShieldValueText != null) playerShieldValueText.text = FormatBarValue(player.Shield, player.MaxShield);
         if (playerArmorValueText != null) playerArmorValueText.text = FormatBarValue(player.Armor, player.MaxArmor);
         if (playerHullValueText != null) playerHullValueText.text = FormatBarValue(player.Hull, player.MaxHull);
         if (playerExperienceValueText != null) playerExperienceValueText.text = player.Experience + " / " + player.ExperienceToNext;
-        if (playerLevelBadgeText != null) playerLevelBadgeText.text = "LVL " + player.Level;
-        SetFillHeight(capacitorFill, player.CapacitorPercent, 60f);
+        if (playerLevelBadgeText != null)
+        {
+            playerLevelBadgeText.text = (GameSettingsService.IsRussian ? "УР. " : "LVL ") + player.Level;
+        }
+    }
+
+    private void UpdateAnimatedHealthBar(ref AnimatedBarState state, Image fillImage, float targetPercent, float maxWidth, float dt)
+    {
+        targetPercent = Mathf.Clamp01(targetPercent);
+        if (!state.Initialized)
+        {
+            state.Initialized = true;
+            state.Current = targetPercent;
+            state.Trail = targetPercent;
+            state.HoldTimer = 0f;
+        }
+        else
+        {
+            if (targetPercent < state.Current - 0.002f)
+            {
+                state.HoldTimer = 0.18f;
+            }
+
+            state.Current = Mathf.Lerp(state.Current, targetPercent, 1f - Mathf.Exp(-16f * dt));
+
+            if (targetPercent >= state.Trail)
+            {
+                state.Trail = Mathf.MoveTowards(state.Trail, targetPercent, dt * 2.5f);
+                state.HoldTimer = 0f;
+            }
+            else if (state.HoldTimer > 0f)
+            {
+                state.HoldTimer = Mathf.Max(0f, state.HoldTimer - dt);
+            }
+            else
+            {
+                state.Trail = Mathf.MoveTowards(state.Trail, state.Current, dt * 0.9f);
+            }
+        }
+
+        SetFillWidth(fillImage, state.Current, maxWidth);
+        if (state.TrailImage != null)
+        {
+            SetFillWidth(state.TrailImage, Mathf.Max(state.Current, state.Trail), maxWidth);
+        }
     }
 
     private void UpdateOverviewRows(
@@ -638,6 +822,21 @@ public sealed class CombatHudPresenter : MonoBehaviour
             });
         }
 
+        if (overviewFilterMode != OverviewFilterMode.All)
+        {
+            for (int i = overviewEntries.Count - 1; i >= 0; i--)
+            {
+                OverviewRowKind kind = overviewEntries[i].Kind;
+                bool keep = overviewFilterMode == OverviewFilterMode.Hostiles
+                    ? (kind == OverviewRowKind.Enemy || kind == OverviewRowKind.Base)
+                    : (kind == OverviewRowKind.AlliedBase || kind == OverviewRowKind.Portal);
+                if (!keep)
+                {
+                    overviewEntries.RemoveAt(i);
+                }
+            }
+        }
+
         overviewEntries.Sort(CompareOverviewEntries);
         EnsureOverviewRowCount(overviewEntries.Count);
 
@@ -669,7 +868,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
             overviewRows[i].BaseLair = entry.BaseLair;
             overviewRows[i].AlliedBase = entry.AlliedBase;
             overviewRows[i].TargetTransform = entry.TargetTransform;
-            overviewRows[i].DisplayName = GetCompactOverviewDisplayName(entry);
+            overviewRows[i].DisplayName = SpaceCombatLocalizationService.TranslateDisplayName(GetCompactOverviewDisplayName(entry), GameSettingsService.IsRussian);
             if (overviewRows[i].RootText != null)
             {
                 overviewRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", overviewRows[i].DisplayName, GetOverviewTypeLabel(entry), entry.Distance);
@@ -719,9 +918,24 @@ public sealed class CombatHudPresenter : MonoBehaviour
                     ((entry.Kind == OverviewRowKind.AlliedBase || entry.Kind == OverviewRowKind.Portal) && genericSelected);
 
                 bool locked = targetingController != null && targetingController.IsPriorityLockedTarget(entry.TargetTransform);
+                Color baseRowCol = GetOverviewRowColor(entry);
+                if (!selected && i % 2 == 1)
+                {
+                    baseRowCol = new Color(baseRowCol.r + 0.015f, baseRowCol.g + 0.022f, baseRowCol.b + 0.03f, baseRowCol.a);
+                }
                 background.color = selected
-                    ? (locked ? new Color(0.08f, 0.38f, 0.26f, 1f) : new Color(0.12f, 0.3f, 0.42f, 1f))
-                    : GetOverviewRowColor(entry);
+                    ? (locked ? new Color(0.08f, 0.36f, 0.24f, 0.98f) : new Color(0.10f, 0.28f, 0.42f, 0.98f))
+                    : baseRowCol;
+
+                Color rowBorderCol = selected
+                    ? (locked ? new Color(0.28f, 0.92f, 0.54f, 0.95f) : MenuTheme.AccentFrameOutline)
+                    : new Color(0.14f, 0.28f, 0.40f, 0.55f);
+                MenuTheme.EnsureBorder(background.gameObject, rowBorderCol, selected ? 1.25f : 0.85f);
+
+                if (overviewRows[i].RootText != null)
+                {
+                    MenuTheme.ApplyTextStyle(overviewRows[i].RootText);
+                }
 
                 if (overviewRows[i].LockButtonRect != null)
                 {
@@ -737,12 +951,27 @@ public sealed class CombatHudPresenter : MonoBehaviour
                                 : new Color(0.1f, 0.16f, 0.22f, 0.96f);
                         }
 
+                        Transform lockIconTf = overviewRows[i].LockButtonRect.Find("LockIcon");
+                        Image lockIconImg = lockIconTf != null ? lockIconTf.GetComponent<Image>() : null;
+                        if (lockIconImg == null)
+                        {
+                            GameObject iconGo = new GameObject("LockIcon", typeof(RectTransform), typeof(Image));
+                            iconGo.transform.SetParent(overviewRows[i].LockButtonRect, false);
+                            RectTransform iconRt = iconGo.GetComponent<RectTransform>();
+                            iconRt.anchorMin = Vector2.zero;
+                            iconRt.anchorMax = Vector2.one;
+                            iconRt.offsetMin = new Vector2(4f, 4f);
+                            iconRt.offsetMax = new Vector2(-4f, -4f);
+                            lockIconImg = iconGo.GetComponent<Image>();
+                            lockIconImg.preserveAspect = true;
+                            lockIconImg.raycastTarget = false;
+                        }
+                        lockIconImg.sprite = GetLockIconSprite(locked);
+                        lockIconImg.color = locked ? new Color(0.82f, 1f, 0.84f, 1f) : new Color(0.68f, 0.80f, 0.92f, 0.9f);
+
                         if (overviewRows[i].LockButtonText != null)
                         {
-                            overviewRows[i].LockButtonText.text = locked ? "LOCK" : "TAG";
-                            overviewRows[i].LockButtonText.color = locked
-                                ? new Color(0.82f, 1f, 0.84f, 1f)
-                                : new Color(0.74f, 0.86f, 1f, 1f);
+                            overviewRows[i].LockButtonText.gameObject.SetActive(false);
                         }
                     }
                 }
@@ -798,19 +1027,25 @@ public sealed class CombatHudPresenter : MonoBehaviour
             {
                 return "KAMIKAZE";
             }
-            return entry.Enemy.IsElite ? "ELITE" : "ENEMY";
+            bool ru = GameSettingsService.IsRussian;
+            if (entry.Enemy.IsKamikaze)
+            {
+                return ru ? "КАМИК." : "KAMIKAZE";
+            }
+            return entry.Enemy.IsElite ? (ru ? "ЭЛИТА" : "ELITE") : (ru ? "ВРАГ" : "ENEMY");
         }
 
+        bool isRu = GameSettingsService.IsRussian;
         switch (kind)
         {
             case OverviewRowKind.AlliedBase:
-                return "ALLY";
+                return isRu ? "СОЮЗ" : "ALLY";
             case OverviewRowKind.Base:
-                return "BASE";
+                return isRu ? "БАЗА" : "BASE";
             case OverviewRowKind.Portal:
-                return "PORTAL";
+                return isRu ? "ПОРТАЛ" : "PORTAL";
             case OverviewRowKind.Enemy:
-                return "ENEMY";
+                return isRu ? "ВРАГ" : "ENEMY";
             default:
                 return string.Empty;
         }
@@ -825,7 +1060,21 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         if (entry.Kind == OverviewRowKind.Enemy)
         {
-            return entry.Enemy != null && entry.Enemy.IsElite ? "ELITE " + entry.DisplayName : entry.DisplayName;
+            bool isRu = GameSettingsService.IsRussian;
+            string raw = entry.DisplayName;
+            if (raw.StartsWith("E", StringComparison.OrdinalIgnoreCase) && raw.Length <= 4)
+            {
+                string[] ruNames = { "Корсар", "Перехватчик", "Рейдер", "Фрегат", "Охотник" };
+                string[] enNames = { "Corsair", "Interceptor", "Raider", "Frigate", "Hunter" };
+                int idx = Mathf.Abs(entry.Enemy != null ? entry.Enemy.GetHashCode() : raw.GetHashCode()) % ruNames.Length;
+                raw = isRu ? ruNames[idx] : enNames[idx];
+            }
+            return entry.Enemy != null && entry.Enemy.IsElite ? (isRu ? "ЭЛИТА " : "ELITE ") + raw : raw;
+        }
+
+        if (entry.Kind == OverviewRowKind.Base && entry.DisplayName.IndexOf("PirateLair", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return GameSettingsService.IsRussian ? "Пиратский форт" : "Pirate Fort";
         }
 
         string compactName = entry.DisplayName;
@@ -951,10 +1200,19 @@ public sealed class CombatHudPresenter : MonoBehaviour
             AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 0), 2f);
             AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 1), 2f);
             AdjustOverviewBarPosition(FindIndexedFill(rowTransform, "BarBg", 2), 2f);
+            TMP_Text rowTxt = FindText(rowTransform, "RowText");
+            if (rowTxt != null)
+            {
+                rowTxt.enableAutoSizing = true;
+                rowTxt.fontSizeMin = 9.5f;
+                rowTxt.fontSizeMax = 12f;
+                rowTxt.overflowMode = TextOverflowModes.Ellipsis;
+                SetAnchoredRect(rowTxt.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(38f, -4f), new Vector2(-8f, -18f));
+            }
             OverviewRowView overviewRow = new OverviewRowView
             {
                 RootTransform = rowRect,
-                RootText = FindText(rowTransform, "RowText"),
+                RootText = rowTxt,
                 ShieldFill = FindIndexedFill(rowTransform, "BarBg", 0),
                 ArmorFill = FindIndexedFill(rowTransform, "BarBg", 1),
                 HullFill = FindIndexedFill(rowTransform, "BarBg", 2),
@@ -1100,7 +1358,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
             overviewScrollRect.movementType = ScrollRect.MovementType.Clamped;
             overviewScrollRect.inertia = true;
             overviewScrollRect.decelerationRate = 0.135f;
-            overviewScrollRect.scrollSensitivity = 0f;
+            overviewScrollRect.scrollSensitivity = 28f;
         }
 
         Image viewportImage = viewport.GetComponent<Image>();
@@ -1166,16 +1424,21 @@ public sealed class CombatHudPresenter : MonoBehaviour
         RectTransform existing = FindRect(rowTransform, "LockButton");
         if (existing != null)
         {
+            existing.anchorMin = new Vector2(0f, 0.5f);
+            existing.anchorMax = new Vector2(0f, 0.5f);
+            existing.pivot = new Vector2(0f, 0.5f);
+            existing.sizeDelta = new Vector2(26f, 26f);
+            existing.anchoredPosition = new Vector2(6f, 0f);
             return existing;
         }
 
         Image lockButton = CreateImage("LockButton", rowTransform, new Color(0.1f, 0.16f, 0.22f, 0.96f));
         RectTransform lockRect = lockButton.rectTransform;
-        lockRect.anchorMin = new Vector2(1f, 0.5f);
-        lockRect.anchorMax = new Vector2(1f, 0.5f);
-        lockRect.pivot = new Vector2(1f, 0.5f);
-        lockRect.sizeDelta = new Vector2(38f, 24f);
-        lockRect.anchoredPosition = new Vector2(-6f, 0f);
+        lockRect.anchorMin = new Vector2(0f, 0.5f);
+        lockRect.anchorMax = new Vector2(0f, 0.5f);
+        lockRect.pivot = new Vector2(0f, 0.5f);
+        lockRect.sizeDelta = new Vector2(26f, 26f);
+        lockRect.anchoredPosition = new Vector2(6f, 0f);
         AddOutline(lockButton.gameObject, new Color(0.16f, 0.3f, 0.42f, 1f));
 
         TMP_Text lockText = CreateText("Label", lockButton.transform, "TAG", 10, FontStyle.Bold, new Color(0.74f, 0.86f, 1f, 1f));
@@ -1232,6 +1495,219 @@ public sealed class CombatHudPresenter : MonoBehaviour
         Transform rowsRoot = FindDescendant(panel, "EnemyRows");
         BindOverviewRowViews(rowsRoot);
         EnsureOverviewScrollBinding(panel);
+        ApplyOverviewStyleAndToggle(uiRoot, panel);
+    }
+
+    private void ApplyOverviewStyleAndToggle(Transform uiRoot, Transform panel)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        Image panelBg = panel.GetComponent<Image>();
+        if (panelBg != null)
+        {
+            panelBg.color = MenuTheme.WindowBg;
+        }
+        MenuTheme.EnsureBorder(panel.gameObject, MenuTheme.WindowOutline, 1.4f);
+
+        if (scrapText != null)
+        {
+            Transform badgeTf = panel.Find("ScrapBadge");
+            if (badgeTf == null)
+            {
+                RectTransform badgeRt = MenuTheme.CreateFrame(panel, "ScrapBadge", new Color(0.07f, 0.10f, 0.14f, 0.96f), MenuTheme.GoldAccentColor);
+                MenuTheme.SetAnchoredRect(badgeRt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(8f, 8f), new Vector2(-8f, 36f));
+                scrapText.transform.SetParent(badgeRt, false);
+                MenuTheme.Stretch(scrapText.rectTransform, new Vector2(10f, 2f), new Vector2(-10f, -2f));
+            }
+            scrapText.alignment = TextAlignmentOptions.Center;
+            scrapText.fontSize = 14f;
+            scrapText.color = MenuTheme.GoldAccentColor;
+            MenuTheme.ApplyTextStyle(scrapText);
+        }
+
+        if (targetPanel != null)
+        {
+            targetPanel.color = MenuTheme.PrimaryFrameBg;
+            MenuTheme.EnsureBorder(targetPanel.gameObject, MenuTheme.AccentFrameOutline, 1.3f);
+        }
+
+        TMP_Text[] overviewTexts = panel.GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < overviewTexts.Length; i++)
+        {
+            if (overviewTexts[i] != null)
+            {
+                bool isHeader = overviewTexts[i].fontSize >= 16f && (overviewTexts[i].fontStyle & FontStyles.Bold) != 0;
+                MenuTheme.ApplyTextStyle(overviewTexts[i], isHeader);
+            }
+        }
+
+        EnsureOverviewToggleButtons(uiRoot, panel);
+        EnsureOverviewFilterTabs(panel);
+    }
+
+    private void EnsureOverviewFilterTabs(Transform panel)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        Transform tabsRoot = panel.Find("OverviewTabs");
+        if (tabsRoot == null)
+        {
+            GameObject tabsGo = new GameObject("OverviewTabs", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            tabsGo.transform.SetParent(panel, false);
+            RectTransform tabsRect = tabsGo.GetComponent<RectTransform>();
+            tabsRect.anchorMin = new Vector2(1f, 1f);
+            tabsRect.anchorMax = new Vector2(1f, 1f);
+            tabsRect.pivot = new Vector2(1f, 1f);
+            tabsRect.sizeDelta = new Vector2(142f, 22f);
+            tabsRect.anchoredPosition = new Vector2(-42f, -9f);
+
+            HorizontalLayoutGroup hlg = tabsGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 3f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+            hlg.childForceExpandHeight = true;
+
+            bool isRu = GameSettingsService.IsRussian;
+            string[] names = { isRu ? "ВСЕ" : "ALL", isRu ? "ВРАГ" : "HOST", isRu ? "СОЮЗ" : "ALLY" };
+            for (int i = 0; i < 3; i++)
+            {
+                int capturedMode = i;
+                GameObject btnGo = new GameObject("Tab_" + i, typeof(RectTransform), typeof(Image), typeof(Button));
+                btnGo.transform.SetParent(tabsGo.transform, false);
+                Image img = btnGo.GetComponent<Image>();
+                img.color = MenuTheme.ButtonBg;
+                Button btn = btnGo.GetComponent<Button>();
+                MenuTheme.ConfigureButtonStyle(btn, img);
+                MenuTheme.EnsureButtonAnimator(btnGo);
+                btn.onClick.AddListener(() => SetOverviewFilter((OverviewFilterMode)capturedMode));
+
+                TMP_Text lbl = MenuTheme.CreateText("Label", btnGo.transform, names[i], 10, FontStyles.Bold, MenuTheme.BodyTextColor);
+                lbl.alignment = TextAlignmentOptions.Center;
+                MenuTheme.Stretch(lbl.rectTransform);
+
+                overviewFilterButtons[i] = btn;
+                overviewFilterImages[i] = img;
+                overviewFilterLabels[i] = lbl;
+            }
+        }
+
+        RefreshOverviewFilterTabsVisual();
+    }
+
+    private void SetOverviewFilter(OverviewFilterMode mode)
+    {
+        overviewFilterMode = mode;
+        RefreshOverviewFilterTabsVisual();
+    }
+
+    private void RefreshOverviewFilterTabsVisual()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            bool active = (int)overviewFilterMode == i;
+            if (overviewFilterImages[i] != null)
+            {
+                overviewFilterImages[i].color = active ? MenuTheme.ButtonActiveBg : MenuTheme.ButtonBg;
+                MenuTheme.EnsureBorder(overviewFilterImages[i].gameObject, active ? MenuTheme.AccentFrameOutline : MenuTheme.StatsFrameOutline, 1.0f);
+            }
+            if (overviewFilterLabels[i] != null)
+            {
+                overviewFilterLabels[i].color = active ? Color.white : MenuTheme.MutedTextColor;
+            }
+        }
+    }
+
+    private void EnsureOverviewToggleButtons(Transform uiRoot, Transform panel)
+    {
+        if (panel != null && overviewCollapseButton == null)
+        {
+            Transform existingCollapse = panel.Find("OverviewCollapseBtn");
+            if (existingCollapse != null)
+            {
+                overviewCollapseButton = existingCollapse.GetComponent<Button>();
+            }
+            else
+            {
+                UiButtonView collapseView = MenuTheme.CreateButton(
+                    panel,
+                    "OverviewCollapseBtn",
+                    "-",
+                    new Vector2(1f, 1f),
+                    new Vector2(-20f, -20f),
+                    new Vector2(28f, 22f),
+                    MenuTheme.GetOrCreateSquareSprite(squareSprite),
+                    false,
+                    14);
+                overviewCollapseButton = collapseView.Rect.GetComponent<Button>();
+            }
+
+            if (overviewCollapseButton != null)
+            {
+                overviewCollapseButton.onClick.RemoveAllListeners();
+                overviewCollapseButton.onClick.AddListener(ToggleOverviewVisibility);
+            }
+        }
+
+        if (uiRoot != null && overviewRestoreButton == null)
+        {
+            string restoreCaption = GameSettingsService.IsRussian ? "ОБЗОР +" : "OVERVIEW +";
+            Transform existingRestore = uiRoot.Find("OverviewRestoreButton");
+            if (existingRestore != null)
+            {
+                overviewRestoreButton = existingRestore.GetComponent<Button>();
+                overviewRestoreLabel = existingRestore.Find("Label")?.GetComponent<TMP_Text>();
+            }
+            else
+            {
+                UiButtonView restoreView = MenuTheme.CreateButton(
+                    uiRoot,
+                    "OverviewRestoreButton",
+                    restoreCaption,
+                    new Vector2(1f, 1f),
+                    new Vector2(-62f, -22f),
+                    new Vector2(104f, 28f),
+                    MenuTheme.GetOrCreateSquareSprite(squareSprite),
+                    false,
+                    12);
+                overviewRestoreButton = restoreView.Rect.GetComponent<Button>();
+                overviewRestoreLabel = restoreView.Label;
+            }
+
+            if (overviewRestoreLabel != null)
+            {
+                overviewRestoreLabel.text = restoreCaption;
+            }
+            if (overviewRestoreButton != null)
+            {
+                overviewRestoreButton.onClick.RemoveAllListeners();
+                overviewRestoreButton.onClick.AddListener(ToggleOverviewVisibility);
+                overviewRestoreButton.gameObject.SetActive(overviewHidden);
+            }
+        }
+    }
+
+    public void ToggleOverviewVisibility()
+    {
+        overviewHidden = !overviewHidden;
+        if (overviewPanelRect != null)
+        {
+            overviewPanelRect.gameObject.SetActive(!overviewHidden);
+        }
+        if (overviewRestoreButton != null)
+        {
+            overviewRestoreButton.gameObject.SetActive(overviewHidden);
+            if (overviewHidden)
+            {
+                overviewRestoreButton.transform.SetAsLastSibling();
+            }
+        }
     }
 
     private void BindPlayerStatusPanel(Transform uiRoot)
@@ -1254,6 +1730,215 @@ public sealed class CombatHudPresenter : MonoBehaviour
         playerLevelBadgeText = FindText(panel, "LevelBadge");
         capacitorFill = FindImage(panel, "CapacitorFill");
         capacitorValueText = FindText(panel, "CapValue");
+        ApplyBottomPlayerStatusLayout(panel);
+    }
+
+    private void ApplyBottomPlayerStatusLayout(Transform panel)
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        bool isRu = GameSettingsService.IsRussian;
+        RectTransform rect = panel as RectTransform;
+        if (rect != null)
+        {
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.sizeDelta = new Vector2(342f, 148f);
+            rect.anchoredPosition = new Vector2(-224f, 14f);
+        }
+
+        Image panelBg = panel.GetComponent<Image>();
+        if (panelBg != null)
+        {
+            panelBg.color = MenuTheme.WindowBg;
+        }
+        MenuTheme.EnsureBorder(panel.gameObject, MenuTheme.PrimaryFrameOutline, 1.4f);
+
+        if (playerStatusTitleText != null)
+        {
+            playerStatusTitleText.text = isRu ? "СОСТОЯНИЕ КОРАБЛЯ" : "SHIP STATUS";
+            playerStatusTitleText.fontSize = 14f;
+            playerStatusTitleText.color = MenuTheme.TitleColor;
+            MenuTheme.SetAnchoredRect(playerStatusTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(12f, -8f), new Vector2(-80f, -26f));
+        }
+
+        if (playerLevelBadgeText != null)
+        {
+            playerLevelBadgeText.fontSize = 12.5f;
+            playerLevelBadgeText.color = MenuTheme.GoldAccentColor;
+            MenuTheme.SetAnchoredRect(playerLevelBadgeText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-86f, -8f), new Vector2(-12f, -26f));
+        }
+
+        playerStatusBarMaxWidth = 176f;
+        ConfigureStatusBarRow(panel, "ShieldLabel", "ShieldBg", isRu ? "Щит" : "Shield", -38f, playerShieldFill, ref shieldBarState);
+        ConfigureStatusBarRow(panel, "ArmorLabel", "ArmorBg", isRu ? "Броня" : "Armor", -64f, playerArmorFill, ref armorBarState);
+        ConfigureStatusBarRow(panel, "HullLabel", "HullBg", isRu ? "Корпус" : "Hull", -90f, playerHullFill, ref hullBarState);
+        ConfigureSimpleBarRow(panel, "XPLabel", "XPBg", isRu ? "Опыт" : "XP", -116f);
+
+        // Правая колонка: вертикальный индикатор энергии (рамка-фон + заполнение)
+        Transform capBgTf = panel.Find("CapBg");
+        if (capBgTf == null)
+        {
+            Image capBg = MenuTheme.CreateImage("CapBg", panel, new Color(0.06f, 0.11f, 0.16f, 0.95f), squareSprite);
+            capBg.raycastTarget = false;
+            capBgTf = capBg.transform;
+        }
+        if (capBgTf is RectTransform capBgRect)
+        {
+            capBgRect.anchorMin = new Vector2(1f, 0f);
+            capBgRect.anchorMax = new Vector2(1f, 0f);
+            capBgRect.pivot = new Vector2(0.5f, 0.5f);
+            capBgRect.sizeDelta = new Vector2(64f, 64f);
+            capBgRect.anchoredPosition = new Vector2(-46f, 60f);
+            Image bgImg = capBgTf.GetComponent<Image>();
+            if (bgImg != null)
+            {
+                bgImg.sprite = GetOrCreateRingSprite();
+                bgImg.color = new Color(0.06f, 0.11f, 0.16f, 0.92f);
+            }
+            Outline oldBgOut = capBgTf.GetComponent<Outline>();
+            if (oldBgOut != null) oldBgOut.enabled = false;
+            Transform oldBorder = capBgTf.Find("UIRectBorder");
+            if (oldBorder != null) oldBorder.gameObject.SetActive(false);
+        }
+
+        if (capacitorFill != null)
+        {
+            RectTransform capRect = capacitorFill.rectTransform;
+            capRect.anchorMin = new Vector2(1f, 0f);
+            capRect.anchorMax = new Vector2(1f, 0f);
+            capRect.pivot = new Vector2(0.5f, 0f);
+            capRect.sizeDelta = new Vector2(24f, 62f);
+            capRect.anchoredPosition = new Vector2(-42f, 29f);
+            capacitorFill.transform.SetSiblingIndex(capBgTf.GetSiblingIndex() + 1);
+            capacitorFill.color = Color.clear;
+            Outline oldCapOut = capacitorFill.GetComponent<Outline>();
+            if (oldCapOut != null) oldCapOut.enabled = false;
+            BuildCapacitorSegments(capBgTf);
+        }
+
+        if (capacitorValueText != null)
+        {
+            capacitorValueText.fontSize = 11f;
+            capacitorValueText.color = MenuTheme.GoldAccentColor;
+            capacitorValueText.alignment = TextAlignmentOptions.Center;
+            MenuTheme.SetAnchoredRect(capacitorValueText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-84f, 6f), new Vector2(-4f, 24f));
+        }
+
+        Transform capLabel = panel.Find("CapLabel");
+        if (capLabel != null && capLabel.GetComponent<RectTransform>() is RectTransform capLabelRect)
+        {
+            MenuTheme.SetAnchoredRect(capLabelRect, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-84f, 96f), new Vector2(-8f, 112f));
+            if (capLabel.GetComponent<TMP_Text>() is TMP_Text cl)
+            {
+                cl.text = isRu ? "Заряд" : "Cap";
+                cl.fontSize = 11f;
+                cl.color = MenuTheme.GoldAccentColor;
+                cl.alignment = TextAlignmentOptions.Center;
+            }
+        }
+
+        TMP_Text[] texts = panel.GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < texts.Length; i++)
+        {
+            if (texts[i] != null)
+            {
+                bool isHeader = texts[i].fontSize >= 14f && (texts[i].fontStyle & FontStyles.Bold) != 0;
+                MenuTheme.ApplyTextStyle(texts[i], isHeader);
+            }
+        }
+
+        ApplyBarValueReadability(playerShieldValueText);
+        ApplyBarValueReadability(playerArmorValueText);
+        ApplyBarValueReadability(playerHullValueText);
+        ApplyBarValueReadability(playerExperienceValueText);
+    }
+
+    private static void ApplyBarValueReadability(TMP_Text valueText)
+    {
+        if (valueText == null)
+        {
+            return;
+        }
+
+        valueText.fontSize = 11.5f;
+        valueText.fontStyle = FontStyles.Bold;
+        valueText.color = Color.white;
+        valueText.outlineWidth = 0.16f;
+        valueText.outlineColor = new Color(0.02f, 0.04f, 0.08f, 0.96f);
+    }
+
+    private void ConfigureStatusBarRow(
+        Transform panel,
+        string labelName,
+        string bgName,
+        string localizedLabel,
+        float topY,
+        Image fillImage,
+        ref AnimatedBarState state)
+    {
+        ConfigureSimpleBarRow(panel, labelName, bgName, localizedLabel, topY);
+        Transform bgTf = panel.Find(bgName);
+        if (bgTf == null || fillImage == null)
+        {
+            return;
+        }
+
+        if (state.TrailImage == null)
+        {
+            Transform existingTrail = bgTf.Find("DamageTrail");
+            if (existingTrail != null)
+            {
+                state.TrailImage = existingTrail.GetComponent<Image>();
+            }
+            else
+            {
+                Image trail = MenuTheme.CreateImage("DamageTrail", bgTf, new Color(1f, 0.90f, 0.65f, 0.85f), squareSprite);
+                trail.raycastTarget = false;
+                RectTransform trailRect = trail.rectTransform;
+                trailRect.anchorMin = new Vector2(0f, 0f);
+                trailRect.anchorMax = new Vector2(0f, 1f);
+                trailRect.pivot = new Vector2(0f, 0.5f);
+                trailRect.sizeDelta = new Vector2(playerStatusBarMaxWidth, 0f);
+                trailRect.anchoredPosition = Vector2.zero;
+                trail.transform.SetSiblingIndex(0);
+                state.TrailImage = trail;
+            }
+        }
+    }
+
+    private void ConfigureSimpleBarRow(Transform panel, string labelName, string bgName, string localizedLabel, float topY)
+    {
+        Transform labelTf = panel.Find(labelName);
+        if (labelTf != null)
+        {
+            if (labelTf.GetComponent<TMP_Text>() is TMP_Text lbl)
+            {
+                lbl.text = localizedLabel;
+                lbl.fontSize = 12.5f;
+                lbl.color = MenuTheme.BodyTextColor;
+                lbl.alignment = TextAlignmentOptions.MidlineLeft;
+            }
+            if (labelTf.GetComponent<RectTransform>() is RectTransform lr)
+            {
+                MenuTheme.SetAnchoredRect(lr, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, topY), new Vector2(74f, topY - 16f));
+            }
+        }
+
+        Transform bgTf = panel.Find(bgName);
+        if (bgTf != null && bgTf is RectTransform bgRect)
+        {
+            bgRect.anchorMin = new Vector2(0f, 1f);
+            bgRect.anchorMax = new Vector2(0f, 1f);
+            bgRect.pivot = new Vector2(0f, 1f);
+            bgRect.sizeDelta = new Vector2(playerStatusBarMaxWidth, 14f);
+            bgRect.anchoredPosition = new Vector2(76f, topY - 1f);
+            MenuTheme.EnsureBorder(bgTf.gameObject, new Color(0.20f, 0.40f, 0.56f, 0.7f), 1f);
+        }
     }
 
     private void BindEquipmentPanel(Transform uiRoot)
@@ -1269,6 +1954,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         authoredPanel.gameObject.SetActive(true);
         if (runtimePanel != null) runtimePanel.gameObject.SetActive(false);
 
+        ApplyBottomEquipmentAndModulesLayout(uiRoot, authoredPanel);
+
         DisableDuplicateEquipmentPanels(uiRoot, authoredPanel);
         EquipmentUIController runtimeController = authoredPanel.GetComponent<EquipmentUIController>();
         if (runtimeController == null)
@@ -1282,13 +1969,86 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
         Transform weaponsRow = authoredPanel.Find("WeaponsRow");
         Transform modulesRow = authoredPanel.Find("ModulesRow");
+        if (modulesRow != null)
+        {
+            modulesRow.gameObject.SetActive(false);
+        }
         runtimeController.Configure(
             sceneController,
             slotUiPrefab,
             weaponsRow != null ? weaponsRow.GetComponent<RectTransform>() : null,
-            modulesRow != null ? modulesRow.GetComponent<RectTransform>() : null,
+            null,
             true);
         equipmentUiController = runtimeController;
+    }
+
+    private static void ApplyBottomEquipmentAndModulesLayout(Transform uiRoot, Transform equipmentPanel)
+    {
+        if (equipmentPanel != null)
+        {
+            RectTransform eqRect = equipmentPanel.GetComponent<RectTransform>();
+            if (eqRect != null)
+            {
+                eqRect.anchorMin = new Vector2(0.5f, 0f);
+                eqRect.anchorMax = new Vector2(0.5f, 0f);
+                eqRect.pivot = new Vector2(0.5f, 0f);
+                eqRect.anchoredPosition = new Vector2(235f, 78f);
+                eqRect.sizeDelta = new Vector2(eqRect.sizeDelta.x, 60f);
+            }
+
+            Transform weaponsRow = equipmentPanel.Find("WeaponsRow");
+            if (weaponsRow != null)
+            {
+                if (weaponsRow is RectTransform wr)
+                {
+                    wr.sizeDelta = new Vector2(wr.sizeDelta.x, 50f);
+                }
+                HorizontalLayoutGroup hlg = weaponsRow.GetComponent<HorizontalLayoutGroup>();
+                if (hlg != null)
+                {
+                    hlg.spacing = 8f;
+                    hlg.childControlWidth = false;
+                    hlg.childControlHeight = false;
+                    hlg.childForceExpandWidth = false;
+                    hlg.childForceExpandHeight = false;
+                    hlg.childAlignment = TextAnchor.MiddleCenter;
+                    hlg.reverseArrangement = false;
+                }
+            }
+
+            Image eqBg = equipmentPanel.GetComponent<Image>();
+            if (eqBg != null)
+            {
+                eqBg.color = MenuTheme.WindowBg;
+            }
+            MenuTheme.EnsureBorder(equipmentPanel.gameObject, MenuTheme.AccentFrameOutline, 1.3f);
+        }
+
+        Transform modulePanel = uiRoot != null ? uiRoot.Find("ModulePanel") : null;
+        if (modulePanel != null)
+        {
+            RectTransform modRect = modulePanel.GetComponent<RectTransform>();
+            if (modRect != null)
+            {
+                modRect.anchorMin = new Vector2(0.5f, 0f);
+                modRect.anchorMax = new Vector2(0.5f, 0f);
+                modRect.pivot = new Vector2(0.5f, 0f);
+                modRect.anchoredPosition = new Vector2(235f, 14f);
+            }
+
+            Image modBg = modulePanel.GetComponent<Image>();
+            if (modBg != null)
+            {
+                modBg.color = MenuTheme.WindowBg;
+                MenuTheme.EnsureBorder(modulePanel.gameObject, MenuTheme.PrimaryFrameOutline, 1.3f);
+            }
+
+            TMP_Text[] modTexts = modulePanel.GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < modTexts.Length; i++)
+            {
+                if (modTexts[i] != null) MenuTheme.ApplyTextStyle(modTexts[i]);
+            }
+        }
     }
 
     private void EnsureObjectiveTextFallback()
@@ -1334,7 +2094,11 @@ public sealed class CombatHudPresenter : MonoBehaviour
         targetRect.anchoredPosition = new Vector2(0f, -54f);
         AddOutline(targetPanel.gameObject, new Color(0.25f, 0.55f, 0.7f, 1f));
 
-        targetNameText = CreateText("TargetName", targetPanel.transform, "-", 18, FontStyle.Bold, new Color(1f, 0.88f, 0.45f));
+        targetNameText = CreateText("TargetName", targetPanel.transform, "-", 16, FontStyle.Bold, new Color(1f, 0.88f, 0.45f));
+        targetNameText.enableAutoSizing = true;
+        targetNameText.fontSizeMin = 10f;
+        targetNameText.fontSizeMax = 16f;
+        targetNameText.overflowMode = TextOverflowModes.Ellipsis;
         SetAnchoredRect(targetNameText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -8f), new Vector2(-8f, -30f));
         targetDistanceText = CreateText("TargetDistance", targetPanel.transform, "-", 13, FontStyle.Normal, new Color(0.6f, 0.82f, 1f));
         SetAnchoredRect(targetDistanceText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -34f), new Vector2(-8f, -52f));
@@ -1408,6 +2172,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         objectiveText.alignment = TextAlignmentOptions.Left;
         SetAnchoredRect(objectiveText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, -88f), new Vector2(-10f, -52f));
         objectiveText.gameObject.SetActive(false);
+        ApplyOverviewStyleAndToggle(parent, panel.transform);
     }
 
     private void CreatePlayerStatusHud(Transform parent)
@@ -1453,6 +2218,221 @@ public sealed class CombatHudPresenter : MonoBehaviour
         SetAnchoredRect(capacitorValueText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-94f, 0f), new Vector2(-10f, 16f));
     }
 
+    private void CreateDroneRespawnIcon(Transform parent)
+    {
+        if (droneIconRoot != null)
+        {
+            return;
+        }
+
+        // Авторенная иконка в сцене (InspectorUI/DroneRespawnIcon) в приоритете:
+        // визуал и позицию владелец редактирует вручную, код только включает её и пишет таймер.
+        Transform authored = parent != null ? parent.Find("DroneRespawnIcon") : null;
+        if (authored != null)
+        {
+            droneIconRoot = authored.gameObject;
+            Transform timer = authored.Find("Timer");
+            droneIconText = timer != null ? timer.GetComponent<TMP_Text>() : null;
+            StyleAndPositionDroneIcon(authored as RectTransform, authored.GetComponent<Image>(), droneIconText);
+            droneIconRoot.SetActive(false);
+            return;
+        }
+
+        if (uiFactory == null)
+        {
+            return;
+        }
+
+        Image icon = CreateImage("DroneRespawnIcon", parent, MenuTheme.WindowBg);
+        droneIconText = CreateText("Timer", icon.transform, string.Empty, 12, FontStyle.Bold, MenuTheme.AccentFrameOutline);
+        droneIconText.alignment = TextAlignmentOptions.Center;
+        SetAnchoredRect(droneIconText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+        StyleAndPositionDroneIcon(icon.rectTransform, icon, droneIconText);
+
+        droneIconRoot = icon.gameObject;
+        icon.gameObject.SetActive(false);
+    }
+
+    private static void StyleAndPositionDroneIcon(RectTransform rect, Image bg, TMP_Text label)
+    {
+        if (rect != null)
+        {
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.sizeDelta = new Vector2(104f, 22f);
+            rect.anchoredPosition = new Vector2(235f, 124f);
+        }
+
+        if (bg != null)
+        {
+            bg.color = MenuTheme.WindowBg;
+            MenuTheme.EnsureBorder(bg.gameObject, MenuTheme.AccentFrameOutline, 1.2f);
+        }
+
+        if (label != null)
+        {
+            label.fontSize = 11f;
+            label.color = MenuTheme.AccentFrameOutline;
+            MenuTheme.ApplyTextStyle(label);
+        }
+    }
+
+    private static Sprite cachedAutoAttackSprite;
+    private bool lastIsRussian;
+
+    private static Sprite GetOrCreateAutoAttackSprite()
+    {
+        if (cachedAutoAttackSprite != null) return cachedAutoAttackSprite;
+        const int s = 48;
+        Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        for (int y = 0; y < s; y++)
+        {
+            for (int x = 0; x < s; x++)
+            {
+                float dx = (x + 0.5f) - s * 0.5f;
+                float dy = (y + 0.5f) - s * 0.5f;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float outerRing = Mathf.Clamp01(1.6f - Mathf.Abs(d - 15f));
+                float innerRing = Mathf.Clamp01(1.3f - Mathf.Abs(d - 7.5f)) * 0.5f;
+                float dot = Mathf.Clamp01(2.5f - d);
+                bool h = Mathf.Abs(dy) < 1.3f && Mathf.Abs(dx) >= 5f && Mathf.Abs(dx) <= 20f;
+                bool v = Mathf.Abs(dx) < 1.3f && Mathf.Abs(dy) >= 5f && Mathf.Abs(dy) <= 20f;
+                float a = Mathf.Clamp01(Mathf.Max(Mathf.Max(outerRing, innerRing), Mathf.Max(dot, (h || v) ? 0.95f : 0f)));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.Apply();
+        cachedAutoAttackSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 48f);
+        return cachedAutoAttackSprite;
+    }
+
+    private static Sprite cachedCapCellSprite;
+    private static Sprite cachedCapRingSprite;
+
+    private static Sprite GetOrCreateCapCellSprite()
+    {
+        if (cachedCapCellSprite != null) return cachedCapCellSprite;
+        const int w = 16;
+        const int h = 24;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        for (int y = 0; y < h; y++)
+        {
+            float vy = (float)y / (h - 1);
+            float halfW = Mathf.Lerp(0.28f, 0.45f, vy) * w;
+            for (int x = 0; x < w; x++)
+            {
+                float dx = Mathf.Abs((x + 0.5f) - w * 0.5f);
+                float ax = Mathf.Clamp01((halfW - dx) * 1.4f);
+                float ay = Mathf.Clamp01(Mathf.Min(y + 0.5f, h - 0.5f - y) * 0.7f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, ax * ay));
+            }
+        }
+        tex.Apply();
+        cachedCapCellSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32f);
+        return cachedCapCellSprite;
+    }
+
+    private static Sprite GetOrCreateRingSprite()
+    {
+        if (cachedCapRingSprite != null) return cachedCapRingSprite;
+        const int s = 64;
+        Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        float c = s * 0.5f;
+        for (int y = 0; y < s; y++)
+        {
+            for (int x = 0; x < s; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(c, c));
+                float outer = Mathf.Clamp01((31f - d) * 1.2f);
+                float inner = d < 14f ? 0.85f : 1f;
+                float ringLine = Mathf.Exp(-Mathf.Pow((d - 14.5f) * 0.9f, 2f)) * 0.5f;
+                float a = outer * (0.72f * inner + ringLine * 0.28f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(a)));
+            }
+        }
+        tex.Apply();
+        cachedCapRingSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 64f);
+        return cachedCapRingSprite;
+    }
+
+    private void BuildCapacitorSegments(Transform capBgTf)
+    {
+        if (capBgTf == null)
+        {
+            return;
+        }
+
+        Transform existing = capBgTf.Find("CapSegments");
+        if (existing != null)
+        {
+            Destroy(existing.gameObject);
+        }
+
+        GameObject rootGo = new GameObject("CapSegments", typeof(RectTransform));
+        rootGo.transform.SetParent(capBgTf, false);
+        RectTransform rootRect = rootGo.GetComponent<RectTransform>();
+        MenuTheme.SetAnchoredRect(rootRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+        capacitorSegments.Clear();
+        Sprite cellSprite = GetOrCreateCapCellSprite();
+        const int segmentCount = 16;
+        const float radius = 22f;
+        for (int i = 0; i < segmentCount; i++)
+        {
+            GameObject segGo = new GameObject("Seg_" + i, typeof(RectTransform), typeof(Image));
+            segGo.transform.SetParent(rootRect, false);
+            Image segImg = segGo.GetComponent<Image>();
+            segImg.sprite = cellSprite;
+            segImg.raycastTarget = false;
+            segImg.color = new Color(0.95f, 0.85f, 0.35f, 0.92f);
+
+            float angleDeg = -i * (360f / segmentCount);
+            float rad = (90f + angleDeg) * Mathf.Deg2Rad;
+            RectTransform r = segImg.rectTransform;
+            r.anchorMin = new Vector2(0.5f, 0.5f);
+            r.anchorMax = new Vector2(0.5f, 0.5f);
+            r.pivot = new Vector2(0.5f, 0.5f);
+            r.sizeDelta = new Vector2(6.5f, 11f);
+            r.anchoredPosition = new Vector2(Mathf.Cos(rad) * radius, Mathf.Sin(rad) * radius);
+            r.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
+            capacitorSegments.Add(segImg);
+        }
+    }
+
+    private void UpdateCapacitorSegments(float capPercent)
+    {
+        if (capacitorSegments.Count == 0)
+        {
+            return;
+        }
+
+        float litCount = Mathf.Clamp01(capPercent) * capacitorSegments.Count;
+        Color activeColor = capPercent > 0.35f
+            ? new Color(1f, 0.84f, 0.28f, 0.96f)
+            : new Color(1f, 0.38f, 0.20f, 0.96f);
+        Color inactiveColor = new Color(0.10f, 0.16f, 0.22f, 0.52f);
+
+        for (int i = 0; i < capacitorSegments.Count; i++)
+        {
+            Image seg = capacitorSegments[i];
+            if (seg == null) continue;
+            bool isActive = (i + 0.35f) <= litCount;
+            seg.color = isActive ? activeColor : inactiveColor;
+        }
+    }
+
+    private void UpdateDroneRespawnIcon()
+    {
+        if (droneIconRoot != null && droneIconRoot.activeSelf)
+        {
+            droneIconRoot.SetActive(false);
+        }
+    }
+
     private void CreateEquipmentHud(Transform parent)
     {
         RectTransform panel = new GameObject("EquipmentPanel", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
@@ -1481,6 +2461,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         EquipmentUIController runtimeController = panel.gameObject.AddComponent<EquipmentUIController>();
         runtimeController.Configure(sceneController, slotUiPrefab, weaponsRow, modulesRow);
         equipmentUiController = runtimeController;
+        ApplyBottomEquipmentAndModulesLayout(parent, panel);
     }
 
     private OverviewRowView CreateOverviewRow(Transform parent, int index)
@@ -1498,15 +2479,15 @@ public sealed class CombatHudPresenter : MonoBehaviour
         TMP_Text text = CreateText("RowText", rowBackground.transform, string.Empty, 12, FontStyle.Bold, new Color(0.85f, 0.92f, 1f));
         text.enableWordWrapping = false;
         text.overflowMode = TextOverflowModes.Ellipsis;
-        SetAnchoredRect(text.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -4f), new Vector2(-54f, -18f));
+        SetAnchoredRect(text.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(38f, -4f), new Vector2(-8f, -18f));
 
         Image lockButton = CreateImage("LockButton", rowBackground.transform, new Color(0.1f, 0.16f, 0.22f, 0.96f));
         RectTransform lockRect = lockButton.rectTransform;
-        lockRect.anchorMin = new Vector2(1f, 0.5f);
-        lockRect.anchorMax = new Vector2(1f, 0.5f);
-        lockRect.pivot = new Vector2(1f, 0.5f);
-        lockRect.sizeDelta = new Vector2(38f, 24f);
-        lockRect.anchoredPosition = new Vector2(-6f, 0f);
+        lockRect.anchorMin = new Vector2(0f, 0.5f);
+        lockRect.anchorMax = new Vector2(0f, 0.5f);
+        lockRect.pivot = new Vector2(0f, 0.5f);
+        lockRect.sizeDelta = new Vector2(26f, 26f);
+        lockRect.anchoredPosition = new Vector2(6f, 0f);
         AddOutline(lockButton.gameObject, new Color(0.16f, 0.3f, 0.42f, 1f));
 
         TMP_Text lockText = CreateText("Label", lockButton.transform, "TAG", 10, FontStyle.Bold, new Color(0.74f, 0.86f, 1f, 1f));
@@ -1604,17 +2585,20 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
     private Image CreateImage(string objectName, Transform parent, Color color)
     {
-        return uiFactory.CreateImage(objectName, parent, squareSprite, color);
+        if (uiFactory != null) return uiFactory.CreateImage(objectName, parent, squareSprite, color);
+        return MenuTheme.CreateImage(objectName, parent, color, squareSprite != null ? squareSprite : MenuTheme.GetOrCreateSquareSprite());
     }
 
     private TMP_Text CreateText(string objectName, Transform parent, string content, int fontSize, FontStyle fontStyle, Color color)
     {
-        return uiFactory.CreateText(objectName, parent, uiFont, content, fontSize, fontStyle, color);
+        if (uiFactory != null) return uiFactory.CreateText(objectName, parent, uiFont, content, fontSize, fontStyle, color);
+        return MenuTheme.CreateText(objectName, parent, content, fontSize, fontStyle == FontStyle.Bold ? FontStyles.Bold : FontStyles.Normal, color);
     }
 
     private void AddOutline(GameObject target, Color color)
     {
-        uiFactory.AddOutline(target, color);
+        if (uiFactory != null) uiFactory.AddOutline(target, color);
+        else MenuTheme.EnsureBorder(target, color, 1.2f);
     }
 
     private Image CreateBar(Transform parent, Vector2 anchoredPosition, Color fillColor)
@@ -1726,25 +2710,44 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
     private void SetAnchoredRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
     {
-        if (rect != null)
+        if (rect == null) return;
+        if (uiFactory != null)
         {
             uiFactory.SetAnchoredRect(rect, anchorMin, anchorMax, offsetMin, offsetMax);
+        }
+        else
+        {
+            MenuTheme.SetAnchoredRect(rect, anchorMin, anchorMax, offsetMin, offsetMax);
         }
     }
 
     private void SetFillWidth(Image image, float percent, float maxWidth)
     {
-        if (image != null)
+        if (image == null) return;
+        if (uiFactory != null)
         {
             uiFactory.SetFillWidth(image.rectTransform, percent, maxWidth);
+        }
+        else
+        {
+            Vector2 sd = image.rectTransform.sizeDelta;
+            sd.x = Mathf.Max(0f, maxWidth * Mathf.Clamp01(percent));
+            image.rectTransform.sizeDelta = sd;
         }
     }
 
     private void SetFillHeight(Image image, float percent, float maxHeight)
     {
-        if (image != null)
+        if (image == null) return;
+        if (uiFactory != null)
         {
             uiFactory.SetFillHeight(image.rectTransform, percent, maxHeight);
+        }
+        else
+        {
+            Vector2 sd = image.rectTransform.sizeDelta;
+            sd.y = Mathf.Max(0f, maxHeight * Mathf.Clamp01(percent));
+            image.rectTransform.sizeDelta = sd;
         }
     }
 
@@ -1756,6 +2759,40 @@ public sealed class CombatHudPresenter : MonoBehaviour
     private static string FormatBarValue(float current, float max)
     {
         return Mathf.RoundToInt(Mathf.Max(0f, current)) + " / " + Mathf.RoundToInt(Mathf.Max(0f, max));
+    }
+
+    private static Sprite lockedIconSprite;
+    private static Sprite unlockedIconSprite;
+
+    private static Sprite GetLockIconSprite(bool locked)
+    {
+        if (locked && lockedIconSprite != null) return lockedIconSprite;
+        if (!locked && unlockedIconSprite != null) return unlockedIconSprite;
+
+        const int sz = 24;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                bool body = x >= 5 && x <= 18 && y >= 3 && y <= 12;
+                bool keyhole = x >= 11 && x <= 12 && y >= 6 && y <= 9;
+                float dx = x - 11.5f;
+                float dy = y - 13f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                bool shackleArc = y >= 13 && r >= 4.2f && r <= 6.2f;
+                bool shackleLeft = (x >= 6 && x <= 7) && y >= 12 && y <= 14;
+                bool shackleRight = (x >= 16 && x <= 17) && (locked ? (y >= 12 && y <= 14) : (y >= 16 && y <= 17));
+                bool on = (body && !keyhole) || shackleArc || shackleLeft || shackleRight;
+                tex.SetPixel(x, y, on ? Color.white : Color.clear);
+            }
+        }
+        tex.Apply();
+        tex.filterMode = FilterMode.Point;
+        Sprite sp = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 24f);
+        if (locked) lockedIconSprite = sp;
+        else unlockedIconSprite = sp;
+        return sp;
     }
 
     private sealed class OverviewRowView

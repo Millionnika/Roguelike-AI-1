@@ -115,7 +115,7 @@ internal sealed class PlayerMovementService : IMovementService
         }
 
         Vector2 desiredVelocity = desiredDirection * desiredSpeed;
-        float smoothTime = Mathf.Clamp(1f / Mathf.Max(0.1f, player.Acceleration), 0.04f, 0.25f);
+        float smoothTime = Mathf.Clamp(1.6f / Mathf.Max(0.1f, player.Acceleration), 0.04f, 0.45f);
         float maxSpeed = Mathf.Max(
             0.1f,
             player.Speed *
@@ -132,7 +132,7 @@ internal sealed class PlayerMovementService : IMovementService
         {
             float angle = Mathf.Atan2(player.Velocity.y, player.Velocity.x) * Mathf.Rad2Deg - 90f;
             Quaternion targetRotation = Quaternion.Euler(0f, 0f, angle);
-            float turnSpeed = Mathf.Max(45f, player.RotationResponsiveness * 18f);
+            float turnSpeed = Mathf.Max(38f, player.RotationResponsiveness * 20f);
             player.Transform.rotation = Quaternion.RotateTowards(
                 player.Transform.rotation,
                 targetRotation,

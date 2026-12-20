@@ -21,7 +21,7 @@ public static class RunEncounterTestSetupEditor
     private const string RunMapConfigPath = ConfigsFolder + "/RunMapConfig_Test.asset";
     private const string EventDirectorConfigPath = ConfigsFolder + "/EventDirectorConfig_Test.asset";
 
-    [MenuItem("Tools/Roguelike/Setup Test Run Encounter System")]
+    //[MenuItem("Tools/Roguelike/Setup Test Run Encounter System")]
     public static void SetupTestRunEncounterSystem()
     {
         EnsureFolders();

@@ -22,6 +22,7 @@ public sealed class TimelineSpawnController : MonoBehaviour
     private readonly List<SpawnEventRuntimeState> spawnEventStates = new List<SpawnEventRuntimeState>();
     private Func<ShipDataSO, Vector3, float, bool> spawnEnemyCallback;
     private Camera spawnCamera;
+    private Vector2 playerForward = Vector2.up;
 
     public float GameTimer { get; private set; }
     public int CurrentWave { get; private set; } = 1;
@@ -39,6 +40,14 @@ public sealed class TimelineSpawnController : MonoBehaviour
     public void SetCamera(Camera camera)
     {
         spawnCamera = camera;
+    }
+
+    public void SetPlayerForward(Vector2 forward)
+    {
+        if (forward.sqrMagnitude > 0.0001f)
+        {
+            playerForward = forward.normalized;
+        }
     }
 
     public void SetSpawnEnemyCallback(Func<ShipDataSO, Vector3, float, bool> callback)
@@ -159,10 +168,34 @@ public sealed class TimelineSpawnController : MonoBehaviour
                 return ExecuteRingPattern(spawnEvent.shipData, count, playerPosition);
             case SpawnPatternType.Wall:
                 return ExecuteWallPattern(spawnEvent.shipData, count);
+            case SpawnPatternType.PlayerProximity:
+                return ExecutePlayerProximityPattern(spawnEvent.shipData, count, playerPosition);
             case SpawnPatternType.Continuous:
             default:
                 return 0;
         }
+    }
+
+    private int ExecutePlayerProximityPattern(ShipDataSO shipData, int count, Vector3 playerPosition)
+    {
+        Camera camera = GetSpawnCamera();
+        float radius = camera != null && camera.orthographic
+            ? Mathf.Clamp(camera.orthographicSize * 0.9f, 18f, 34f)
+            : 26f;
+        int spawned = 0;
+
+        for (int i = 0; i < count; i++)
+        {
+            float angle = count <= 1 ? 0f : (Mathf.PI * 2f * i / count);
+            Vector2 direction = Quaternion.Euler(0f, 0f, angle) * playerForward;
+            Vector3 position = playerPosition + new Vector3(direction.x, direction.y, 0f) * radius;
+            if (SpawnEnemy(shipData, position))
+            {
+                spawned++;
+            }
+        }
+
+        return spawned;
     }
 
     private int ExecuteBurstPattern(ShipDataSO shipData, int count)

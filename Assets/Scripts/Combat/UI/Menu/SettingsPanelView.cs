@@ -1,0 +1,327 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Общая панель настроек, встраиваемая и в главное меню, и в меню паузы.
+/// Поддерживает как биндинг authored-иерархии из префаба, так и runtime-построение в стиле EquipmentMenu.
+/// </summary>
+internal sealed class SettingsPanelView
+{
+    private readonly UiButtonView[] fpsButtonViews = new UiButtonView[4];
+    private readonly UiButtonView[] controlModeButtonViews = new UiButtonView[3];
+    private int[] fpsOptions = GameSettingsService.FpsOptions;
+
+    private TMP_Text titleText;
+    private TMP_Text subtitleText;
+    private TMP_Text audioLangHeaderText;
+    private TMP_Text controlsHeaderText;
+    private TMP_Text languageLabelText;
+    private TMP_Text fpsLabelText;
+    private TMP_Text volumeLabelText;
+    private TMP_Text volumeValueText;
+    private TMP_Text controlsLabelText;
+    private TMP_Text controlsHintHeaderText;
+    private TMP_Text controlsHintBodyText;
+
+    private UiButtonView languageRuButton;
+    private UiButtonView languageEngButton;
+    private UiButtonView volumeDownButton;
+    private UiButtonView volumeUpButton;
+    private Slider volumeSlider;
+    private UiButtonView backButton;
+
+    private Func<string, string> localize;
+    private bool suppressSliderCallback;
+
+    public Action<int> OnLanguageRequested;
+    public Action<int> OnFpsRequested;
+    public Action<float> OnVolumeChangedRequested;
+    public Action<int> OnVolumeStepRequested;
+    public Action<int> OnControlModeRequested;
+    public Action OnBackRequested;
+
+    public void SetLocalizer(Func<string, string> localizeCallback, int[] customFpsOptions = null)
+    {
+        localize = localizeCallback;
+        if (customFpsOptions != null && customFpsOptions.Length > 0)
+        {
+            fpsOptions = customFpsOptions;
+        }
+    }
+
+    public bool Bind(Transform settingsRoot)
+    {
+        if (settingsRoot == null)
+        {
+            return false;
+        }
+
+        titleText = FindText(settingsRoot, "Title");
+        subtitleText = FindText(settingsRoot, "Subtitle");
+
+        Transform box = settingsRoot.Find("SettingsBox");
+        if (box == null)
+        {
+            return false;
+        }
+
+        Transform audioFrame = box.Find("AudioLangFrame");
+        Transform searchRoot = audioFrame != null ? audioFrame : box;
+
+        languageLabelText = FindText(searchRoot, "LanguageLabel");
+        languageRuButton = MenuTheme.BindButton(searchRoot.Find("lang_ru"), "lang_ru", () => OnLanguageRequested?.Invoke(0));
+        languageEngButton = MenuTheme.BindButton(searchRoot.Find("lang_eng"), "lang_eng", () => OnLanguageRequested?.Invoke(1));
+
+        fpsLabelText = FindText(searchRoot, "FpsLabel");
+        for (int i = 0; i < fpsOptions.Length && i < fpsButtonViews.Length; i++)
+        {
+            int idx = i;
+            fpsButtonViews[i] = MenuTheme.BindButton(searchRoot.Find("fps_" + fpsOptions[i]), "fps_" + fpsOptions[i], () => OnFpsRequested?.Invoke(idx));
+        }
+
+        volumeLabelText = FindText(searchRoot, "MasterVolumeLabel");
+        volumeValueText = FindText(searchRoot, "MasterVolumeValue");
+        volumeDownButton = MenuTheme.BindButton(searchRoot.Find("volume_down"), "volume_down", () => OnVolumeStepRequested?.Invoke(-1));
+        volumeUpButton = MenuTheme.BindButton(searchRoot.Find("volume_up"), "volume_up", () => OnVolumeStepRequested?.Invoke(1));
+
+        Transform sliderTransform = searchRoot.Find("MasterVolumeSlider");
+        volumeSlider = sliderTransform != null ? sliderTransform.GetComponent<Slider>() : null;
+        if (volumeSlider == null)
+        {
+            EnsureVolumeSlider(searchRoot);
+        }
+        else
+        {
+            WireSlider();
+        }
+
+        Transform controlsFrame = box.Find("ControlsFrame");
+        Transform controlsSearch = controlsFrame != null ? controlsFrame : searchRoot;
+        controlsLabelText = FindText(controlsSearch, "ControlsLabel");
+        for (int i = 0; i < controlModeButtonViews.Length; i++)
+        {
+            int modeIndex = i;
+            controlModeButtonViews[i] = MenuTheme.BindButton(
+                controlsSearch.Find("control_mode_" + i),
+                "control_mode_" + i,
+                () => OnControlModeRequested?.Invoke(modeIndex));
+        }
+
+        controlsHintHeaderText = FindText(controlsSearch, "ControlsCheatTitle");
+        controlsHintBodyText = FindText(controlsSearch, "ControlsCheatBody");
+
+        backButton = MenuTheme.BindButton(settingsRoot.Find("settings_back"), "settings_back", () => OnBackRequested?.Invoke());
+        return true;
+    }
+
+    public void Build(Transform settingsRoot, Sprite squareSprite = null)
+    {
+        if (settingsRoot == null)
+        {
+            return;
+        }
+
+        Sprite sprite = MenuTheme.GetOrCreateSquareSprite(squareSprite);
+
+        titleText = MenuTheme.CreateText("Title", settingsRoot, Localize("settings_title"), 28, FontStyles.Bold, MenuTheme.TitleColor);
+        titleText.alignment = TextAlignmentOptions.Center;
+        MenuTheme.SetAnchoredRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -16f), new Vector2(-24f, -50f));
+
+        subtitleText = MenuTheme.CreateText("Subtitle", settingsRoot, Localize("settings_subtitle"), 15, FontStyles.Normal, MenuTheme.SubtitleColor);
+        subtitleText.alignment = TextAlignmentOptions.Center;
+        MenuTheme.SetAnchoredRect(subtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -52f), new Vector2(-24f, -76f));
+
+        RectTransform box = new GameObject("SettingsBox", typeof(RectTransform)).GetComponent<RectTransform>();
+        box.SetParent(settingsRoot, false);
+        MenuTheme.SetAnchoredRect(box, Vector2.zero, Vector2.one, new Vector2(22f, 82f), new Vector2(-22f, -86f));
+
+        // Левая секция: язык, FPS и громкость (сине-бирюзовая рамка как WeaponsFrame).
+        RectTransform audioLangFrame = MenuTheme.CreateFrame(box, "AudioLangFrame", MenuTheme.AccentFrameBg, MenuTheme.AccentFrameOutline, sprite);
+        MenuTheme.SetAnchoredRect(audioLangFrame, new Vector2(0f, 0f), new Vector2(0.54f, 1f), new Vector2(0f, 0f), new Vector2(-8f, 0f));
+        audioLangHeaderText = MenuTheme.CreateFrameHeader(audioLangFrame, "СИСТЕМА И ЗВУК", MenuTheme.AccentFrameOutline);
+
+        languageLabelText = MenuTheme.CreateText("LanguageLabel", audioLangFrame, string.Empty, 16, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(languageLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -42f), new Vector2(-16f, -68f));
+
+        languageRuButton = MenuTheme.CreateButton(audioLangFrame, "lang_ru", "RU", new Vector2(0f, 1f), new Vector2(88f, -96f), new Vector2(140f, 40f), sprite, false, 16);
+        MenuTheme.RebindClick(languageRuButton, () => OnLanguageRequested?.Invoke(0));
+        languageEngButton = MenuTheme.CreateButton(audioLangFrame, "lang_eng", "ENG", new Vector2(0f, 1f), new Vector2(242f, -96f), new Vector2(140f, 40f), sprite, false, 16);
+        MenuTheme.RebindClick(languageEngButton, () => OnLanguageRequested?.Invoke(1));
+
+        fpsLabelText = MenuTheme.CreateText("FpsLabel", audioLangFrame, string.Empty, 16, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(fpsLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -132f), new Vector2(-16f, -158f));
+
+        for (int i = 0; i < fpsOptions.Length && i < fpsButtonViews.Length; i++)
+        {
+            int idx = i;
+            UiButtonView btn = MenuTheme.CreateButton(
+                audioLangFrame,
+                "fps_" + fpsOptions[i],
+                fpsOptions[i].ToString(),
+                new Vector2(0f, 1f),
+                new Vector2(68f + i * 108f, -186f),
+                new Vector2(96f, 40f),
+                sprite,
+                false,
+                16);
+            MenuTheme.RebindClick(btn, () => OnFpsRequested?.Invoke(idx));
+            fpsButtonViews[i] = btn;
+        }
+
+        volumeLabelText = MenuTheme.CreateText("MasterVolumeLabel", audioLangFrame, string.Empty, 16, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(volumeLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -226f), new Vector2(-16f, -252f));
+
+        volumeDownButton = MenuTheme.CreateButton(audioLangFrame, "volume_down", "-", new Vector2(0f, 1f), new Vector2(40f, -282f), new Vector2(48f, 38f), sprite, false, 18);
+        MenuTheme.RebindClick(volumeDownButton, () => OnVolumeStepRequested?.Invoke(-1));
+
+        volumeSlider = MenuTheme.CreateSlider(audioLangFrame, "MasterVolumeSlider", sprite);
+        RectTransform sliderRect = volumeSlider.GetComponent<RectTransform>();
+        sliderRect.anchorMin = new Vector2(0f, 1f);
+        sliderRect.anchorMax = new Vector2(1f, 1f);
+        sliderRect.pivot = new Vector2(0.5f, 0.5f);
+        sliderRect.offsetMin = new Vector2(74f, -296f);
+        sliderRect.offsetMax = new Vector2(-132f, -268f);
+        WireSlider();
+
+        volumeUpButton = MenuTheme.CreateButton(audioLangFrame, "volume_up", "+", new Vector2(1f, 1f), new Vector2(-98f, -282f), new Vector2(48f, 38f), sprite, false, 18);
+        MenuTheme.RebindClick(volumeUpButton, () => OnVolumeStepRequested?.Invoke(1));
+
+        volumeValueText = MenuTheme.CreateText("MasterVolumeValue", audioLangFrame, "100%", 17, FontStyles.Bold, MenuTheme.TitleColor);
+        volumeValueText.alignment = TextAlignmentOptions.Center;
+        MenuTheme.SetAnchoredRect(volumeValueText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-68f, -264f), new Vector2(-12f, -300f));
+
+        // Правая секция: управление и памятка клавиш (рамка StatsFrame).
+        RectTransform controlsFrame = MenuTheme.CreateFrame(box, "ControlsFrame", MenuTheme.StatsFrameBg, MenuTheme.StatsFrameOutline, sprite);
+        MenuTheme.SetAnchoredRect(controlsFrame, new Vector2(0.54f, 0f), new Vector2(1f, 1f), new Vector2(8f, 0f), new Vector2(0f, 0f));
+        controlsHeaderText = MenuTheme.CreateFrameHeader(controlsFrame, "УПРАВЛЕНИЕ", MenuTheme.SubtitleColor);
+
+        controlsLabelText = MenuTheme.CreateText("ControlsLabel", controlsFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(controlsLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -42f), new Vector2(-16f, -66f));
+
+        for (int i = 0; i < controlModeButtonViews.Length; i++)
+        {
+            int modeIndex = i;
+            UiButtonView btn = MenuTheme.CreateButton(
+                controlsFrame,
+                "control_mode_" + i,
+                string.Empty,
+                new Vector2(0f, 1f),
+                new Vector2(76f + i * 124f, -96f),
+                new Vector2(114f, 38f),
+                sprite,
+                false,
+                14);
+            MenuTheme.RebindClick(btn, () => OnControlModeRequested?.Invoke(modeIndex));
+            controlModeButtonViews[i] = btn;
+        }
+
+        controlsHintHeaderText = MenuTheme.CreateText("ControlsCheatTitle", controlsFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.GoldAccentColor);
+        MenuTheme.SetAnchoredRect(controlsHintHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -136f), new Vector2(-16f, -162f));
+
+        controlsHintBodyText = MenuTheme.CreateText("ControlsCheatBody", controlsFrame, string.Empty, 14, FontStyles.Normal, MenuTheme.BodyTextColor);
+        controlsHintBodyText.alignment = TextAlignmentOptions.TopLeft;
+        controlsHintBodyText.textWrappingMode = TextWrappingModes.Normal;
+        MenuTheme.SetAnchoredRect(controlsHintBodyText.rectTransform, Vector2.zero, Vector2.one, new Vector2(16f, 14f), new Vector2(-16f, -168f));
+
+        backButton = MenuTheme.CreateButton(settingsRoot, "settings_back", Localize("back"), new Vector2(0.5f, 0f), new Vector2(0f, 38f), new Vector2(240f, 48f), sprite, false, 18);
+        MenuTheme.RebindClick(backButton, () => OnBackRequested?.Invoke());
+    }
+
+    public void Refresh(bool isRussian, int selectedFpsIndex, int masterVolumePercent, ControlSchemeMode controlMode)
+    {
+        if (titleText != null) titleText.text = Localize("settings_title");
+        if (subtitleText != null) subtitleText.text = Localize("settings_subtitle");
+        if (audioLangHeaderText != null) audioLangHeaderText.text = isRussian ? "СИСТЕМА И ЗВУК" : "SYSTEM & AUDIO";
+        if (controlsHeaderText != null) controlsHeaderText.text = isRussian ? "УПРАВЛЕНИЕ" : "CONTROLS";
+        if (languageLabelText != null) languageLabelText.text = Localize("settings_language");
+        if (fpsLabelText != null) fpsLabelText.text = Localize("settings_fps");
+        if (volumeLabelText != null) volumeLabelText.text = Localize("settings_master_volume");
+        if (controlsLabelText != null) controlsLabelText.text = Localize("settings_controls");
+        if (controlsHintHeaderText != null) controlsHintHeaderText.text = Localize("main_controls_title");
+        if (controlsHintBodyText != null) controlsHintBodyText.text = Localize("controls_summary");
+        if (backButton != null && backButton.Label != null) backButton.Label.text = Localize("back");
+
+        if (languageRuButton != null && languageRuButton.Label != null) languageRuButton.Label.text = Localize("lang_ru");
+        if (languageEngButton != null && languageEngButton.Label != null) languageEngButton.Label.text = Localize("lang_eng");
+        MenuTheme.UpdateToggleButtonVisual(languageRuButton, isRussian, new Color(0.45f, 0.72f, 1f, 1f));
+        MenuTheme.UpdateToggleButtonVisual(languageEngButton, !isRussian, new Color(0.45f, 0.72f, 1f, 1f));
+
+        for (int i = 0; i < fpsButtonViews.Length && i < fpsOptions.Length; i++)
+        {
+            if (fpsButtonViews[i] != null && fpsButtonViews[i].Label != null)
+            {
+                fpsButtonViews[i].Label.text = fpsOptions[i].ToString();
+            }
+            MenuTheme.UpdateToggleButtonVisual(fpsButtonViews[i], i == selectedFpsIndex, new Color(1f, 0.7f, 0.36f, 1f));
+        }
+
+        string[] controlKeys = { "controls_auto", "controls_desktop", "controls_mobile" };
+        for (int i = 0; i < controlModeButtonViews.Length; i++)
+        {
+            if (controlModeButtonViews[i] != null && controlModeButtonViews[i].Label != null)
+            {
+                controlModeButtonViews[i].Label.text = Localize(controlKeys[i]);
+            }
+            MenuTheme.UpdateToggleButtonVisual(controlModeButtonViews[i], i == (int)controlMode, MenuTheme.AccentFrameOutline);
+        }
+
+        int clampedPercent = Mathf.Clamp(masterVolumePercent, 0, 100);
+        if (volumeValueText != null) volumeValueText.text = clampedPercent + "%";
+        if (volumeDownButton != null && volumeDownButton.Label != null) volumeDownButton.Label.text = "-";
+        if (volumeUpButton != null && volumeUpButton.Label != null) volumeUpButton.Label.text = "+";
+
+        if (volumeSlider != null)
+        {
+            suppressSliderCallback = true;
+            volumeSlider.value = clampedPercent / 100f;
+            suppressSliderCallback = false;
+        }
+    }
+
+    private void EnsureVolumeSlider(Transform parent)
+    {
+        if (parent == null)
+        {
+            return;
+        }
+
+        volumeSlider = MenuTheme.CreateSlider(parent, "MasterVolumeSlider", MenuTheme.GetOrCreateSquareSprite());
+        RectTransform rect = volumeSlider.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(114f, -356f);
+        rect.sizeDelta = new Vector2(146f, 26f);
+        WireSlider();
+    }
+
+    private void WireSlider()
+    {
+        if (volumeSlider == null)
+        {
+            return;
+        }
+
+        volumeSlider.onValueChanged.RemoveAllListeners();
+        volumeSlider.onValueChanged.AddListener(value =>
+        {
+            if (!suppressSliderCallback)
+            {
+                OnVolumeChangedRequested?.Invoke(Mathf.Clamp01(value));
+            }
+        });
+    }
+
+    private string Localize(string key)
+    {
+        return localize != null ? localize(key) : key;
+    }
+
+    private static TMP_Text FindText(Transform root, string path)
+    {
+        Transform child = root != null ? root.Find(path) : null;
+        return child != null ? child.GetComponent<TMP_Text>() : null;
+    }
+}

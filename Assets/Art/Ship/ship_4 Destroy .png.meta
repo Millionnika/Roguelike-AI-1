@@ -1,0 +1,3354 @@
+fileFormatVersion: 2
+guid: 8c2faf44697c1fc4daf40652abeca496
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6912162808680245030
+    second: ship_4 Destroy _0
+  - first:
+      213: -9057515204506825729
+    second: ship_4 Destroy _1
+  - first:
+      213: -5233520885841894345
+    second: ship_4 Destroy _2
+  - first:
+      213: 4628337153788492659
+    second: ship_4 Destroy _3
+  - first:
+      213: 4429424090308607889
+    second: ship_4 Destroy _4
+  - first:
+      213: 46554558188737880
+    second: ship_4 Destroy _5
+  - first:
+      213: 5733150032397384738
+    second: ship_4 Destroy _6
+  - first:
+      213: 5195123768111314663
+    second: ship_4 Destroy _7
+  - first:
+      213: -4995655854622242130
+    second: ship_4 Destroy _8
+  - first:
+      213: 1946582848269633139
+    second: ship_4 Destroy _9
+  - first:
+      213: -7058908969543715131
+    second: ship_4 Destroy _10
+  - first:
+      213: 9069269225734029212
+    second: ship_4 Destroy _11
+  - first:
+      213: -32437477551353264
+    second: ship_4 Destroy _12
+  - first:
+      213: -6252833576244166390
+    second: ship_4 Destroy _13
+  - first:
+      213: -7896937221565192772
+    second: ship_4 Destroy _14
+  - first:
+      213: -7027521844528705837
+    second: ship_4 Destroy _15
+  - first:
+      213: -2387432213649872110
+    second: ship_4 Destroy _16
+  - first:
+      213: -6030295907264833772
+    second: ship_4 Destroy _17
+  - first:
+      213: 5067451400883051572
+    second: ship_4 Destroy _18
+  - first:
+      213: -4538764345973712909
+    second: ship_4 Destroy _19
+  - first:
+      213: 3624848793817422316
+    second: ship_4 Destroy _20
+  - first:
+      213: -5303533457637606838
+    second: ship_4 Destroy _21
+  - first:
+      213: -4988560421307980905
+    second: ship_4 Destroy _22
+  - first:
+      213: 238479012294657448
+    second: ship_4 Destroy _23
+  - first:
+      213: -1920213216546228582
+    second: ship_4 Destroy _24
+  - first:
+      213: 5981244019445342038
+    second: ship_4 Destroy _25
+  - first:
+      213: 619202862821191314
+    second: ship_4 Destroy _26
+  - first:
+      213: -8332297561447645334
+    second: ship_4 Destroy _27
+  - first:
+      213: -7743178057617659630
+    second: ship_4 Destroy _28
+  - first:
+      213: 22139347844151675
+    second: ship_4 Destroy _29
+  - first:
+      213: 236305030559822789
+    second: ship_4 Destroy _30
+  - first:
+      213: 2234314240320978519
+    second: ship_4 Destroy _31
+  - first:
+      213: -8440291514519316715
+    second: ship_4 Destroy _32
+  - first:
+      213: 210384460314847155
+    second: ship_4 Destroy _33
+  - first:
+      213: 2955548220697392637
+    second: ship_4 Destroy _34
+  - first:
+      213: 5807371567223057681
+    second: ship_4 Destroy _35
+  - first:
+      213: -3912539155789837811
+    second: ship_4 Destroy _36
+  - first:
+      213: -8727630314520967223
+    second: ship_4 Destroy _37
+  - first:
+      213: -1170909999187042949
+    second: ship_4 Destroy _38
+  - first:
+      213: 983392266518137087
+    second: ship_4 Destroy _39
+  - first:
+      213: 4317708723611932732
+    second: ship_4 Destroy _40
+  - first:
+      213: 3839707528257562635
+    second: ship_4 Destroy _41
+  - first:
+      213: 4957916712136087118
+    second: ship_4 Destroy _42
+  - first:
+      213: -2387929139418749183
+    second: ship_4 Destroy _43
+  - first:
+      213: -1023277452765812353
+    second: ship_4 Destroy _44
+  - first:
+      213: 4613126191141980032
+    second: ship_4 Destroy _45
+  - first:
+      213: 6604721332771339821
+    second: ship_4 Destroy _46
+  - first:
+      213: -3213966041227512392
+    second: ship_4 Destroy _47
+  - first:
+      213: -3138574462361161130
+    second: ship_4 Destroy _48
+  - first:
+      213: -8287614217208447999
+    second: ship_4 Destroy _49
+  - first:
+      213: 8246280247888612178
+    second: ship_4 Destroy _50
+  - first:
+      213: -6509529134911705370
+    second: ship_4 Destroy _51
+  - first:
+      213: -8543298869246415903
+    second: ship_4 Destroy _52
+  - first:
+      213: -3645435784108602049
+    second: ship_4 Destroy _53
+  - first:
+      213: 8183204720827847618
+    second: ship_4 Destroy _54
+  - first:
+      213: -2091499082433876754
+    second: ship_4 Destroy _55
+  - first:
+      213: -4427529497895131141
+    second: ship_4 Destroy _56
+  - first:
+      213: -5312167816643971093
+    second: ship_4 Destroy _57
+  - first:
+      213: -1850201727321686723
+    second: ship_4 Destroy _58
+  - first:
+      213: 6672323285836333820
+    second: ship_4 Destroy _59
+  - first:
+      213: 7522335309971406284
+    second: ship_4 Destroy _60
+  - first:
+      213: 1880835666992167650
+    second: ship_4 Destroy _61
+  - first:
+      213: -8568429771678621686
+    second: ship_4 Destroy _62
+  - first:
+      213: -2028463974051264301
+    second: ship_4 Destroy _63
+  - first:
+      213: 6268352470136490328
+    second: ship_4 Destroy _64
+  - first:
+      213: -6318680458704727911
+    second: ship_4 Destroy _65
+  - first:
+      213: 4274767185183414137
+    second: ship_4 Destroy _66
+  - first:
+      213: 6556904991358905099
+    second: ship_4 Destroy _67
+  - first:
+      213: 1985149354331224023
+    second: ship_4 Destroy _68
+  - first:
+      213: -4217509342074315904
+    second: ship_4 Destroy _69
+  - first:
+      213: 7270642815409185718
+    second: ship_4 Destroy _70
+  - first:
+      213: -8652308586108653075
+    second: ship_4 Destroy _71
+  - first:
+      213: 6434908277468513926
+    second: ship_4 Destroy _72
+  - first:
+      213: 6274459748216949109
+    second: ship_4 Destroy _73
+  - first:
+      213: 8449723819061534619
+    second: ship_4 Destroy _74
+  - first:
+      213: -3237455404714782073
+    second: ship_4 Destroy _75
+  - first:
+      213: 613463317736304498
+    second: ship_4 Destroy _76
+  - first:
+      213: -11231358771442927
+    second: ship_4 Destroy _77
+  - first:
+      213: 5905555594759564699
+    second: ship_4 Destroy _78
+  - first:
+      213: 5284573079338444997
+    second: ship_4 Destroy _79
+  - first:
+      213: 2377218801860393514
+    second: ship_4 Destroy _80
+  - first:
+      213: 6380176618959855067
+    second: ship_4 Destroy _81
+  - first:
+      213: -74330003288964694
+    second: ship_4 Destroy _82
+  - first:
+      213: 492795063984698266
+    second: ship_4 Destroy _83
+  - first:
+      213: 1946557276752047738
+    second: ship_4 Destroy _84
+  - first:
+      213: -8133440877703307434
+    second: ship_4 Destroy _85
+  - first:
+      213: 1449710008647777279
+    second: ship_4 Destroy _86
+  - first:
+      213: -3165888713119745005
+    second: ship_4 Destroy _87
+  - first:
+      213: 5592106888083185202
+    second: ship_4 Destroy _88
+  - first:
+      213: 6202743631261611870
+    second: ship_4 Destroy _89
+  - first:
+      213: 4222415817619567244
+    second: ship_4 Destroy _90
+  - first:
+      213: 5889119258523784097
+    second: ship_4 Destroy _91
+  - first:
+      213: -6541107364753051044
+    second: ship_4 Destroy _92
+  - first:
+      213: 6020059474113409345
+    second: ship_4 Destroy _93
+  - first:
+      213: -8018823428710864878
+    second: ship_4 Destroy _94
+  - first:
+      213: 623922470260374788
+    second: ship_4 Destroy _95
+  - first:
+      213: 3334293329130095771
+    second: ship_4 Destroy _96
+  - first:
+      213: -490791820042384824
+    second: ship_4 Destroy _97
+  - first:
+      213: -4760900669438957475
+    second: ship_4 Destroy _98
+  - first:
+      213: 7926642843807139275
+    second: ship_4 Destroy _99
+  - first:
+      213: 875405502751244407
+    second: ship_4 Destroy _100
+  - first:
+      213: -185681075507177743
+    second: ship_4 Destroy _101
+  - first:
+      213: 3847343980925368816
+    second: ship_4 Destroy _102
+  - first:
+      213: 5621455563716826322
+    second: ship_4 Destroy _103
+  - first:
+      213: -8120888133015364530
+    second: ship_4 Destroy _104
+  - first:
+      213: -2543730552973178479
+    second: ship_4 Destroy _105
+  - first:
+      213: 4886151784317615824
+    second: ship_4 Destroy _106
+  - first:
+      213: -6412174414746634528
+    second: ship_4 Destroy _107
+  - first:
+      213: 7906587534128305526
+    second: ship_4 Destroy _108
+  - first:
+      213: 6393449438808391773
+    second: ship_4 Destroy _109
+  - first:
+      213: -4543363345372922985
+    second: ship_4 Destroy _110
+  - first:
+      213: 2678385420543279815
+    second: ship_4 Destroy _111
+  - first:
+      213: 4674734887250802679
+    second: ship_4 Destroy _112
+  - first:
+      213: 9063328092618145645
+    second: ship_4 Destroy _113
+  - first:
+      213: 430064668545580415
+    second: ship_4 Destroy _114
+  - first:
+      213: -2726672390423597964
+    second: ship_4 Destroy _115
+  - first:
+      213: -8547982122928257978
+    second: ship_4 Destroy _116
+  - first:
+      213: -5676020921191799557
+    second: ship_4 Destroy _117
+  - first:
+      213: 5313488239512991938
+    second: ship_4 Destroy _118
+  - first:
+      213: 3725016313311022443
+    second: ship_4 Destroy _119
+  - first:
+      213: -3734375959701815595
+    second: ship_4 Destroy _120
+  - first:
+      213: 1287402061414543643
+    second: ship_4 Destroy _121
+  - first:
+      213: 5256067811785575896
+    second: ship_4 Destroy _122
+  - first:
+      213: -6841998684190526510
+    second: ship_4 Destroy _123
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ship_4 Destroy _0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 996
+        width: 113
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad892f63c801310a0800000000000000
+      internalID: -6912162808680245030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _1
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 996
+        width: 20
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffbcba709ed3d4280800000000000000
+      internalID: -9057515204506825729
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _2
+      rect:
+        serializedVersion: 2
+        x: 28
+        y: 999
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7346ec29b7cce57b0800000000000000
+      internalID: -5233520885841894345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 996
+        width: 89
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37b3e409e182b3040800000000000000
+      internalID: 4628337153788492659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _4
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 1000
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19ff666fdb9787d30800000000000000
+      internalID: 4429424090308607889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _5
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 1000
+        width: 18
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 855d38fbf1565a000800000000000000
+      internalID: 46554558188737880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _6
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 996
+        width: 21
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22cb015349d309f40800000000000000
+      internalID: 5733150032397384738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _7
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 1000
+        width: 52
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e6b67aca89c81840800000000000000
+      internalID: 5195123768111314663
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _8
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 973
+        width: 62
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eaa0425e77ddbaab0800000000000000
+      internalID: -4995655854622242130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _9
+      rect:
+        serializedVersion: 2
+        x: 519
+        y: 996
+        width: 87
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 376cafc79c6a30b10800000000000000
+      internalID: 1946582848269633139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _10
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 996
+        width: 56
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c6378021b7b90e90800000000000000
+      internalID: -7058908969543715131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _11
+      rect:
+        serializedVersion: 2
+        x: 613
+        y: 996
+        width: 90
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9f324c4f448cdd70800000000000000
+      internalID: 9069269225734029212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _12
+      rect:
+        serializedVersion: 2
+        x: 658
+        y: 1000
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05254293942cc8ff0800000000000000
+      internalID: -32437477551353264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _13
+      rect:
+        serializedVersion: 2
+        x: 695
+        y: 999
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a01c458cdf87939a0800000000000000
+      internalID: -6252833576244166390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _14
+      rect:
+        serializedVersion: 2
+        x: 701
+        y: 997
+        width: 44
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb5eb0fcf61786290800000000000000
+      internalID: -7896937221565192772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _15
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 986
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3de8195ad1a397e90800000000000000
+      internalID: -7027521844528705837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _16
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 982
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21b23140d032eded0800000000000000
+      internalID: -2387432213649872110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _17
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 983
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 417dcfc72d5105ca0800000000000000
+      internalID: -6030295907264833772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _18
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 959
+        width: 81
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43c903a5334335640800000000000000
+      internalID: 5067451400883051572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _19
+      rect:
+        serializedVersion: 2
+        x: 91
+        y: 974
+        width: 21
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f7570fefd11301c0800000000000000
+      internalID: -4538764345973712909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _20
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 973
+        width: 31
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce99dffc5cc0e4230800000000000000
+      internalID: 3624848793817422316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _21
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 972
+        width: 84
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4a7c1b6b601666b0800000000000000
+      internalID: -5303533457637606838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _22
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 973
+        width: 116
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7936d533ab215cab0800000000000000
+      internalID: -4988560421307980905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _23
+      rect:
+        serializedVersion: 2
+        x: 530
+        y: 972
+        width: 106
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a5853ee56f3f4300800000000000000
+      internalID: 238479012294657448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _24
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 973
+        width: 56
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9670c6d0480a55e0800000000000000
+      internalID: -1920213216546228582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _25
+      rect:
+        serializedVersion: 2
+        x: 697
+        y: 975
+        width: 66
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65f18f5eeb5a10350800000000000000
+      internalID: 5981244019445342038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _26
+      rect:
+        serializedVersion: 2
+        x: 755
+        y: 973
+        width: 61
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29eac5a19b9d79800800000000000000
+      internalID: 619202862821191314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _27
+      rect:
+        serializedVersion: 2
+        x: 813
+        y: 973
+        width: 35
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6f3f07a38bbd5c80800000000000000
+      internalID: -8332297561447645334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _28
+      rect:
+        serializedVersion: 2
+        x: 862
+        y: 973
+        width: 108
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 219a91be494ba8490800000000000000
+      internalID: -7743178057617659630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _29
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 975
+        width: 20
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b793fcb9e97ae4000800000000000000
+      internalID: 22139347844151675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _30
+      rect:
+        serializedVersion: 2
+        x: 979
+        y: 973
+        width: 45
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c3f72d5c26874300800000000000000
+      internalID: 236305030559822789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _31
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 959
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75ebde2b6f0e10f10800000000000000
+      internalID: 2234314240320978519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _32
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 959
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 517155c069f0eda80800000000000000
+      internalID: -8440291514519316715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _33
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 834
+        width: 178
+        height: 127
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b7245f4d8f6be200800000000000000
+      internalID: 210384460314847155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _34
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 848
+        width: 172
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df5b4339277340920800000000000000
+      internalID: 2955548220697392637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _35
+      rect:
+        serializedVersion: 2
+        x: 175
+        y: 839
+        width: 169
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11da80febade79050800000000000000
+      internalID: 5807371567223057681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _36
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 850
+        width: 144
+        height: 86
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0a07590e5ed3b9c0800000000000000
+      internalID: -3912539155789837811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _37
+      rect:
+        serializedVersion: 2
+        x: 533
+        y: 836
+        width: 155
+        height: 121
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c70c0c487a31e680800000000000000
+      internalID: -8727630314520967223
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _38
+      rect:
+        serializedVersion: 2
+        x: 859
+        y: 844
+        width: 147
+        height: 111
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7dd08a3f8710cfe0800000000000000
+      internalID: -1170909999187042949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _39
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 746
+        width: 20
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff80ea06e06b5ad00800000000000000
+      internalID: 983392266518137087
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _40
+      rect:
+        serializedVersion: 2
+        x: 28
+        y: 746
+        width: 22
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c389e7a35359beb30800000000000000
+      internalID: 4317708723611932732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _41
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 749
+        width: 35
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b086f2f37a1694530800000000000000
+      internalID: 3839707528257562635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _42
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 746
+        width: 88
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4618d44bfe0ec440800000000000000
+      internalID: 4957916712136087118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _43
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 711
+        width: 60
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1072428791f5cded0800000000000000
+      internalID: -2387929139418749183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _44
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 746
+        width: 20
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f792a3904969cc1f0800000000000000
+      internalID: -1023277452765812353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _45
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 746
+        width: 59
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 087811754dd150040800000000000000
+      internalID: 4613126191141980032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _46
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 749
+        width: 8
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2eb7401f0fa8ab50800000000000000
+      internalID: 6604721332771339821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _47
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 746
+        width: 66
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b53770f9e2b563d0800000000000000
+      internalID: -3213966041227512392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _48
+      rect:
+        serializedVersion: 2
+        x: 664
+        y: 749
+        width: 11
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 652b9d5c72b8174d0800000000000000
+      internalID: -3138574462361161130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _49
+      rect:
+        serializedVersion: 2
+        x: 674
+        y: 750
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10c30d377ca7cfc80800000000000000
+      internalID: -8287614217208447999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _50
+      rect:
+        serializedVersion: 2
+        x: 682
+        y: 746
+        width: 54
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25b88bdd13ca07270800000000000000
+      internalID: 8246280247888612178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _51
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 712
+        width: 118
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ee2882adb189a5a0800000000000000
+      internalID: -6509529134911705370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _52
+      rect:
+        serializedVersion: 2
+        x: 113
+        y: 727
+        width: 16
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1eb229851fa107980800000000000000
+      internalID: -8543298869246415903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _53
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 725
+        width: 29
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3d85bcf77fc86dc0800000000000000
+      internalID: -3645435784108602049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _54
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 725
+        width: 105
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c35e3d4655909170800000000000000
+      internalID: 8183204720827847618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _55
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 727
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eec297f6aa089f2e0800000000000000
+      internalID: -2091499082433876754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _56
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 725
+        width: 28
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf7a56531614e82c0800000000000000
+      internalID: -4427529497895131141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _57
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 711
+        width: 119
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be77cad04836746b0800000000000000
+      internalID: -5312167816643971093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _58
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 722
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3d3d20f453c256e0800000000000000
+      internalID: -1850201727321686723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _59
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 720
+        width: 45
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf287de4daad89c50800000000000000
+      internalID: 6672323285836333820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _60
+      rect:
+        serializedVersion: 2
+        x: 509
+        y: 693
+        width: 128
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccd39300c14b46860800000000000000
+      internalID: 7522335309971406284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _61
+      rect:
+        serializedVersion: 2
+        x: 634
+        y: 725
+        width: 40
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2eaf3f3f2121a1a10800000000000000
+      internalID: 1880835666992167650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _62
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 724
+        width: 57
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a00e6382582d61980800000000000000
+      internalID: -8568429771678621686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _63
+      rect:
+        serializedVersion: 2
+        x: 753
+        y: 725
+        width: 57
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d84ffa43c279d3e0800000000000000
+      internalID: -2028463974051264301
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _64
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 725
+        width: 58
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8598d654c59adf650800000000000000
+      internalID: 6268352470136490328
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _65
+      rect:
+        serializedVersion: 2
+        x: 875
+        y: 725
+        width: 57
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 990d3b1c9998f48a0800000000000000
+      internalID: -6318680458704727911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _66
+      rect:
+        serializedVersion: 2
+        x: 929
+        y: 725
+        width: 47
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9779a523b16035b30800000000000000
+      internalID: 4274767185183414137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _67
+      rect:
+        serializedVersion: 2
+        x: 973
+        y: 727
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0beee3895ecefa50800000000000000
+      internalID: 6556904991358905099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _68
+      rect:
+        serializedVersion: 2
+        x: 980
+        y: 727
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d7320be1daac8b10800000000000000
+      internalID: 1985149354331224023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _69
+      rect:
+        serializedVersion: 2
+        x: 985
+        y: 725
+        width: 23
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08bd4c449956875c0800000000000000
+      internalID: -4217509342074315904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _70
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 561
+        width: 206
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b3e53d7e1386e460800000000000000
+      internalID: 7270642815409185718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _71
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 700
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de17eedce23dce780800000000000000
+      internalID: -8652308586108653075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _72
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 709
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6864bb81cf26d4950800000000000000
+      internalID: 6434908277468513926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _73
+      rect:
+        serializedVersion: 2
+        x: 522
+        y: 545
+        width: 206
+        height: 174
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57945f1c5eb531750800000000000000
+      internalID: 6274459748216949109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _74
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 574
+        width: 151
+        height: 133
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9fd15d7b03734570800000000000000
+      internalID: 8449723819061534619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _75
+      rect:
+        serializedVersion: 2
+        x: 204
+        y: 698
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7829ec1567f3213d0800000000000000
+      internalID: -3237455404714782073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _76
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 692
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27fa76023a5738800800000000000000
+      internalID: 613463317736304498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _77
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 580
+        width: 145
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11b4512832918dff0800000000000000
+      internalID: -11231358771442927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _78
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 558
+        width: 160
+        height: 146
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9de6f2468fb4f150800000000000000
+      internalID: 5905555594759564699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _79
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 528
+        width: 138
+        height: 132
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c86f8f7733965940800000000000000
+      internalID: 5284573079338444997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _80
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 485
+        width: 31
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2ab44eb7e39df020800000000000000
+      internalID: 2377218801860393514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _81
+      rect:
+        serializedVersion: 2
+        x: 28
+        y: 489
+        width: 13
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bddda51d4d0fa8850800000000000000
+      internalID: 6380176618959855067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _82
+      rect:
+        serializedVersion: 2
+        x: 37
+        y: 485
+        width: 44
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa1cecd714de7fef0800000000000000
+      internalID: -74330003288964694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _83
+      rect:
+        serializedVersion: 2
+        x: 73
+        y: 504
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a93bfdfef72c6d600800000000000000
+      internalID: 492795063984698266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _84
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 482
+        width: 95
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7ee1c7a78f830b10800000000000000
+      internalID: 1946557276752047738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _85
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 504
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65f5ad25d96302f80800000000000000
+      internalID: -8133440877703307434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _86
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 504
+        width: 17
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffb77cc62976e1410800000000000000
+      internalID: 1449710008647777279
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _87
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 488
+        width: 17
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31c34103df08014d0800000000000000
+      internalID: -3165888713119745005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _88
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 484
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23e963226972b9d40800000000000000
+      internalID: 5592106888083185202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _89
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 462
+        width: 46
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e573a261872941650800000000000000
+      internalID: 6202743631261611870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _90
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 464
+        width: 40
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c82743790d8099a30800000000000000
+      internalID: 4222415817619567244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _91
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 461
+        width: 78
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a3d83483ca5ab150800000000000000
+      internalID: 5889119258523784097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _92
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 462
+        width: 29
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c52f33e02815935a0800000000000000
+      internalID: -6541107364753051044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _93
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 466
+        width: 37
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1413141323c8b8350800000000000000
+      internalID: 6020059474113409345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _94
+      rect:
+        serializedVersion: 2
+        x: 250
+        y: 464
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 218eb1fb39a67b090800000000000000
+      internalID: -8018823428710864878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _95
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 466
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40df0475e2e98a800800000000000000
+      internalID: 623922470260374788
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _96
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 460
+        width: 52
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9401c3fd1ac54e20800000000000000
+      internalID: 3334293329130095771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _97
+      rect:
+        serializedVersion: 2
+        x: 363
+        y: 462
+        width: 68
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84ac4b3a07b5039f0800000000000000
+      internalID: -490791820042384824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _98
+      rect:
+        serializedVersion: 2
+        x: 428
+        y: 464
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d58eb23c012ededb0800000000000000
+      internalID: -4760900669438957475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _99
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 462
+        width: 31
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc544865ba7110e60800000000000000
+      internalID: 7926642843807139275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _100
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 290
+        width: 192
+        height: 163
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77009e9aaa0162c00800000000000000
+      internalID: 875405502751244407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _101
+      rect:
+        serializedVersion: 2
+        x: 189
+        y: 278
+        width: 311
+        height: 183
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f6d1ecab045c6df0800000000000000
+      internalID: -185681075507177743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _102
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 229
+        width: 29
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f93bcf67f2846530800000000000000
+      internalID: 3847343980925368816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _103
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 233
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d41cfb2d0c630e40800000000000000
+      internalID: 5621455563716826322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _104
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 226
+        width: 46
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4c1fe2f44fcc4f80800000000000000
+      internalID: -8120888133015364530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _105
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 229
+        width: 29
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 199c9b11a8ad2bcd0800000000000000
+      internalID: -2543730552973178479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _106
+      rect:
+        serializedVersion: 2
+        x: 106
+        y: 233
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0de74eee8291fc340800000000000000
+      internalID: 4886151784317615824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _107
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 229
+        width: 21
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e6bd2bc7516307a0800000000000000
+      internalID: -6412174414746634528
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _108
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 233
+        width: 35
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 675df3da877d9bd60800000000000000
+      internalID: 7906587534128305526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _109
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 233
+        width: 20
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d50489104681ab850800000000000000
+      internalID: 6393449438808391773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _110
+      rect:
+        serializedVersion: 2
+        x: 540
+        y: 229
+        width: 109
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79b3481fb1bb2f0c0800000000000000
+      internalID: -4543363345372922985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _111
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 232
+        width: 37
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c2411b69598b2520800000000000000
+      internalID: 2678385420543279815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _112
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 206
+        width: 127
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f7b5b5bc9effd040800000000000000
+      internalID: 4674734887250802679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _113
+      rect:
+        serializedVersion: 2
+        x: 217
+        y: 206
+        width: 100
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6fb25371e867cd70800000000000000
+      internalID: 9063328092618145645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _114
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 205
+        width: 64
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7dfa179985e7f500800000000000000
+      internalID: 430064668545580415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _115
+      rect:
+        serializedVersion: 2
+        x: 417
+        y: 210
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47cafed48e9e82ad0800000000000000
+      internalID: -2726672390423597964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _116
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 205
+        width: 46
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 644c8706c877f5980800000000000000
+      internalID: -8547982122928257978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _117
+      rect:
+        serializedVersion: 2
+        x: 684
+        y: 99
+        width: 135
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf46da68b09ba31b0800000000000000
+      internalID: -5676020921191799557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _118
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 225
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c8336ad66d4db940800000000000000
+      internalID: 5313488239512991938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _119
+      rect:
+        serializedVersion: 2
+        x: 214
+        y: 42
+        width: 284
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6d4079d99ae1b330800000000000000
+      internalID: 3725016313311022443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _120
+      rect:
+        serializedVersion: 2
+        x: 552
+        y: 115
+        width: 100
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5def638a9d4dc2cc0800000000000000
+      internalID: -3734375959701815595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _121
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 23
+        width: 116
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1138b99a55cdd110800000000000000
+      internalID: 1287402061414543643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _122
+      rect:
+        serializedVersion: 2
+        x: 755
+        y: 28
+        width: 126
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dd08d4b3dd41f840800000000000000
+      internalID: 5256067811785575896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ship_4 Destroy _123
+      rect:
+        serializedVersion: 2
+        x: 851
+        y: 90
+        width: 114
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d3322b72765c01a0800000000000000
+      internalID: -6841998684190526510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ship_4 Destroy _0: -6912162808680245030
+      ship_4 Destroy _1: -9057515204506825729
+      ship_4 Destroy _10: -7058908969543715131
+      ship_4 Destroy _100: 875405502751244407
+      ship_4 Destroy _101: -185681075507177743
+      ship_4 Destroy _102: 3847343980925368816
+      ship_4 Destroy _103: 5621455563716826322
+      ship_4 Destroy _104: -8120888133015364530
+      ship_4 Destroy _105: -2543730552973178479
+      ship_4 Destroy _106: 4886151784317615824
+      ship_4 Destroy _107: -6412174414746634528
+      ship_4 Destroy _108: 7906587534128305526
+      ship_4 Destroy _109: 6393449438808391773
+      ship_4 Destroy _11: 9069269225734029212
+      ship_4 Destroy _110: -4543363345372922985
+      ship_4 Destroy _111: 2678385420543279815
+      ship_4 Destroy _112: 4674734887250802679
+      ship_4 Destroy _113: 9063328092618145645
+      ship_4 Destroy _114: 430064668545580415
+      ship_4 Destroy _115: -2726672390423597964
+      ship_4 Destroy _116: -8547982122928257978
+      ship_4 Destroy _117: -5676020921191799557
+      ship_4 Destroy _118: 5313488239512991938
+      ship_4 Destroy _119: 3725016313311022443
+      ship_4 Destroy _12: -32437477551353264
+      ship_4 Destroy _120: -3734375959701815595
+      ship_4 Destroy _121: 1287402061414543643
+      ship_4 Destroy _122: 5256067811785575896
+      ship_4 Destroy _123: -6841998684190526510
+      ship_4 Destroy _13: -6252833576244166390
+      ship_4 Destroy _14: -7896937221565192772
+      ship_4 Destroy _15: -7027521844528705837
+      ship_4 Destroy _16: -2387432213649872110
+      ship_4 Destroy _17: -6030295907264833772
+      ship_4 Destroy _18: 5067451400883051572
+      ship_4 Destroy _19: -4538764345973712909
+      ship_4 Destroy _2: -5233520885841894345
+      ship_4 Destroy _20: 3624848793817422316
+      ship_4 Destroy _21: -5303533457637606838
+      ship_4 Destroy _22: -4988560421307980905
+      ship_4 Destroy _23: 238479012294657448
+      ship_4 Destroy _24: -1920213216546228582
+      ship_4 Destroy _25: 5981244019445342038
+      ship_4 Destroy _26: 619202862821191314
+      ship_4 Destroy _27: -8332297561447645334
+      ship_4 Destroy _28: -7743178057617659630
+      ship_4 Destroy _29: 22139347844151675
+      ship_4 Destroy _3: 4628337153788492659
+      ship_4 Destroy _30: 236305030559822789
+      ship_4 Destroy _31: 2234314240320978519
+      ship_4 Destroy _32: -8440291514519316715
+      ship_4 Destroy _33: 210384460314847155
+      ship_4 Destroy _34: 2955548220697392637
+      ship_4 Destroy _35: 5807371567223057681
+      ship_4 Destroy _36: -3912539155789837811
+      ship_4 Destroy _37: -8727630314520967223
+      ship_4 Destroy _38: -1170909999187042949
+      ship_4 Destroy _39: 983392266518137087
+      ship_4 Destroy _4: 4429424090308607889
+      ship_4 Destroy _40: 4317708723611932732
+      ship_4 Destroy _41: 3839707528257562635
+      ship_4 Destroy _42: 4957916712136087118
+      ship_4 Destroy _43: -2387929139418749183
+      ship_4 Destroy _44: -1023277452765812353
+      ship_4 Destroy _45: 4613126191141980032
+      ship_4 Destroy _46: 6604721332771339821
+      ship_4 Destroy _47: -3213966041227512392
+      ship_4 Destroy _48: -3138574462361161130
+      ship_4 Destroy _49: -8287614217208447999
+      ship_4 Destroy _5: 46554558188737880
+      ship_4 Destroy _50: 8246280247888612178
+      ship_4 Destroy _51: -6509529134911705370
+      ship_4 Destroy _52: -8543298869246415903
+      ship_4 Destroy _53: -3645435784108602049
+      ship_4 Destroy _54: 8183204720827847618
+      ship_4 Destroy _55: -2091499082433876754
+      ship_4 Destroy _56: -4427529497895131141
+      ship_4 Destroy _57: -5312167816643971093
+      ship_4 Destroy _58: -1850201727321686723
+      ship_4 Destroy _59: 6672323285836333820
+      ship_4 Destroy _6: 5733150032397384738
+      ship_4 Destroy _60: 7522335309971406284
+      ship_4 Destroy _61: 1880835666992167650
+      ship_4 Destroy _62: -8568429771678621686
+      ship_4 Destroy _63: -2028463974051264301
+      ship_4 Destroy _64: 6268352470136490328
+      ship_4 Destroy _65: -6318680458704727911
+      ship_4 Destroy _66: 4274767185183414137
+      ship_4 Destroy _67: 6556904991358905099
+      ship_4 Destroy _68: 1985149354331224023
+      ship_4 Destroy _69: -4217509342074315904
+      ship_4 Destroy _7: 5195123768111314663
+      ship_4 Destroy _70: 7270642815409185718
+      ship_4 Destroy _71: -8652308586108653075
+      ship_4 Destroy _72: 6434908277468513926
+      ship_4 Destroy _73: 6274459748216949109
+      ship_4 Destroy _74: 8449723819061534619
+      ship_4 Destroy _75: -3237455404714782073
+      ship_4 Destroy _76: 613463317736304498
+      ship_4 Destroy _77: -11231358771442927
+      ship_4 Destroy _78: 5905555594759564699
+      ship_4 Destroy _79: 5284573079338444997
+      ship_4 Destroy _8: -4995655854622242130
+      ship_4 Destroy _80: 2377218801860393514
+      ship_4 Destroy _81: 6380176618959855067
+      ship_4 Destroy _82: -74330003288964694
+      ship_4 Destroy _83: 492795063984698266
+      ship_4 Destroy _84: 1946557276752047738
+      ship_4 Destroy _85: -8133440877703307434
+      ship_4 Destroy _86: 1449710008647777279
+      ship_4 Destroy _87: -3165888713119745005
+      ship_4 Destroy _88: 5592106888083185202
+      ship_4 Destroy _89: 6202743631261611870
+      ship_4 Destroy _9: 1946582848269633139
+      ship_4 Destroy _90: 4222415817619567244
+      ship_4 Destroy _91: 5889119258523784097
+      ship_4 Destroy _92: -6541107364753051044
+      ship_4 Destroy _93: 6020059474113409345
+      ship_4 Destroy _94: -8018823428710864878
+      ship_4 Destroy _95: 623922470260374788
+      ship_4 Destroy _96: 3334293329130095771
+      ship_4 Destroy _97: -490791820042384824
+      ship_4 Destroy _98: -4760900669438957475
+      ship_4 Destroy _99: 7926642843807139275
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

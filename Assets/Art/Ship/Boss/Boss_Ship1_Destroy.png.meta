@@ -1,0 +1,2496 @@
+fileFormatVersion: 2
+guid: 77898df1ed3261348bdd266e4962139e
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7261440907257436446
+    second: Boss_Ship1_Destroy_0
+  - first:
+      213: 1505856496494374414
+    second: Boss_Ship1_Destroy_1
+  - first:
+      213: -1258068637056047183
+    second: Boss_Ship1_Destroy_2
+  - first:
+      213: -6898200092681041852
+    second: Boss_Ship1_Destroy_3
+  - first:
+      213: -1521863526873497907
+    second: Boss_Ship1_Destroy_4
+  - first:
+      213: -2088064868833830789
+    second: Boss_Ship1_Destroy_5
+  - first:
+      213: -5502769097237332690
+    second: Boss_Ship1_Destroy_6
+  - first:
+      213: -1943550282349140472
+    second: Boss_Ship1_Destroy_7
+  - first:
+      213: 6889380336453040822
+    second: Boss_Ship1_Destroy_8
+  - first:
+      213: -5992526460597355773
+    second: Boss_Ship1_Destroy_9
+  - first:
+      213: 8722937966580608541
+    second: Boss_Ship1_Destroy_10
+  - first:
+      213: -7078665046552346130
+    second: Boss_Ship1_Destroy_11
+  - first:
+      213: -7027192992102641575
+    second: Boss_Ship1_Destroy_12
+  - first:
+      213: 8907989207742424868
+    second: Boss_Ship1_Destroy_13
+  - first:
+      213: -451717698560074696
+    second: Boss_Ship1_Destroy_14
+  - first:
+      213: 4653324939047191576
+    second: Boss_Ship1_Destroy_15
+  - first:
+      213: 2932049547535391122
+    second: Boss_Ship1_Destroy_16
+  - first:
+      213: -4277021318746545747
+    second: Boss_Ship1_Destroy_17
+  - first:
+      213: 3629735677340886997
+    second: Boss_Ship1_Destroy_18
+  - first:
+      213: 3927781089903666799
+    second: Boss_Ship1_Destroy_19
+  - first:
+      213: 8085157580355519700
+    second: Boss_Ship1_Destroy_20
+  - first:
+      213: -5110984604914714841
+    second: Boss_Ship1_Destroy_21
+  - first:
+      213: -8556389485201126180
+    second: Boss_Ship1_Destroy_22
+  - first:
+      213: -6052492646984628942
+    second: Boss_Ship1_Destroy_23
+  - first:
+      213: -1370129648994855182
+    second: Boss_Ship1_Destroy_24
+  - first:
+      213: 311267447836540443
+    second: Boss_Ship1_Destroy_25
+  - first:
+      213: 3370168106931904377
+    second: Boss_Ship1_Destroy_26
+  - first:
+      213: 2896399371030292282
+    second: Boss_Ship1_Destroy_27
+  - first:
+      213: -7154560723799551642
+    second: Boss_Ship1_Destroy_28
+  - first:
+      213: -590286065879958236
+    second: Boss_Ship1_Destroy_29
+  - first:
+      213: 7998736604526382243
+    second: Boss_Ship1_Destroy_30
+  - first:
+      213: 6025000618176154683
+    second: Boss_Ship1_Destroy_31
+  - first:
+      213: 621861876778665699
+    second: Boss_Ship1_Destroy_32
+  - first:
+      213: 2249664132557276045
+    second: Boss_Ship1_Destroy_33
+  - first:
+      213: -7159806753171422730
+    second: Boss_Ship1_Destroy_34
+  - first:
+      213: -3121567204925021842
+    second: Boss_Ship1_Destroy_35
+  - first:
+      213: 3585776342350081281
+    second: Boss_Ship1_Destroy_36
+  - first:
+      213: 1048842879082467325
+    second: Boss_Ship1_Destroy_37
+  - first:
+      213: 8553094376643658867
+    second: Boss_Ship1_Destroy_38
+  - first:
+      213: -480286625428908995
+    second: Boss_Ship1_Destroy_39
+  - first:
+      213: 1774606430882250185
+    second: Boss_Ship1_Destroy_40
+  - first:
+      213: 6312360191298380136
+    second: Boss_Ship1_Destroy_41
+  - first:
+      213: -717504019344706131
+    second: Boss_Ship1_Destroy_42
+  - first:
+      213: -4409174938953513481
+    second: Boss_Ship1_Destroy_43
+  - first:
+      213: -8556726613248795063
+    second: Boss_Ship1_Destroy_44
+  - first:
+      213: 6688942235319131351
+    second: Boss_Ship1_Destroy_45
+  - first:
+      213: 2459535161051006690
+    second: Boss_Ship1_Destroy_46
+  - first:
+      213: 7514232951964958361
+    second: Boss_Ship1_Destroy_47
+  - first:
+      213: -5224300735880715811
+    second: Boss_Ship1_Destroy_48
+  - first:
+      213: -5163718074522055043
+    second: Boss_Ship1_Destroy_49
+  - first:
+      213: 2219927316935334957
+    second: Boss_Ship1_Destroy_50
+  - first:
+      213: 8583868981646005148
+    second: Boss_Ship1_Destroy_51
+  - first:
+      213: 2213335043571646623
+    second: Boss_Ship1_Destroy_52
+  - first:
+      213: 4276121150838890056
+    second: Boss_Ship1_Destroy_53
+  - first:
+      213: -1362010824253608808
+    second: Boss_Ship1_Destroy_54
+  - first:
+      213: 5983956393849095776
+    second: Boss_Ship1_Destroy_55
+  - first:
+      213: -3683992354697351645
+    second: Boss_Ship1_Destroy_56
+  - first:
+      213: -1468139986988883142
+    second: Boss_Ship1_Destroy_57
+  - first:
+      213: -7279559368137611183
+    second: Boss_Ship1_Destroy_58
+  - first:
+      213: -5479162760645515317
+    second: Boss_Ship1_Destroy_59
+  - first:
+      213: -6894323991794483222
+    second: Boss_Ship1_Destroy_60
+  - first:
+      213: -2063423663493233310
+    second: Boss_Ship1_Destroy_61
+  - first:
+      213: 8031086997597817010
+    second: Boss_Ship1_Destroy_62
+  - first:
+      213: -8267584190404008703
+    second: Boss_Ship1_Destroy_63
+  - first:
+      213: 8614295242075868889
+    second: Boss_Ship1_Destroy_64
+  - first:
+      213: -4251477378192964114
+    second: Boss_Ship1_Destroy_65
+  - first:
+      213: -8427614864382434872
+    second: Boss_Ship1_Destroy_66
+  - first:
+      213: 8125917719098029534
+    second: Boss_Ship1_Destroy_67
+  - first:
+      213: 4648792067458590409
+    second: Boss_Ship1_Destroy_68
+  - first:
+      213: -3589594637077855962
+    second: Boss_Ship1_Destroy_69
+  - first:
+      213: 8864438018046357829
+    second: Boss_Ship1_Destroy_70
+  - first:
+      213: -4368194535812202667
+    second: Boss_Ship1_Destroy_71
+  - first:
+      213: -1238313699615501519
+    second: Boss_Ship1_Destroy_72
+  - first:
+      213: 3999391469598665226
+    second: Boss_Ship1_Destroy_73
+  - first:
+      213: 699256127254259340
+    second: Boss_Ship1_Destroy_74
+  - first:
+      213: 3013762136724711661
+    second: Boss_Ship1_Destroy_75
+  - first:
+      213: 7393198172184374280
+    second: Boss_Ship1_Destroy_76
+  - first:
+      213: 2378216294139464066
+    second: Boss_Ship1_Destroy_77
+  - first:
+      213: -767823507245911769
+    second: Boss_Ship1_Destroy_78
+  - first:
+      213: 2935432038552214769
+    second: Boss_Ship1_Destroy_79
+  - first:
+      213: 2578977128555915100
+    second: Boss_Ship1_Destroy_80
+  - first:
+      213: 8468401005447412894
+    second: Boss_Ship1_Destroy_81
+  - first:
+      213: -1383539273556943689
+    second: Boss_Ship1_Destroy_82
+  - first:
+      213: 7088477011944638010
+    second: Boss_Ship1_Destroy_83
+  - first:
+      213: -4341826840182947780
+    second: Boss_Ship1_Destroy_84
+  - first:
+      213: 3934281474755677750
+    second: Boss_Ship1_Destroy_85
+  - first:
+      213: -455739994866384819
+    second: Boss_Ship1_Destroy_86
+  - first:
+      213: -2436319136781932685
+    second: Boss_Ship1_Destroy_87
+  - first:
+      213: -6307625083046309422
+    second: Boss_Ship1_Destroy_88
+  - first:
+      213: -3446166830234382278
+    second: Boss_Ship1_Destroy_89
+  - first:
+      213: -5501924137322931926
+    second: Boss_Ship1_Destroy_90
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 994
+        width: 37
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e19d19a4802d5c460800000000000000
+      internalID: 7261440907257436446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_1
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 1012
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0ee2445180e5e410800000000000000
+      internalID: 1505856496494374414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_2
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 997
+        width: 66
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b7e6397d317a8ee0800000000000000
+      internalID: -1258068637056047183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_3
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 998
+        width: 64
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4480e2e509ba440a0800000000000000
+      internalID: -6898200092681041852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_4
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 997
+        width: 21
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dcef41c7f2141eae0800000000000000
+      internalID: -1521863526873497907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_5
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 994
+        width: 36
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b78df299014b503e0800000000000000
+      internalID: -2088064868833830789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_6
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 1001
+        width: 44
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2dfb2639ac32a3b0800000000000000
+      internalID: -5502769097237332690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_7
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 997
+        width: 29
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8062879c05f1705e0800000000000000
+      internalID: -1943550282349140472
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_8
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 1001
+        width: 36
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ba38dc1aeefb9f50800000000000000
+      internalID: 6889380336453040822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_9
+      rect:
+        serializedVersion: 2
+        x: 587
+        y: 997
+        width: 20
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30b37f01fe446dca0800000000000000
+      internalID: -5992526460597355773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_10
+      rect:
+        serializedVersion: 2
+        x: 606
+        y: 1001
+        width: 63
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1e2ecf4dd91e0970800000000000000
+      internalID: 8722937966580608541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_11
+      rect:
+        serializedVersion: 2
+        x: 606
+        y: 1001
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee1064005a783cd90800000000000000
+      internalID: -7078665046552346130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_12
+      rect:
+        serializedVersion: 2
+        x: 615
+        y: 1001
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9509b9194356a7e90800000000000000
+      internalID: -7027192992102641575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_13
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 1001
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4272086ecf88f9b70800000000000000
+      internalID: 8907989207742424868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_14
+      rect:
+        serializedVersion: 2
+        x: 665
+        y: 1001
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83cd19e752d2bb9f0800000000000000
+      internalID: -451717698560074696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_15
+      rect:
+        serializedVersion: 2
+        x: 669
+        y: 998
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 814cf50b06ee39040800000000000000
+      internalID: 4653324939047191576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_16
+      rect:
+        serializedVersion: 2
+        x: 678
+        y: 1001
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29911b0678bb0b820800000000000000
+      internalID: 2932049547535391122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_17
+      rect:
+        serializedVersion: 2
+        x: 695
+        y: 997
+        width: 116
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da1e65f65c7f4a4c0800000000000000
+      internalID: -4277021318746545747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_18
+      rect:
+        serializedVersion: 2
+        x: 188
+        y: 980
+        width: 136
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d7277c0e596f5230800000000000000
+      internalID: 3629735677340886997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_19
+      rect:
+        serializedVersion: 2
+        x: 546
+        y: 996
+        width: 14
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f66643b4718428630800000000000000
+      internalID: 3927781089903666799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_20
+      rect:
+        serializedVersion: 2
+        x: 695
+        y: 978
+        width: 116
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d4c52a7bff343070800000000000000
+      internalID: 8085157580355519700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_21
+      rect:
+        serializedVersion: 2
+        x: 809
+        y: 979
+        width: 36
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 727719bb4922219b0800000000000000
+      internalID: -5110984604914714841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_22
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 826
+        width: 119
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdc03bec819914980800000000000000
+      internalID: -8556389485201126180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_23
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 826
+        width: 49
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23541da410a310ca0800000000000000
+      internalID: -6052492646984628942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_24
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 743
+        width: 197
+        height: 234
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f65e6fe7525cfce0800000000000000
+      internalID: -1370129648994855182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_25
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 826
+        width: 165
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1e707a3818d15400800000000000000
+      internalID: 311267447836540443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_26
+      rect:
+        serializedVersion: 2
+        x: 513
+        y: 826
+        width: 173
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97fd60f890e35ce20800000000000000
+      internalID: 3370168106931904377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_27
+      rect:
+        serializedVersion: 2
+        x: 668
+        y: 737
+        width: 204
+        height: 243
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a37ece5d1e3123820800000000000000
+      internalID: 2896399371030292282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_28
+      rect:
+        serializedVersion: 2
+        x: 849
+        y: 800
+        width: 174
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66157fd9de4e5bc90800000000000000
+      internalID: -7154560723799551642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_29
+      rect:
+        serializedVersion: 2
+        x: 888
+        y: 839
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42dbc5753f1eec7f0800000000000000
+      internalID: -590286065879958236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_30
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 637
+        width: 198
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ac85bc0098310f60800000000000000
+      internalID: 7998736604526382243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_31
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 645
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3c06e1f32a1d9350800000000000000
+      internalID: 6025000618176154683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_32
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 640
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e600c8051c41a800800000000000000
+      internalID: 621861876778665699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_33
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 544
+        width: 224
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d83830dfb99683f10800000000000000
+      internalID: 2249664132557276045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_34
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 637
+        width: 175
+        height: 190
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f146c831b143ac90800000000000000
+      internalID: -7159806753171422730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_35
+      rect:
+        serializedVersion: 2
+        x: 533
+        y: 626
+        width: 172
+        height: 197
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e616fe77a27fda4d0800000000000000
+      internalID: -3121567204925021842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_36
+      rect:
+        serializedVersion: 2
+        x: 616
+        y: 538
+        width: 304
+        height: 177
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10da6c9c59c33c130800000000000000
+      internalID: 3585776342350081281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_37
+      rect:
+        serializedVersion: 2
+        x: 831
+        y: 623
+        width: 173
+        height: 201
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dff88e0aa0d3e8e00800000000000000
+      internalID: 1048842879082467325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_38
+      rect:
+        serializedVersion: 2
+        x: 190
+        y: 520
+        width: 111
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3748c32f402b2b670800000000000000
+      internalID: 8553094376643658867
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_39
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 520
+        width: 21
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3450fcdbdda559f0800000000000000
+      internalID: -480286625428908995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_40
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 521
+        width: 117
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cd3cd8852ba0a810800000000000000
+      internalID: 1774606430882250185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_41
+      rect:
+        serializedVersion: 2
+        x: 802
+        y: 520
+        width: 46
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86128a056220a9750800000000000000
+      internalID: 6312360191298380136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_42
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 482
+        width: 168
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da53b0a55e9ea06f0800000000000000
+      internalID: -717504019344706131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_43
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 485
+        width: 77
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f50f1bf0c67fc2c0800000000000000
+      internalID: -4409174938953513481
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_44
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 486
+        width: 53
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94e9c211b76604980800000000000000
+      internalID: -8556726613248795063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_45
+      rect:
+        serializedVersion: 2
+        x: 572
+        y: 489
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dcdd430685e3dc50800000000000000
+      internalID: 6688942235319131351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_46
+      rect:
+        serializedVersion: 2
+        x: 580
+        y: 486
+        width: 113
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e64703a236022220800000000000000
+      internalID: 2459535161051006690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_47
+      rect:
+        serializedVersion: 2
+        x: 690
+        y: 486
+        width: 27
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99ef765ce0be74860800000000000000
+      internalID: 7514232951964958361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_48
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 486
+        width: 42
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd1a406092e8f77b0800000000000000
+      internalID: -5224300735880715811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_49
+      rect:
+        serializedVersion: 2
+        x: 758
+        y: 489
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7e49df05c9c658b0800000000000000
+      internalID: -5163718074522055043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_50
+      rect:
+        serializedVersion: 2
+        x: 776
+        y: 485
+        width: 189
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2cdd111224cece10800000000000000
+      internalID: 2219927316935334957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_51
+      rect:
+        serializedVersion: 2
+        x: 964
+        y: 486
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9311890c57002770800000000000000
+      internalID: 8583868981646005148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_52
+      rect:
+        serializedVersion: 2
+        x: 982
+        y: 488
+        width: 34
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f900301de7857be10800000000000000
+      internalID: 2213335043571646623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_53
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 467
+        width: 165
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84e5944e785d75b30800000000000000
+      internalID: 4276121150838890056
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_54
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 469
+        width: 159
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89c60202f5a291de0800000000000000
+      internalID: -1362010824253608808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_55
+      rect:
+        serializedVersion: 2
+        x: 819
+        y: 352
+        width: 151
+        height: 135
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0668dc6c2a84b0350800000000000000
+      internalID: 5983956393849095776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_56
+      rect:
+        serializedVersion: 2
+        x: 942
+        y: 468
+        width: 31
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32e6207d874dfdcc0800000000000000
+      internalID: -3683992354697351645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_57
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 106
+        width: 180
+        height: 270
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a332bfad57e10abe0800000000000000
+      internalID: -1468139986988883142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_58
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 314
+        width: 251
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1586accc25fc9fa90800000000000000
+      internalID: -7279559368137611183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_59
+      rect:
+        serializedVersion: 2
+        x: 339
+        y: 106
+        width: 150
+        height: 276
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc7ec21cf7a16f3b0800000000000000
+      internalID: -5479162760645515317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_60
+      rect:
+        serializedVersion: 2
+        x: 390
+        y: 371
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aeff2ae6bd07250a0800000000000000
+      internalID: -6894323991794483222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_61
+      rect:
+        serializedVersion: 2
+        x: 572
+        y: 275
+        width: 133
+        height: 190
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 265c95c4c1f3d53e0800000000000000
+      internalID: -2063423663493233310
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_62
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 316
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b88314e217247f60800000000000000
+      internalID: 8031086997597817010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_63
+      rect:
+        serializedVersion: 2
+        x: 820
+        y: 276
+        width: 153
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 105655c7bf3a34d80800000000000000
+      internalID: -8267584190404008703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_64
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 273
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9de0546d1ef1c8770800000000000000
+      internalID: 8614295242075868889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_65
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 174
+        width: 142
+        height: 139
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee5033e89d7bff4c0800000000000000
+      internalID: -4251477378192964114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_66
+      rect:
+        serializedVersion: 2
+        x: 565
+        y: 256
+        width: 131
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c1eea8aee81b0b80800000000000000
+      internalID: -8427614864382434872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_67
+      rect:
+        serializedVersion: 2
+        x: 694
+        y: 261
+        width: 21
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed5f3e0dc1f05c070800000000000000
+      internalID: 8125917719098029534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_68
+      rect:
+        serializedVersion: 2
+        x: 824
+        y: 258
+        width: 144
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c6e58741c3d38040800000000000000
+      internalID: 4648792067458590409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_69
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 225
+        width: 240
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 621c35132b23f2ec0800000000000000
+      internalID: -3589594637077855962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_70
+      rect:
+        serializedVersion: 2
+        x: 534
+        y: 210
+        width: 147
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 541fe1f596fc40b70800000000000000
+      internalID: 8864438018046357829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_71
+      rect:
+        serializedVersion: 2
+        x: 776
+        y: 228
+        width: 139
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55f7c1f963e0163c0800000000000000
+      internalID: -4368194535812202667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_72
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 210
+        width: 121
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1331be54040a0dee0800000000000000
+      internalID: -1238313699615501519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_73
+      rect:
+        serializedVersion: 2
+        x: 937
+        y: 212
+        width: 50
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0ae7271a51b08730800000000000000
+      internalID: 3999391469598665226
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_74
+      rect:
+        serializedVersion: 2
+        x: 539
+        y: 26
+        width: 100
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8661003eb144b900800000000000000
+      internalID: 699256127254259340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_75
+      rect:
+        serializedVersion: 2
+        x: 638
+        y: 24
+        width: 107
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de8affc12b803d920800000000000000
+      internalID: 3013762136724711661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_76
+      rect:
+        serializedVersion: 2
+        x: 781
+        y: 105
+        width: 121
+        height: 106
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80ced17119ae99660800000000000000
+      internalID: 7393198172184374280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_77
+      rect:
+        serializedVersion: 2
+        x: 928
+        y: 209
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2898a338e1f110120800000000000000
+      internalID: 2378216294139464066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_78
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 23
+        width: 235
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 721b96896942855f0800000000000000
+      internalID: -767823507245911769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_79
+      rect:
+        serializedVersion: 2
+        x: 860
+        y: 74
+        width: 77
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1fc9430f2efbcb820800000000000000
+      internalID: 2935432038552214769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_80
+      rect:
+        serializedVersion: 2
+        x: 892
+        y: 24
+        width: 120
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c57ae6fc80e5ac320800000000000000
+      internalID: 2578977128555915100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_81
+      rect:
+        serializedVersion: 2
+        x: 901
+        y: 121
+        width: 93
+        height: 83
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9cf041d8ddc58570800000000000000
+      internalID: 8468401005447412894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_82
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 83
+        width: 146
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7bc16da6c5eaccce0800000000000000
+      internalID: -1383539273556943689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_83
+      rect:
+        serializedVersion: 2
+        x: 136
+        y: 80
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a368b7739445f5260800000000000000
+      internalID: 7088477011944638010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_84
+      rect:
+        serializedVersion: 2
+        x: 364
+        y: 85
+        width: 146
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3083aa2e7bbeb3c0800000000000000
+      internalID: -4341826840182947780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_85
+      rect:
+        serializedVersion: 2
+        x: 783
+        y: 25
+        width: 104
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63e46351820699630800000000000000
+      internalID: 3934281474755677750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_86
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 7
+        width: 182
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d400d08a3e2eca9f0800000000000000
+      internalID: -455739994866384819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_87
+      rect:
+        serializedVersion: 2
+        x: 598
+        y: 8
+        width: 124
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37760ac37a4703ed0800000000000000
+      internalID: -2436319136781932685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_88
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 8
+        width: 37
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d15eacf760d678a0800000000000000
+      internalID: -6307625083046309422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_89
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 7
+        width: 122
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a305527c681cc20d0800000000000000
+      internalID: -3446166830234382278
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_Destroy_90
+      rect:
+        serializedVersion: 2
+        x: 937
+        y: 0
+        width: 50
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2918b5c52d35a3b0800000000000000
+      internalID: -5501924137322931926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Boss_Ship1_Destroy_0: 7261440907257436446
+      Boss_Ship1_Destroy_1: 1505856496494374414
+      Boss_Ship1_Destroy_10: 8722937966580608541
+      Boss_Ship1_Destroy_11: -7078665046552346130
+      Boss_Ship1_Destroy_12: -7027192992102641575
+      Boss_Ship1_Destroy_13: 8907989207742424868
+      Boss_Ship1_Destroy_14: -451717698560074696
+      Boss_Ship1_Destroy_15: 4653324939047191576
+      Boss_Ship1_Destroy_16: 2932049547535391122
+      Boss_Ship1_Destroy_17: -4277021318746545747
+      Boss_Ship1_Destroy_18: 3629735677340886997
+      Boss_Ship1_Destroy_19: 3927781089903666799
+      Boss_Ship1_Destroy_2: -1258068637056047183
+      Boss_Ship1_Destroy_20: 8085157580355519700
+      Boss_Ship1_Destroy_21: -5110984604914714841
+      Boss_Ship1_Destroy_22: -8556389485201126180
+      Boss_Ship1_Destroy_23: -6052492646984628942
+      Boss_Ship1_Destroy_24: -1370129648994855182
+      Boss_Ship1_Destroy_25: 311267447836540443
+      Boss_Ship1_Destroy_26: 3370168106931904377
+      Boss_Ship1_Destroy_27: 2896399371030292282
+      Boss_Ship1_Destroy_28: -7154560723799551642
+      Boss_Ship1_Destroy_29: -590286065879958236
+      Boss_Ship1_Destroy_3: -6898200092681041852
+      Boss_Ship1_Destroy_30: 7998736604526382243
+      Boss_Ship1_Destroy_31: 6025000618176154683
+      Boss_Ship1_Destroy_32: 621861876778665699
+      Boss_Ship1_Destroy_33: 2249664132557276045
+      Boss_Ship1_Destroy_34: -7159806753171422730
+      Boss_Ship1_Destroy_35: -3121567204925021842
+      Boss_Ship1_Destroy_36: 3585776342350081281
+      Boss_Ship1_Destroy_37: 1048842879082467325
+      Boss_Ship1_Destroy_38: 8553094376643658867
+      Boss_Ship1_Destroy_39: -480286625428908995
+      Boss_Ship1_Destroy_4: -1521863526873497907
+      Boss_Ship1_Destroy_40: 1774606430882250185
+      Boss_Ship1_Destroy_41: 6312360191298380136
+      Boss_Ship1_Destroy_42: -717504019344706131
+      Boss_Ship1_Destroy_43: -4409174938953513481
+      Boss_Ship1_Destroy_44: -8556726613248795063
+      Boss_Ship1_Destroy_45: 6688942235319131351
+      Boss_Ship1_Destroy_46: 2459535161051006690
+      Boss_Ship1_Destroy_47: 7514232951964958361
+      Boss_Ship1_Destroy_48: -5224300735880715811
+      Boss_Ship1_Destroy_49: -5163718074522055043
+      Boss_Ship1_Destroy_5: -2088064868833830789
+      Boss_Ship1_Destroy_50: 2219927316935334957
+      Boss_Ship1_Destroy_51: 8583868981646005148
+      Boss_Ship1_Destroy_52: 2213335043571646623
+      Boss_Ship1_Destroy_53: 4276121150838890056
+      Boss_Ship1_Destroy_54: -1362010824253608808
+      Boss_Ship1_Destroy_55: 5983956393849095776
+      Boss_Ship1_Destroy_56: -3683992354697351645
+      Boss_Ship1_Destroy_57: -1468139986988883142
+      Boss_Ship1_Destroy_58: -7279559368137611183
+      Boss_Ship1_Destroy_59: -5479162760645515317
+      Boss_Ship1_Destroy_6: -5502769097237332690
+      Boss_Ship1_Destroy_60: -6894323991794483222
+      Boss_Ship1_Destroy_61: -2063423663493233310
+      Boss_Ship1_Destroy_62: 8031086997597817010
+      Boss_Ship1_Destroy_63: -8267584190404008703
+      Boss_Ship1_Destroy_64: 8614295242075868889
+      Boss_Ship1_Destroy_65: -4251477378192964114
+      Boss_Ship1_Destroy_66: -8427614864382434872
+      Boss_Ship1_Destroy_67: 8125917719098029534
+      Boss_Ship1_Destroy_68: 4648792067458590409
+      Boss_Ship1_Destroy_69: -3589594637077855962
+      Boss_Ship1_Destroy_7: -1943550282349140472
+      Boss_Ship1_Destroy_70: 8864438018046357829
+      Boss_Ship1_Destroy_71: -4368194535812202667
+      Boss_Ship1_Destroy_72: -1238313699615501519
+      Boss_Ship1_Destroy_73: 3999391469598665226
+      Boss_Ship1_Destroy_74: 699256127254259340
+      Boss_Ship1_Destroy_75: 3013762136724711661
+      Boss_Ship1_Destroy_76: 7393198172184374280
+      Boss_Ship1_Destroy_77: 2378216294139464066
+      Boss_Ship1_Destroy_78: -767823507245911769
+      Boss_Ship1_Destroy_79: 2935432038552214769
+      Boss_Ship1_Destroy_8: 6889380336453040822
+      Boss_Ship1_Destroy_80: 2578977128555915100
+      Boss_Ship1_Destroy_81: 8468401005447412894
+      Boss_Ship1_Destroy_82: -1383539273556943689
+      Boss_Ship1_Destroy_83: 7088477011944638010
+      Boss_Ship1_Destroy_84: -4341826840182947780
+      Boss_Ship1_Destroy_85: 3934281474755677750
+      Boss_Ship1_Destroy_86: -455739994866384819
+      Boss_Ship1_Destroy_87: -2436319136781932685
+      Boss_Ship1_Destroy_88: -6307625083046309422
+      Boss_Ship1_Destroy_89: -3446166830234382278
+      Boss_Ship1_Destroy_9: -5992526460597355773
+      Boss_Ship1_Destroy_90: -5501924137322931926
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

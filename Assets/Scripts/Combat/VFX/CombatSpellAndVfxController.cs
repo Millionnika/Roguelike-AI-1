@@ -1,0 +1,1013 @@
+using System.Collections.Generic;
+using SpaceFrontier.Player;
+using UnityEngine;
+
+/// <summary>
+/// Автоматические боевые заклинания (как в The Spell Brigade) и сочные VFX взрывов/волн.
+/// </summary>
+public sealed class CombatSpellAndVfxController : MonoBehaviour
+{
+    public enum SpellId
+    {
+        ChainLightning = 0,
+        PlasmaNova = 1,
+        OrbitBlades = 2,
+        MeteorStrike = 3,
+        ArcaneBarrage = 4
+    }
+
+    public struct SpellUiSnapshot
+    {
+        public SpellId Id;
+        public string Name;
+        public int Rank;
+        public float Cooldown01;
+        public Color Accent;
+    }
+
+    private float lightningTimer = 1.6f;
+    private float novaTimer = 2.6f;
+    private float meteorTimer = 3.2f;
+    private float barrageTimer = 1.9f;
+    private float orbitAngle;
+    private float orbitTickTimer;
+
+    private readonly int[] spellRanks = new int[5];
+    private readonly List<TransientRing> activeRings = new List<TransientRing>();
+    private readonly List<TransientBolt> activeBolts = new List<TransientBolt>();
+    private readonly List<TransientSpark> activeSparks = new List<TransientSpark>();
+    private readonly List<TransientDebris> activeDebris = new List<TransientDebris>();
+    private readonly List<MeteorTelegraph> activeMeteors = new List<MeteorTelegraph>();
+    private readonly List<ArcaneBoltProjectile> activeArcaneBolts = new List<ArcaneBoltProjectile>();
+    private readonly List<SpriteRenderer> orbitBladeRenderers = new List<SpriteRenderer>();
+
+    private static Material sharedLineMaterial;
+    private static Sprite softRingSprite;
+    private static Sprite softSparkSprite;
+    private static Sprite debrisShardSprite;
+    private static Sprite orbBladeSprite;
+
+    private SpaceCombatSceneController sceneController;
+
+    private struct MeteorTelegraph
+    {
+        public SpriteRenderer RingRenderer;
+        public Vector3 TargetPosition;
+        public float Timer;
+        public float Delay;
+        public float Radius;
+        public float Damage;
+    }
+
+    private struct ArcaneBoltProjectile
+    {
+        public SpriteRenderer Renderer;
+        public Vector3 Velocity;
+        public float Timer;
+        public float Duration;
+        public float Damage;
+        public HashSet<EnemyShip> HitEnemies;
+    }
+
+    public void ResetForRun(bool spellBrigadeMode)
+    {
+        for (int i = 0; i < spellRanks.Length; i++)
+        {
+            spellRanks[i] = 0;
+        }
+
+        if (spellBrigadeMode)
+        {
+            spellRanks[(int)SpellId.PlasmaNova] = 1;
+            spellRanks[(int)SpellId.OrbitBlades] = 1;
+            spellRanks[(int)SpellId.ChainLightning] = 1;
+            lightningTimer = 0.8f;
+            novaTimer = 1.4f;
+            meteorTimer = 2.5f;
+            barrageTimer = 1.5f;
+        }
+        else
+        {
+            spellRanks[(int)SpellId.PlasmaNova] = 1;
+            lightningTimer = 2.2f;
+            novaTimer = 3.8f;
+        }
+
+        ClearTransientSpellObjects();
+    }
+
+    public int GetSpellRank(SpellId id)
+    {
+        int idx = (int)id;
+        return idx >= 0 && idx < spellRanks.Length ? spellRanks[idx] : 0;
+    }
+
+    public void UpgradeSpell(SpellId id)
+    {
+        int idx = (int)id;
+        if (idx >= 0 && idx < spellRanks.Length)
+        {
+            spellRanks[idx] = Mathf.Clamp(spellRanks[idx] + 1, 1, 5);
+        }
+    }
+
+    public void RemoveSpell(SpellId id)
+    {
+        int idx = (int)id;
+        if (idx >= 0 && idx < spellRanks.Length)
+        {
+            spellRanks[idx] = 0;
+        }
+    }
+
+    public static string GetSpellDisplayName(SpellId id, bool isRu)
+    {
+        switch (id)
+        {
+            case SpellId.ChainLightning: return isRu ? "Цепная молния" : "Chain Lightning";
+            case SpellId.PlasmaNova: return isRu ? "Плазменная нова" : "Plasma Nova";
+            case SpellId.OrbitBlades: return isRu ? "Орбитальные сферы" : "Orbiting Spheres";
+            case SpellId.MeteorStrike: return isRu ? "Метеорный удар" : "Meteor Strike";
+            case SpellId.ArcaneBarrage: return isRu ? "Веерный залп" : "Arcane Barrage";
+            default: return id.ToString();
+        }
+    }
+
+    public static Color GetSpellAccent(SpellId id)
+    {
+        switch (id)
+        {
+            case SpellId.ChainLightning: return new Color(0.32f, 0.92f, 1f, 1f);
+            case SpellId.PlasmaNova: return new Color(1f, 0.68f, 0.24f, 1f);
+            case SpellId.OrbitBlades: return new Color(0.34f, 1f, 0.62f, 1f);
+            case SpellId.MeteorStrike: return new Color(1f, 0.34f, 0.28f, 1f);
+            case SpellId.ArcaneBarrage: return new Color(0.84f, 0.42f, 1f, 1f);
+            default: return Color.white;
+        }
+    }
+
+    public void CollectSpellUiSnapshots(List<SpellUiSnapshot> output, bool isRu)
+    {
+        if (output == null) return;
+        output.Clear();
+        for (int i = 0; i < spellRanks.Length; i++)
+        {
+            if (spellRanks[i] <= 0) continue;
+            SpellId id = (SpellId)i;
+            float cd = 0f;
+            switch (id)
+            {
+                case SpellId.ChainLightning:
+                    cd = Mathf.Clamp01(lightningTimer / Mathf.Max(0.5f, 2.2f - spellRanks[i] * 0.22f));
+                    break;
+                case SpellId.PlasmaNova:
+                    cd = Mathf.Clamp01(novaTimer / Mathf.Max(0.8f, 4.2f - spellRanks[i] * 0.42f));
+                    break;
+                case SpellId.MeteorStrike:
+                    cd = Mathf.Clamp01(meteorTimer / Mathf.Max(0.8f, 3.8f - spellRanks[i] * 0.35f));
+                    break;
+                case SpellId.ArcaneBarrage:
+                    cd = Mathf.Clamp01(barrageTimer / Mathf.Max(0.5f, 2.4f - spellRanks[i] * 0.22f));
+                    break;
+                case SpellId.OrbitBlades:
+                    cd = 0f;
+                    break;
+            }
+
+            output.Add(new SpellUiSnapshot
+            {
+                Id = id,
+                Name = GetSpellDisplayName(id, isRu),
+                Rank = spellRanks[i],
+                Cooldown01 = cd,
+                Accent = GetSpellAccent(id)
+            });
+        }
+    }
+
+    private struct TransientRing
+    {
+        public SpriteRenderer Renderer;
+        public float Timer;
+        public float Duration;
+        public float StartScale;
+        public float EndScale;
+        public Color BaseColor;
+    }
+
+    private struct TransientBolt
+    {
+        public LineRenderer Line;
+        public float Timer;
+        public float Duration;
+        public Color BaseColor;
+    }
+
+    private struct TransientSpark
+    {
+        public SpriteRenderer Renderer;
+        public Vector3 Velocity;
+        public float Timer;
+        public float Duration;
+        public Color BaseColor;
+    }
+
+    private struct TransientDebris
+    {
+        public SpriteRenderer Renderer;
+        public Vector3 Velocity;
+        public float AngularSpeed;
+        public float Timer;
+        public float Duration;
+        public Color BaseColor;
+    }
+
+    internal void Tick(SpaceCombatSceneController ctrl, PlayerShip player, IReadOnlyList<EnemyShip> enemies, float deltaTime)
+    {
+        sceneController = ctrl;
+        UpdateTransientEffects(deltaTime);
+        UpdateActiveMeteors(enemies, deltaTime);
+        UpdateActiveArcaneBolts(enemies, deltaTime);
+
+        if (player == null || player.Transform == null || !player.IsAlive())
+        {
+            HideOrbitBlades();
+            return;
+        }
+
+        UpdateOrbitBlades(player, enemies, deltaTime);
+
+        if (enemies == null || enemies.Count == 0)
+        {
+            return;
+        }
+
+        bool lightningActive = spellRanks[(int)SpellId.ChainLightning] > 0 || HasChainLightningWeapon();
+        int lightningRank = Mathf.Max(1, spellRanks[(int)SpellId.ChainLightning]);
+        if (lightningActive)
+        {
+            lightningTimer -= deltaTime;
+            if (lightningTimer <= 0f)
+            {
+                if (TryCastChainLightning(player, enemies, lightningRank))
+                {
+                    lightningTimer = Mathf.Max(0.9f, 2.2f - (lightningRank - 1) * 0.24f);
+                }
+                else
+                {
+                    lightningTimer = 0.45f;
+                }
+            }
+        }
+
+        int novaRank = Mathf.Max(1, spellRanks[(int)SpellId.PlasmaNova]);
+        novaTimer -= deltaTime;
+        if (novaTimer <= 0f)
+        {
+            if (TryCastPlasmaNova(player, enemies, novaRank))
+            {
+                novaTimer = Mathf.Max(1.8f, 4.2f - (novaRank - 1) * 0.42f);
+            }
+            else
+            {
+                novaTimer = 0.55f;
+            }
+        }
+
+        int meteorRank = spellRanks[(int)SpellId.MeteorStrike];
+        if (meteorRank > 0)
+        {
+            meteorTimer -= deltaTime;
+            if (meteorTimer <= 0f)
+            {
+                if (TryCastMeteorStrike(player, enemies, meteorRank))
+                {
+                    meteorTimer = Mathf.Max(1.5f, 3.8f - (meteorRank - 1) * 0.38f);
+                }
+                else
+                {
+                    meteorTimer = 0.6f;
+                }
+            }
+        }
+
+        int barrageRank = spellRanks[(int)SpellId.ArcaneBarrage];
+        if (barrageRank > 0)
+        {
+            barrageTimer -= deltaTime;
+            if (barrageTimer <= 0f)
+            {
+                if (TryCastArcaneBarrage(player, enemies, barrageRank))
+                {
+                    barrageTimer = Mathf.Max(0.8f, 2.4f - (barrageRank - 1) * 0.24f);
+                }
+                else
+                {
+                    barrageTimer = 0.4f;
+                }
+            }
+        }
+    }
+
+    private void ClearTransientSpellObjects()
+    {
+        for (int i = 0; i < orbitBladeRenderers.Count; i++)
+        {
+            if (orbitBladeRenderers[i] != null) Destroy(orbitBladeRenderers[i].gameObject);
+        }
+        orbitBladeRenderers.Clear();
+
+        for (int i = 0; i < activeMeteors.Count; i++)
+        {
+            if (activeMeteors[i].RingRenderer != null) Destroy(activeMeteors[i].RingRenderer.gameObject);
+        }
+        activeMeteors.Clear();
+
+        for (int i = 0; i < activeArcaneBolts.Count; i++)
+        {
+            if (activeArcaneBolts[i].Renderer != null) Destroy(activeArcaneBolts[i].Renderer.gameObject);
+        }
+        activeArcaneBolts.Clear();
+    }
+
+    private void HideOrbitBlades()
+    {
+        for (int i = 0; i < orbitBladeRenderers.Count; i++)
+        {
+            if (orbitBladeRenderers[i] != null) orbitBladeRenderers[i].gameObject.SetActive(false);
+        }
+    }
+
+    private void UpdateOrbitBlades(PlayerShip player, IReadOnlyList<EnemyShip> enemies, float deltaTime)
+    {
+        int rank = spellRanks[(int)SpellId.OrbitBlades];
+        if (rank <= 0)
+        {
+            HideOrbitBlades();
+            return;
+        }
+
+        int count = Mathf.Clamp(1 + rank, 2, 7);
+        while (orbitBladeRenderers.Count < count)
+        {
+            GameObject orb = new GameObject($"SpellOrbitBlade_{orbitBladeRenderers.Count + 1}");
+            SpriteRenderer sr = orb.AddComponent<SpriteRenderer>();
+            sr.sprite = GetOrbBladeSprite();
+            sr.color = new Color(0.32f, 1f, 0.65f, 0.96f);
+            sr.sortingOrder = 19;
+            orb.transform.localScale = Vector3.one * 0.62f;
+            orbitBladeRenderers.Add(sr);
+        }
+
+        orbitAngle += deltaTime * (155f + rank * 22f);
+        float radius = 3.2f + (rank - 1) * 0.25f;
+        Vector3 center = player.Transform.position;
+
+        orbitTickTimer -= deltaTime;
+        bool checkDamage = orbitTickTimer <= 0f;
+        if (checkDamage)
+        {
+            orbitTickTimer = 0.24f;
+        }
+
+        float dmg = (26f + rank * 12f + player.Level * 5f) * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier() * player.DamageMultiplier;
+        for (int i = 0; i < orbitBladeRenderers.Count; i++)
+        {
+            SpriteRenderer sr = orbitBladeRenderers[i];
+            if (sr == null) continue;
+            bool active = i < count;
+            sr.gameObject.SetActive(active);
+            if (!active) continue;
+
+            float deg = orbitAngle + i * (360f / count);
+            float rad = deg * Mathf.Deg2Rad;
+            Vector3 orbPos = center + new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f) * radius;
+            sr.transform.position = orbPos;
+            sr.transform.Rotate(0f, 0f, -380f * deltaTime);
+
+            if (checkDamage && enemies != null)
+            {
+                for (int eIdx = enemies.Count - 1; eIdx >= 0; eIdx--)
+                {
+                    EnemyShip enemy = enemies[eIdx];
+                    if (enemy == null || !enemy.IsAlive() || enemy.Transform == null) continue;
+                    if ((enemy.Transform.position - orbPos).sqrMagnitude <= 1.25f * 1.25f)
+                    {
+                        ApplySpellDamage(enemy, dmg, (enemy.Transform.position - center).normalized);
+                        SpawnExplosion(enemy.Transform.position, new Color(0.34f, 1f, 0.65f, 0.9f), 0.35f, 3);
+                    }
+                }
+            }
+        }
+    }
+
+    private bool TryCastMeteorStrike(PlayerShip player, IReadOnlyList<EnemyShip> enemies, int rank)
+    {
+        Vector3 origin = player.Transform.position;
+        int strikeCount = 1 + (rank / 2);
+        List<Vector3> targets = new List<Vector3>(strikeCount);
+
+        for (int i = 0; i < enemies.Count && targets.Count < strikeCount; i++)
+        {
+            EnemyShip e = enemies[UnityEngine.Random.Range(0, enemies.Count)];
+            if (e == null || !e.IsAlive() || e.Transform == null) continue;
+            if ((e.Transform.position - origin).sqrMagnitude > 18f * 18f) continue;
+
+            bool tooClose = false;
+            for (int t = 0; t < targets.Count; t++)
+            {
+                if ((targets[t] - e.Transform.position).sqrMagnitude < 3.2f * 3.2f) { tooClose = true; break; }
+            }
+            if (!tooClose) targets.Add(e.Transform.position);
+        }
+
+        if (targets.Count == 0) return false;
+
+        float radius = 3.2f + rank * 0.45f;
+        float dmg = (62f + rank * 24f + player.Level * 9f) * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier() * player.DamageMultiplier;
+
+        for (int i = 0; i < targets.Count; i++)
+        {
+            GameObject ringGo = new GameObject("SpellMeteorTelegraph");
+            ringGo.transform.position = targets[i];
+            ringGo.transform.localScale = Vector3.one * (radius * 1.4f);
+            SpriteRenderer sr = ringGo.AddComponent<SpriteRenderer>();
+            sr.sprite = GetSoftRingSprite();
+            sr.color = new Color(1f, 0.35f, 0.25f, 0.85f);
+            sr.sortingOrder = 16;
+
+            activeMeteors.Add(new MeteorTelegraph
+            {
+                RingRenderer = sr,
+                TargetPosition = targets[i],
+                Timer = 0f,
+                Delay = 0.42f,
+                Radius = radius,
+                Damage = dmg
+            });
+        }
+        return true;
+    }
+
+    private void UpdateActiveMeteors(IReadOnlyList<EnemyShip> enemies, float dt)
+    {
+        for (int i = activeMeteors.Count - 1; i >= 0; i--)
+        {
+            MeteorTelegraph m = activeMeteors[i];
+            m.Timer += dt;
+            float p = Mathf.Clamp01(m.Timer / m.Delay);
+            if (m.RingRenderer != null)
+            {
+                float s = Mathf.Lerp(m.Radius * 1.8f, m.Radius * 0.9f, p);
+                m.RingRenderer.transform.localScale = Vector3.one * s;
+                m.RingRenderer.color = Color.Lerp(new Color(1f, 0.35f, 0.25f, 0.55f), new Color(1f, 0.86f, 0.3f, 0.98f), p);
+            }
+
+            if (p >= 1f)
+            {
+                if (m.RingRenderer != null) Destroy(m.RingRenderer.gameObject);
+                MissileExplosionVfx.Spawn(m.TargetPosition, m.Radius);
+                SpawnExplosion(m.TargetPosition, new Color(1f, 0.58f, 0.22f, 1f), m.Radius * 0.45f, 8);
+
+                if (enemies != null)
+                {
+                    float rSqr = m.Radius * m.Radius;
+                    for (int e = enemies.Count - 1; e >= 0; e--)
+                    {
+                        EnemyShip enemy = enemies[e];
+                        if (enemy == null || !enemy.IsAlive() || enemy.Transform == null) continue;
+                        Vector3 diff = enemy.Transform.position - m.TargetPosition;
+                        if (diff.sqrMagnitude <= rSqr)
+                        {
+                            ApplySpellDamage(enemy, m.Damage, diff.normalized);
+                        }
+                    }
+                }
+                activeMeteors.RemoveAt(i);
+            }
+            else
+            {
+                activeMeteors[i] = m;
+            }
+        }
+    }
+
+    private bool TryCastArcaneBarrage(PlayerShip player, IReadOnlyList<EnemyShip> enemies, int rank)
+    {
+        Vector3 origin = player.Transform.position;
+        EnemyShip nearest = null;
+        float bestSqr = 17f * 17f;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip e = enemies[i];
+            if (e == null || !e.IsAlive() || e.Transform == null) continue;
+            float d = (e.Transform.position - origin).sqrMagnitude;
+            if (d < bestSqr) { bestSqr = d; nearest = e; }
+        }
+        if (nearest == null) return false;
+
+        Vector3 baseDir = (nearest.Transform.position - origin).normalized;
+        float baseAngle = Mathf.Atan2(baseDir.y, baseDir.x) * Mathf.Rad2Deg;
+        int boltCount = Mathf.Clamp(3 + rank * 2, 3, 13);
+        float spread = Mathf.Min(75f, 24f + rank * 8f);
+        float dmg = (30f + rank * 11f + player.Level * 6f) * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier() * player.DamageMultiplier;
+
+        Sprite boltSprite = GetSoftSparkSprite();
+        for (int i = 0; i < boltCount; i++)
+        {
+            float t = boltCount <= 1 ? 0.5f : (float)i / (boltCount - 1);
+            float ang = (baseAngle + Mathf.Lerp(-spread * 0.5f, spread * 0.5f, t)) * Mathf.Deg2Rad;
+            Vector3 dir = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f);
+
+            GameObject go = new GameObject("SpellArcaneBolt");
+            go.transform.position = origin + dir * 0.6f;
+            go.transform.localScale = new Vector3(0.55f, 0.28f, 1f);
+            go.transform.rotation = Quaternion.FromToRotation(Vector3.right, dir);
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = boltSprite;
+            sr.color = new Color(0.86f, 0.42f, 1f, 0.98f);
+            sr.sortingOrder = 19;
+
+            activeArcaneBolts.Add(new ArcaneBoltProjectile
+            {
+                Renderer = sr,
+                Velocity = dir * 16.5f,
+                Timer = 0f,
+                Duration = 1.05f,
+                Damage = dmg,
+                HitEnemies = new HashSet<EnemyShip>()
+            });
+        }
+        return true;
+    }
+
+    private void UpdateActiveArcaneBolts(IReadOnlyList<EnemyShip> enemies, float dt)
+    {
+        for (int i = activeArcaneBolts.Count - 1; i >= 0; i--)
+        {
+            ArcaneBoltProjectile b = activeArcaneBolts[i];
+            if (b.Renderer == null) { activeArcaneBolts.RemoveAt(i); continue; }
+            b.Timer += dt;
+            b.Renderer.transform.position += b.Velocity * dt;
+            Vector3 pos = b.Renderer.transform.position;
+
+            if (enemies != null)
+            {
+                for (int e = enemies.Count - 1; e >= 0; e--)
+                {
+                    EnemyShip enemy = enemies[e];
+                    if (enemy == null || !enemy.IsAlive() || enemy.Transform == null || b.HitEnemies.Contains(enemy)) continue;
+                    if ((enemy.Transform.position - pos).sqrMagnitude <= 1.0f)
+                    {
+                        b.HitEnemies.Add(enemy);
+                        ApplySpellDamage(enemy, b.Damage, b.Velocity.normalized);
+                        SpawnExplosion(pos, new Color(0.86f, 0.42f, 1f, 0.95f), 0.3f, 3);
+                    }
+                }
+            }
+
+            if (b.Timer >= b.Duration)
+            {
+                Destroy(b.Renderer.gameObject);
+                activeArcaneBolts.RemoveAt(i);
+            }
+            else
+            {
+                activeArcaneBolts[i] = b;
+            }
+        }
+    }
+
+    private bool HasChainLightningWeapon()
+    {
+        if (sceneController == null || sceneController.CurrentEquipmentState == null || sceneController.CurrentEquipmentState.InstalledWeapons == null)
+        {
+            return false;
+        }
+
+        var weapons = sceneController.CurrentEquipmentState.InstalledWeapons;
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            WeaponDataSO w = weapons[i];
+            if (w != null && (w.name.Contains("ChainLightning") || w.name.Contains("Дуговой")))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool TryCastChainLightning(PlayerShip player, IReadOnlyList<EnemyShip> enemies, int rank)
+    {
+        Vector3 origin = player.Transform.position;
+        int maxHops = 3 + rank * 2 + (player != null ? Mathf.Max(0, player.BonusChainTargets) : 0);
+        List<EnemyShip> hitTargets = new List<EnemyShip>(maxHops);
+        Vector3 currentPos = origin;
+
+        for (int hop = 0; hop < maxHops; hop++)
+        {
+            EnemyShip best = null;
+            float bestDistSqr = (hop == 0 ? 12.5f : 8.5f);
+            bestDistSqr *= bestDistSqr;
+
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                EnemyShip e = enemies[i];
+                if (e == null || !e.IsAlive() || e.Transform == null || hitTargets.Contains(e))
+                {
+                    continue;
+                }
+
+                float dSqr = (e.Transform.position - currentPos).sqrMagnitude;
+                if (dSqr < bestDistSqr)
+                {
+                    bestDistSqr = dSqr;
+                    best = e;
+                }
+            }
+
+            if (best == null)
+            {
+                break;
+            }
+
+            hitTargets.Add(best);
+            Vector3 nextPos = best.Transform.position;
+            SpawnLightningBolt(currentPos, nextPos, new Color(0.38f, 0.92f, 1f, 1f));
+            SpawnExplosion(nextPos, new Color(0.42f, 0.95f, 1f, 1f), 0.45f, 4);
+
+            float dmg = (36f + rank * 14f + player.Level * 8f) * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier() * player.DamageMultiplier;
+            ApplySpellDamage(best, dmg, (nextPos - currentPos).normalized);
+            currentPos = nextPos;
+        }
+
+        return hitTargets.Count > 0;
+    }
+
+    private bool TryCastPlasmaNova(PlayerShip player, IReadOnlyList<EnemyShip> enemies, int rank)
+    {
+        Vector3 origin = player.Transform.position;
+        float novaRadius = 5.4f + (rank - 1) * 0.9f;
+        float radiusSqr = novaRadius * novaRadius;
+        bool hitAny = false;
+        float dmg = (48f + rank * 16f + player.Level * 10f) * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier() * player.DamageMultiplier;
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip e = enemies[i];
+            if (e == null || !e.IsAlive() || e.Transform == null)
+            {
+                continue;
+            }
+
+            Vector3 diff = e.Transform.position - origin;
+            if (diff.sqrMagnitude <= radiusSqr)
+            {
+                hitAny = true;
+                ApplySpellDamage(e, dmg, diff.normalized);
+                SpawnExplosion(e.Transform.position, new Color(0.95f, 0.65f, 0.25f, 1f), 0.35f, 3);
+            }
+        }
+
+        if (hitAny)
+        {
+            SpawnRing(origin, 0.6f, novaRadius * 1.9f, 0.38f, new Color(0.32f, 0.92f, 1f, 0.85f));
+            SpawnRing(origin, 0.4f, novaRadius * 1.4f, 0.30f, new Color(1f, 0.78f, 0.35f, 0.7f));
+        }
+
+        return hitAny;
+    }
+
+    private void ApplySpellDamage(EnemyShip enemy, float amount, Vector2 direction)
+    {
+        if (enemy == null || enemy.Transform == null)
+        {
+            return;
+        }
+
+        IDamageable damageable = enemy.Transform.GetComponentInParent<IDamageable>();
+        if (damageable == null)
+        {
+            damageable = enemy.Transform.GetComponentInChildren<IDamageable>();
+        }
+
+        if (damageable != null)
+        {
+            damageable.TakeDamage(new DamageInfo
+            {
+                Amount = amount,
+                SourceFaction = CombatFaction.Player,
+                Source = gameObject,
+                HitPoint = enemy.Transform.position,
+                Direction = direction
+            });
+        }
+    }
+
+    public void SpawnExplosion(Vector3 worldPos, Color color, float scale = 1f, int sparkCount = 10)
+    {
+        if (activeRings.Count < 24)
+        {
+            SpawnRing(worldPos, 0.2f * scale, 2.4f * scale, 0.32f, color);
+        }
+
+        if (activeSparks.Count >= 55)
+        {
+            return;
+        }
+        int allowedSparks = Mathf.Min(sparkCount, 55 - activeSparks.Count);
+
+        Sprite sparkSp = GetSoftSparkSprite();
+        for (int i = 0; i < allowedSparks; i++)
+        {
+            GameObject go = new GameObject("VfxSpark");
+            go.transform.position = worldPos;
+            float angle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            float speed = Random.Range(2.8f, 7.5f) * scale;
+            Vector3 vel = new Vector3(Mathf.Cos(angle) * speed, Mathf.Sin(angle) * speed, 0f);
+            float sz = Random.Range(0.14f, 0.32f) * scale;
+            go.transform.localScale = new Vector3(sz, sz, 1f);
+
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sparkSp;
+            sr.color = color;
+            sr.sortingOrder = 18;
+
+            activeSparks.Add(new TransientSpark
+            {
+                Renderer = sr,
+                Velocity = vel,
+                Timer = 0f,
+                Duration = Random.Range(0.22f, 0.42f),
+                BaseColor = color
+            });
+        }
+
+        // Разлетающиеся вращающиеся детали (обломки корпуса) при взрыве корабля
+        int debrisCount = sparkCount >= 8 && activeDebris.Count < 24 ? Mathf.Min(6, 24 - activeDebris.Count) : 0;
+        Sprite shardSp = GetDebrisShardSprite();
+        for (int i = 0; i < debrisCount; i++)
+        {
+            GameObject dGo = new GameObject("VfxDebris");
+            dGo.transform.position = worldPos;
+            dGo.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            float angle = (i * (360f / debrisCount) + Random.Range(-22f, 22f)) * Mathf.Deg2Rad;
+            float speed = Random.Range(1.8f, 4.6f) * scale;
+            float sz = Random.Range(0.22f, 0.44f) * scale;
+            dGo.transform.localScale = new Vector3(sz, sz * 0.6f, 1f);
+
+            SpriteRenderer dSr = dGo.AddComponent<SpriteRenderer>();
+            dSr.sprite = shardSp;
+            Color metalCol = new Color(0.42f, 0.48f, 0.56f, 0.95f);
+            dSr.color = metalCol;
+            dSr.sortingOrder = 15;
+
+            activeDebris.Add(new TransientDebris
+            {
+                Renderer = dSr,
+                Velocity = new Vector3(Mathf.Cos(angle) * speed, Mathf.Sin(angle) * speed, 0f),
+                AngularSpeed = Random.Range(-320f, 320f),
+                Timer = 0f,
+                Duration = Random.Range(0.55f, 0.95f),
+                BaseColor = metalCol
+            });
+        }
+    }
+
+    private void SpawnRing(Vector3 worldPos, float startScale, float endScale, float duration, Color color)
+    {
+        GameObject go = new GameObject("VfxShockwave");
+        go.transform.position = worldPos;
+        go.transform.localScale = new Vector3(startScale, startScale, 1f);
+
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = GetSoftRingSprite();
+        sr.color = color;
+        sr.sortingOrder = 16;
+
+        activeRings.Add(new TransientRing
+        {
+            Renderer = sr,
+            Timer = 0f,
+            Duration = duration,
+            StartScale = startScale,
+            EndScale = endScale,
+            BaseColor = color
+        });
+    }
+
+    private void SpawnLightningBolt(Vector3 start, Vector3 end, Color color)
+    {
+        GameObject go = new GameObject("VfxChainLightning");
+        LineRenderer lr = go.AddComponent<LineRenderer>();
+        lr.useWorldSpace = true;
+        lr.positionCount = 6;
+        lr.startWidth = 0.14f;
+        lr.endWidth = 0.08f;
+        lr.sortingOrder = 19;
+        if (sharedLineMaterial == null)
+        {
+            Shader sh = Shader.Find("Sprites/Default");
+            if (sh != null) sharedLineMaterial = new Material(sh);
+        }
+        lr.sharedMaterial = sharedLineMaterial;
+        lr.startColor = color;
+        lr.endColor = Color.white;
+
+        Vector3 dir = end - start;
+        Vector3 perp = new Vector3(-dir.y, dir.x, 0f).normalized;
+        for (int i = 0; i < 6; i++)
+        {
+            float t = i / 5f;
+            Vector3 p = Vector3.Lerp(start, end, t);
+            if (i > 0 && i < 5)
+            {
+                p += perp * Random.Range(-0.35f, 0.35f);
+            }
+            lr.SetPosition(i, p);
+        }
+
+        activeBolts.Add(new TransientBolt
+        {
+            Line = lr,
+            Timer = 0f,
+            Duration = 0.24f,
+            BaseColor = color
+        });
+    }
+
+    private void UpdateTransientEffects(float dt)
+    {
+        for (int i = activeRings.Count - 1; i >= 0; i--)
+        {
+            TransientRing r = activeRings[i];
+            if (r.Renderer == null) { activeRings.RemoveAt(i); continue; }
+            r.Timer += dt;
+            float t = Mathf.Clamp01(r.Timer / r.Duration);
+            float sc = Mathf.Lerp(r.StartScale, r.EndScale, 1f - (1f - t) * (1f - t));
+            r.Renderer.transform.localScale = new Vector3(sc, sc, 1f);
+            Color c = r.BaseColor;
+            c.a *= (1f - t);
+            r.Renderer.color = c;
+            if (t >= 1f)
+            {
+                Destroy(r.Renderer.gameObject);
+                activeRings.RemoveAt(i);
+            }
+            else
+            {
+                activeRings[i] = r;
+            }
+        }
+
+        for (int i = activeBolts.Count - 1; i >= 0; i--)
+        {
+            TransientBolt b = activeBolts[i];
+            if (b.Line == null) { activeBolts.RemoveAt(i); continue; }
+            b.Timer += dt;
+            float t = Mathf.Clamp01(b.Timer / b.Duration);
+            Color c = b.BaseColor;
+            c.a *= (1f - t);
+            b.Line.startColor = c;
+            b.Line.endColor = new Color(1f, 1f, 1f, c.a);
+            if (t >= 1f)
+            {
+                Destroy(b.Line.gameObject);
+                activeBolts.RemoveAt(i);
+            }
+            else
+            {
+                activeBolts[i] = b;
+            }
+        }
+
+        for (int i = activeSparks.Count - 1; i >= 0; i--)
+        {
+            TransientSpark s = activeSparks[i];
+            if (s.Renderer == null) { activeSparks.RemoveAt(i); continue; }
+            s.Timer += dt;
+            float t = Mathf.Clamp01(s.Timer / s.Duration);
+            s.Renderer.transform.position += s.Velocity * (dt * (1f - t * 0.6f));
+            Color c = s.BaseColor;
+            c.a *= (1f - t);
+            s.Renderer.color = c;
+            if (t >= 1f)
+            {
+                Destroy(s.Renderer.gameObject);
+                activeSparks.RemoveAt(i);
+            }
+            else
+            {
+                activeSparks[i] = s;
+            }
+        }
+
+        for (int i = activeDebris.Count - 1; i >= 0; i--)
+        {
+            TransientDebris d = activeDebris[i];
+            if (d.Renderer == null) { activeDebris.RemoveAt(i); continue; }
+            d.Timer += dt;
+            float t = Mathf.Clamp01(d.Timer / d.Duration);
+            d.Renderer.transform.position += d.Velocity * (dt * (1f - t * 0.7f));
+            d.Renderer.transform.Rotate(0f, 0f, d.AngularSpeed * dt);
+            Color c = d.BaseColor;
+            c.a *= (1f - t * t);
+            d.Renderer.color = c;
+            if (t >= 1f)
+            {
+                Destroy(d.Renderer.gameObject);
+                activeDebris.RemoveAt(i);
+            }
+            else
+            {
+                activeDebris[i] = d;
+            }
+        }
+    }
+
+    private static Sprite GetSoftRingSprite()
+    {
+        if (softRingSprite != null) return softRingSprite;
+        const int sz = 48;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        Vector2 c = new Vector2(sz * 0.5f, sz * 0.5f);
+        float maxR = sz * 0.46f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c) / maxR;
+                float a = d > 1f ? 0f : Mathf.Exp(-Mathf.Pow((d - 0.76f) * 6.5f, 2f));
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.Apply();
+        softRingSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 24f);
+        return softRingSprite;
+    }
+
+    private static Sprite GetSoftSparkSprite()
+    {
+        if (softSparkSprite != null) return softSparkSprite;
+        const int sz = 16;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        Vector2 c = new Vector2(sz * 0.5f, sz * 0.5f);
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c) / (sz * 0.45f);
+                float a = d >= 1f ? 0f : Mathf.Pow(1f - d, 2f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.Apply();
+        softSparkSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 16f);
+        return softSparkSprite;
+    }
+
+    private static Sprite GetDebrisShardSprite()
+    {
+        if (debrisShardSprite != null) return debrisShardSprite;
+        const int sz = 16;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                bool inside = (x >= 2 && x <= 13 && y >= 4 && y <= 11 && (x + y) > 7 && (x + y) < 22);
+                if (!inside) { tex.SetPixel(x, y, Color.clear); continue; }
+                bool rim = (x == 2 || x == 13 || y == 4 || y == 11);
+                tex.SetPixel(x, y, rim ? new Color(0.9f, 0.55f, 0.25f, 0.95f) : new Color(0.75f, 0.82f, 0.9f, 1f));
+            }
+        }
+        tex.Apply();
+        debrisShardSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 16f);
+        return debrisShardSprite;
+    }
+
+    private static Sprite GetOrbBladeSprite()
+    {
+        if (orbBladeSprite != null) return orbBladeSprite;
+        const int sz = 32;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        Vector2 c = new Vector2((sz - 1) * 0.5f, (sz - 1) * 0.5f);
+        float maxR = sz * 0.46f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                Vector2 d = new Vector2(x, y) - c;
+                float dist = d.magnitude / maxR;
+                if (dist > 1f) { tex.SetPixel(x, y, Color.clear); continue; }
+                float ang = Mathf.Atan2(d.y, d.x);
+                float blades = 0.65f + 0.35f * Mathf.Cos(ang * 4f + dist * 4f);
+                float core = dist < 0.38f ? 1f : Mathf.Clamp01((1f - dist) * blades * 1.5f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, core));
+            }
+        }
+        tex.Apply();
+        orbBladeSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 32f);
+        return orbBladeSprite;
+    }
+}

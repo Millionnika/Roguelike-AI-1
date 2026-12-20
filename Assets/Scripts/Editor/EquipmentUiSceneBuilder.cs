@@ -112,7 +112,7 @@ public static class EquipmentUiSceneBuilder
         ScriptableWizard.DisplayWizard<WeaponFactoryWizard>("Create New Weapon", "Build Weapon");
     }
 
-    [MenuItem("Tools/Roguelike/Repair Existing Ship Prefabs")]
+    //[MenuItem("Tools/Roguelike/Repair Existing Ship Prefabs")]
     public static void RepairExistingShipPrefabs()
     {
         Sprite railgunVisualSprite = AssetDatabase.LoadAssetAtPath<Sprite>(RailgunVisualSpritePath);
@@ -145,7 +145,7 @@ public static class EquipmentUiSceneBuilder
         Debug.Log("EquipmentUiSceneBuilder: repaired " + repairedCount + " ship prefab(s).");
     }
 
-    [MenuItem("Tools/Roguelike/Fix Ship Visual Helpers")]
+    //[MenuItem("Tools/Roguelike/Fix Ship Visual Helpers")]
     public static void FixShipVisualHelpers()
     {
         string[] guids = AssetDatabase.FindAssets("t:ShipDataSO", new[] { FactoryRootDir });

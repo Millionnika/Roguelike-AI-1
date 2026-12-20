@@ -1,0 +1,1456 @@
+fileFormatVersion: 2
+guid: 78a540b74d5b84344bbe7b55e2be08ba
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8825005404979228775
+    second: Boss_Ship1_0
+  - first:
+      213: 8360536194079968935
+    second: Boss_Ship1_1
+  - first:
+      213: -9012152194196160068
+    second: Boss_Ship1_2
+  - first:
+      213: -4525344100359068180
+    second: Boss_Ship1_3
+  - first:
+      213: 2134411509845992053
+    second: Boss_Ship1_4
+  - first:
+      213: -2845291972274994786
+    second: Boss_Ship1_5
+  - first:
+      213: 5154964684326928277
+    second: Boss_Ship1_6
+  - first:
+      213: 2264822797094299201
+    second: Boss_Ship1_7
+  - first:
+      213: -7495827198817242052
+    second: Boss_Ship1_8
+  - first:
+      213: -1786877967082357722
+    second: Boss_Ship1_9
+  - first:
+      213: -8064482774193507854
+    second: Boss_Ship1_10
+  - first:
+      213: 8076646640450346885
+    second: Boss_Ship1_11
+  - first:
+      213: -3933360793303668595
+    second: Boss_Ship1_12
+  - first:
+      213: -5001430443854415921
+    second: Boss_Ship1_13
+  - first:
+      213: -3668198851959910092
+    second: Boss_Ship1_14
+  - first:
+      213: 8838735449431845340
+    second: Boss_Ship1_15
+  - first:
+      213: 3576970609119387487
+    second: Boss_Ship1_16
+  - first:
+      213: 1447571090737215422
+    second: Boss_Ship1_17
+  - first:
+      213: 1165841014125457395
+    second: Boss_Ship1_18
+  - first:
+      213: -2806057228145826477
+    second: Boss_Ship1_19
+  - first:
+      213: 8914506766862746359
+    second: Boss_Ship1_20
+  - first:
+      213: 5825278870574657708
+    second: Boss_Ship1_21
+  - first:
+      213: -6474977683117772796
+    second: Boss_Ship1_22
+  - first:
+      213: 4100629121342383184
+    second: Boss_Ship1_23
+  - first:
+      213: -685050036453923537
+    second: Boss_Ship1_24
+  - first:
+      213: 5881889105245972201
+    second: Boss_Ship1_25
+  - first:
+      213: 515364722422435475
+    second: Boss_Ship1_26
+  - first:
+      213: 4891810796688278996
+    second: Boss_Ship1_27
+  - first:
+      213: -6335734605112940817
+    second: Boss_Ship1_28
+  - first:
+      213: -3916810817405270268
+    second: Boss_Ship1_29
+  - first:
+      213: -4923559004532948574
+    second: Boss_Ship1_30
+  - first:
+      213: 8613381262028019128
+    second: Boss_Ship1_31
+  - first:
+      213: 6704695534812837744
+    second: Boss_Ship1_32
+  - first:
+      213: 8484372518455388039
+    second: Boss_Ship1_33
+  - first:
+      213: -6119894386624155153
+    second: Boss_Ship1_34
+  - first:
+      213: 584127012926374880
+    second: Boss_Ship1_35
+  - first:
+      213: -4497166739072274180
+    second: Boss_Ship1_36
+  - first:
+      213: -6165221346726957340
+    second: Boss_Ship1_37
+  - first:
+      213: -536868073888154344
+    second: Boss_Ship1_38
+  - first:
+      213: 5603436972726254387
+    second: Boss_Ship1_39
+  - first:
+      213: 5257346961401026573
+    second: Boss_Ship1_40
+  - first:
+      213: -7332704315099326298
+    second: Boss_Ship1_41
+  - first:
+      213: -249379025186402524
+    second: Boss_Ship1_42
+  - first:
+      213: -2431979839241601070
+    second: Boss_Ship1_43
+  - first:
+      213: 690782949184653026
+    second: Boss_Ship1_44
+  - first:
+      213: -2233212712196062014
+    second: Boss_Ship1_45
+  - first:
+      213: 230510214130873065
+    second: Boss_Ship1_46
+  - first:
+      213: 4960266318246569869
+    second: Boss_Ship1_47
+  - first:
+      213: -6661646746427313706
+    second: Boss_Ship1_48
+  - first:
+      213: -534735466076130298
+    second: Boss_Ship1_49
+  - first:
+      213: 728196170151851667
+    second: Boss_Ship1_50
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Boss_Ship1_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 535
+        width: 494
+        height: 489
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99f8f4f4758478580800000000000000
+      internalID: -8825005404979228775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1000
+        width: 43
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7aeceeb5f57960470800000000000000
+      internalID: 8360536194079968935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_2
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 997
+        width: 74
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb14e2be3576ee280800000000000000
+      internalID: -9012152194196160068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_3
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 1000
+        width: 17
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce520bb548fb231c0800000000000000
+      internalID: -4525344100359068180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_4
+      rect:
+        serializedVersion: 2
+        x: 519
+        y: 1000
+        width: 40
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57220e8a5f3fe9d10800000000000000
+      internalID: 2134411509845992053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_5
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 539
+        width: 503
+        height: 485
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e914746b60e7388d0800000000000000
+      internalID: -2845291972274994786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_6
+      rect:
+        serializedVersion: 2
+        x: 552
+        y: 997
+        width: 53
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59f7df6711d1a8740800000000000000
+      internalID: 5154964684326928277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_7
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 1000
+        width: 31
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 146230c95544e6f10800000000000000
+      internalID: 2264822797094299201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_8
+      rect:
+        serializedVersion: 2
+        x: 630
+        y: 997
+        width: 26
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3479c490e879f790800000000000000
+      internalID: -7495827198817242052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_9
+      rect:
+        serializedVersion: 2
+        x: 653
+        y: 1000
+        width: 8
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62c751bc4fbb337e0800000000000000
+      internalID: -1786877967082357722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_10
+      rect:
+        serializedVersion: 2
+        x: 946
+        y: 1008
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f170f2f4a3351090800000000000000
+      internalID: -8064482774193507854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_11
+      rect:
+        serializedVersion: 2
+        x: 950
+        y: 993
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58f156cd353061070800000000000000
+      internalID: 8076646640450346885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_12
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 690
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d88afa5c235e969c0800000000000000
+      internalID: -3933360793303668595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_13
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 685
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc7bb319289579ab0800000000000000
+      internalID: -5001430443854415921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_14
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 672
+        width: 5
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4311f6f3490f71dc0800000000000000
+      internalID: -3668198851959910092
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_15
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 659
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd9a907cf0f79aa70800000000000000
+      internalID: 8838735449431845340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_16
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 639
+        width: 10
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5fd29041d3f3a130800000000000000
+      internalID: 3576970609119387487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 626
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb7348acc3ec61410800000000000000
+      internalID: 1447571090737215422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_18
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 608
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ff6787b936ed2010800000000000000
+      internalID: 1165841014125457395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_19
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 489
+        width: 43
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35563f071d1ee09d0800000000000000
+      internalID: -2806057228145826477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_20
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 486
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f28ba26ca0b6bb70800000000000000
+      internalID: 8914506766862746359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_21
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 488
+        width: 38
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca0f036e44c87d050800000000000000
+      internalID: 5825278870574657708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_22
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 489
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 400fe256a124426a0800000000000000
+      internalID: -6474977683117772796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_23
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 486
+        width: 38
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0542c35b57c58e830800000000000000
+      internalID: 4100629121342383184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_24
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 486
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f25abc31f963e76f0800000000000000
+      internalID: -685050036453923537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_25
+      rect:
+        serializedVersion: 2
+        x: 146
+        y: 489
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e62d664afaa0a150800000000000000
+      internalID: 5881889105245972201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_26
+      rect:
+        serializedVersion: 2
+        x: 519
+        y: 489
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39ec1c90c71f62700800000000000000
+      internalID: 515364722422435475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_27
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 486
+        width: 70
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d5860d600433e340800000000000000
+      internalID: 4891810796688278996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_28
+      rect:
+        serializedVersion: 2
+        x: 590
+        y: 489
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe6e71fd1f2f218a0800000000000000
+      internalID: -6335734605112940817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_29
+      rect:
+        serializedVersion: 2
+        x: 608
+        y: 485
+        width: 27
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 407c6205051b4a9c0800000000000000
+      internalID: -3916810817405270268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_30
+      rect:
+        serializedVersion: 2
+        x: 634
+        y: 489
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a14328eb210cabb0800000000000000
+      internalID: -4923559004532948574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_31
+      rect:
+        serializedVersion: 2
+        x: 643
+        y: 485
+        width: 42
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b59f264f90e88770800000000000000
+      internalID: 8613381262028019128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_32
+      rect:
+        serializedVersion: 2
+        x: 776
+        y: 486
+        width: 18
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 077baafd01ddb0d50800000000000000
+      internalID: 6704695534812837744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_33
+      rect:
+        serializedVersion: 2
+        x: 791
+        y: 486
+        width: 136
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 787ae987adb8eb570800000000000000
+      internalID: 8484372518455388039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_34
+      rect:
+        serializedVersion: 2
+        x: 923
+        y: 489
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe13c5eda74c11ba0800000000000000
+      internalID: -6119894386624155153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_35
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 25
+        width: 442
+        height: 459
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e3cf256c6c3b1800800000000000000
+      internalID: 584127012926374880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_36
+      rect:
+        serializedVersion: 2
+        x: 545
+        y: 266
+        width: 190
+        height: 208
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf035e58daad691c0800000000000000
+      internalID: -4497166739072274180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_37
+      rect:
+        serializedVersion: 2
+        x: 817
+        y: 272
+        width: 156
+        height: 204
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ee2fa299dbb07aa0800000000000000
+      internalID: -6165221346726957340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_38
+      rect:
+        serializedVersion: 2
+        x: 519
+        y: 233
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81df5acc459ac88f0800000000000000
+      internalID: -536868073888154344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_39
+      rect:
+        serializedVersion: 2
+        x: 532
+        y: 230
+        width: 85
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33b73a80d3863cd40800000000000000
+      internalID: 5603436972726254387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_40
+      rect:
+        serializedVersion: 2
+        x: 616
+        y: 233
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d08994fe439d5f840800000000000000
+      internalID: 5257346961401026573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_41
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 230
+        width: 24
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a8d78796400d3a90800000000000000
+      internalID: -7332704315099326298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_42
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 230
+        width: 27
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42fc45d09170a8cf0800000000000000
+      internalID: -249379025186402524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_43
+      rect:
+        serializedVersion: 2
+        x: 776
+        y: 230
+        width: 18
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2dfb71da83fdf3ed0800000000000000
+      internalID: -2431979839241601070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_44
+      rect:
+        serializedVersion: 2
+        x: 793
+        y: 230
+        width: 74
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e64c0fae67269900800000000000000
+      internalID: 690782949184653026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_45
+      rect:
+        serializedVersion: 2
+        x: 865
+        y: 233
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c4caadced80201e0800000000000000
+      internalID: -2233212712196062014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_46
+      rect:
+        serializedVersion: 2
+        x: 881
+        y: 233
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e2be5681dfe23300800000000000000
+      internalID: 230510214130873065
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_47
+      rect:
+        serializedVersion: 2
+        x: 890
+        y: 225
+        width: 33
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d87eb629fe766d440800000000000000
+      internalID: 4960266318246569869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_48
+      rect:
+        serializedVersion: 2
+        x: 917
+        y: 233
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d1301c34931d83a0800000000000000
+      internalID: -6661646746427313706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_49
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 16
+        width: 234
+        height: 204
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 604babf3dec3498f0800000000000000
+      internalID: -534735466076130298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Boss_Ship1_50
+      rect:
+        serializedVersion: 2
+        x: 803
+        y: 29
+        width: 185
+        height: 188
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39673b00f821b1a00800000000000000
+      internalID: 728196170151851667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Boss_Ship1_0: -8825005404979228775
+      Boss_Ship1_1: 8360536194079968935
+      Boss_Ship1_10: -8064482774193507854
+      Boss_Ship1_11: 8076646640450346885
+      Boss_Ship1_12: -3933360793303668595
+      Boss_Ship1_13: -5001430443854415921
+      Boss_Ship1_14: -3668198851959910092
+      Boss_Ship1_15: 8838735449431845340
+      Boss_Ship1_16: 3576970609119387487
+      Boss_Ship1_17: 1447571090737215422
+      Boss_Ship1_18: 1165841014125457395
+      Boss_Ship1_19: -2806057228145826477
+      Boss_Ship1_2: -9012152194196160068
+      Boss_Ship1_20: 8914506766862746359
+      Boss_Ship1_21: 5825278870574657708
+      Boss_Ship1_22: -6474977683117772796
+      Boss_Ship1_23: 4100629121342383184
+      Boss_Ship1_24: -685050036453923537
+      Boss_Ship1_25: 5881889105245972201
+      Boss_Ship1_26: 515364722422435475
+      Boss_Ship1_27: 4891810796688278996
+      Boss_Ship1_28: -6335734605112940817
+      Boss_Ship1_29: -3916810817405270268
+      Boss_Ship1_3: -4525344100359068180
+      Boss_Ship1_30: -4923559004532948574
+      Boss_Ship1_31: 8613381262028019128
+      Boss_Ship1_32: 6704695534812837744
+      Boss_Ship1_33: 8484372518455388039
+      Boss_Ship1_34: -6119894386624155153
+      Boss_Ship1_35: 584127012926374880
+      Boss_Ship1_36: -4497166739072274180
+      Boss_Ship1_37: -6165221346726957340
+      Boss_Ship1_38: -536868073888154344
+      Boss_Ship1_39: 5603436972726254387
+      Boss_Ship1_4: 2134411509845992053
+      Boss_Ship1_40: 5257346961401026573
+      Boss_Ship1_41: -7332704315099326298
+      Boss_Ship1_42: -249379025186402524
+      Boss_Ship1_43: -2431979839241601070
+      Boss_Ship1_44: 690782949184653026
+      Boss_Ship1_45: -2233212712196062014
+      Boss_Ship1_46: 230510214130873065
+      Boss_Ship1_47: 4960266318246569869
+      Boss_Ship1_48: -6661646746427313706
+      Boss_Ship1_49: -534735466076130298
+      Boss_Ship1_5: -2845291972274994786
+      Boss_Ship1_50: 728196170151851667
+      Boss_Ship1_6: 5154964684326928277
+      Boss_Ship1_7: 2264822797094299201
+      Boss_Ship1_8: -7495827198817242052
+      Boss_Ship1_9: -1786877967082357722
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

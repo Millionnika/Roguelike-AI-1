@@ -33,6 +33,7 @@ public sealed class EquipmentUIController : MonoBehaviour
 
     private readonly List<SlotUI> weaponSlots = new List<SlotUI>();
     private readonly List<SlotUI> moduleSlots = new List<SlotUI>();
+    private SlotUI droneSlot;
     private bool subscribed;
 
     public void Configure(
@@ -120,11 +121,16 @@ public sealed class EquipmentUIController : MonoBehaviour
         RemoveMissingSlots(weaponSlots);
         RemoveMissingSlots(moduleSlots);
 
-        int weaponCount = state != null ? state.InstalledWeapons.Count : 0;
-        int moduleCount = state != null ? state.InstalledModules.Count : 0;
+        List<int> visibleWeaponIndices = CollectVisibleWeaponSlotIndices(state);
+        int weaponCount = visibleWeaponIndices.Count;
+        bool hasModulesContainer = moduleSlotsContainer != null && moduleSlotsContainer.gameObject.activeInHierarchy;
+        int moduleCount = hasModulesContainer && state != null ? state.InstalledModules.Count : 0;
 
         EnsureSlotCount(weaponSlots, weaponSlotsContainer, weaponCount, "WeaponSlot");
-        EnsureSlotCount(moduleSlots, moduleSlotsContainer, moduleCount, "ModuleSlot");
+        if (moduleSlotsContainer != null)
+        {
+            EnsureSlotCount(moduleSlots, moduleSlotsContainer, moduleCount, "ModuleSlot");
+        }
 
         for (int i = 0; i < weaponSlots.Count; i++)
         {
@@ -134,9 +140,13 @@ public sealed class EquipmentUIController : MonoBehaviour
                 continue;
             }
 
-            WeaponDataSO weapon = state != null ? state.InstalledWeapons[i] : null;
+            int sourceIndex = visibleWeaponIndices[i];
+            WeaponDataSO weapon = state != null && sourceIndex >= 0 && sourceIndex < state.InstalledWeapons.Count
+                ? state.InstalledWeapons[sourceIndex]
+                : null;
             Sprite icon = weapon != null ? weapon.icon : null;
             slot.Setup(icon, (i + 1).ToString(), weapon != null);
+            NormalizeSlotSize(slot, 40f);
         }
 
         for (int i = 0; i < moduleSlots.Count; i++)
@@ -152,8 +162,227 @@ public sealed class EquipmentUIController : MonoBehaviour
             slot.Setup(icon, (i + 1).ToString());
         }
 
+        RefreshDroneSlot(state);
+        EnforceLeftToRightSlotOrder();
         ApplyResponsiveLayout();
+        FitContainerAndPanelBorders(state);
         RefreshCooldowns(state);
+    }
+
+    private void EnforceLeftToRightSlotOrder()
+    {
+        if (weaponSlotsContainer != null)
+        {
+            Transform backdrop = weaponSlotsContainer.Find("RowBackdrop");
+            if (backdrop != null) backdrop.SetAsFirstSibling();
+
+            for (int i = 0; i < weaponSlots.Count; i++)
+            {
+                if (weaponSlots[i] != null) weaponSlots[i].transform.SetAsLastSibling();
+            }
+
+            if (droneSlot != null && droneSlot.gameObject.activeSelf)
+            {
+                droneSlot.transform.SetAsLastSibling();
+            }
+
+            Transform label = weaponSlotsContainer.Find("RowLabel");
+            if (label != null) label.SetAsLastSibling();
+        }
+    }
+
+    private static List<int> CollectVisibleWeaponSlotIndices(ShipEquipmentState state)
+    {
+        List<int> indices = new List<int>();
+        if (state == null || state.InstalledWeapons == null)
+        {
+            return indices;
+        }
+
+        int count = state.InstalledWeapons.Count;
+        int[] owners = new int[count];
+        WeaponGridLayout.BuildSlotOccupancyMap(state.InstalledWeapons, count, owners);
+        for (int i = 0; i < count; i++)
+        {
+            if (owners[i] == i || owners[i] < 0)
+            {
+                indices.Add(i);
+            }
+        }
+
+        return indices;
+    }
+
+    private void FitContainerAndPanelBorders(ShipEquipmentState state)
+    {
+        RectTransform weaponsRect = weaponSlotsContainer as RectTransform;
+        RectTransform panelRect = transform as RectTransform;
+        if (weaponsRect == null || panelRect == null)
+        {
+            return;
+        }
+
+        int visibleSlots = 0;
+        for (int i = 0; i < weaponSlots.Count; i++)
+        {
+            if (weaponSlots[i] != null && weaponSlots[i].gameObject.activeSelf)
+            {
+                visibleSlots++;
+            }
+        }
+
+        if (droneSlot != null && droneSlot.gameObject.activeSelf)
+        {
+            visibleSlots++;
+        }
+
+        HorizontalLayoutGroup hlg = weaponsRect.GetComponent<HorizontalLayoutGroup>();
+        float spacing = hlg != null ? hlg.spacing : 8f;
+        int padL = hlg != null ? hlg.padding.left : 0;
+        int padR = hlg != null ? hlg.padding.right : 0;
+        float slotWidth = 40f;
+
+        if (visibleSlots > 6)
+        {
+            slotWidth = Mathf.Clamp(280f / visibleSlots, 28f, 38f);
+        }
+
+        for (int i = 0; i < weaponSlots.Count; i++)
+        {
+            NormalizeSlotSize(weaponSlots[i], slotWidth);
+        }
+
+        if (droneSlot != null && droneSlot.gameObject.activeSelf)
+        {
+            NormalizeSlotSize(droneSlot, slotWidth);
+        }
+
+        float rowWidth = visibleSlots > 0
+            ? padL + padR + visibleSlots * slotWidth + Mathf.Max(0, visibleSlots - 1) * spacing
+            : 120f;
+        weaponsRect.sizeDelta = new Vector2(rowWidth, slotWidth + 10f);
+
+        bool modulesVisible = moduleSlotsContainer != null && moduleSlotsContainer.gameObject.activeSelf;
+        float panelHeight = modulesVisible ? (slotWidth * 2f + 26f) : (slotWidth + 18f);
+        float panelWidth = Mathf.Max(220f, rowWidth + 24f);
+        panelRect.sizeDelta = new Vector2(panelWidth, panelHeight);
+
+        if (hlg != null)
+        {
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.reverseArrangement = false;
+        }
+
+        ContentSizeFitter fitter = panelRect.GetComponent<ContentSizeFitter>();
+        if (fitter != null)
+        {
+            fitter.enabled = false;
+        }
+
+        VerticalLayoutGroup vlg = panelRect.GetComponent<VerticalLayoutGroup>();
+        if (vlg != null)
+        {
+            vlg.childAlignment = TextAnchor.MiddleCenter;
+            vlg.childControlWidth = false;
+            vlg.childControlHeight = false;
+        }
+
+        Transform oldBorder = panelRect.Find("ReadableBorder");
+        if (oldBorder != null)
+        {
+            oldBorder.gameObject.SetActive(false);
+        }
+
+        MenuTheme.EnsureBorder(panelRect.gameObject, MenuTheme.AccentFrameOutline, 1.3f);
+    }
+
+    private void RefreshDroneSlot(ShipEquipmentState state)
+    {
+        if (weaponSlotsContainer == null)
+        {
+            return;
+        }
+
+        CompanionDrone drone = CompanionDroneService.Current;
+        bool hasDrone = drone != null || (state != null && state.ShipData != null && state.ShipData.companionDroneEnabled);
+        if (!hasDrone)
+        {
+            if (droneSlot != null)
+            {
+                droneSlot.gameObject.SetActive(false);
+            }
+            return;
+        }
+
+        if (droneSlot == null)
+        {
+            Transform existing = weaponSlotsContainer.Find("DroneSlot");
+            if (existing != null)
+            {
+                droneSlot = existing.GetComponent<SlotUI>();
+            }
+            if (droneSlot == null)
+            {
+                droneSlot = slotPrefab != null
+                    ? Instantiate(slotPrefab, weaponSlotsContainer)
+                    : CreateRuntimeSlot(weaponSlotsContainer, "DroneSlot");
+                droneSlot.name = "DroneSlot";
+                Button btn = droneSlot.GetComponent<Button>() ?? droneSlot.gameObject.AddComponent<Button>();
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(ToggleAllDronesHangar);
+            }
+        }
+
+        droneSlot.gameObject.SetActive(true);
+        droneSlot.transform.SetAsLastSibling();
+
+        Sprite droneSprite = null;
+        if (drone != null)
+        {
+            SpriteRenderer sr = drone.GetComponentInChildren<SpriteRenderer>(true);
+            if (sr != null) droneSprite = sr.sprite;
+        }
+        if (droneSprite == null)
+        {
+            droneSprite = Resources.Load<Sprite>("Drones/CompanionDroneIcon");
+        }
+
+        int activeCount = state != null && state.ShipData != null ? Mathf.Max(1, state.ShipData.startingDroneCount) : 1;
+        string label = activeCount > 1 ? ("D" + activeCount) : "D";
+        float slotSize = 40f;
+        droneSlot.Setup(droneSprite, label, true);
+        NormalizeSlotSize(droneSlot, slotSize);
+    }
+
+    private static bool dronesInHangarManual;
+
+    private static void ToggleAllDronesHangar()
+    {
+        dronesInHangarManual = !dronesInHangarManual;
+        CompanionDrone[] drones = Object.FindObjectsByType<CompanionDrone>(FindObjectsSortMode.None);
+        for (int i = 0; i < drones.Length; i++)
+        {
+            if (drones[i] != null)
+            {
+                drones[i].RecallToHangar(dronesInHangarManual);
+            }
+        }
+    }
+
+    private static void NormalizeSlotSize(SlotUI slot, float size)
+    {
+        if (slot == null) return;
+        RectTransform rt = slot.transform as RectTransform;
+        if (rt != null)
+        {
+            rt.sizeDelta = new Vector2(size, size);
+        }
+        LayoutElement le = slot.GetComponent<LayoutElement>();
+        if (le == null) le = slot.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = size;
+        le.preferredHeight = size;
+        le.minWidth = size;
+        le.minHeight = size;
     }
 
     public void RefreshCooldowns(ShipEquipmentState state)
@@ -171,16 +400,21 @@ public sealed class EquipmentUIController : MonoBehaviour
 
             float cooldown01 = 0f;
 
-            if (state != null && i < state.InstalledWeapons.Count && i < state.WeaponTimers.Count)
+            if (state != null)
             {
-                WeaponDataSO weapon = state.InstalledWeapons[i];
-                if (weapon != null)
+                List<int> visibleIndices = CollectVisibleWeaponSlotIndices(state);
+                int sourceIndex = i < visibleIndices.Count ? visibleIndices[i] : i;
+                if (sourceIndex >= 0 && sourceIndex < state.InstalledWeapons.Count && sourceIndex < state.WeaponTimers.Count)
                 {
-                    float cooldownDuration = weapon.cooldown > 0f ? weapon.cooldown : weapon.fireRate;
-                    if (cooldownDuration > 0f)
+                    WeaponDataSO weapon = state.InstalledWeapons[sourceIndex];
+                    if (weapon != null)
                     {
-                        float timer = Mathf.Clamp(state.WeaponTimers[i], 0f, cooldownDuration);
-                        cooldown01 = timer / cooldownDuration;
+                        float cooldownDuration = weapon.cooldown > 0f ? weapon.cooldown : weapon.fireRate;
+                        if (cooldownDuration > 0f)
+                        {
+                            float timer = Mathf.Clamp(state.WeaponTimers[sourceIndex], 0f, cooldownDuration);
+                            cooldown01 = timer / cooldownDuration;
+                        }
                     }
                 }
             }
@@ -194,6 +428,20 @@ public sealed class EquipmentUIController : MonoBehaviour
             if (slot != null)
             {
                 slot.SetCooldown01(0f);
+            }
+        }
+
+        if (droneSlot != null && droneSlot.gameObject.activeSelf)
+        {
+            CompanionDrone drone = CompanionDroneService.Current;
+            if (drone != null && drone.IsDead && drone.RespawnRemaining > 0.05f)
+            {
+                float ratio = Mathf.Clamp01(drone.RespawnRemaining / Mathf.Max(8f, drone.RespawnRemaining));
+                droneSlot.SetCooldown01(ratio);
+            }
+            else
+            {
+                droneSlot.SetCooldown01(0f);
             }
         }
     }
@@ -210,9 +458,9 @@ public sealed class EquipmentUIController : MonoBehaviour
 
     private bool HasUiReferences()
     {
-        if (weaponSlotsContainer == null || moduleSlotsContainer == null)
+        if (weaponSlotsContainer == null && moduleSlotsContainer == null)
         {
-            Debug.LogError("EquipmentUIController: assign both containers in inspector.", this);
+            Debug.LogError("EquipmentUIController: assign weapon or module container in inspector.", this);
             return false;
         }
 
@@ -257,13 +505,31 @@ public sealed class EquipmentUIController : MonoBehaviour
             return;
         }
 
+        List<KeyValuePair<int, SlotUI>> indexed = new List<KeyValuePair<int, SlotUI>>();
         for (int i = 0; i < container.childCount; i++)
         {
-            SlotUI existing = container.GetChild(i).GetComponent<SlotUI>();
+            Transform child = container.GetChild(i);
+            if (child.name == "DroneSlot")
+            {
+                continue;
+            }
+            SlotUI existing = child.GetComponent<SlotUI>();
             if (existing != null && !slots.Contains(existing))
             {
-                slots.Add(existing);
+                int parsedOrder = int.MaxValue;
+                int underscore = child.name.LastIndexOf('_');
+                if (underscore >= 0 && int.TryParse(child.name.Substring(underscore + 1), out int n))
+                {
+                    parsedOrder = n;
+                }
+                indexed.Add(new KeyValuePair<int, SlotUI>(parsedOrder, existing));
             }
+        }
+
+        indexed.Sort((a, b) => a.Key.CompareTo(b.Key));
+        for (int i = 0; i < indexed.Count; i++)
+        {
+            slots.Add(indexed[i].Value);
         }
     }
 

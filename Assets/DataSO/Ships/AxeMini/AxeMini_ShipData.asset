@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ba9b335aad7b47408e6553b105e0455, type: 3}
   m_Name: AxeMini_ShipData
   m_EditorClassIdentifier: Assembly-CSharp::ShipDataSO
-  displayName: AxeMini
+  displayName: "\u041A\u043E\u0440\u0432\u0435\u0442 \xAB\u0421\u0435\u043A\u0438\u0440\u0430\xBB"
   role: Custom Hull
   description: Created by Ship Factory.
   roleRu: "\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0439
@@ -21,8 +21,8 @@ MonoBehaviour:
     Ship Factory."
   shipClass: 0
   allowedWeaponMode: 3
-  maxSpeed: 6.5
-  acceleration: 11
+  maxSpeed: 9.425
+  acceleration: 16.5
   rotationSpeed: 8.5
   drag: 1.6
   enemyBehaviorPreset: 1
@@ -57,6 +57,28 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5f8c8bc240106114da90bb5c8ceb5e29, type: 2}
   startingModules:
   - {fileID: 11400000, guid: 6f4d4e7d1d3c4f50a5a49d6c8df8c4e1, type: 2}
+  lootModules: []
+  moduleDropChance: 0.18
+  companionDroneEnabled: 1
+  companionDronePrefab: {fileID: 2028250468480151051, guid: b69d37921dd91c04e9db423b2b67cf6d, type: 3}
+  startingDroneCount: 1
+  spawnSupportCorvette: 0
+  shipAbility: 0
+  shipAbilityDisplayName: Ability
+  shipAbilityCooldown: 14
+  shipAbilityCapacitorCost: 120
+  shipAbilityRangeFactor: 0.92
+  shipAbilitySafetyOffset: 0.8
+  repairAuraShieldFraction: 0.025
+  repairAuraArmorFraction: 0.018
+  repairAuraHullFraction: 0.012
+  repairAuraCapacitorFraction: 0.01
+  repairAuraPulseSprite: {fileID: 0}
+  repairAuraPulseColor: {r: 0.18, g: 1, b: 0.42, a: 0.72}
+  repairAuraRadius: 0
+  repairAuraFollowOwner: 1
+  targetArcAlphaMultiplier: 0.08
+  targetArcColor: {r: 0.72, g: 0.76, b: 0.8, a: 1}
   engineVfxPrefab: {fileID: 0}
   engineIdleEmissionRate: 0
   engineMovingEmissionRate: 18
