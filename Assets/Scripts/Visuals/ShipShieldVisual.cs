@@ -1,73 +1,66 @@
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Видимый 2D/2.5D-щит корабля в стиле SpaceMMO / EVE Online с гексагональной сеткой,
+/// френелевским контуром и направленными волнами попаданий через MaterialPropertyBlock.
+/// </summary>
 [DisallowMultipleComponent]
 public sealed class ShipShieldVisual : MonoBehaviour
 {
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int HitColorId = Shader.PropertyToID("_HitColor");
+    private static readonly int RimPowerId = Shader.PropertyToID("_RimPower");
+    private static readonly int IdleAlphaId = Shader.PropertyToID("_IdleAlpha");
+    private static readonly int HexScaleId = Shader.PropertyToID("_HexScale");
+    private static readonly int ShieldFractionId = Shader.PropertyToID("_ShieldFraction");
+    private static readonly int BreakFlashId = Shader.PropertyToID("_BreakFlash");
+    private static readonly int PhaseOffsetId = Shader.PropertyToID("_PhaseOffset");
+    private static readonly int HitDir0Id = Shader.PropertyToID("_HitDir0");
+    private static readonly int HitData0Id = Shader.PropertyToID("_HitData0");
+    private static readonly int HitDir1Id = Shader.PropertyToID("_HitDir1");
+    private static readonly int HitData1Id = Shader.PropertyToID("_HitData1");
+    private static readonly int HitDir2Id = Shader.PropertyToID("_HitDir2");
+    private static readonly int HitData2Id = Shader.PropertyToID("_HitData2");
+
+    private static Material cachedSharedMaterial;
+    private static Sprite cachedUnitQuadSprite;
+
     [Header("References")]
-    [Tooltip("SpriteRenderer щита (обычно Shield_0 или Aura), у которого будет меняться прозрачность и цвет.")]
+    [Tooltip("SpriteRenderer щита (обычно Shield_0 или Aura).")]
     [SerializeField] private SpriteRenderer shieldRenderer;
-    [Tooltip("Физический коллайдер слоя щита. Он перехватывает попадания, пока прочность щита выше нуля.")]
+    [Tooltip("Физический коллайдер слоя щита. Перехватывает попадания, пока прочность щита > 0.")]
     [SerializeField] private CircleCollider2D shieldCollider;
-    [Tooltip("Материал щита. Оставьте пустым, если хотите использовать материал со SpriteRenderer.")]
+    [Tooltip("Материал SpaceMMO/EnergyShield2D (подхватывается автоматически из Resources/Materials).")]
     [SerializeField] private Material shieldMaterial;
-    [Tooltip("Спрайт для короткой вспышки/кольца в точке попадания по щиту.")]
-    [SerializeField] private Sprite impactSprite;
 
-    [Header("Shield")]
-    [Tooltip("Базовый цвет щита. По этому цвету считается итоговая прозрачность.")]
-    [SerializeField] private Color baseColor = Color.white;
-    [Tooltip("Если включено, базовый цвет автоматически берется из текущего цвета SpriteRenderer.")]
-    [SerializeField] private bool readBaseColorFromRenderer = true;
-    [Tooltip("Сила дыхания щита (амплитуда пульсации прозрачности).")]
-    [SerializeField, Range(0f, 0.6f)] private float pulseAlpha = 0.12f;
-    [Tooltip("Скорость дыхания щита.")]
-    [SerializeField, Min(0.1f)] private float pulseSpeed = 3.2f;
-    [Tooltip("Насколько щит становится ярче в момент попадания.")]
-    [SerializeField, Range(0f, 2f)] private float hitAlphaBoost = 0.55f;
-    [Tooltip("Сила подкрашивания щита в цвет попадания.")]
-    [SerializeField, Range(0f, 1f)] private float hitTintStrength = 0.65f;
-    [Tooltip("Цвет подсветки щита в момент попадания.")]
-    [SerializeField] private Color hitTint = new Color(0.72f, 0.95f, 1f, 1f);
+    [Header("SpaceMMO Shield Visuals")]
+    [SerializeField] private Color baseColor = new Color(0.22f, 0.84f, 1.0f, 1.0f);
+    [SerializeField] private Color hitColor = new Color(0.80f, 0.97f, 1.0f, 1.0f);
+    [SerializeField, Range(1f, 6f)] private float rimPower = 2.4f;
+    [SerializeField, Range(0f, 0.5f)] private float idleAlpha = 0.18f;
+    [SerializeField, Range(2f, 30f)] private float hexScale = 9.0f;
+    [SerializeField, Min(0.05f)] private float impactDuration = 0.50f;
+    [SerializeField, Min(0.05f)] private float breakDuration = 0.32f;
+    [SerializeField, Range(0f, 0.25f)] private float breakScaleBoost = 0.18f;
+    [SerializeField, Min(0.001f)] private float impactDamageScale = 0.025f;
 
-    [Header("Shield Hit Pulse")]
-    [Tooltip("Длительность короткой вспышки щита после поглощения урона щитом, в секундах.")]
-    [SerializeField, Min(0.05f)] private float shieldHitPulseDuration = 0.18f;
-    [Tooltip("Дополнительная прозрачность щита во время короткой вспышки. Помогает увидеть попадание даже без impact sprite.")]
-    [SerializeField, Range(0f, 2f)] private float shieldHitPulseAlphaBoost = 0.45f;
-    [Tooltip("Цвет короткой вспышки щита при поглощении урона.")]
-    [SerializeField] private Color shieldHitPulseColor = new Color(0.72f, 0.95f, 1f, 1f);
-    [Tooltip("Небольшое увеличение масштаба щита во время вспышки. 0 отключает масштабный pulse.")]
-    [SerializeField, Range(0f, 0.2f)] private float shieldHitPulseScaleBoost = 0.04f;
-
-    [Header("Hit Ripple")]
-    [Tooltip("Длительность вспышки/кольца попадания по щиту (секунды).")]
-    [SerializeField, Min(0.05f)] private float impactDuration = 0.24f;
-    [Tooltip("Начальный масштаб кольца попадания.")]
-    [SerializeField, Min(0f)] private float impactStartScale = 0.08f;
-    [Tooltip("Конечный масштаб кольца попадания.")]
-    [SerializeField, Min(0.01f)] private float impactEndScale = 0.52f;
-    [Tooltip("Максимальная прозрачность вспышки/кольца попадания.")]
-    [SerializeField, Range(0f, 2f)] private float impactAlpha = 1.2f;
-    [Tooltip("Как сильно урон щиту влияет на яркость вспышки.")]
-    [SerializeField, Range(0f, 3f)] private float impactDamageScale = 0.025f;
-    [Tooltip("Цвет вспышки/кольца попадания.")]
-    [SerializeField] private Color impactColor = new Color(0.78f, 0.97f, 1f, 1f);
-    [Tooltip("Смещение sorting order относительно спрайта щита.")]
-    [SerializeField] private int impactSortingOrderOffset = 1;
-
-    private readonly List<ImpactRipple> activeRipples = new List<ImpactRipple>();
-    private float pulseOffset;
-    private float shieldHitPulseTimer;
-    private float shieldHitPulseIntensity;
+    private Material runtimeMaterial;
     private Vector3 baseShieldScale = Vector3.one;
+    private float pulseOffset;
+    private bool wasShieldUp = true;
+    private float breakTimer;
+    private float lastHitFlashObserved;
 
-    private sealed class ImpactRipple
-    {
-        public SpriteRenderer Renderer;
-        public float Timer;
-        public float Intensity;
-    }
+    private Vector3 hitDir0 = Vector3.forward;
+    private float hitAge0 = 1f;
+    private float hitStrength0;
+    private Vector3 hitDir1 = Vector3.back;
+    private float hitAge1 = 1f;
+    private float hitStrength1;
+    private Vector3 hitDir2 = Vector3.right;
+    private float hitAge2 = 1f;
+    private float hitStrength2;
+    private int nextHitSlot;
 
     public void Initialize(SpriteRenderer renderer, Material material, Sprite rippleSprite, Color fallbackBaseColor, float randomPulseOffset)
     {
@@ -76,51 +69,71 @@ public sealed class ShipShieldVisual : MonoBehaviour
             shieldRenderer = renderer;
         }
 
-        if (shieldMaterial == null)
-        {
-            shieldMaterial = material;
-        }
-
-        if (impactSprite == null)
-        {
-            impactSprite = rippleSprite;
-        }
-
         pulseOffset = randomPulseOffset;
-
         if (shieldRenderer == null)
         {
             return;
         }
 
+        Material energyMat = ResolveSharedEnergyMaterial();
+        if (energyMat != null)
+        {
+            if (runtimeMaterial == null || runtimeMaterial.shader != energyMat.shader)
+            {
+                if (runtimeMaterial != null) Destroy(runtimeMaterial);
+                runtimeMaterial = new Material(energyMat)
+                {
+                    name = "EnergyShield2D_Instance",
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+            }
+            shieldMaterial = runtimeMaterial;
+            shieldRenderer.sharedMaterial = runtimeMaterial;
+        }
+        else if (material != null)
+        {
+            shieldMaterial = material;
+            shieldRenderer.sharedMaterial = material;
+        }
+
+        // Replace hull-shaped or legacy shield textures with a clean 1x1 full-UV quad so the shader draws a true 3D-projected hex bubble
+        Sprite unitQuad = GetUnitQuadSprite();
+        if (unitQuad != null)
+        {
+            shieldRenderer.sprite = unitQuad;
+        }
+
+        FitShieldToHullBounds();
         EnsurePhysicalShieldCollider();
 
-        if (shieldMaterial != null)
+        Color colorSource = fallbackBaseColor.a > 0.001f ? fallbackBaseColor : shieldRenderer.color;
+        if (colorSource.r > colorSource.b * 1.15f)
         {
-            shieldRenderer.sharedMaterial = shieldMaterial;
+            baseColor = new Color(1.0f, 0.45f, 0.16f, 1.0f);
+            hitColor = new Color(1.0f, 0.86f, 0.54f, 1.0f);
+        }
+        else if (colorSource.g > colorSource.b * 1.25f && colorSource.g > colorSource.r * 1.25f)
+        {
+            baseColor = new Color(0.28f, 0.96f, 0.58f, 1.0f);
+            hitColor = new Color(0.76f, 1.0f, 0.88f, 1.0f);
+        }
+        else
+        {
+            baseColor = new Color(0.22f, 0.84f, 1.0f, 1.0f);
+            hitColor = new Color(0.80f, 0.97f, 1.0f, 1.0f);
         }
 
-        baseShieldScale = shieldRenderer.transform.localScale;
-
-        Color rendererColor = shieldRenderer.color;
-        if (readBaseColorFromRenderer && rendererColor.a > 0.001f)
-        {
-            baseColor = rendererColor;
-        }
-        else if (baseColor.a <= 0f)
-        {
-            baseColor = fallbackBaseColor.a > 0.001f ? fallbackBaseColor : new Color(0.24f, 0.82f, 1f, 0.62f);
-        }
-        // В покое щит еле заметный (прозрачный с лёгким переливом), ярко проявляется при попадании
-        Color targetCol = (baseColor.r > baseColor.b * 1.15f)
-            ? new Color(1f, 0.48f, 0.18f, 0.10f)
-            : new Color(0.22f, 0.84f, 1f, 0.11f);
-        baseColor = targetCol;
+        shieldRenderer.color = Color.white;
         wasShieldUp = true;
+        breakTimer = 0f;
+        hitAge0 = 1f;
+        hitAge1 = 1f;
+        hitAge2 = 1f;
+        hitStrength0 = 0f;
+        hitStrength1 = 0f;
+        hitStrength2 = 0f;
+        ApplyMaterialProperties(1f, 0f);
     }
-
-    private bool wasShieldUp;
-    private float shieldBreakTimer;
 
     public void SetShieldState(float shieldPercent, float hitFlash)
     {
@@ -135,50 +148,193 @@ public sealed class ShipShieldVisual : MonoBehaviour
             shieldCollider.enabled = percent > 0.001f;
         }
 
-        if (percent <= 0.001f)
+        bool up = percent > 0.001f;
+        if (!up)
         {
             if (wasShieldUp)
             {
                 wasShieldUp = false;
-                shieldBreakTimer = 0.28f;
+                breakTimer = breakDuration;
             }
-            if (shieldBreakTimer > 0f)
-            {
-                shieldBreakTimer -= Time.deltaTime;
-                float t = Mathf.Clamp01(shieldBreakTimer / 0.28f);
-                shieldRenderer.enabled = true;
-                shieldRenderer.color = new Color(0.55f, 0.92f, 1f, t * 0.85f);
-                shieldRenderer.transform.localScale = baseShieldScale * (1f + (1f - t) * 0.28f);
-                return;
-            }
-            shieldRenderer.enabled = false;
+        }
+        else
+        {
+            wasShieldUp = true;
+            breakTimer = 0f;
+        }
+
+        // Fallback trigger if damage bypassed PlayImpact (e.g. continuous beam/aura ticks)
+        float hit = Mathf.Clamp01(hitFlash);
+        if (up && hit > 0.25f && lastHitFlashObserved <= 0.25f && hitAge0 > 0.15f && hitAge1 > 0.15f && hitAge2 > 0.15f)
+        {
+            Vector2 randomRim = Random.insideUnitCircle.normalized;
+            if (randomRim.sqrMagnitude < 0.01f) randomRim = Vector2.up;
+            RecordImpactDirection(new Vector3(randomRim.x * 0.85f, randomRim.y * 0.85f, 0.52f).normalized, 0.75f);
+        }
+        lastHitFlashObserved = hit;
+
+        float dt = Mathf.Clamp(Time.deltaTime, 0f, 0.05f);
+        float invImpact = 1f / Mathf.Max(0.05f, impactDuration);
+        if (hitAge0 < 1f) hitAge0 = Mathf.Min(1f, hitAge0 + dt * invImpact);
+        if (hitAge1 < 1f) hitAge1 = Mathf.Min(1f, hitAge1 + dt * invImpact);
+        if (hitAge2 < 1f) hitAge2 = Mathf.Min(1f, hitAge2 + dt * invImpact);
+        if (breakTimer > 0f) breakTimer = Mathf.Max(0f, breakTimer - dt);
+
+        bool show = up || breakTimer > 0f || hitAge0 < 1f || hitAge1 < 1f || hitAge2 < 1f;
+        if (shieldRenderer.enabled != show)
+        {
+            shieldRenderer.enabled = show;
+        }
+
+        if (!show)
+        {
             return;
         }
 
-        wasShieldUp = true;
-        shieldBreakTimer = 0f;
-        float hit = Mathf.Clamp01(hitFlash);
-        float localHit = GetShieldHitPulse01();
-        float combinedHit = Mathf.Clamp01(Mathf.Max(hit, localHit));
-        float pulse = 1f + Mathf.Sin((Time.time + pulseOffset) * pulseSpeed) * 0.25f;
-        float shimmer = 0.5f + 0.5f * Mathf.Sin((Time.time + pulseOffset) * 2.1f);
-        Color altTint = (baseColor.r > baseColor.b * 1.15f)
-            ? new Color(1f, 0.72f, 0.28f, baseColor.a)
-            : new Color(0.35f, 0.98f, 0.88f, baseColor.a);
-        Color idleTint = Color.Lerp(baseColor, altTint, shimmer);
-        float alpha = baseColor.a * percent * pulse + combinedHit * 0.52f;
+        float breakFrac = breakTimer > 0f ? Mathf.Clamp01(breakTimer / Mathf.Max(0.05f, breakDuration)) : 0f;
+        float activeHit01 = Mathf.Max(
+            hitAge0 < 1f ? (1f - hitAge0) * hitStrength0 : 0f,
+            Mathf.Max(hitAge1 < 1f ? (1f - hitAge1) * hitStrength1 : 0f, hitAge2 < 1f ? (1f - hitAge2) * hitStrength2 : 0f));
 
-        Color color = Color.Lerp(idleTint, hitTint, hit * hitTintStrength);
-        color = Color.Lerp(color, shieldHitPulseColor, localHit);
-        color.a = Mathf.Clamp01(alpha);
-        shieldRenderer.color = color;
-        shieldRenderer.enabled = color.a > 0.001f;
+        float scaleBoost = breakTimer > 0f
+            ? (1f - breakFrac) * breakScaleBoost
+            : Mathf.Clamp01(activeHit01) * 0.03f;
+        shieldRenderer.transform.localScale = baseShieldScale * (1f + scaleBoost);
 
-        if (shieldHitPulseScaleBoost > 0f)
+        ApplyMaterialProperties(percent, breakFrac);
+    }
+
+    public void PlayImpact(Vector2 worldPoint, float absorbedShieldDamage)
+    {
+        if (shieldRenderer == null || absorbedShieldDamage <= 0f)
         {
-            float scale = 1f + combinedHit * shieldHitPulseScaleBoost;
-            shieldRenderer.transform.localScale = baseShieldScale * scale;
+            return;
         }
+
+        Vector3 localPt = shieldRenderer.transform.InverseTransformPoint(new Vector3(worldPoint.x, worldPoint.y, shieldRenderer.transform.position.z));
+        // Unit quad sprite spans [-0.5 .. +0.5] in local XY
+        Vector2 p = new Vector2(localPt.x * 2f, localPt.y * 2f);
+        float sqr = p.sqrMagnitude;
+        if (sqr > 0.96f)
+        {
+            p = p.normalized * 0.95f;
+            sqr = p.sqrMagnitude;
+        }
+        float z = Mathf.Sqrt(Mathf.Max(0f, 1f - sqr));
+        Vector3 hitDir = new Vector3(p.x, p.y, z).normalized;
+        if (hitDir.sqrMagnitude < 0.0001f)
+        {
+            hitDir = Vector3.forward;
+        }
+
+        float strength = Mathf.Clamp(0.65f + absorbedShieldDamage * impactDamageScale, 0.65f, 1.6f);
+        RecordImpactDirection(hitDir, strength);
+    }
+
+    private void RecordImpactDirection(Vector3 localHemisphereDir, float strength)
+    {
+        switch (nextHitSlot)
+        {
+            case 0:
+                hitDir0 = localHemisphereDir;
+                hitAge0 = 0f;
+                hitStrength0 = strength;
+                break;
+            case 1:
+                hitDir1 = localHemisphereDir;
+                hitAge1 = 0f;
+                hitStrength1 = strength;
+                break;
+            default:
+                hitDir2 = localHemisphereDir;
+                hitAge2 = 0f;
+                hitStrength2 = strength;
+                break;
+        }
+        nextHitSlot = (nextHitSlot + 1) % 3;
+    }
+
+    private void ApplyMaterialProperties(float shieldFraction, float breakFrac)
+    {
+        Material targetMat = runtimeMaterial != null ? runtimeMaterial : shieldRenderer.sharedMaterial;
+        if (targetMat == null)
+        {
+            return;
+        }
+
+        targetMat.SetColor(ColorId, baseColor);
+        targetMat.SetColor(HitColorId, hitColor);
+        targetMat.SetFloat(RimPowerId, rimPower);
+        targetMat.SetFloat(IdleAlphaId, idleAlpha);
+        targetMat.SetFloat(HexScaleId, hexScale);
+        targetMat.SetFloat(ShieldFractionId, shieldFraction);
+        targetMat.SetFloat(BreakFlashId, breakFrac);
+        targetMat.SetFloat(PhaseOffsetId, pulseOffset);
+        targetMat.SetVector(HitDir0Id, new Vector4(hitDir0.x, hitDir0.y, hitDir0.z, 0f));
+        targetMat.SetVector(HitData0Id, new Vector4(hitAge0, hitStrength0, 0f, 0f));
+        targetMat.SetVector(HitDir1Id, new Vector4(hitDir1.x, hitDir1.y, hitDir1.z, 0f));
+        targetMat.SetVector(HitData1Id, new Vector4(hitAge1, hitStrength1, 0f, 0f));
+        targetMat.SetVector(HitDir2Id, new Vector4(hitDir2.x, hitDir2.y, hitDir2.z, 0f));
+        targetMat.SetVector(HitData2Id, new Vector4(hitAge2, hitStrength2, 0f, 0f));
+    }
+
+    private void FitShieldToHullBounds()
+    {
+        SpriteRenderer body = FindBodyRenderer();
+        if (body != null && body.sprite != null)
+        {
+            Transform bodyParent = body.transform.parent;
+            if (bodyParent != null && shieldRenderer.transform.parent != bodyParent)
+            {
+                shieldRenderer.transform.SetParent(bodyParent, false);
+            }
+
+            Vector3 bodyLossy = body.transform.lossyScale;
+            Vector2 bodySize = body.sprite.bounds.size;
+            float worldW = Mathf.Max(1.45f, bodySize.x * Mathf.Abs(bodyLossy.x) * 1.28f);
+            float worldH = Mathf.Max(1.25f, bodySize.y * Mathf.Abs(bodyLossy.y) * 1.38f);
+
+            Transform srParent = shieldRenderer.transform.parent;
+            Vector3 parentLossy = srParent != null ? srParent.lossyScale : Vector3.one;
+
+            shieldRenderer.transform.localPosition = body.transform.localPosition;
+            shieldRenderer.transform.localRotation = body.transform.localRotation;
+            shieldRenderer.transform.localScale = new Vector3(
+                worldW / Mathf.Max(0.01f, Mathf.Abs(parentLossy.x)),
+                worldH / Mathf.Max(0.01f, Mathf.Abs(parentLossy.y)),
+                1f);
+            baseShieldScale = shieldRenderer.transform.localScale;
+        }
+        else
+        {
+            Vector3 existingScale = shieldRenderer.transform.localScale;
+            baseShieldScale = new Vector3(
+                Mathf.Max(1.45f, Mathf.Abs(existingScale.x)),
+                Mathf.Max(1.25f, Mathf.Abs(existingScale.y)),
+                1f);
+            shieldRenderer.transform.localScale = baseShieldScale;
+        }
+    }
+
+    private SpriteRenderer FindBodyRenderer()
+    {
+        Transform search = transform;
+        for (int depth = 0; depth < 3 && search != null; depth++)
+        {
+            SpriteRenderer[] renderers = search.GetComponentsInChildren<SpriteRenderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                SpriteRenderer candidate = renderers[i];
+                if (candidate == null || candidate == shieldRenderer || candidate.sprite == null) continue;
+                string lower = candidate.name.ToLowerInvariant();
+                if (lower.Contains("body") || lower.Contains("hull"))
+                {
+                    return candidate;
+                }
+            }
+            search = search.parent;
+        }
+        return null;
     }
 
     private void EnsurePhysicalShieldCollider()
@@ -205,176 +361,87 @@ public sealed class ShipShieldVisual : MonoBehaviour
         }
 
         shieldCollider.isTrigger = true;
-        if (shieldRenderer.sprite != null)
-        {
-            Bounds spriteBounds = shieldRenderer.sprite.bounds;
-            shieldCollider.offset = spriteBounds.center;
-            shieldCollider.radius = Mathf.Max(0.05f, Mathf.Max(spriteBounds.extents.x, spriteBounds.extents.y));
-        }
+        shieldCollider.offset = Vector2.zero;
+        float sx = Mathf.Abs(shieldRenderer.transform.localScale.x);
+        float sy = Mathf.Abs(shieldRenderer.transform.localScale.y);
+        float maxScale = Mathf.Max(0.01f, Mathf.Max(sx, sy));
+        float avgScale = (sx + sy) * 0.5f;
+        // Unit quad has half-extent 0.5; adjust radius against non-uniform ellipse scale
+        shieldCollider.radius = Mathf.Max(0.1f, 0.46f * (avgScale / maxScale));
     }
 
-    public void PlayImpact(Vector2 worldPoint, float absorbedShieldDamage)
+    private static Material ResolveSharedEnergyMaterial()
     {
-        if (absorbedShieldDamage <= 0f)
+        if (cachedSharedMaterial != null)
         {
-            return;
+            return cachedSharedMaterial;
         }
 
-        TriggerShieldPulse(absorbedShieldDamage);
-
-        if (shieldRenderer == null)
+        Material loaded = Resources.Load<Material>("Materials/SpaceMMO_EnergyShield2D");
+        if (loaded != null)
         {
-            return;
+            cachedSharedMaterial = loaded;
+            return cachedSharedMaterial;
         }
 
-        Sprite rippleSprite = impactSprite != null ? impactSprite : GetFallbackImpactSprite();
-
-        GameObject rippleObject = new GameObject("ShieldImpactRipple");
-        rippleObject.transform.SetParent(transform, true);
-        rippleObject.transform.position = new Vector3(worldPoint.x, worldPoint.y, shieldRenderer.transform.position.z);
-        rippleObject.transform.rotation = Quaternion.identity;
-
-        SpriteRenderer rippleRenderer = rippleObject.AddComponent<SpriteRenderer>();
-        rippleRenderer.sprite = rippleSprite;
-        rippleRenderer.sortingLayerID = shieldRenderer.sortingLayerID;
-        rippleRenderer.sortingOrder = shieldRenderer.sortingOrder + impactSortingOrderOffset;
-        rippleRenderer.sharedMaterial = shieldRenderer.sharedMaterial;
-
-        float intensity = Mathf.Clamp01(absorbedShieldDamage * impactDamageScale);
-        activeRipples.Add(new ImpactRipple
+        Shader shader = Shader.Find("SpaceMMO/EnergyShield2D");
+        if (shader != null)
         {
-            Renderer = rippleRenderer,
-            Timer = 0f,
-            Intensity = Mathf.Max(0.45f, intensity)
-        });
-    }
-
-    private static Sprite fallbackImpactSprite;
-    private static Sprite GetFallbackImpactSprite()
-    {
-        if (fallbackImpactSprite != null) return fallbackImpactSprite;
-        const int size = 32;
-        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
-        float maxR = size * 0.48f;
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
+            cachedSharedMaterial = new Material(shader)
             {
-                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c) / maxR;
-                float ring = Mathf.Exp(-Mathf.Pow((d - 0.65f) * 4.5f, 2f));
-                float core = Mathf.Clamp01(1f - d) * 0.45f;
-                float a = d <= 1f ? Mathf.Clamp01(ring + core) : 0f;
-                tex.SetPixel(x, y, new Color(0.55f, 0.92f, 1f, a));
-            }
+                name = "SpaceMMO_EnergyShield2D_Runtime",
+                hideFlags = HideFlags.HideAndDontSave
+            };
         }
-        tex.Apply();
-        fallbackImpactSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 32f);
-        return fallbackImpactSprite;
+
+        return cachedSharedMaterial;
     }
 
-    private void Update()
+    private static Sprite GetUnitQuadSprite()
     {
-        UpdateShieldPulse(Time.deltaTime);
-        UpdateRipples(Time.deltaTime);
+        if (cachedUnitQuadSprite != null)
+        {
+            return cachedUnitQuadSprite;
+        }
+
+        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        Color32[] pixels = new Color32[16];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = new Color32(255, 255, 255, 255);
+        }
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+
+        // 4 px at 4 ppu -> exact 1x1 unit square centered at (0,0) with full [0..1] UVs
+        cachedUnitQuadSprite = Sprite.Create(tex, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f), 4f);
+        cachedUnitQuadSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedUnitQuadSprite;
     }
 
     private void OnDisable()
     {
-        ResetShieldPulse();
-        ClearRipples();
+        breakTimer = 0f;
+        hitAge0 = 1f;
+        hitAge1 = 1f;
+        hitAge2 = 1f;
+        if (shieldRenderer != null)
+        {
+            shieldRenderer.transform.localScale = baseShieldScale;
+        }
     }
 
     private void OnDestroy()
     {
-        ClearRipples();
-    }
-
-    private void UpdateRipples(float deltaTime)
-    {
-        for (int i = activeRipples.Count - 1; i >= 0; i--)
+        if (runtimeMaterial != null)
         {
-            ImpactRipple ripple = activeRipples[i];
-            if (ripple == null || ripple.Renderer == null)
-            {
-                activeRipples.RemoveAt(i);
-                continue;
-            }
-
-            ripple.Timer += Mathf.Max(0f, deltaTime);
-            float duration = Mathf.Max(0.05f, impactDuration);
-            float t = Mathf.Clamp01(ripple.Timer / duration);
-            float fadeOut = 1f - t;
-            float eased = 1f - Mathf.Pow(1f - t, 2f);
-            float scale = Mathf.Lerp(Mathf.Max(0f, impactStartScale), Mathf.Max(impactStartScale, impactEndScale), eased);
-
-            ripple.Renderer.transform.localScale = new Vector3(scale, scale, 1f);
-            Color color = impactColor;
-            color.a = Mathf.Clamp01(impactAlpha * ripple.Intensity * fadeOut);
-            ripple.Renderer.color = color;
-
-            if (t >= 1f)
-            {
-                Destroy(ripple.Renderer.gameObject);
-                activeRipples.RemoveAt(i);
-            }
-        }
-    }
-
-    private void ClearRipples()
-    {
-        for (int i = 0; i < activeRipples.Count; i++)
-        {
-            ImpactRipple ripple = activeRipples[i];
-            if (ripple != null && ripple.Renderer != null)
-            {
-                Destroy(ripple.Renderer.gameObject);
-            }
-        }
-
-        activeRipples.Clear();
-    }
-
-    private void TriggerShieldPulse(float absorbedShieldDamage)
-    {
-        shieldHitPulseTimer = Mathf.Max(shieldHitPulseTimer, shieldHitPulseDuration);
-        shieldHitPulseIntensity = Mathf.Max(shieldHitPulseIntensity, Mathf.Clamp01(absorbedShieldDamage * impactDamageScale));
-        shieldHitPulseIntensity = Mathf.Max(0.35f, shieldHitPulseIntensity);
-    }
-
-    private void UpdateShieldPulse(float deltaTime)
-    {
-        if (shieldHitPulseTimer <= 0f)
-        {
-            return;
-        }
-
-        shieldHitPulseTimer = Mathf.Max(0f, shieldHitPulseTimer - Mathf.Max(0f, deltaTime));
-        if (shieldHitPulseTimer <= 0f && shieldRenderer != null && shieldHitPulseScaleBoost > 0f)
-        {
-            shieldRenderer.transform.localScale = baseShieldScale;
-        }
-    }
-
-    private float GetShieldHitPulse01()
-    {
-        if (shieldHitPulseTimer <= 0f)
-        {
-            return 0f;
-        }
-
-        float duration = Mathf.Max(0.05f, shieldHitPulseDuration);
-        float normalized = Mathf.Clamp01(shieldHitPulseTimer / duration);
-        return normalized * normalized * shieldHitPulseIntensity;
-    }
-
-    private void ResetShieldPulse()
-    {
-        shieldHitPulseTimer = 0f;
-        shieldHitPulseIntensity = 0f;
-        if (shieldRenderer != null && shieldHitPulseScaleBoost > 0f)
-        {
-            shieldRenderer.transform.localScale = baseShieldScale;
+            Destroy(runtimeMaterial);
+            runtimeMaterial = null;
         }
     }
 }

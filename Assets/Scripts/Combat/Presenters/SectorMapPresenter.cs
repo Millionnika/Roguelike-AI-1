@@ -140,6 +140,23 @@ public sealed class SectorMapPresenter : MonoBehaviour
     private SectorMapNode hoveredNode;
 
 
+    private sealed class ReachableNodeAnimVisual
+    {
+        public RectTransform OutlineRect;
+        public Image OutlineImage;
+        public RectTransform PulseRect;
+        public Image PulseImage;
+        public RectTransform GlowRect;
+        public Image GlowImage;
+        public RectTransform TicksRect;
+        public Image TicksImage;
+        public Color BaseAccent;
+        public float PhaseOffset;
+    }
+
+    private readonly List<ReachableNodeAnimVisual> reachableAnimVisuals = new List<ReachableNodeAnimVisual>();
+    private RectTransform currentPlayerArrowRect;
+    private static Sprite runtimeTargetTicksSprite;
     private Sprite runtimeLineSprite;
 
     public bool HasPanel => panelObject != null;
@@ -440,13 +457,56 @@ public sealed class SectorMapPresenter : MonoBehaviour
             Image reachableOutline = null;
             if (isReachableNode)
             {
-                reachableOutline = CreateImage("ReachableNodeOutline", buttonObject.transform, reachableNodeOutlineColor);
+                Color accent = node.isFinish
+                    ? new Color(1f, 0.85f, 0.32f, 1f)
+                    : new Color(0.45f, 0.96f, 1f, 1f);
+                float baseRingSize = Mathf.Max(nodeSize + 8f, reachableNodeOutlineSize);
+
+                Image glow = CreateImage("ReachableNodeGlow", buttonObject.transform, new Color(accent.r, accent.g, accent.b, 0.42f));
+                glow.sprite = GetFinishGlowSprite();
+                glow.raycastTarget = false;
+                RectTransform glowRt = glow.rectTransform;
+                glowRt.anchorMin = glowRt.anchorMax = glowRt.pivot = new Vector2(0.5f, 0.5f);
+                glowRt.sizeDelta = Vector2.one * (baseRingSize * 1.45f);
+                glow.transform.SetAsFirstSibling();
+
+                Image pulseRing = CreateImage("ReachablePulseRing", buttonObject.transform, new Color(accent.r, accent.g, accent.b, 0.85f));
+                pulseRing.sprite = reachableNodeOutlineSprite != null ? reachableNodeOutlineSprite : GetOutlineCircleSprite();
+                pulseRing.raycastTarget = false;
+                RectTransform pulseRt = pulseRing.rectTransform;
+                pulseRt.anchorMin = pulseRt.anchorMax = pulseRt.pivot = new Vector2(0.5f, 0.5f);
+                pulseRt.sizeDelta = Vector2.one * baseRingSize;
+                pulseRing.transform.SetAsFirstSibling();
+
+                Image ticks = CreateImage("ReachableNodeTicks", buttonObject.transform, new Color(accent.r, accent.g, accent.b, 0.9f));
+                ticks.sprite = GetTargetTicksSprite();
+                ticks.raycastTarget = false;
+                RectTransform ticksRt = ticks.rectTransform;
+                ticksRt.anchorMin = ticksRt.anchorMax = ticksRt.pivot = new Vector2(0.5f, 0.5f);
+                ticksRt.sizeDelta = Vector2.one * (baseRingSize + 10f);
+                ticks.transform.SetAsFirstSibling();
+
+                reachableOutline = CreateImage("ReachableNodeOutline", buttonObject.transform, accent);
                 reachableOutline.sprite = reachableNodeOutlineSprite != null ? reachableNodeOutlineSprite : GetOutlineCircleSprite();
                 reachableOutline.raycastTarget = false;
                 RectTransform outlineRect = reachableOutline.rectTransform;
                 outlineRect.anchorMin = outlineRect.anchorMax = outlineRect.pivot = new Vector2(0.5f, 0.5f);
-                outlineRect.sizeDelta = Vector2.one * Mathf.Max(nodeSize + 6f, reachableNodeOutlineSize);
+                outlineRect.sizeDelta = Vector2.one * baseRingSize;
                 reachableOutline.transform.SetAsFirstSibling();
+
+                reachableAnimVisuals.Add(new ReachableNodeAnimVisual
+                {
+                    OutlineRect = outlineRect,
+                    OutlineImage = reachableOutline,
+                    PulseRect = pulseRt,
+                    PulseImage = pulseRing,
+                    GlowRect = glowRt,
+                    GlowImage = glow,
+                    TicksRect = ticksRt,
+                    TicksImage = ticks,
+                    BaseAccent = accent,
+                    PhaseOffset = reachableAnimVisuals.Count * 0.42f
+                });
             }
 
             if (node.isFinish)
@@ -482,6 +542,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
                 arrowImg.sprite = GetPlayerArrowSprite();
                 arrowImg.color = new Color(0.28f, 1f, 0.55f, 1f);
                 arrowImg.raycastTarget = false;
+                currentPlayerArrowRect = arrowRt;
 
                 TMP_Text hereTxt = CreateText("HereLabel", arrowGo.transform, "ВЫ", 11, FontStyle.Bold, new Color(0.28f, 1f, 0.55f, 1f));
                 hereTxt.alignment = TextAlignmentOptions.Center;
@@ -836,6 +897,8 @@ public sealed class SectorMapPresenter : MonoBehaviour
     {
         ResetNodeHoverVisual();
         ClearHoverPreview();
+        reachableAnimVisuals.Clear();
+        currentPlayerArrowRect = null;
         for (int i = runtimeObjects.Count - 1; i >= 0; i--)
         {
             if (runtimeObjects[i] != null)
@@ -1259,5 +1322,99 @@ public sealed class SectorMapPresenter : MonoBehaviour
         tex.Apply();
         playerArrowSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 24f);
         return playerArrowSprite;
+    }
+
+    private void Update()
+    {
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        float t = Time.unscaledTime;
+        for (int i = 0; i < reachableAnimVisuals.Count; i++)
+        {
+            ReachableNodeAnimVisual v = reachableAnimVisuals[i];
+            if (v == null) continue;
+
+            bool isHovered = v.OutlineImage != null && v.OutlineImage == hoveredNodeOutline;
+            Color activeTint = isHovered ? reachableNodeHoverColor : v.BaseAccent;
+            float speedMul = isHovered ? 1.45f : 1f;
+
+            if (v.OutlineRect != null && v.OutlineImage != null)
+            {
+                float breath = Mathf.Sin(t * 3.4f * speedMul + v.PhaseOffset);
+                float ringScale = (isHovered ? 1.12f : 1.02f) + breath * 0.07f;
+                v.OutlineRect.localScale = new Vector3(ringScale, ringScale, 1f);
+                Color ringCol = activeTint;
+                ringCol.a = isHovered ? 1f : Mathf.Lerp(0.75f, 1f, 0.5f + 0.5f * breath);
+                v.OutlineImage.color = ringCol;
+            }
+
+            if (v.PulseRect != null && v.PulseImage != null)
+            {
+                float p = Mathf.Repeat(t * 0.72f * speedMul + v.PhaseOffset, 1f);
+                float eased = 1f - (1f - p) * (1f - p);
+                float pulseScale = Mathf.Lerp(0.95f, isHovered ? 2.05f : 1.82f, eased);
+                v.PulseRect.localScale = new Vector3(pulseScale, pulseScale, 1f);
+                Color pCol = activeTint;
+                pCol.a = (1f - p) * (1f - p) * (isHovered ? 0.95f : 0.78f);
+                v.PulseImage.color = pCol;
+            }
+
+            if (v.GlowRect != null && v.GlowImage != null)
+            {
+                float glowWave = 0.5f + 0.5f * Mathf.Sin(t * 3.0f + v.PhaseOffset);
+                float glowScale = (isHovered ? 1.25f : 1.0f) + glowWave * 0.25f;
+                v.GlowRect.localScale = new Vector3(glowScale, glowScale, 1f);
+                Color gCol = activeTint;
+                gCol.a = Mathf.Lerp(0.20f, isHovered ? 0.65f : 0.46f, glowWave);
+                v.GlowImage.color = gCol;
+            }
+
+            if (v.TicksRect != null && v.TicksImage != null)
+            {
+                v.TicksRect.localRotation = Quaternion.Euler(0f, 0f, -t * (isHovered ? 85f : 38f) + v.PhaseOffset * 40f);
+                float tickScale = isHovered ? 1.15f : 1.0f;
+                v.TicksRect.localScale = new Vector3(tickScale, tickScale, 1f);
+                Color tCol = activeTint;
+                tCol.a = isHovered ? 1f : 0.85f;
+                v.TicksImage.color = tCol;
+            }
+        }
+
+        if (currentPlayerArrowRect != null)
+        {
+            float bob = Mathf.Sin(t * 3.8f) * 3.5f;
+            currentPlayerArrowRect.anchoredPosition = new Vector2(0f, 6f + bob);
+        }
+    }
+
+    private static Sprite GetTargetTicksSprite()
+    {
+        if (runtimeTargetTicksSprite != null) return runtimeTargetTicksSprite;
+        const int sz = 64;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        Vector2 c = new Vector2((sz - 1) * 0.5f, (sz - 1) * 0.5f);
+        float maxR = sz * 0.48f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                Vector2 d = new Vector2(x - c.x, y - c.y);
+                float dist = d.magnitude / maxR;
+                float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                float modAngle = Mathf.Repeat(angle + 45f, 90f) - 45f;
+                bool inArc = Mathf.Abs(modAngle) <= 13f;
+                bool inBand = dist >= 0.80f && dist <= 0.96f;
+                float edgeSoft = inArc && inBand
+                    ? Mathf.Clamp01(1f - Mathf.Abs(dist - 0.88f) / 0.10f)
+                    : 0f;
+                tex.SetPixel(x, y, edgeSoft > 0.01f ? new Color(1f, 1f, 1f, edgeSoft) : Color.clear);
+            }
+        }
+        tex.Apply();
+        runtimeTargetTicksSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+        return runtimeTargetTicksSprite;
     }
 }

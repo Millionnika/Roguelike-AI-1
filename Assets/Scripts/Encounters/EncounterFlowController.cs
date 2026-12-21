@@ -90,6 +90,8 @@ public sealed class EncounterFlowController : MonoBehaviour
     public bool IsSectorWarpInProgress => sectorWarpController != null && sectorWarpController.IsWarping;
     public bool IsNonCombatVisible => nonCombatEncounterPresenter != null && nonCombatEncounterPresenter.IsVisible;
     public bool IsRewardChoiceVisible => rewardChoicePresenter != null && rewardChoicePresenter.IsVisible;
+    public bool HasPendingPortalUi =>
+        IsSectorMapVisible || IsEncounterChoiceVisible || IsRewardChoiceVisible || IsNonCombatVisible || IsSectorWarpInProgress;
     public RunManager RunManager => runManager;
     public SectorEffectType CurrentSectorEffect => sectorMapController != null && sectorMapController.CurrentNode != null
         ? sectorMapController.CurrentNode.sectorEffect
@@ -212,8 +214,14 @@ public sealed class EncounterFlowController : MonoBehaviour
 
     public void TryCompleteCombatEncounter(EncounterCompletionContext context)
     {
-        if (encounterCompleted || !context.timelineFinished || context.aliveEnemyCount > 0)
+        if (!context.timelineFinished || context.aliveEnemyCount > 0)
         {
+            return;
+        }
+
+        if (encounterCompleted)
+        {
+            ReopenPendingEncounterSelection();
             return;
         }
 
@@ -378,6 +386,17 @@ public sealed class EncounterFlowController : MonoBehaviour
         EnsureReferences();
         runRewardController?.ApplyReward(reward);
         HideRewardChoices();
+        ShowNextEncounterSelection();
+    }
+
+    public void ReopenPendingEncounterSelection()
+    {
+        if (awaitingRewardSelection && activeRewardChoices.Count > 0 && rewardChoicePresenter != null)
+        {
+            rewardChoicePresenter.Show(activeRewardChoices, SelectReward);
+            return;
+        }
+
         ShowNextEncounterSelection();
     }
 

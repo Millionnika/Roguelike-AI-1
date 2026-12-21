@@ -894,6 +894,7 @@ public partial class SpaceCombatSceneController
         }
         homePortalCountdownTimer = -1f;
         homePortalTransitionTriggered = false;
+        postCombatPortalOpen = false;
         postCombatCompletionPending = false;
         postCombatCompletionTimer = -1f;
     }

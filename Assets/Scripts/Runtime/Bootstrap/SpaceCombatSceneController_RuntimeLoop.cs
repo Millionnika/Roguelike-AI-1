@@ -615,9 +615,10 @@ private void BeginCurrentEncounterObjective()
             return;
         }
 
-        if (postCombatPortalOpen)
+        if (postCombatPortalOpen || homePortalTransitionTriggered ||
+            (encounterFlowController != null && encounterFlowController.HasPendingPortalUi))
         {
-            if (gateHintText != null && gateHintText.transform.parent != null && gateTransform != null && gateTransform.gameObject.activeSelf)
+            if (postCombatPortalOpen && gateHintText != null && gateHintText.transform.parent != null && gateTransform != null && gateTransform.gameObject.activeSelf)
             {
                 gateHintText.transform.parent.gameObject.SetActive(true);
                 gateHintText.text = GameSettingsService.IsRussian
@@ -1238,7 +1239,6 @@ private void BeginCurrentEncounterObjective()
             return;
         }
 
-        postCombatPortalOpen = false;
         homePortalTransitionTriggered = true;
         homePortalCountdownTimer = -1f;
         encounterFlowController.TryCompleteCombatEncounter(context);
@@ -1822,11 +1822,31 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
                 gateHintText.transform.parent.gameObject.SetActive(true);
                 float distance = Vector2.Distance(player.Transform.position, gateTransform.position);
                 bool canUse = distance <= Mathf.Max(1f, homePortalInteractDistance);
+                bool hasPortalUi = encounterFlowController != null && encounterFlowController.HasPendingPortalUi;
                 if (homePortalTransitionTriggered)
                 {
-                    gateHintText.text = "Переход...";
-                    UpdateHomePortalWorldCountdown(0);
-                    return;
+                    if (!hasPortalUi && !canUse)
+                    {
+                        homePortalTransitionTriggered = false;
+                        homePortalCountdownTimer = -1f;
+                        RecallAllDrones(false);
+                    }
+                    else
+                    {
+                        if (hasPortalUi)
+                        {
+                            gateHintText.text = GameSettingsService.IsRussian ? "Переход..." : "Jumping...";
+                            UpdateHomePortalWorldCountdown(0);
+                        }
+                        else
+                        {
+                            gateHintText.text = GameSettingsService.IsRussian
+                                ? "Выйдите и снова войдите в портал для прыжка"
+                                : "Leave and re-enter the warp gate to jump";
+                            UpdateHomePortalWorldCountdown(-1);
+                        }
+                        return;
+                    }
                 }
 
                 if (!canUse)
