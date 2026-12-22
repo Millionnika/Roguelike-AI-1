@@ -1,3 +1,11 @@
+## Чёткость и сглаживание текстур оружия при уменьшении
+- Версия: v0.6.224-weapon-textures-mipmap-trilinear
+- Что сделано:
+  - `Assets/Sprites/Bullets/Weapon and ammo (2).png`, `Assets/Sprites/Bullets/Bullets.png`, `Assets/Sprites/Weapons.png`, `Assets/Sprites/Weapons/*.png`:
+    - Всем 14 текстурам оружия выставлены: `mipmapEnabled = true`, `filterMode = FilterMode.Trilinear`, `mipMapBias = -0.35f`, `anisoLevel = 4`, `textureCompression = TextureImporterCompression.Uncompressed`, чтобы при уменьшении турелей (`0.4x`) и повороте корабля не было «лесенок», ряби и DXT-артефактов.
+- Проверка:
+  - Play Mode на `Ship_Archon` (`capture game_view --source camera`): визуально подтверждена ровная и чёткая отрисовка лазерных турелей и ракетного модуля без ребристости.
+
 ## Сохранение точных позиций WeaponVisualInstance из префабов кораблей
 - Версия: v0.6.223-preserve-prefab-weapon-visual-pose
 - Что сделано:

@@ -1,1 +1,1 @@
-v0.6.223-preserve-prefab-weapon-visual-pose
+v0.6.224-weapon-textures-mipmap-trilinear
