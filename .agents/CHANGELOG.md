@@ -1,3 +1,12 @@
+## Неоновый UI, +25% к общей скорости и устранение двойного эффекта двигателя
+- Версия: v0.6.238-neon-ui-speed-and-single-thruster
+- Что сделано:
+  - `Assets/Scripts/Combat/UI/Menu/MenuTheme.cs`: палитра UI переведена в глубокий тёмно-синий фон с бирюзово-неоновыми рамками (в цвет порта/ионного двигателя) без пересвета.
+  - `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`: базовый `Time.timeScale` в игре увеличен с `1.0f` до `1.25f` (+25% к скорости кораблей, врагов, дронов и снарядов).
+  - `Assets/Scripts/Visuals/ShipThrusterEffect.cs`: в `RebuildParticleEffects()` добавлена проверка `hasShaderFlame` — если у корабля/дрона уже есть шейдерный эффект `SpaceBoosterFlame`, дублирующий `ParticleSystem`-выхлоп поверх него не создаётся.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Видимый лазерный трассер для hitscan-выстрелов дронов
 - Версия: v0.6.237-drone-hitscan-tracer
 - Что сделано:

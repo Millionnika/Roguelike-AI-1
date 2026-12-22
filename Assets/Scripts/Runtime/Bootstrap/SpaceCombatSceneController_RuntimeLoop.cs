@@ -413,7 +413,7 @@ public partial class SpaceCombatSceneController
             IsEquipmentMenuVisible() ||
             IsLevelUpPending();
 
-        Time.timeScale = freezeGameplay ? 0f : 1f;
+        Time.timeScale = freezeGameplay ? 0f : 1.25f;
     }
 
     private bool IsEncounterChoicePanelVisible()

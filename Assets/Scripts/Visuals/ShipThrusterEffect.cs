@@ -316,7 +316,16 @@ public sealed class ShipThrusterEffect : MonoBehaviour
 
     private void RebuildParticleEffects()
     {
-        if (!enableParticleVfx)
+        // Prevent duplicate engine effects when the ship/drone already uses SpaceBoosterFlame shader sprites
+        bool hasShaderFlame = false;
+        if (isSpaceBoosterShader != null)
+        {
+            for (int i = 0; i < isSpaceBoosterShader.Length; i++)
+            {
+                if (isSpaceBoosterShader[i]) { hasShaderFlame = true; break; }
+            }
+        }
+        if (!enableParticleVfx || hasShaderFlame)
         {
             engineParticles.Clear();
             return;

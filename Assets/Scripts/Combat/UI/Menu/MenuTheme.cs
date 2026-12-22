@@ -11,14 +11,14 @@ using UnityEngine.UI;
 internal static class MenuTheme
 {
     public static readonly Color DimmerColor = new Color(0.01f, 0.02f, 0.04f, 0.72f);
-    public static readonly Color WindowBg = new Color(0.032f, 0.058f, 0.095f, 0.96f);
-    public static readonly Color WindowOutline = new Color(0.22f, 0.56f, 0.78f, 0.96f);
+    public static readonly Color WindowBg = new Color(0.024f, 0.052f, 0.088f, 0.95f);
+    public static readonly Color WindowOutline = new Color(0.14f, 0.82f, 0.94f, 0.96f);
 
-    public static readonly Color PrimaryFrameBg = new Color(0.042f, 0.11f, 0.175f, 0.96f);
-    public static readonly Color PrimaryFrameOutline = new Color(0.2f, 0.56f, 0.78f, 0.92f);
+    public static readonly Color PrimaryFrameBg = new Color(0.032f, 0.095f, 0.155f, 0.95f);
+    public static readonly Color PrimaryFrameOutline = new Color(0.14f, 0.76f, 0.90f, 0.94f);
 
-    public static readonly Color AccentFrameBg = new Color(0.04f, 0.135f, 0.21f, 0.96f);
-    public static readonly Color AccentFrameOutline = new Color(0.14f, 0.72f, 0.98f, 0.95f);
+    public static readonly Color AccentFrameBg = new Color(0.030f, 0.118f, 0.185f, 0.95f);
+    public static readonly Color AccentFrameOutline = new Color(0.16f, 0.90f, 1.00f, 0.98f);
 
     public static readonly Color HeroFrameBg = new Color(0.065f, 0.075f, 0.04f, 0.96f);
     public static readonly Color HeroFrameOutline = new Color(0.96f, 0.84f, 0.28f, 0.95f);
