@@ -1,0 +1,741 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Дрон-компаньон игрока (столп K). Вешается на ПРЕФАБ дрона — все визуальные и
+/// физические компоненты (SpriteRenderer, Collider2D, Rigidbody2D, ShipThrusterEffect,
+/// точки Muzzle) настраиваются вручную в префабе. Этот компонент отвечает только за
+/// поведение: следование за игроком, авто-атаку и респавн.
+/// Параметры ниже редактируются прямо на префабе.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class CompanionDrone : MonoBehaviour
+{
+    [Header("Следование (орбита)")]
+    [Tooltip("Радиус орбиты вокруг игрока.")]
+    [Min(0.5f)] public float followDistance = 3.2f;
+    [Tooltip("Скорость облёта вокруг игрока по кругу (рад/с). 0 = дрон неподвижен относительно мира.")]
+    [Min(0f)] public float orbitSpeed = 1.1f;
+    [Tooltip("Скорость удержания на орбите (как догон за точкой орбиты).")]
+    [Min(0.1f)] public float followSpeedMultiplier = 3.5f;
+    [Tooltip("Базовая скорость догона за точкой орбиты, ед/с.")]
+    [Min(0f)] public float baseFollowSpeed = 10f;
+    [Tooltip("Если игрок дальше этого порога (варп/телепорт) — дрон мгновенно переносится к нему.")]
+    [Min(1f)] public float teleportSnapDistance = 9f;
+    [Tooltip("Сглаживание движения дрона (время сглаживания, сек). Больше значение — плавнее ход, больше инерция.")]
+    [Min(0.01f)] public float followSmoothTime = 0.18f;
+
+    [Header("Боевое движение (полёт к врагу)")]
+    [Tooltip("В бою дрон летит к врагу, а не остаётся на орбите. Выкл = всегда орбита.")]
+    public bool combatFlight = true;
+    [Tooltip("Максимальная дистанция отлёта дрона от игрока при преследовании врага.")]
+    [Min(1f)] public float combatEngageDistance = 12f;
+    [Tooltip("Дистанция висения рядом с врагом во время атаки.")]
+    [Min(0.5f)] public float combatAttackDistance = 1.8f;
+    [Tooltip("Скорость полёта при преследовании/атаке врага.")]
+    [Min(0.5f)] public float combatMoveSpeed = 9f;
+    [Tooltip("Скорость возврата на орбиту после боя.")]
+    [Min(0.5f)] public float returnToOrbitSpeed = 6f;
+    [Tooltip("Скорость поворота дрона (рад/с). 0 = мгновенно. Спрайт должен смотреть ВВЕРХ.")]
+    [Min(0f)] public float rotationSpeed = 720f;
+
+    [Header("Прочность и респавн")]
+    [Tooltip("Суммарная прочность дрона (щит 40% / броня 30% / корпус 30%).")]
+    [Min(10f)] public float maxDurability = 320f;
+    [Tooltip("Задержка возрождения после гибели, сек.")]
+    [Min(0f)] public float respawnDelay = 8f;
+
+    [Header("Вооружение")]
+    [Tooltip("Оружие дрона. Если пусто — берётся стартовое оружие корабля игрока (через Initialize).")]
+    public List<WeaponDataSO> weaponsData = new List<WeaponDataSO>();
+    [Tooltip("Точка вылета снаряда. Если пусто — создаётся дочерняя CompanionMuzzle.")]
+    public Transform muzzle;
+
+    private const float TargetRefreshInterval = 0.2f;
+
+    private Transform playerTransform;
+    private IPoolService poolService;
+    private Transform projectileRoot;
+    private WeaponDataSO fallbackWeaponFromShip;
+
+    private ShipDamageReceiver damageReceiver;
+    private ShipDurabilityState durability;
+    private SpriteRenderer visualRenderer;
+    private Collider2D droneCollider;
+
+    private readonly List<WeaponInstance> weapons = new List<WeaponInstance>();
+
+    private bool isDead;
+    private bool recallingToHangar;
+    private float respawnTimer;
+    private float orbitPhase;
+    private float targetRefreshTimer;
+    private Transform currentTarget;
+    private Vector3 followVelocity;
+    private Vector3 playerLastPosition;
+    private float playerSmoothSpeed;
+    private bool hasPlayerLastPosition;
+    private int lastScaledPlayerLevel = 1;
+    private int orbitIndex;
+    private int orbitTotalCount = 1;
+    private Transform hpBarRoot;
+    private SpriteRenderer hpBarFill;
+    private static Sprite whitePixelSprite;
+
+    internal void SetOrbitSlot(int index, int totalCount)
+    {
+        orbitIndex = Mathf.Max(0, index);
+        orbitTotalCount = Mathf.Max(1, totalCount);
+        orbitPhase = (Mathf.PI * 2f * orbitIndex) / orbitTotalCount;
+    }
+
+    public bool IsDead => isDead;
+    public float RespawnRemaining => isDead ? Mathf.Max(0f, respawnTimer) : 0f;
+
+    /// <summary>Привязка к игроку и пулу снарядов. Вызывается сервисом после спавна префаба.</summary>
+    internal void BindToPlayer(
+        Transform player,
+        IPoolService runtimePoolService,
+        Transform runtimeProjectileRoot,
+        WeaponDataSO shipFallbackWeapon)
+    {
+        playerTransform = player;
+        poolService = runtimePoolService;
+        projectileRoot = runtimeProjectileRoot;
+        fallbackWeaponFromShip = shipFallbackWeapon;
+        orbitPhase = (orbitTotalCount > 1)
+            ? (Mathf.PI * 2f * orbitIndex) / orbitTotalCount
+            : 0f;
+        isDead = false;
+        respawnTimer = 0f;
+        currentTarget = null;
+        targetRefreshTimer = 0f;
+        followVelocity = Vector3.zero;
+        hasPlayerLastPosition = false;
+        playerSmoothSpeed = 0f;
+
+        EnsureTeamAndLayer();
+        EnsureMuzzle();
+        BuildWeapons();
+        ResetDurability();
+
+        damageReceiver = GetComponent<ShipDamageReceiver>();
+        if (damageReceiver == null)
+        {
+            damageReceiver = gameObject.AddComponent<ShipDamageReceiver>();
+        }
+
+        BindDamageReceiver();
+        EnsureHpBar();
+        UpdateHpBar();
+        SetCombatVisualActive(true);
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Ship);
+    }
+
+    private void LateUpdate()
+    {
+        if (hpBarRoot != null)
+        {
+            hpBarRoot.rotation = Quaternion.identity;
+            hpBarRoot.position = transform.position + new Vector3(0f, 0.55f, 0f);
+            UpdateHpBar();
+        }
+    }
+
+    public void RecallToHangar(bool recall)
+    {
+        recallingToHangar = recall;
+        if (!recall && !isDead)
+        {
+            if (playerTransform != null)
+            {
+                transform.position = playerTransform.position;
+            }
+            SetCombatVisualActive(true);
+        }
+    }
+
+    private void Update()
+    {
+        if (playerTransform == null)
+        {
+            return;
+        }
+
+        if (isDead)
+        {
+            respawnTimer -= Time.deltaTime;
+            if (respawnTimer <= 0f)
+            {
+                Respawn();
+            }
+
+            return;
+        }
+
+        if (recallingToHangar)
+        {
+            transform.position = Vector3.MoveTowards(transform.position, playerTransform.position, 22f * Time.deltaTime);
+            if ((transform.position - playerTransform.position).sqrMagnitude < 0.35f)
+            {
+                SetCombatVisualActive(false);
+            }
+            return;
+        }
+
+        SyncLevelScalingIfNeeded();
+        MoveCompanion();
+
+        // В спокойном полёте дрон смотрит в сторону движения (как реальный корабль),
+        // а не всегда вверх. В бою поворот к цели делает UpdateCombat.
+        if (currentTarget == null && followVelocity.sqrMagnitude > 0.01f)
+        {
+            RotateTowardDirection(followVelocity);
+        }
+
+        UpdateCombat(Time.deltaTime);
+    }
+
+    private void MoveCompanion()
+    {
+        float distance = Mathf.Max(0.5f, followDistance);
+        float t = Time.time + orbitIndex * 1.7f;
+        // Плавные замедления, паузы и лёгкие манёвры в покое вместо монотонного кружения
+        float speedPulse = 0.15f + 0.85f * Mathf.Clamp01(0.5f + 0.55f * Mathf.Sin(t * 0.45f));
+        float baseDir = (orbitIndex % 2 == 0) ? 1f : -1f;
+        float organicDir = Mathf.Cos(t * 0.14f + orbitIndex * 2.1f) >= -0.35f ? baseDir : -baseDir;
+        orbitPhase += Time.deltaTime * Mathf.Max(0f, orbitSpeed) * speedPulse * organicDir;
+
+        float radialBreath = distance + Mathf.Sin(t * 0.85f) * 0.42f;
+        float swayX = Mathf.Cos(t * 1.3f) * 0.25f;
+        float swayY = Mathf.Sin(t * 1.1f) * 0.25f;
+
+        Vector3 orbitPoint = playerTransform.position + new Vector3(
+            Mathf.Cos(orbitPhase) * radialBreath + swayX,
+            Mathf.Sin(orbitPhase) * radialBreath + swayY,
+            0f);
+
+        // Замеряем скорость игрока (сглаженно) — нужна для догона при варпе между секторами.
+        float playerSpeed = 0f;
+        if (hasPlayerLastPosition && Time.deltaTime > 0.0001f)
+        {
+            float instantSpeed = (playerTransform.position - playerLastPosition).magnitude / Time.deltaTime;
+            playerSmoothSpeed = Mathf.Lerp(playerSmoothSpeed, instantSpeed, 0.25f);
+        }
+
+        playerLastPosition = playerTransform.position;
+        hasPlayerLastPosition = true;
+        playerSpeed = playerSmoothSpeed;
+
+        float gap = (transform.position - playerTransform.position).magnitude;
+
+        // Жёсткий телепорт (очень большой разрыв): мгновенно встаём на орбиту.
+        if (gap > teleportSnapDistance * 5f)
+        {
+            transform.position = orbitPoint;
+            followVelocity = Vector3.zero;
+            return;
+        }
+
+        Vector3 moveTarget;
+        float moveSpeed;
+
+        if (combatFlight && currentTarget != null)
+        {
+            // Боевой полёт: дрон реально летит к врагу и висит рядом с ним
+            // (на combatAttackDistance), но не улетает дальше combatEngageDistance от игрока.
+            // При нескольких дронах распределяем их веером, чтобы не накладывались друг на друга.
+            Vector3 toEnemy = currentTarget.position - playerTransform.position;
+            float enemyDist = toEnemy.magnitude;
+            Vector3 toEnemyNorm = enemyDist > 0.001f ? toEnemy / enemyDist : Vector3.up;
+            if (orbitTotalCount > 1)
+            {
+                float fanAngle = (orbitIndex - (orbitTotalCount - 1) * 0.5f) * 26f * Mathf.Deg2Rad;
+                float cos = Mathf.Cos(fanAngle);
+                float sin = Mathf.Sin(fanAngle);
+                toEnemyNorm = new Vector3(
+                    toEnemyNorm.x * cos - toEnemyNorm.y * sin,
+                    toEnemyNorm.x * sin + toEnemyNorm.y * cos,
+                    0f);
+            }
+
+            float engageRange = Mathf.Max(distance, combatEngageDistance);
+            float desiredFromPlayer = Mathf.Clamp(
+                enemyDist - combatAttackDistance, distance * 0.5f, engageRange);
+            moveTarget = playerTransform.position + toEnemyNorm * desiredFromPlayer;
+            moveSpeed = Mathf.Max(1f, combatMoveSpeed);
+        }
+        else
+        {
+            // Нет врага (или боевой полёт выключен) — возврат на орбиту.
+            moveTarget = orbitPoint;
+            moveSpeed = Mathf.Max(
+                Mathf.Max(1f, baseFollowSpeed) * Mathf.Max(0.1f, followSpeedMultiplier),
+                returnToOrbitSpeed);
+        }
+
+        // Варп/догон: если игрок далеко — летим вдогонку быстрее его текущей скорости,
+        // чтобы дрон не отставал и не дёргался телепортами при перелётах между секторами.
+        if (gap > teleportSnapDistance)
+        {
+            moveSpeed = Mathf.Max(moveSpeed, playerSpeed * 1.5f + 4f);
+        }
+
+        // Плавное движение со сглаживанием (пружина): дрон не повторяет резкие увороты игрока
+        // и не разворачивается мгновенно при смене направления орбиты.
+        transform.position = Vector3.SmoothDamp(
+            transform.position,
+            moveTarget,
+            ref followVelocity,
+            Mathf.Max(0.01f, followSmoothTime),
+            moveSpeed,
+            Time.deltaTime);
+    }
+
+    private void RotateTowardTarget(Transform target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        RotateTowardDirection((Vector2)(target.position - transform.position));
+    }
+
+    private void RotateTowardDirection(Vector2 direction)
+    {
+        if (direction.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        // Спрайт дрона смотрит вверх (-90 компенсирует Atan2 от оси X).
+        Quaternion desired = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
+        if (rotationSpeed <= 0f)
+        {
+            transform.rotation = desired;
+        }
+        else
+        {
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation, desired, rotationSpeed * Time.deltaTime);
+        }
+    }
+
+    private void UpdateCombat(float deltaTime)
+    {
+        if (isDead) return;
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            weapons[i]?.Tick(deltaTime);
+        }
+
+        targetRefreshTimer -= deltaTime;
+        if (targetRefreshTimer <= 0f || currentTarget == null)
+        {
+            targetRefreshTimer = Mathf.Max(0.05f, TargetRefreshInterval);
+            currentTarget = FindNearestHostileTarget();
+        }
+
+        if (currentTarget == null)
+        {
+            return;
+        }
+
+        // Всегда смотрим в сторону цели атаки — даже на перезарядке и до входа в дугу стрельбы.
+        // Иначе узкий firingAngle (напр. 30° у Minigan) даёт дедлок: дрон не повёрнут к цели,
+        // CanFireAt возвращает false, и дрон никогда ни на что не поворачивается и не стреляет.
+        RotateTowardTarget(currentTarget);
+
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            WeaponInstance weapon = weapons[i];
+            if (weapon == null || weapon.Data == null)
+            {
+                continue;
+            }
+
+            if (!weapon.CanFireAt(currentTarget.position))
+            {
+                continue;
+            }
+
+            if (!weapon.BeginFire())
+            {
+                continue;
+            }
+
+            FireWeapon(weapon, currentTarget);
+        }
+    }
+
+    private void FireWeapon(WeaponInstance weapon, Transform target)
+    {
+        if (isDead) return;
+        WeaponDataSO data = weapon.Data;
+        if (data.projectilePrefab != null && poolService != null && projectileRoot != null)
+        {
+            SpawnProjectile(weapon, target);
+            return;
+        }
+
+        // Fallback для оружия без снаряда (hitscan): прямой урон, как у оборонительной батареи.
+        Vector2 origin = weapon.GetMuzzlePosition();
+        Vector2 dir = ((Vector2)target.position - origin).sqrMagnitude > 0.0001f
+            ? ((Vector2)target.position - origin).normalized
+            : weapon.GetForwardDirection();
+        IDamageable damageable = target.GetComponentInParent<IDamageable>();
+        if (damageable == null)
+        {
+            return;
+        }
+
+        DamageInfo info = new DamageInfo
+        {
+            Amount = Mathf.Max(1f, data.damage * GetPlayerLevelScale(0.12f) * HomeSectorUpgradeService.GetDroneDamageMultiplier()),
+            SourceFaction = CombatFaction.Player,
+            Source = gameObject,
+            WeaponData = data,
+            HitPoint = target.position,
+            Direction = dir
+        };
+        damageable.TakeDamage(info);
+    }
+
+    private void SpawnProjectile(WeaponInstance weapon, Transform target)
+    {
+        WeaponDataSO data = weapon.Data;
+        GameObject projectileObject = poolService.Get(data.projectilePrefab, projectileRoot);
+        if (projectileObject == null)
+        {
+            return;
+        }
+
+        Vector2 shotDirection = weapon.GetShotDirectionTo(target.position);
+        Vector3 origin = weapon.GetMuzzlePosition();
+        origin.z = 0f;
+        projectileObject.transform.position = origin;
+        projectileObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, shotDirection) *
+                                              Quaternion.Euler(0f, 0f, data.projectileRotationOffset);
+        projectileObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, data.projectileVisualScale);
+
+        SpriteRenderer renderer = projectileObject.GetComponent<SpriteRenderer>();
+        if (renderer != null)
+        {
+            renderer.sortingOrder = 6;
+        }
+
+        ProjectileBehaviour behaviour = projectileObject.GetComponent<ProjectileBehaviour>();
+        if (behaviour == null)
+        {
+            behaviour = projectileObject.AddComponent<ProjectileBehaviour>();
+        }
+
+        float baseMaxDistance = data.projectileMaxDistance > 0f ? data.projectileMaxDistance : weapon.GetEffectiveMaxRange(0f);
+        float maxDistance = Mathf.Max(0f, baseMaxDistance);
+        float lifetime = data.projectileLifetime;
+        if (lifetime <= 0f && maxDistance > 0f && data.projectileSpeed > 0f)
+        {
+            lifetime = maxDistance / data.projectileSpeed;
+        }
+
+        behaviour.Initialize(
+            runtimePoolService: poolService,
+            sourcePrefab: data.projectilePrefab,
+            sourceOwner: gameObject,
+            sourceFaction: CombatFaction.Player,
+            sourceWeaponData: data,
+            preferredTargetTransform: target,
+            startDirection: shotDirection,
+            preferredTargetPoint: target.position,
+            projectileDamage: Mathf.Max(1f, data.damage),
+            projectileSpeed: Mathf.Max(0.5f, data.projectileSpeed),
+            projectileMaxDistance: maxDistance,
+            projectileLifetime: lifetime,
+            sourceImpactVfxPrefab: data.impactVfxPrefab,
+            sourceImpactVfxLifetime: data.impactVfxLifetime,
+            sourceImpactVfxScale: data.impactVfxScale,
+            sourceProjectileTrailPrefab: data.projectileTrailPrefab,
+            sourceProjectileTrailScale: data.projectileTrailScale,
+            sourceDetachTrailOnDespawn: data.detachTrailOnDespawn,
+            sourceDetachedTrailLifetime: data.detachedTrailLifetime);
+
+        CombatLayerUtility.ApplyProjectileLayer(projectileObject, CombatFaction.Player);
+    }
+
+    private Transform FindNearestHostileTarget()
+    {
+        TeamMember[] members = FindObjectsByType<TeamMember>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        Vector2 origin = transform.position;
+        float maxRange = Mathf.Max(14f, ResolveMaxWeaponRange() * 1.6f);
+        Transform best = null;
+        float bestSqr = float.MaxValue;
+
+        for (int i = 0; i < members.Length; i++)
+        {
+            TeamMember member = members[i];
+            if (member == null || member.transform == null || member.Faction != CombatFaction.Enemy)
+            {
+                continue;
+            }
+
+            float sqr = ((Vector2)member.transform.position - origin).sqrMagnitude;
+            if (sqr <= maxRange * maxRange && sqr < bestSqr)
+            {
+                bestSqr = sqr;
+                best = member.transform;
+            }
+        }
+
+        // Общее обнаружение с игроком: если рядом нет отдельного врага, подхватываем цель игрока
+        if (best == null && playerTransform != null)
+        {
+            TargetingController tc = FindAnyObjectByType<TargetingController>();
+            if (tc != null && tc.TryGetCurrentTargetTransform(out Transform sharedTarget) && sharedTarget != null)
+            {
+                TeamMember tm = sharedTarget.GetComponentInParent<TeamMember>();
+                if (tm != null && tm.Faction == CombatFaction.Enemy &&
+                    ((Vector2)sharedTarget.position - (Vector2)playerTransform.position).sqrMagnitude <= 18f * 18f)
+                {
+                    best = sharedTarget;
+                }
+            }
+        }
+
+        return best;
+    }
+
+    private float ResolveMaxWeaponRange()
+    {
+        float maxRange = 6f;
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            if (weapons[i] != null)
+            {
+                maxRange = Mathf.Max(maxRange, weapons[i].EffectiveMaxRange);
+            }
+        }
+
+        return maxRange;
+    }
+
+    private void BuildWeapons()
+    {
+        weapons.Clear();
+
+        List<WeaponDataSO> loadout = new List<WeaponDataSO>();
+        if (weaponsData != null)
+        {
+            for (int i = 0; i < weaponsData.Count; i++)
+            {
+                if (weaponsData[i] != null)
+                {
+                    loadout.Add(weaponsData[i]);
+                }
+            }
+        }
+
+        if (loadout.Count == 0 && fallbackWeaponFromShip != null)
+        {
+            loadout.Add(fallbackWeaponFromShip);
+        }
+
+        for (int i = 0; i < loadout.Count; i++)
+        {
+            weapons.Add(new WeaponInstance(loadout[i], transform, muzzle, CombatFaction.Player, gameObject));
+        }
+    }
+
+    private void EnsureTeamAndLayer()
+    {
+        TeamMember teamMember = GetComponent<TeamMember>();
+        if (teamMember == null)
+        {
+            teamMember = gameObject.AddComponent<TeamMember>();
+        }
+
+        teamMember.SetFaction(CombatFaction.Player);
+        CombatLayerUtility.ApplyShipLayer(gameObject, CombatFaction.Player);
+    }
+
+    private void EnsureMuzzle()
+    {
+        if (muzzle != null)
+        {
+            return;
+        }
+
+        Transform existing = transform.Find("CompanionMuzzle");
+        if (existing != null)
+        {
+            muzzle = existing;
+            return;
+        }
+
+        GameObject muzzleObject = new GameObject("CompanionMuzzle");
+        muzzleObject.transform.SetParent(transform, false);
+        muzzleObject.transform.localPosition = Vector3.up * 0.25f;
+        muzzle = muzzleObject.transform;
+    }
+
+    private void ResetDurability()
+    {
+        float total = Mathf.Max(10f, maxDurability) * GetPlayerLevelScale(0.15f) * HomeSectorUpgradeService.GetDroneDurabilityMultiplier();
+        durability = new ShipDurabilityState
+        {
+            MaxShield = total * 0.4f,
+            Shield = total * 0.4f,
+            MaxArmor = total * 0.3f,
+            Armor = total * 0.3f,
+            MaxHull = total * 0.3f,
+            Hull = total * 0.3f
+        };
+    }
+
+    private void BindDamageReceiver()
+    {
+        damageReceiver.Initialize(
+            CombatFaction.Player,
+            () => durability,
+            state => durability = state,
+            HandleDestroyed);
+    }
+
+    private void HandleDestroyed()
+    {
+        if (isDead)
+        {
+            return;
+        }
+
+        isDead = true;
+        respawnTimer = Mathf.Max(0f, respawnDelay);
+        currentTarget = null;
+        SetCombatVisualActive(false);
+    }
+
+    private void Respawn()
+    {
+        ResetDurability();
+        BindDamageReceiver();
+        isDead = false;
+        respawnTimer = 0f;
+        currentTarget = null;
+        followVelocity = Vector3.zero;
+        if (playerTransform != null)
+        {
+            // Возрождаемся сразу на орбите вокруг игрока.
+            transform.position = playerTransform.position + new Vector3(
+                Mathf.Cos(orbitPhase) * Mathf.Max(0.5f, followDistance),
+                Mathf.Sin(orbitPhase) * Mathf.Max(0.5f, followDistance),
+                0f);
+        }
+
+        SetCombatVisualActive(true);
+    }
+
+    private void SetCombatVisualActive(bool active)
+    {
+        droneCollider = GetComponent<Collider2D>();
+        if (droneCollider != null)
+        {
+            droneCollider.enabled = active;
+        }
+
+        if (visualRenderer == null)
+        {
+            visualRenderer = GetComponentInChildren<SpriteRenderer>();
+        }
+
+        if (visualRenderer != null)
+        {
+            visualRenderer.enabled = active;
+        }
+
+        if (hpBarRoot != null)
+        {
+            hpBarRoot.gameObject.SetActive(active);
+        }
+    }
+
+    private void SyncLevelScalingIfNeeded()
+    {
+        SpaceCombatSceneController ctrl = FindAnyObjectByType<SpaceCombatSceneController>();
+        SpaceFrontier.Player.PlayerShip ship = ctrl != null ? ctrl.GetPlayerShipForExternalSystems() : null;
+        int level = ship != null ? Mathf.Max(1, ship.Level) : 1;
+        if (level == lastScaledPlayerLevel) return;
+
+        lastScaledPlayerLevel = level;
+        float total = Mathf.Max(10f, maxDurability) * GetPlayerLevelScale(0.15f) * HomeSectorUpgradeService.GetDroneDurabilityMultiplier();
+        float oldMax = Mathf.Max(1f, durability.MaxShield + durability.MaxArmor + durability.MaxHull);
+        float ratio = Mathf.Clamp01((durability.Shield + durability.Armor + durability.Hull) / oldMax);
+        durability.MaxShield = total * 0.4f;
+        durability.MaxArmor = total * 0.3f;
+        durability.MaxHull = total * 0.3f;
+        durability.Shield = durability.MaxShield * ratio;
+        durability.Armor = durability.MaxArmor * ratio;
+        durability.Hull = durability.MaxHull * ratio;
+    }
+
+    private float GetPlayerLevelScale(float perLevelBonus)
+    {
+        SpaceCombatSceneController ctrl = FindFirstObjectByType<SpaceCombatSceneController>();
+        SpaceFrontier.Player.PlayerShip ship = ctrl != null ? ctrl.GetPlayerShipForExternalSystems() : null;
+        int level = ship != null ? Mathf.Max(1, ship.Level) : 1;
+        return 1f + (level - 1) * perLevelBonus;
+    }
+
+    private void EnsureHpBar()
+    {
+        if (hpBarRoot != null)
+        {
+            return;
+        }
+
+        if (whitePixelSprite == null)
+        {
+            Texture2D tex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            tex.SetPixel(0, 0, Color.white);
+            tex.Apply();
+            whitePixelSprite = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);
+        }
+
+        GameObject rootGo = new GameObject("DroneHpBar");
+        rootGo.transform.SetParent(transform, false);
+        rootGo.transform.position = transform.position + new Vector3(0f, 0.55f, 0f);
+        hpBarRoot = rootGo.transform;
+
+        GameObject bgGo = new GameObject("Bg");
+        bgGo.transform.SetParent(hpBarRoot, false);
+        bgGo.transform.localScale = new Vector3(0.76f, 0.1f, 1f);
+        SpriteRenderer bgSr = bgGo.AddComponent<SpriteRenderer>();
+        bgSr.sprite = whitePixelSprite;
+        bgSr.color = new Color(0.05f, 0.08f, 0.12f, 0.85f);
+        bgSr.sortingOrder = 25;
+
+        GameObject fillGo = new GameObject("Fill");
+        fillGo.transform.SetParent(hpBarRoot, false);
+        fillGo.transform.localScale = new Vector3(0.72f, 0.06f, 1f);
+        hpBarFill = fillGo.AddComponent<SpriteRenderer>();
+        hpBarFill.sprite = whitePixelSprite;
+        hpBarFill.color = new Color(0.25f, 0.9f, 0.55f, 0.95f);
+        hpBarFill.sortingOrder = 26;
+    }
+
+    private void UpdateHpBar()
+    {
+        if (hpBarFill == null)
+        {
+            return;
+        }
+
+        float maxTotal = Mathf.Max(1f, durability.MaxShield + durability.MaxArmor + durability.MaxHull);
+        float curTotal = Mathf.Clamp(durability.Shield + durability.Armor + durability.Hull, 0f, maxTotal);
+        float ratio = curTotal / maxTotal;
+        hpBarFill.transform.localScale = new Vector3(0.72f * ratio, 0.06f, 1f);
+        hpBarFill.transform.localPosition = new Vector3(-0.36f * (1f - ratio), 0f, 0f);
+        hpBarFill.color = ratio > 0.5f
+            ? new Color(0.25f, 0.9f, 0.55f, 0.95f)
+            : (ratio > 0.25f ? new Color(0.95f, 0.75f, 0.2f, 0.95f) : new Color(0.95f, 0.3f, 0.25f, 0.95f));
+    }
+}
