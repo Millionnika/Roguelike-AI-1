@@ -1,3 +1,13 @@
+## Туманности скрытности, эффект варп-прилёта врагов и фикс лимита дронов Эгиды
+- Версия: v0.6.252-stealth-nebula-warpin-and-aegis-drone-cap
+- Что сделано:
+  - `Assets/Scripts/Visuals/StealthNebulaZone2D.cs`: создан компонент процедурной дрейфующей туманности — враги внутри маскируются (`alpha = 0.08`), пока игрок не подлетит ближе `revealDistance`.
+  - `Assets/Scripts/Visuals/EnemyWarpInEffect2D.cs` + `Assets/Scripts/Combat/Spawning/EnemySpawner.cs`: при появлении каждого врага/эскадрильи (и босса) проигрывается эффект гиперпространственного прилёта (вспышка + схлопывающийся луч + плавное увеличение корпуса; бирюзовый для обычных, янтарный для боссов).
+  - `Assets/Scripts/Combat/Drones/CompanionDroneService.cs`: исправлен порядок сброса `bonusDroneSlots = 0` — проверка `lastShipData != shipData` перенесена **до** присваивания `lastShipData = shipData;` (раньше всегда была `false`).
+  - `Assets/DataSO/Ships/Light/Aegis_ShipData.asset`: `maxDroneSlots` выставлен в `1` (строго под ангар Эгиды на 1 дрона).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Облёт бортом на автопилоте, фикс FPS/дронов Эгиды и плавные трастеры врагов
 - Версия: v0.6.251-broadside-autopilot-fps-and-enemy-thrusters
 - Что сделано:

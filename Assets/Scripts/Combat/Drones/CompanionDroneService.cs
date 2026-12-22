@@ -73,6 +73,10 @@ public static class CompanionDroneService
         Transform projectileRoot)
     {
         DestroyCurrent();
+        if (lastShipData != null && lastShipData != shipData)
+        {
+            bonusDroneSlots = 0;
+        }
         lastShipData = shipData;
         lastPlayerTransform = playerTransform;
         lastParentRoot = parentRoot;
@@ -106,10 +110,6 @@ public static class CompanionDroneService
             }
         }
 
-        if (lastShipData != null && lastShipData != shipData)
-        {
-            bonusDroneSlots = 0;
-        }
         int baseDrones = Mathf.Max(1, shipData.startingDroneCount);
         int corvetteCount = shipData.spawnSupportCorvette ? 1 : 0;
         int maxSlots = Mathf.Max(baseDrones + corvetteCount, shipData.maxDroneSlots);

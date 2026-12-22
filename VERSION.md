@@ -1,1 +1,1 @@
-v0.6.251-broadside-autopilot-fps-and-enemy-thrusters
+v0.6.252-stealth-nebula-warpin-and-aegis-drone-cap

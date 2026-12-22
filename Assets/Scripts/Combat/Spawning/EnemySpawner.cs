@@ -135,6 +135,10 @@ public sealed class EnemySpawner : MonoBehaviour
         enemyObject.name = enemyId;
         enemyObject.transform.position = position;
         AssignEnemyIdentity(enemyObject);
+        Color warpColor = shipData != null && shipData.isBoss
+            ? new Color(1f, 0.45f, 0.18f, 0.98f)
+            : new Color(0.28f, 0.88f, 1f, 0.92f);
+        EnemyWarpInEffect2D.AttachTo(enemyObject.transform, warpColor);
 
         SpriteRenderer prefabBody = enemyPrefab != null ? enemyPrefab.GetComponentInChildren<SpriteRenderer>(true) : null;
         SpriteRenderer bodyRenderer = enemyObject.GetComponentInChildren<SpriteRenderer>(true);
