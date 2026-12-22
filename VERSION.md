@@ -1,1 +1,1 @@
-v0.6.230-thruster-zero-wobble-warp-width
+v0.6.231-ship-editor-tab-and-thruster-picker

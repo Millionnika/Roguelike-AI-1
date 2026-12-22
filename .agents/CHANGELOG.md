@@ -1,3 +1,13 @@
+## Вкладка «Редактор» для каждого корабля и быстрый выбор эффекта двигателя
+- Версия: v0.6.231-ship-editor-tab-and-thruster-picker
+- Что сделано:
+  - `SpaceFrontierContentStudioWindow.cs`:
+    - В `Tools -> Space Frontier -> Конструктор контента` добавлена первая вкладка **«Редактор»**: выбор любого существующего `ShipDataSO` из выпадающего списка, кнопки «Открыть префаб в редакторе» и «Выделить ShipDataSO», редактирование статов/слотов/навыка `[6]`/`hullVisualScale`.
+    - Добавлен блок **«Эффект двигателя»** с отображением текущего материала и кнопками применения в 1 клик (`Amber Smooth`, `DockTeal Ion`, `Aqua Plasma` или любой свой `Material`) прямо в префаб корабля — автоматически отключает старый `BoosterFlameController` и выставляет `sortingOrder = 6`.
+  - Продиагностирован `Ship_Summoner_Prefab.prefab`: его `BoosterFlame_red` всё ещё использовал старый `BoosterFlameMaterialRed` (`Shader Graphs/BoosterFlameShader`) с включённым `BoosterFlameController`, поэтому `ShipThrusterEffect` масштабировал его вокруг центрального pivot `(0.5, 0.5)` и смещал огонь от сопла.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Полное удаление покачивания («зажигалки») и возврат аккуратной ширины двигателя в варпе
 - Версия: v0.6.230-thruster-zero-wobble-warp-width
 - Что сделано:
