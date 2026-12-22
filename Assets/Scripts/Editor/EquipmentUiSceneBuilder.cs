@@ -100,13 +100,13 @@ public static class EquipmentUiSceneBuilder
         Debug.Log("Equipment UI assembled in scene and references are wired.");
     }
 
-    [MenuItem("Tools/Roguelike/Create New Ship")]
+    //[MenuItem("Tools/Roguelike/Create New Ship")]
     public static void OpenShipFactoryWizard()
     {
         ScriptableWizard.DisplayWizard<ShipFactoryWizard>("Create New Ship", "Build Ship");
     }
 
-    [MenuItem("Tools/Roguelike/Create New Weapon")]
+    //[MenuItem("Tools/Roguelike/Create New Weapon")]
     public static void OpenWeaponFactoryWizard()
     {
         ScriptableWizard.DisplayWizard<WeaponFactoryWizard>("Create New Weapon", "Build Weapon");

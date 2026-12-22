@@ -1,3 +1,14 @@
+## Структура папок кораблей по классам и новый единый конструктор в Tools
+- Версия: v0.6.221-class-folders-and-content-studio
+- Что сделано:
+  - `Assets/DataSO/Ships/**`, `Assets/Prefabs/Ships/**`, `ShipPrefabSplitterUtility.cs`:
+    - Все `ShipDataSO` и префабы кораблей перенесены через `AssetDatabase.MoveAsset` с сохранением всех ссылок в логичные папки по классам и ролям: `Light` (`Эгида`, `Эксия`, `Призрак`), `Medium` (`Валькирия`, `Центурион`), `Destroyer` (`Архонт`, `Титан`), `Heavy` (`Шторм`), `Dreadnought` (`Левиафан`), `Enemies`, `MiniBosses`, `Bosses`; удалены 15 старых пустых папок (`Aegis`, `AeXia`, `AxeMini`, `Tonna`, `E1`, `Dron_L1`, `Elite`, `Boss`).
+  - `SpaceFrontierContentStudioWindow.cs`, `EquipmentUiSceneBuilder.cs`, `ShipDockPrefabBuilder.cs` (удалён `RoguelikeContentCreatorWindow.cs`):
+    - Очищены старые разрозненные пункты `Tools/Roguelike/...` и с нуля собран единый конструктор `Tools/Space Frontier/Конструктор контента` со вкладками «Корабли» (автосоздание `ShipDataSO` + отдельного префаба в папке класса + добавление в `availableShips`), «Оружие» (`WeaponDataSO`) и «Утилиты».
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `warnings: 0`, `failed: false`.
+  - `InspectAvailableShipsInScene.Run`: подтверждены все 9 игровых кораблей с актуальными классовыми путями `ShipDataSO` и уникальных префабов (`hullOverride=NONE`).
+
 ## 9 отдельных префабов кораблей и выбор активного навыка [6] для каждого корабля
 - Версия: v0.6.220-dedicated-ship-prefabs-and-skill-selector
 - Что сделано:

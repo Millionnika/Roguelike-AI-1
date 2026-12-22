@@ -17,7 +17,7 @@ public static class ShipDockPrefabBuilder
     private const string PrefabPath = "Assets/Prefabs/Bases/ShipDock.prefab";
     private const string PadSpritePath = "Assets/Generated/DockPadGlow.png";
 
-    [MenuItem("Tools/Roguelike/Rebuild ShipDock Prefab Visuals")]
+    //[MenuItem("Tools/Roguelike/Rebuild ShipDock Prefab Visuals")]
     public static void Rebuild()
     {
         if (!File.Exists(PrefabPath))

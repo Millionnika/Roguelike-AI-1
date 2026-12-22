@@ -1,1 +1,1 @@
-v0.6.220-dedicated-ship-prefabs-and-skill-selector
+v0.6.221-class-folders-and-content-studio

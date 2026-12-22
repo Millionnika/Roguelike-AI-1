@@ -66,8 +66,7 @@ public static class ShipPrefabSplitterUtility
         string sourcePath = AssetDatabase.GetAssetPath(sourcePrefab);
         if (string.IsNullOrEmpty(targetPrefabPath))
         {
-            string soDir = Path.GetDirectoryName(AssetDatabase.GetAssetPath(ship))?.Replace("\\", "/") ?? "Assets/Prefabs/Ships";
-            string subFolder = soDir.Contains("/AeXia") ? "Assets/Prefabs/Ships/AeXia" : "Assets/Prefabs/Ships/Aegis";
+            string subFolder = "Assets/Prefabs/Ships/" + ship.shipClass;
             string cleanBase = ship.name.Replace("_ShipData", "").Replace(" ", "_");
             targetPrefabPath = $"{subFolder}/{cleanBase}_Prefab.prefab";
         }
