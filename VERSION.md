@@ -1,1 +1,1 @@
-v0.6.245-aegis-firerate-shipdatalink-thruster-lock
+v0.6.246-attach-shipdatalinks-to-prefabs

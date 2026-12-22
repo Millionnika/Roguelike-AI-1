@@ -806,6 +806,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7598082949933435374}
   - component: {fileID: 5962402010143208897}
+  - component: {fileID: 5701296165390121215}
   m_Layer: 0
   m_Name: Boss_Prefab
   m_TagString: Untagged
@@ -856,6 +857,19 @@ MonoBehaviour:
   - sprite: {fileID: -7159806753171422730, guid: 77898df1ed3261348bdd266e4962139e, type: 3}
     localPosition: {x: 2.32725, y: -0.68875}
     localScale: 1.45
+--- !u!114 &5701296165390121215
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2101523389554617440}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59d848f77b1c9d04f8be82ec81759955, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShipDataLink
+  shipData: {fileID: 11400000, guid: 7b0dd02f6e034a3b8e2b6e71f0944441, type: 2}
 --- !u!1 &2202487749333900755
 GameObject:
   m_ObjectHideFlags: 0
@@ -2520,25 +2534,16 @@ MonoBehaviour:
   shieldRenderer: {fileID: 7209233904537153953}
   shieldCollider: {fileID: 0}
   shieldMaterial: {fileID: 0}
-  impactSprite: {fileID: 1942262846362446627, guid: 4d8bf4247624e9f47b0baee3920bf946, type: 3}
   baseColor: {r: 0.27959237, g: 0.88409317, b: 0.9716981, a: 0.79607844}
-  readBaseColorFromRenderer: 1
-  pulseAlpha: 0.12
-  pulseSpeed: 3.2
-  hitAlphaBoost: 0.96
-  hitTintStrength: 0.65
-  hitTint: {r: 0.72, g: 0.95, b: 1, a: 1}
-  shieldHitPulseDuration: 0.18
-  shieldHitPulseAlphaBoost: 0.45
-  shieldHitPulseColor: {r: 0.72, g: 0.95, b: 1, a: 1}
-  shieldHitPulseScaleBoost: 0.04
+  hitColor: {r: 0.72, g: 0.95, b: 1, a: 1}
+  rimPower: 3.35
+  idleAlpha: 0.42
+  centerAlpha: 0.02
+  hexScale: 6.2
   impactDuration: 0.32
-  impactStartScale: 0.08
-  impactEndScale: 0.72
-  impactAlpha: 1.45
+  breakDuration: 0.24
+  breakScaleBoost: 0.1
   impactDamageScale: 0.025
-  impactColor: {r: 0.78, g: 0.97, b: 1, a: 1}
-  impactSortingOrderOffset: 1
 --- !u!1 &6984636028228299901
 GameObject:
   m_ObjectHideFlags: 0

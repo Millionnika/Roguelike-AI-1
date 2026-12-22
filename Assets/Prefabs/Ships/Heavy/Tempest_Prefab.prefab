@@ -675,6 +675,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7598082949933435374}
+  - component: {fileID: 250742884048697805}
   m_Layer: 0
   m_Name: Tempest_Prefab
   m_TagString: Untagged
@@ -701,6 +702,19 @@ Transform:
   - {fileID: 7527061081066835330}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &250742884048697805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2101523389554617440}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59d848f77b1c9d04f8be82ec81759955, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShipDataLink
+  shipData: {fileID: 11400000, guid: 2d0ea16562fc3a24d8ef0b3349121f4b, type: 2}
 --- !u!1 &2355909578381961570
 GameObject:
   m_ObjectHideFlags: 0
