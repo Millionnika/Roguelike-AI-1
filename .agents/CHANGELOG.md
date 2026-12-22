@@ -1,3 +1,11 @@
+## Сглаживание полёта дрона «Москит» и честная инерция поворота по статам корабля
+- Версия: v0.6.250-mosquito-smooth-and-ship-turn-inertia
+- Что сделано:
+  - `Assets/DataSO/Ships/Enemies/Dron_L1_ShipData.asset`, `Enemy_Swarm_Flanker.asset`: уменьшено дрожание (`enemyStrafeJitterAmplitude: 0.26 → 0.1`, `enemyStrafeJitterFrequency: 1.7 → 0.65`), расширен допуск дистанции (`enemyDistanceTolerance: 0.18 → 0.45`), снижена `rotationSpeed` (`7.13 → 5.4`), чтобы «Москит» перестал дёргаться.
+  - `Assets/Scripts/Player/PlayerMovementService.cs`: нижний предел скорости поворота снижен с `28f` до `12f` — скорость разворота на автопилоте и вручную теперь строго отражает собственный `rotationSpeed` корабля (тяжёлые корабли поворачиваются медленнее лёгких).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## +50% ХП всем, ×3 ХП боссам и заполняемые телеграфы навыков босса
 - Версия: v0.6.249-hp-boost-and-boss-telegraph-rework
 - Что сделано:

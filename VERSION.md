@@ -1,1 +1,1 @@
-v0.6.249-hp-boost-and-boss-telegraph-rework
+v0.6.250-mosquito-smooth-and-ship-turn-inertia

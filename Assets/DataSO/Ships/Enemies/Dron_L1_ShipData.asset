@@ -23,7 +23,7 @@ MonoBehaviour:
   allowedWeaponMode: 3
   maxSpeed: 13.25
   acceleration: 20
-  rotationSpeed: 7.13
+  rotationSpeed: 5.4
   drag: 1.6
   enemyBehaviorPreset: 0
   forceDirectAttack: 0
@@ -31,13 +31,13 @@ MonoBehaviour:
   enemyPreferredDistance: 1.35
   enemyPreferredDistanceFromRange: 0.58
   enemyPreferredDistanceVariance: 0.18
-  enemyDistanceTolerance: 0.18
+  enemyDistanceTolerance: 0.45
   enemyOutOfRangeApproachFactor: 1.08
   enemyLowDurabilityRetreatThreshold: 0
   enemyLowDurabilityRetreatDistanceBonus: 0
   enemyLowDurabilityRetreatSpeedMultiplier: 1
-  enemyStrafeJitterAmplitude: 0.26
-  enemyStrafeJitterFrequency: 1.7
+  enemyStrafeJitterAmplitude: 0.1
+  enemyStrafeJitterFrequency: 0.65
   maxShield: 0
   maxArmor: 0
   maxHull: 39
