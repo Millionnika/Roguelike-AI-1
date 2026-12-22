@@ -1,1 +1,1 @@
-v0.6.239-weapon-drop-shadow
+v0.6.241-short-english-ship-prefabs
