@@ -61,9 +61,19 @@ public sealed class WeaponDropShadow2D : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float shadowAlpha = 0.46f;
     [SerializeField, Min(0.8f)] private float scaleMultiplier = 1.04f;
 
+    private static Material sharedShadowMaterial;
     private SpriteRenderer sourceRenderer;
     private SpriteRenderer shadowRenderer;
     private Transform shadowTransform;
+
+    private static Material GetSharedShadowMaterial()
+    {
+        if (sharedShadowMaterial == null)
+        {
+            sharedShadowMaterial = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
+        }
+        return sharedShadowMaterial;
+    }
 
     public static void EnsureOn(GameObject weaponVisual)
     {
@@ -95,7 +105,7 @@ public sealed class WeaponDropShadow2D : MonoBehaviour
             go.transform.SetParent(transform, false);
             shadowTransform = go.transform;
             shadowRenderer = go.AddComponent<SpriteRenderer>();
-            shadowRenderer.material = new Material(Shader.Find("Sprites/Default"));
+            shadowRenderer.sharedMaterial = GetSharedShadowMaterial();
         }
         Sync();
     }

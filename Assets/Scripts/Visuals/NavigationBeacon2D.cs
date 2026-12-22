@@ -16,6 +16,7 @@ public sealed class NavigationBeacon2D : MonoBehaviour
     [SerializeField] private int sortingOrder = 8;
 
     private static Sprite cachedGlowSprite;
+    private static Material sharedBeaconMaterial;
     private SpriteRenderer coreRenderer;
     private SpriteRenderer haloRenderer;
 
@@ -82,10 +83,12 @@ public sealed class NavigationBeacon2D : MonoBehaviour
 
     private static Material CreateAdditiveMaterial()
     {
-        Shader shader = Shader.Find("Sprites/Default");
-        Material mat = new Material(shader);
-        mat.hideFlags = HideFlags.HideAndDontSave;
-        return mat;
+        if (sharedBeaconMaterial == null)
+        {
+            Shader shader = Shader.Find("Sprites/Default");
+            sharedBeaconMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+        }
+        return sharedBeaconMaterial;
     }
 
     private static Sprite GetOrCreateGlowSprite()

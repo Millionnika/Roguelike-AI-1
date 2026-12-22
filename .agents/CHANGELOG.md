@@ -1,3 +1,13 @@
+## Облёт бортом на автопилоте, фикс FPS/дронов Эгиды и плавные трастеры врагов
+- Версия: v0.6.251-broadside-autopilot-fps-and-enemy-thrusters
+- Что сделано:
+  - **Автопилот бортом (как парусные корабли):** `SpaceCombatSceneController_RuntimeLoop.cs` — при `weaponArcAngle >= 300°` и `weaponRange >= 9` корабль в бою переходит в режим `broadsideOrbitMode`: плавно облетает цель по касательной окружности, не зацикливаясь носом в противника, пока 360°-установки ведут огонь.
+  - **Оптимизация FPS (батчинг материалов):** `WeaponDropShadow2D` (`PrefabWeaponVisualPose.cs`) и `NavigationBeacon2D.cs` переведены на единые `static` общие материалы (`sharedMaterial`) вместо создания нового `Material` на каждый объект.
+  - **Фикс лишних дронов у Эгиды:** `CompanionDroneService.cs` — сброс `bonusDroneSlots = 0` при смене корабля (`lastShipData != shipData`), чтобы бонусные дроны не перетекали с другого корпуса.
+  - **Убран двойной эффект двигателя у врагов/дронов:** префабы врагов (`AxeMini_Prefab`, `Dron_L1_Prefab`, `E1_Prefab`, `Elite_Dron_L1_Prefab`, `Tonna_Prefab`) переведены со старого оранжевого `BoosterFlameMaterialRed` на новый `SpaceThruster_Amber_Smooth.mat`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Сглаживание полёта дрона «Москит» и честная инерция поворота по статам корабля
 - Версия: v0.6.250-mosquito-smooth-and-ship-turn-inertia
 - Что сделано:

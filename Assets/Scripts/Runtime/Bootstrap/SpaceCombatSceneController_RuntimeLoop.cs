@@ -984,11 +984,12 @@ private void BeginCurrentEncounterObjective()
             }
         }
 
+        bool broadsideOrbitMode = autoPilotEnabled && combatTarget && !manualMoveNow && weaponArcAngle >= 300f && weaponRange >= 9f;
         bool forcePursuitTurn = targetingController.ManualAutoApproachRequested ||
                                 autoApproachCommandActive ||
-                                (autoPilotEnabled && combatTarget);
-        activePlayer.SuppressMovementRotation = autoPilotEnabled && combatTarget && !manualMoveNow;
-        if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow)
+                                (autoPilotEnabled && combatTarget && !broadsideOrbitMode);
+        activePlayer.SuppressMovementRotation = autoPilotEnabled && combatTarget && !manualMoveNow && !broadsideOrbitMode;
+        if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow && !(broadsideOrbitMode && inRange))
         {
             Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
             float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * (autoPilotEnabled && combatTarget ? 0.85f : 0.75f);
@@ -1094,7 +1095,21 @@ private void BeginCurrentEncounterObjective()
                  inRange)
         {
             Vector2 dirToTarget = toTarget.normalized;
-            Vector3 maneuverPoint = BuildAutopilotManeuverPoint(activePlayer, dirToTarget, weaponRange);
+            Vector3 maneuverPoint;
+            if (broadsideOrbitMode)
+            {
+                // Broadside sailing-ship orbit: circle tangentially around the target while 360° launchers fire
+                Vector2 tangent = new Vector2(-dirToTarget.y, dirToTarget.x);
+                float orbitRadius = Mathf.Max(weaponRange * 0.82f, desiredStandoff * 0.88f);
+                Vector2 radial = (activePlayer.Transform.position - targetTransform.position).normalized;
+                Vector2 orbitDir = (radial + tangent * 0.58f).normalized;
+                maneuverPoint = targetTransform.position + (Vector3)(orbitDir * orbitRadius);
+                maneuverPoint.z = activePlayer.Transform.position.z;
+            }
+            else
+            {
+                maneuverPoint = BuildAutopilotManeuverPoint(activePlayer, dirToTarget, weaponRange);
+            }
             activePlayer.MoveCommandActive = true;
             activePlayer.MoveCommandTarget = maneuverPoint;
             autoApproachCommandActive = true;
