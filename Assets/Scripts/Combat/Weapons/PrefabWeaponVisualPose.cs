@@ -27,10 +27,10 @@ public sealed class PrefabWeaponVisualPose : MonoBehaviour
                 Vector3 s = existingVisual.transform.localScale;
                 pose.LocalScale = (s.x > 0.0001f && s.y > 0.0001f && s.z > 0.0001f) ? s : Vector3.one;
 
-                // Move the offset onto the mount itself so rotation pivots cleanly at the weapon center!
+                // Move the offset onto the mount itself in parent space so rotation pivots cleanly at the weapon center!
                 if (rawOffset.sqrMagnitude > 0.0001f)
                 {
-                    mountTransform.localPosition += rawOffset;
+                    mountTransform.localPosition += mountTransform.localRotation * Vector3.Scale(rawOffset, mountTransform.localScale);
                     pose.MountOffsetApplied = true;
                 }
                 pose.LocalPosition = Vector3.zero;

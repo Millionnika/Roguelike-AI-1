@@ -1,1 +1,1 @@
-v0.6.241-short-english-ship-prefabs
+v0.6.242-all-ships-new-thrusters-and-weapon-offset

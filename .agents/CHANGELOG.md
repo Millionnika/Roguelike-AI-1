@@ -1,3 +1,11 @@
+## Перевод всех кораблей на новый ионный трастер и точный перенос смещения оружия
+- Версия: v0.6.242-all-ships-new-thrusters-and-weapon-offset
+- Что сделано:
+  - Все 8 оставшихся префабов кораблей (`Boss_Prefab`, `Titan_Prefab`, `Leviathan_Prefab`, `Tempest_Prefab`, `Aegis_Prefab`, `AeXia_Prefab`, `Ghost_Prefab`, `Centurion_Prefab`) переведены со старого `BoosterFlameMaterialRed` (`7a81aa41...`) на новый `SpaceThruster_DockTeal_Ion.mat` (`4892ec80...`). `ShipThrusterEffect` автоматически отключает старый `BoosterFlameController` и не создаёт дублирующийся `ParticleSystem`-выхлоп.
+  - `Assets/Scripts/Combat/Weapons/PrefabWeaponVisualPose.cs`: при переносе смещения `WeaponVisualInstance` на `WeaponMount` теперь учитываются `mountTransform.localRotation` и `mountTransform.localScale`, чтобы оружие не уезжало в сторону на повёрнутых/отмасштабированных точках крепления (как у `Ghost_Prefab`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Мягкая тень под оружием для чёткого отделения от корпуса
 - Версия: v0.6.239-weapon-drop-shadow
 - Что сделано:
