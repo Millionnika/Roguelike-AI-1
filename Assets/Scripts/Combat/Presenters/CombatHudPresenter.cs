@@ -1542,8 +1542,20 @@ public sealed class CombatHudPresenter : MonoBehaviour
             {
                 RectTransform badgeRt = MenuTheme.CreateFrame(panel, "ScrapBadge", new Color(0.07f, 0.10f, 0.14f, 0.96f), MenuTheme.GoldAccentColor);
                 MenuTheme.SetAnchoredRect(badgeRt, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(8f, 8f), new Vector2(-8f, 36f));
+
+                Sprite scrapIcon = ScrapVisualConfig.GetIconSprite();
+                if (scrapIcon != null)
+                {
+                    Image iconImg = MenuTheme.CreateImage("ScrapIcon", badgeRt, Color.white);
+                    iconImg.sprite = scrapIcon;
+                    iconImg.preserveAspect = true;
+                    iconImg.raycastTarget = false;
+                    MenuTheme.SetAnchoredRect(iconImg.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(6f, -10f), new Vector2(26f, 10f));
+                }
+
                 scrapText.transform.SetParent(badgeRt, false);
-                MenuTheme.Stretch(scrapText.rectTransform, new Vector2(10f, 2f), new Vector2(-10f, -2f));
+                MenuTheme.Stretch(scrapText.rectTransform, new Vector2(scrapIcon != null ? 28f : 10f, 2f), new Vector2(-8f, -2f));
+                badgeTf = badgeRt;
             }
             scrapText.alignment = TextAlignmentOptions.Center;
             scrapText.fontSize = 14f;

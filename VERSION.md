@@ -1,1 +1,1 @@
-v0.6.252-stealth-nebula-warpin-and-aegis-drone-cap
+v0.6.253-scrap-mv2-sprites-glow-and-icon

@@ -1,3 +1,13 @@
+## Спрайты лома из `m_v2.png` с подсветкой и иконкой в HUD
+- Версия: v0.6.253-scrap-mv2-sprites-glow-and-icon
+- Что сделано:
+  - `Assets/Scripts/Combat/Pickups/ScrapVisualConfig.cs` + `Assets/Resources/ScrapVisualConfig.asset`: отобраны **30 вариантов металлических обломков** из `Assets/Art/Other/m_v2.png` (иконка: `m_v2_3`).
+  - `Assets/Scripts/Combat/Pickups/ScrapPickupBehaviour.cs`: вместо жёлтой монетки лом теперь получает случайный спрайт из `ScrapVisualConfig`, нормализованный размер `0.50`, плавное вращение в невесомости и пульсирующую золотисто-янтарную подсветку (`ScrapGlow` на общем материале).
+  - `Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs`: в плашку `ScrapBadge` слева добавлена иконка лома (`ScrapIcon`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - `CreateScrapVisualConfig.Run`: `Created Assets/Resources/ScrapVisualConfig.asset with 30 scrap sprites (icon: m_v2_3).`
+
 ## Туманности скрытности, эффект варп-прилёта врагов и фикс лимита дронов Эгиды
 - Версия: v0.6.252-stealth-nebula-warpin-and-aegis-drone-cap
 - Что сделано:
