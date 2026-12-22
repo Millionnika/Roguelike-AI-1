@@ -132,8 +132,8 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
                 float turb = (n1 * 0.5 + n2 * 0.3 + n3 * 0.2);
                 float streakGain = lerp(1.0, 0.70 + 0.75 * turb, _vertical_stream_intensity);
 
-                // Sleek aerospace width matching the metal nozzle bell (no wide bloat at boost)
-                float exitWidth = _NozzleWidth * lerp(0.50, 0.78, thrust01) * (1.0 + boost01 * 0.08);
+                // Sleek aerospace width matching the metal nozzle bell (full rich jet in flight/warp)
+                float exitWidth = _NozzleWidth * lerp(0.48, 0.96, thrust01) * (1.0 + boost01 * 0.12);
                 float taper = pow(saturate(1.0 - tNorm), lerp(1.45, 1.12, thrust01));
                 float outerHalfW = max(0.005, exitWidth * taper);
 

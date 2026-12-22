@@ -1,3 +1,14 @@
+## Центрирование оси вращения оружия и мёртвая зона изгиба двигателя в покое
+- Версия: v0.6.229-weapon-pivot-center-and-thruster-deadzone
+- Что сделано:
+  - `PrefabWeaponVisualPose.cs`:
+    - Смещение префабного `WeaponVisualInstance` теперь переносится на сам **`WeaponMount`**, а `WeaponVisualInstance` остаётся в `(0, 0, 0)` внутри него — благодаря этому орудия поворачиваются строго вокруг собственного центра, а не «летают» по дуге радиусом `1.79` и не дёргаются в стороны при наведении.
+  - `ShipThrusterEffect.cs`, `SpaceBoosterFlame2D.shader`:
+    - Добавлена жёсткая мёртвая зона на изгиб двигателя в покое и при малом вращении (`smoothedThrust < 0.15f || Mathf.Abs(angularVel) < 12f` → `_Bend = 0`), чтобы сопловая струя не покачивалась когда корабль стоит.
+    - В движении ширина струи увеличена (`lerp(0.48, 0.96, thrust01) * (1.0 + boost01 * 0.12)`), ближе к сочному виду в варп-прыжке.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Подгонка ширины, исчезновение в покое и удаление покачивания пламени
 - Версия: v0.6.228-thruster-width-idle-stability
 - Что сделано:

@@ -1,1 +1,1 @@
-v0.6.228-thruster-width-idle-stability
+v0.6.229-weapon-pivot-center-and-thruster-deadzone
