@@ -1,1 +1,1 @@
-v0.6.225-space-thruster-shader-and-variants
+v0.6.226-futuristic-anchored-space-thrusters

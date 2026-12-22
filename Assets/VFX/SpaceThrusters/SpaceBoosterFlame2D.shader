@@ -3,19 +3,20 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
     Properties
     {
         [PerRendererData] _MainTex ("Flame Mask", 2D) = "white" {}
-        _Color ("Flame Color (HDR)", Color) = (1.0, 0.45, 0.12, 1.0)
-        _CoreColor ("Core Color (HDR)", Color) = (1.0, 0.92, 0.72, 1.0)
-        _intensity ("Intensity", Float) = 1.0
-        _intensity_base_value ("Base Intensity", Float) = 0.18
-        _squash ("Squash / Length", Float) = 1.0
+        _Color ("Outer Plasma Color (HDR)", Color) = (0.14, 0.74, 1.05, 1.0)
+        _CoreColor ("Inner Core Color (HDR)", Color) = (0.85, 0.98, 1.35, 1.0)
+        _intensity ("Intensity", Float) = 0.25
+        _intensity_base_value ("Base Intensity", Float) = 0.16
+        _squash ("Squash (Smaller = Longer)", Float) = 0.9
         _bend ("Bend", Float) = 0.0
-        _flameSpeed ("Flame Speed", Float) = 7.5
-        _vertical_stream_intensity ("Stream Intensity", Float) = 0.65
-        _vertical_stream_scale ("Stream Scale", Float) = 8.5
-        _Alpha ("Opacity", Range(0.05, 1.0)) = 0.78
-        _TipSharpness ("Tail Taper", Range(0.6, 3.0)) = 1.65
-        _RingCount ("Mach Ring Count", Range(0.0, 8.0)) = 2.5
-        _RingStrength ("Mach Ring Strength", Range(0.0, 1.0)) = 0.28
+        _flameSpeed ("Flame Speed", Float) = 10.0
+        _vertical_stream_intensity ("Stream Intensity", Float) = 0.72
+        _vertical_stream_scale ("Stream Scale", Float) = 11.0
+        _Alpha ("Opacity", Range(0.05, 1.0)) = 0.72
+        _TipSharpness ("Tail Taper", Range(0.6, 3.0)) = 1.45
+        _RingCount ("Mach Diamond Count", Range(0.0, 8.0)) = 3.5
+        _RingStrength ("Mach Diamond Strength", Range(0.0, 1.0)) = 0.45
+        _NozzleWidth ("Nozzle Exit Width", Range(0.15, 0.48)) = 0.34
     }
 
     SubShader
@@ -73,6 +74,7 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
                 float _TipSharpness;
                 float _RingCount;
                 float _RingStrength;
+                float _NozzleWidth;
             CBUFFER_END
 
             float hash21(float2 p)
@@ -105,53 +107,74 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
 
             half4 frag(Varyings IN) : SV_Target
             {
-                // uv.y = 1.0 is at the nozzle (top of sprite), uv.y = 0.0 is the far tail tip
+                // uv.y = 1.0 is PINNED tightly to the nozzle lip; uv.y = 0.0 is the far tail tip.
                 float vFromNozzle = saturate(1.0 - IN.uv.y);
 
-                // Squash controls plume length smoothly inside UV space (no abrupt box clipping)
-                float lengthScale = clamp(_squash, 0.35, 1.85);
-                float tailCoord = saturate(vFromNozzle / max(0.28, lerp(0.55, 1.0, saturate(lengthScale * 0.55))));
+                // Match BoosterFlameController conventions:
+                // - Forward thrust drives _squash DOWN (from ~0.9 toward ~0.04) and _intensity UP (0 -> ~0.40+).
+                // - Combine both so stationary ships show a sleek compact glowing idle core right at the nozzle,
+                //   while moving ships unleash a long, high-velocity tapered space-engine plume.
+                float squashThrust = saturate(1.0 - clamp(_squash, 0.04, 1.6) / 1.15);
+                float intensityThrust = saturate((_intensity - 0.02) / 0.38);
+                float thrust01 = saturate(max(intensityThrust, squashThrust * 0.85));
 
-                // Smooth lateral bend along the plume
-                float bendOffset = _bend * 0.38 * (tailCoord * tailCoord);
+                float plumeLength = lerp(0.30, 0.98, thrust01);
+                float tNorm = vFromNozzle / max(0.08, plumeLength);
+
+                // Slight micro-flutter along the tail only (never detaches nozzle lip!)
+                float speedTime = _Time.y * _flameSpeed;
+                float tipFlutter = (valueNoise(float2(0.5, speedTime * 0.65)) - 0.5) * 0.04 * (tNorm * tNorm);
+
+                // Smooth quadratic bend on turns (anchored at tNorm = 0 -> zero offset at nozzle!)
+                float bendOffset = (_bend * 0.24 * (tNorm * tNorm)) + tipFlutter;
                 float uCentered = (IN.uv.x - 0.5) - bendOffset;
 
-                // Conical space-plume width envelope: wide at nozzle, smoothly tapering to a soft point
-                float halfWidth = lerp(0.36, 0.015, pow(tailCoord, _TipSharpness));
-                float radialDist = abs(uCentered) / max(0.01, halfWidth);
+                // Futuristic bell-to-needle exhaust profile:
+                // Hugs the full nozzle width at exit, subtly pinches slightly, then tapers cleanly to a whisper.
+                float widthAtExit = lerp(_NozzleWidth * 0.88, _NozzleWidth, thrust01);
+                float pinchWave = 1.0 - 0.14 * sin(saturate(tNorm) * 6.2831853 * _RingCount * 0.5) * (1.0 - saturate(tNorm)) * _RingStrength;
+                float outerHalfW = max(0.008, widthAtExit * pinchWave * pow(saturate(1.0 - tNorm), _TipSharpness * 0.62));
+                float rOuter = abs(uCentered) / outerHalfW;
 
-                // Soft radial & axial fade (eliminates any rectangular/flat cutoff on all 4 edges)
-                float radialMask = 1.0 - smoothstep(0.32, 1.0, radialDist);
-                float nozzleFade = smoothstep(0.0, 0.09, vFromNozzle);
-                float tailFade = 1.0 - smoothstep(0.42, 0.98, tailCoord);
-                float edgeGuard = smoothstep(0.0, 0.06, IN.uv.x) * smoothstep(1.0, 0.94, IN.uv.x) *
-                                  smoothstep(0.0, 0.04, IN.uv.y) * smoothstep(1.0, 0.96, IN.uv.y);
+                // Inner focused plasma core
+                float coreHalfW = outerHalfW * lerp(0.46, 0.56, thrust01);
+                float rCore = abs(uCentered) / max(0.005, coreHalfW);
 
-                // Animated plasma streams flowing away from nozzle
-                float t = _Time.y * _flameSpeed;
-                float n1 = valueNoise(float2(uCentered * _vertical_stream_scale, tailCoord * 4.5 - t));
-                float n2 = valueNoise(float2(uCentered * (_vertical_stream_scale * 1.9), tailCoord * 8.5 - t * 1.45));
-                float streams = lerp(1.0, 0.55 + 0.65 * (n1 * 0.65 + n2 * 0.35), _vertical_stream_intensity);
+                // Zero gap at the nozzle lip! Only softly anti-alias the top 1.5% edge.
+                float nozzlePin = 1.0 - smoothstep(0.985, 1.0, IN.uv.y);
+                float sideGuard = smoothstep(0.0, 0.035, IN.uv.x) * smoothstep(1.0, 0.965, IN.uv.x);
+                float tailFade = (1.0 - smoothstep(0.0, 1.0, tNorm));
+                float tailAlpha = pow(max(0.0, tailFade), 1.35);
 
-                // Optional subtle ion/Mach shock rings near the nozzle
-                float ringWave = sin(tailCoord * _RingCount * 6.2831853 - t * 0.55) * 0.5 + 0.5;
-                float ringMask = (1.0 - smoothstep(0.08, 0.72, tailCoord)) * ringWave * _RingStrength;
+                // Outer translucent plasma envelope + hot inner filament
+                float outerMask = (1.0 - smoothstep(0.18, 1.0, rOuter)) * tailAlpha * nozzlePin * sideGuard;
+                float innerMask = (1.0 - smoothstep(0.0, 0.92, rCore)) * pow(max(0.0, 1.0 - saturate(tNorm * 1.15)), 1.05);
 
-                // Sample optional sprite mask softly without sharp edge artifacts
-                float2 warpedUv = float2(saturate(0.5 + uCentered), saturate(1.0 - tailCoord));
-                float texMask = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, warpedUv).r;
-                float softTex = lerp(1.0, smoothstep(0.05, 0.85, texMask), 0.45);
+                // Animated high-speed ion streaks flowing backward from nozzle
+                float s1 = valueNoise(float2(uCentered * _vertical_stream_scale, tNorm * 5.2 - speedTime * 1.15));
+                float s2 = valueNoise(float2(uCentered * (_vertical_stream_scale * 2.1), tNorm * 10.5 - speedTime * 1.75));
+                float streaks = lerp(1.0, 0.60 + 0.72 * (s1 * 0.6 + s2 * 0.4), _vertical_stream_intensity);
 
-                float bodyShape = radialMask * nozzleFade * tailFade * edgeGuard * softTex;
-                float power = max(_intensity_base_value, _intensity);
+                // Standing shock diamonds (Mach diamonds) inside the plasma core
+                float diamondPos = frac(tNorm * _RingCount - speedTime * 0.12);
+                float diamondWave = pow(max(0.0, 1.0 - abs(diamondPos - 0.5) * 2.2), 3.0);
+                float diamondGate = (1.0 - smoothstep(0.02, 0.78, tNorm)) * smoothstep(0.01, 0.09, tNorm);
+                float shockDiamonds = diamondWave * diamondGate * (1.0 - smoothstep(0.0, 0.85, rCore)) * _RingStrength * lerp(0.35, 1.25, thrust01);
 
-                float coreFactor = (1.0 - smoothstep(0.0, 0.58, radialDist)) * (1.0 - smoothstep(0.05, 0.62, tailCoord));
-                half3 outerCol = _Color.rgb * streams;
-                half3 innerCol = _CoreColor.rgb * (1.0 + ringMask * 0.85);
-                half3 finalRgb = lerp(outerCol, innerCol, coreFactor) * (0.65 + power * 0.75) * IN.color.rgb;
-                finalRgb += _CoreColor.rgb * ringMask * radialMask * 0.6;
+                // Glowing incandescent collar hugging the metal nozzle lip (eliminates floating look!)
+                float nozzleCollar = exp(-vFromNozzle * 18.0) * (1.0 - smoothstep(0.45, 1.0, abs(uCentered) / max(0.02, widthAtExit)));
 
-                float alpha = saturate(bodyShape * (0.45 + power * 0.55) * _Alpha * IN.color.a);
+                // Combine colors
+                float brightness = lerp(0.68, 1.28, thrust01) * max(0.65, 0.85 + _intensity_base_value);
+                half3 outerRgb = _Color.rgb * streaks * (0.78 + 0.35 * outerMask);
+                half3 coreRgb = _CoreColor.rgb * (1.0 + shockDiamonds * 1.3 + nozzleCollar * 0.75);
+                half3 finalRgb = lerp(outerRgb, coreRgb, saturate(innerMask * 0.88 + nozzleCollar * 0.65));
+                finalRgb += _CoreColor.rgb * shockDiamonds * 0.55;
+                finalRgb *= brightness * IN.color.rgb;
+
+                float alpha = saturate((outerMask * 0.78 + innerMask * 0.58 + nozzleCollar * 0.52 + shockDiamonds * 0.32) * _Alpha * IN.color.a);
+                // Hard-cutoff zero past normalized tail so no stray box edge ever renders
+                alpha *= step(tNorm, 1.02);
                 return half4(finalRgb, alpha);
             }
             ENDHLSL

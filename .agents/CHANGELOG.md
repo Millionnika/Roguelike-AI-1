@@ -1,3 +1,19 @@
+## Фикс «подпрыгивания» пламени, привязка к соплам и футуристический реактивный выхлоп
+- Версия: v0.6.226-futuristic-anchored-space-thrusters
+- Что сделано:
+  - `ShipThrusterEffect.cs`:
+    - Убрано масштабирование `transform.localScale` для спрайтов с шейдером `SpaceFrontier/SpaceBoosterFlame2D` — именно масштабирование вокруг центрального pivot `(0.5, 0.5)` отрывало пламя от сопла и заставляло его «подниматься и опускаться».
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`:
+    - Переписана геометрия и физика струи:
+      - Убран разрыв у сопла (`nozzleFade`/`top edgeGuard`), добавлен яркий светящийся контур выхлопа прямо на срезе сопла (`nozzleCollar`).
+      - Исправлена инвертированная реакция на `BoosterFlameController._squash` (уменьшение `_squash` при разгоне теперь **вытягивает** струю, как в оригинальном шейдере, а не сжимает её!).
+      - Введены стоячие скачки уплотнения (Mach diamonds), тонкое ионное ядро, полупрозрачная внешняя оболочка и плавный изгиб на поворотах (`_bend`, закреплённый у сопла).
+  - `Assets/VFX/SpaceThrusters/Materials/*` и `Assets/Prefabs/Ships/Destroyer/Ship_Archon_Prefab.prefab`:
+    - Подтянуты и откалиброваны материалы `SpaceThruster_Amber_Smooth`, `SpaceThruster_DockTeal_Ion`, `SpaceThruster_AquaPulse_Plasma`; в `Ship_Archon_Prefab` `BoosterFlame_red` посажен вплотную к соплам (`localPos.y = 3.05`, `scale = (7.6, 5.2)`), а `BoosterFlameController.maxVelocity` настроен на реальную скорость корабля (`8.4`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - Play Mode + 3x кропы камеры (`crop_1_amber_idle.png`, `crop_3_teal_flight.png`): в простое сопла чистые без висячих факелов, в полёте футуристическая полупрозрачная струя плотно сидит на срезе сопла без зазора, скачков и квадратного края.
+
 ## Космический шейдер двигателей без квадратного среза и 3 готовых стиля (включая бирюзово-голубой под порт)
 - Версия: v0.6.225-space-thruster-shader-and-variants
 - Что сделано:

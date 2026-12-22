@@ -29,19 +29,20 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Alpha: 0.86
-    - _RingCount: 2.2
-    - _RingStrength: 0.22
-    - _TipSharpness: 1.65
+    - _Alpha: 0.88
+    - _NozzleWidth: 0.34
+    - _RingCount: 3
+    - _RingStrength: 0.42
+    - _TipSharpness: 1.45
     - _bend: 0
-    - _flameSpeed: 8
-    - _intensity: 1
-    - _intensity_base_value: 0.22
-    - _squash: 1
-    - _vertical_stream_intensity: 0.65
-    - _vertical_stream_scale: 8.5
+    - _flameSpeed: 10.5
+    - _intensity: 1.35
+    - _intensity_base_value: 0.16
+    - _squash: 0.95
+    - _vertical_stream_intensity: 0.72
+    - _vertical_stream_scale: 11
     m_Colors:
-    - _Color: {r: 1.55, g: 0.52, b: 0.12, a: 1}
-    - _CoreColor: {r: 1.9, g: 1.38, b: 0.72, a: 1}
+    - _Color: {r: 1.45, g: 0.44, b: 0.1, a: 1}
+    - _CoreColor: {r: 1.85, g: 1.32, b: 0.68, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

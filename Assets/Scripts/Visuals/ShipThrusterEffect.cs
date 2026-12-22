@@ -151,6 +151,22 @@ public sealed class ShipThrusterEffect : MonoBehaviour
                 continue;
             }
 
+            // BoosterFlameController / SpaceBoosterFlame2D drive plume length, bend and intensity
+            // directly in shader space anchored to the nozzle lip. Scaling a center-pivoted sprite
+            // here detaches the flame from the nozzle and makes it bounce up and down.
+            bool isShaderDriven = renderer.sharedMaterial != null &&
+                renderer.sharedMaterial.shader != null &&
+                renderer.sharedMaterial.shader.name.Contains("SpaceBoosterFlame");
+
+            if (isShaderDriven)
+            {
+                renderer.transform.localScale = baseScales[i];
+                Color c = baseColors[i];
+                c.a = Mathf.Clamp01(Mathf.Lerp(0.72f, 1.0f, activeIntensity));
+                renderer.color = c;
+                continue;
+            }
+
             Color color = baseColors[i];
             color.a = Mathf.Clamp01(baseColors[i].a * alpha);
             renderer.color = color;
