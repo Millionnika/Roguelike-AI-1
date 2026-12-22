@@ -33,6 +33,9 @@ internal sealed class AutoPilotController
     private bool autoPilotAnalysisLogged;
     private Vector3 autoPilotLastPosition;
     private float autoPilotStuckTimer;
+    private float autoPilotSwitchCooldown;
+    private const float MinTargetHoldSeconds = 1.6f;
+    private const float NewTargetCommitSeconds = 0.9f;
 
     internal AutoPilotController(SpaceCombatSceneController owner, Settings settings)
     {
@@ -197,8 +200,10 @@ internal sealed class AutoPilotController
 
         if (IsLiveHostileTargetSelected())
         {
-            // Если появилась существенно более близкая вражеская цель (на 45% ближе текущей), переключаемся на неё
-            if (targetingController.TryGetPlayerTargetPosition(out Vector3 currentTargetPos) &&
+            // Переключаемся на более близкую цель только после выдержки MinTargetHoldSeconds
+            // и если она существенно ближе (меньше 55% текущей дистанции, т.е. dist^2 < 0.30).
+            if (autoPilotSwitchCooldown <= 0f &&
+                targetingController.TryGetPlayerTargetPosition(out Vector3 currentTargetPos) &&
                 TrySelectNearestHostile(activePlayer, out EnemyShip closerEnemy, out EnemyBaseLair closerBase))
             {
                 float curDistSqr = ((Vector2)currentTargetPos - (Vector2)activePlayer.Transform.position).sqrMagnitude;
@@ -206,10 +211,11 @@ internal sealed class AutoPilotController
                 if (bestTf != null)
                 {
                     float bestDistSqr = ((Vector2)bestTf.position - (Vector2)activePlayer.Transform.position).sqrMagnitude;
-                    if (bestDistSqr < curDistSqr * 0.55f)
+                    if (bestDistSqr < curDistSqr * 0.30f)
                     {
                         if (closerEnemy != null) targetingController.TrySelectFromOverview(closerEnemy, false);
                         else if (closerBase != null) targetingController.TrySelectFromOverview(closerBase, false);
+                        autoPilotSwitchCooldown = MinTargetHoldSeconds;
                     }
                 }
             }
@@ -228,6 +234,7 @@ internal sealed class AutoPilotController
                 targetingController.TrySelectFromOverview(baseLair, false);
             }
 
+            autoPilotSwitchCooldown = NewTargetCommitSeconds;
             TryActivateShipAbility();
             return;
         }
@@ -268,6 +275,11 @@ internal sealed class AutoPilotController
         if (!IsEnabled)
         {
             return;
+        }
+
+        if (autoPilotSwitchCooldown > 0f)
+        {
+            autoPilotSwitchCooldown = Mathf.Max(0f, autoPilotSwitchCooldown - Mathf.Max(0f, deltaTime));
         }
 
         if (autoPilotAnalysisTimer <= 0f)

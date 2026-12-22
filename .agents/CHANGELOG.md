@@ -1,3 +1,11 @@
+## Плавное переключение целей и повороты автопилота
+- Версия: v0.6.248-autopilot-smooth-retarget-and-turn
+- Что сделано:
+  - `Assets/Scripts/Runtime/Bootstrap/AutoPilotController.cs`: добавлен кулдаун/гистерезис удержания цели (`MinTargetHoldSeconds = 1.6s`, `NewTargetCommitSeconds = 0.9s`), порог переключения на более близкого врага ужесточён с `0.55f` до `0.30f` по квадрату дистанции — автопилот больше не мечется между целями.
+  - `Assets/Scripts/Player/PlayerMovementService.cs`: множитель скорости поворота корпуса снижен с `17f` до `12.5f` (минимум `34 → 28°/с`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается `errors: 0`.
+
 ## Плавные повороты кораблей, врагов, автопилота и турелей
 - Версия: v0.6.247-smooth-rotation-and-turret-aim
 - Что сделано:

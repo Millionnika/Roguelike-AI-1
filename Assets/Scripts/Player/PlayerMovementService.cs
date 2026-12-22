@@ -135,7 +135,7 @@ internal sealed class PlayerMovementService : IMovementService
         {
             float angle = Mathf.Atan2(player.Velocity.y, player.Velocity.x) * Mathf.Rad2Deg - 90f;
             Quaternion targetRotation = Quaternion.Euler(0f, 0f, angle);
-            float turnSpeed = Mathf.Max(34f, player.RotationResponsiveness * 17f);
+            float turnSpeed = Mathf.Max(28f, player.RotationResponsiveness * 12.5f);
             player.Transform.rotation = Quaternion.RotateTowards(
                 player.Transform.rotation,
                 targetRotation,
