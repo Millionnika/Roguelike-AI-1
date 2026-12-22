@@ -136,7 +136,13 @@ public sealed class EnemySpawner : MonoBehaviour
         enemyObject.transform.position = position;
         AssignEnemyIdentity(enemyObject);
 
+        SpriteRenderer prefabBody = enemyPrefab != null ? enemyPrefab.GetComponentInChildren<SpriteRenderer>(true) : null;
         SpriteRenderer bodyRenderer = enemyObject.GetComponentInChildren<SpriteRenderer>(true);
+        if (bodyRenderer != null && prefabBody != null)
+        {
+            bodyRenderer.transform.localRotation = prefabBody.transform.localRotation;
+            bodyRenderer.color = prefabBody.color;
+        }
         SpriteRenderer shieldRenderer = FindChildSpriteRenderer(enemyObject.transform, "Shield");
         if (shieldRenderer == null)
         {

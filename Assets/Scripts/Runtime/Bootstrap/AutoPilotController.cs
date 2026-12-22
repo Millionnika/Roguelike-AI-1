@@ -71,7 +71,7 @@ internal sealed class AutoPilotController
         }
 
         autoPilotButtonImage = buttonRoot.GetComponent<Image>();
-        autoPilotButtonBorder = MenuTheme.EnsureBorder(buttonRoot.gameObject, MenuTheme.ButtonOutline, 1.4f);
+        autoPilotButtonBorder = MenuTheme.EnsureBorder(buttonRoot.gameObject, MenuTheme.DangerButtonOutline, 1.4f);
         autoPilotButtonOutline = buttonRoot.GetComponent<Outline>();
         foreach (Outline ol in buttonRoot.GetComponentsInChildren<Outline>(true))
         {
@@ -348,12 +348,12 @@ internal sealed class AutoPilotController
         {
             autoPilotButtonImage.color = IsEnabled
                 ? new Color(0.08f, 0.36f, 0.24f, 0.98f)
-                : MenuTheme.ButtonBg;
+                : MenuTheme.DangerButtonBg;
         }
 
         Color statusBorder = IsEnabled
             ? new Color(0.18f, 0.90f, 0.46f, 1f)
-            : MenuTheme.ButtonOutline;
+            : new Color(0.95f, 0.26f, 0.26f, 1f);
 
         if (autoPilotButtonBorder != null)
         {
@@ -369,7 +369,7 @@ internal sealed class AutoPilotController
         {
             autoPilotButtonLabel.color = IsEnabled
                 ? new Color(0.72f, 1f, 0.78f, 1f)
-                : new Color(0.84f, 0.92f, 1f, 1f);
+                : new Color(1f, 0.80f, 0.80f, 1f);
         }
     }
 

@@ -44,9 +44,9 @@ public static class SpaceVolumetricMaterialUtility
             hideFlags = HideFlags.HideAndDontSave
         };
 
-        // Distant star from upper-right, deep cosmic nebula counter-fill from lower-left
-        mat.SetVector("_LightDir", new Vector4(0.66f, 0.58f, 0.48f, 0f));
-        mat.SetVector("_FillDir", new Vector4(-0.62f, -0.50f, 0.60f, 0f));
+        // Light from upper-left so shadows consistently fall toward bottom-right across all ships
+        mat.SetVector("_LightDir", new Vector4(-0.64f, 0.62f, 0.46f, 0f));
+        mat.SetVector("_FillDir", new Vector4(0.62f, -0.54f, 0.56f, 0f));
 
         switch (preset)
         {
@@ -212,6 +212,8 @@ public static class SpaceVolumetricMaterialUtility
                n.IndexOf("Lock", StringComparison.OrdinalIgnoreCase) >= 0 ||
                n.IndexOf("Laser", StringComparison.OrdinalIgnoreCase) >= 0 ||
                n.IndexOf("Beam", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("EliteOutline", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Kamikaze", StringComparison.OrdinalIgnoreCase) >= 0 ||
                n.IndexOf("HpBar", StringComparison.OrdinalIgnoreCase) >= 0 ||
                (sr.transform.parent != null && sr.transform.parent.name.IndexOf("HpBar", StringComparison.OrdinalIgnoreCase) >= 0);
     }

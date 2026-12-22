@@ -2102,21 +2102,38 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
 
     private static void EnsureHullDepthShadow(SpriteRenderer body)
     {
-        if (body == null || body.sprite == null || body.transform.Find("HullDepthShadow") != null)
+        if (body == null || body.sprite == null)
         {
             return;
         }
 
-        GameObject shadowGo = new GameObject("HullDepthShadow");
-        shadowGo.transform.SetParent(body.transform, false);
-        shadowGo.transform.localPosition = new Vector3(-0.08f, -0.10f, 0f);
-        shadowGo.transform.localRotation = Quaternion.identity;
-        shadowGo.transform.localScale = new Vector3(1.03f, 1.03f, 1f);
-        SpriteRenderer shadowSr = shadowGo.AddComponent<SpriteRenderer>();
-        shadowSr.sprite = body.sprite;
-        shadowSr.sortingLayerID = body.sortingLayerID;
-        shadowSr.sortingOrder = body.sortingOrder - 2;
-        shadowSr.color = new Color(0.01f, 0.02f, 0.04f, 0.34f);
+        Transform existing = body.transform.Find("HullDepthShadow");
+        SpriteRenderer shadowSr;
+        if (existing == null)
+        {
+            GameObject shadowGo = new GameObject("HullDepthShadow");
+            shadowGo.transform.SetParent(body.transform, false);
+            shadowGo.transform.localRotation = Quaternion.identity;
+            shadowGo.transform.localScale = new Vector3(1.03f, 1.03f, 1f);
+            shadowSr = shadowGo.AddComponent<SpriteRenderer>();
+            shadowSr.sprite = body.sprite;
+            shadowSr.sortingLayerID = body.sortingLayerID;
+            shadowSr.sortingOrder = body.sortingOrder - 2;
+            shadowSr.color = new Color(0.01f, 0.02f, 0.04f, 0.34f);
+            existing = shadowGo.transform;
+        }
+        else
+        {
+            shadowSr = existing.GetComponent<SpriteRenderer>();
+            if (shadowSr != null && shadowSr.sprite != body.sprite)
+            {
+                shadowSr.sprite = body.sprite;
+            }
+        }
+
+        // Keep drop shadow consistently cast to world bottom-right (+X, -Y) regardless of ship heading
+        Vector3 worldShadowPos = body.transform.position + new Vector3(0.16f, -0.16f, 0f);
+        existing.position = worldShadowPos;
     }
 
     private void ApplyShieldVisual(SpriteRenderer renderer, Color baseColor, float shieldPercent, float hitFlash, float pulseOffset)

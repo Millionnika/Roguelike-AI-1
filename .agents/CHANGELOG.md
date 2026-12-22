@@ -1,3 +1,20 @@
+## Нативный URP 2D HLSL шейдер без батчинга атласов, мировая тень справа-снизу и красный AUTO OFF
+- Версия: v0.6.217-urp-shader-batching-shadow-red-auto
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`:
+    - Шейдер переписан в нативный URP 2D HLSL (`UniversalPipeline`, `Universal2D`/`UniversalForward`, `CBUFFER_START(UnityPerMaterial)`) с `"DisableBatching" = "True"`, чтобы `SpriteRenderer` разных кораблей, баз и турелей больше никогда не подхватывали текстуру соседа из батча (исправлены «сломанные» спрайты и чужие фрагменты атласа на `Tonna_Prefab`, `AxeMini_Prefab`, `E1_Prefab` и др.).
+    - В `SpaceVolumetricMaterialUtility.ShouldSkipRenderer` добавлены `EliteOutline` и `Kamikaze`; направление света синхронизировано на верх-лево `(-0.64, 0.62, 0.46)`.
+  - `EnemySpawner.cs`:
+    - При получении врага из пула (`PoolService.Get`) `bodyRenderer.transform.localRotation` и `bodyRenderer.color` сбрасываются к эталонным значениям из `enemyPrefab` до записи `BaseBodyLocalRotation`/`BaseBodyColor`.
+  - `SpaceCombatSceneController_RuntimeLoop.cs`:
+    - `EnsureHullDepthShadow` каждый кадр обновляет мировую позицию тени строго справа-снизу (`body.transform.position + (0.16f, -0.16f, 0f)`), независимо от текущего угла разворота корабля.
+  - `AutoPilotController.cs`:
+    - В состоянии `AUTO OFF` кнопка автопилота окрашивается красным (`DangerButtonBg`, красная рамка `(0.95f, 0.26f, 0.26f)` и красновато-белый текст).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Рендер-тест всех 11 префабов (`RenderPrefabsSheet.CaptureGrid` -> `prefabs_grid_fixed.png`): все 11 кораблей и баз рендерятся корректно с картой нормалей без искажения текстур.
+  - Play Mode (`VerifyShadowAndAuto.cs`) + `capture game_view` (`verify_final_hud_shadow.png`): подтверждена фиксация мировой тени `worldDelta=(0.160, -0.160)` при углах `135°` и `-45°`, целый рендер `Осадный Дредноут` и эскорта, `consoleErrors: 0`.
+
 ## Зум-инвариантное освещение, масштабные планеты с глубиной, новая чёрная дыра, баланс XP, дальний спавн и UI
 - Версия: v0.6.216-zoom-lighting-blackhole-xp-shield-ui
 - Что сделано:
