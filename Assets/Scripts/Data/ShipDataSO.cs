@@ -13,7 +13,10 @@ public enum ShipAbilityType
 {
     None = 0,
     TeleportBehindTarget = 1,
-    RepairAura = 2
+    RepairAura = 2,
+    EmpPulse = 3,
+    StasisField = 4,
+    HeavyRam = 5
 }
 
 public enum ShipWeaponModeRestriction

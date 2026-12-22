@@ -118,6 +118,7 @@ public sealed class CompanionDrone : MonoBehaviour
         EnsureMuzzle();
         BuildWeapons();
         ResetDurability();
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Ship);
 
         damageReceiver = GetComponent<ShipDamageReceiver>();
         if (damageReceiver == null)
@@ -632,6 +633,7 @@ public sealed class CompanionDrone : MonoBehaviour
         }
 
         SetCombatVisualActive(true);
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Ship);
     }
 
     private void SetCombatVisualActive(bool active)

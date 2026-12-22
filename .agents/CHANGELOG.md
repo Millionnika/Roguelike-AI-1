@@ -1,3 +1,27 @@
+## Баланс освещения UI/кораблей/оружия/дронов, новая панель модулей с КД и подсказками, спутники, навыки, зона спасения и переработка ИИ
+- Версия: v0.6.219-ui-lighting-modules-orbs-skills-zone-ai
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`, `SpaceCombatSceneController_WorldSetup.cs`:
+    - Вынесена `float4 _MainTex_TexelSize;` за пределы `CBUFFER_START(UnityPerMaterial)`, полностью убрав предупреждение URP 2D SRP Batcher; смягчён `EvePostProcessingVolume` (`bloom.threshold = 1.18f`, `bloom.intensity = 0.14f`, `postExposure = 0.08f`) и `EveGlobalLight2D` (`intensity = 1.18f`), чтобы UI сохранял мягкую реакцию на свет без пересвета.
+    - Поднята Z-компонента направлений света (`(-0.46, 0.56, 0.68)` и `(0.46, 0.56, 0.68)`), увеличен ambient `(0.48, 0.54, 0.64)` и снижено `selfEmissive` (`0.14h`), убрав резкий контраст центра корпуса при вращении.
+  - `PlayerShipController.cs`, `SpaceCombatSceneController_VisualHelpers.cs`, `CompanionDrone.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`, `Ships drone.png`:
+    - Объёмный шейдер `SpaceVolumetricSprite2D` (`VolumetricSpritePreset.Ship`) подключён к визуалам установленных орудий (`AttachWeaponVisual`) и к дронам (`CompanionDrone` в `BindToPlayer`/`Respawn`, текстура `Ships drone.png` переведена в `Uncompressed`).
+    - Пламя двигателей (`Booster`/`Flame`/`Thruster`/`Engine`) принудительно переведено на `sortingOrder = 6` ниже корпуса (`order = 10`), убрав голубую полосу по центру корпуса при движении; `HullDepthShadow` сделана деликатнее (`alpha = 0.17f`, смещение `(0.11, -0.11)`, `Sprites/Default`, `order = Max(0, body.order - 5)` строго под корпусом, двигателями и щитом).
+  - `CombatHudPresenter.cs`, `PlayerModuleController.cs`, `ModuleSlotHoverLabel.cs`:
+    - Слоты панели модулей переделаны под вертикальное заполнение перезарядки снизу вверх (`Image.FillMethod.Vertical`, `OriginVertical.Bottom`) с плавным переходом от тускло-серого на КД к яркому состоянию готовности; при наведении открывается контекстная подсказка `ModuleHudContextTooltip` над панелями с названием и параметрами модуля.
+  - `CombatSpellAndVfxController.cs`:
+    - Навык `OrbitBlades` («Орбитальные спутники») отодвинут на безопасную орбиту дальше щитов и дронов (`Max(5.8f, hullClearance + 3.4f) + (rank - 1) * 0.45f`), а зелёные сферы заменены на космические орбитальные спутники-турели с радиаторными крыльями и светящимся ядром под объёмным светом.
+  - `ShipDataSO.cs`, `SpaceCombatModels.cs`, `SpaceCombatSceneController_ShipAbilities.cs`, `ShipDamageReceiver.cs`, `Assets/DataSO/Ships/*.asset`:
+    - Добавлены активные навыки кораблей: `EmpPulse` (ЭМИ-импульс, оглушение и урон по щитам — `Tempest`, `Archon`), `StasisField` (Стазис-поле, сильное замедление и урон — `Centurion`, `Leviathan`) и `HeavyRam` (Форсаж-таран, рывок и отбрасывание с оглушением — `Titan`), при сохранении телепорта (`AeXia`, `Ghost`) и ремонтной ауры (`Aegis`, `Summoner`).
+    - Снижен базовый шанс физического уворота игрока и врагов (до ~`0.05..0.22` по классу корабля, дефолт `0.15f`).
+  - `RescueZone2D.shader`, `AlliedDefenseZoneVisual.cs`:
+    - Зона спасения экипажа переведена на процедурный шейдер `SpaceFrontier/RescueZone2D` с чётким тактическим периметром, сегментированными метками и кольцом прогресса захвата на 360° (`_Progress`), а подписи переведены в масштаб 1:1 к миру.
+  - `CombatService.cs`:
+    - Повышены инициатива и агрессия ИИ врагов (дальность агра `24f`, темп `EnemyPaceScale = 0.94f`, более быстрое преследование `1.32x` и развороты `110..245°/с`), а отступление на низком HP переделано в короткий форсажный рывок (`1.35 с` на `2.25x` скорости), за которым следует перегрев двигателей (`3.2 с` замедления до `0.22x` скорости).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyAllChangesPlayMode.cs`, `Ship_Titan` + префаб `VFX/Objective/AlliedDefenseZone`, `capture game_view --source camera`): проверены `WeaponVolumetric=6/6`, `CompanionDrone` на `SpaceFrontier/VolumetricSprite2D`, `HullDepthShadow` (`order=5`, `alpha=0.17`), `BoosterFlame_red` (`order=6`), `OrbitBlades` спутники, КД-бар и контекстная подсказка `ModuleSlot_3` над панелью дронов, `RescueZone2D` (`worldScale=1.000`, `progress=0.62`), запуск `HeavyRam`, обновление `ShipDataSO` ассетов и отсутствие ошибок/предупреждений SRP Batcher в консоли (`consoleErrors: 0`, `consoleWarnings: 0`).
+
 ## Чёткость станций, зеркальный верхний свет, щиты как у станций, новая аномалия/порталы и варп-прилёт врагов
 - Версия: v0.6.218-clarity-mirror-light-shields-portals-warp-in
 - Что сделано:

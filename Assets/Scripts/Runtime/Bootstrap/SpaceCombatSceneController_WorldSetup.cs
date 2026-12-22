@@ -60,15 +60,15 @@ public partial class SpaceCombatSceneController
         tone.mode.value = TonemappingMode.ACES;
 
         Bloom bloom = profile.Add<Bloom>(true);
-        bloom.threshold.value = 1.08f;
-        bloom.intensity.value = 0.28f;
-        bloom.scatter.value = 0.56f;
+        bloom.threshold.value = 1.18f;
+        bloom.intensity.value = 0.14f;
+        bloom.scatter.value = 0.48f;
 
         ColorAdjustments colorAdj = profile.Add<ColorAdjustments>(true);
-        colorAdj.postExposure.value = 0.28f;
-        colorAdj.contrast.value = 5f;
-        colorAdj.saturation.value = 9f;
-        colorAdj.colorFilter.value = new Color(0.99f, 1.0f, 1.04f, 1f);
+        colorAdj.postExposure.value = 0.08f;
+        colorAdj.contrast.value = 4f;
+        colorAdj.saturation.value = 7f;
+        colorAdj.colorFilter.value = new Color(0.99f, 1.0f, 1.03f, 1f);
 
         Vignette vignette = profile.Add<Vignette>(true);
         vignette.intensity.value = 0.10f;
@@ -84,7 +84,7 @@ public partial class SpaceCombatSceneController
             Light2D globalLight = lightGo.AddComponent<Light2D>();
             globalLight.lightType = Light2D.LightType.Global;
             globalLight.color = new Color(0.95f, 0.98f, 1.0f, 1f);
-            globalLight.intensity = 1.38f;
+            globalLight.intensity = 1.18f;
         }
     }
 

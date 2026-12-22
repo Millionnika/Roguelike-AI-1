@@ -126,7 +126,7 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         {
             case SpellId.ChainLightning: return isRu ? "Цепная молния" : "Chain Lightning";
             case SpellId.PlasmaNova: return isRu ? "Плазменная нова" : "Plasma Nova";
-            case SpellId.OrbitBlades: return isRu ? "Орбитальные сферы" : "Orbiting Spheres";
+            case SpellId.OrbitBlades: return isRu ? "Орбитальные спутники" : "Orbital Satellites";
             case SpellId.MeteorStrike: return isRu ? "Метеорный удар" : "Meteor Strike";
             case SpellId.ArcaneBarrage: return isRu ? "Веерный залп" : "Arcane Barrage";
             default: return id.ToString();
@@ -350,17 +350,21 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         int count = Mathf.Clamp(1 + rank, 2, 7);
         while (orbitBladeRenderers.Count < count)
         {
-            GameObject orb = new GameObject($"SpellOrbitBlade_{orbitBladeRenderers.Count + 1}");
+            GameObject orb = new GameObject($"SpellOrbitSatellite_{orbitBladeRenderers.Count + 1}");
             SpriteRenderer sr = orb.AddComponent<SpriteRenderer>();
             sr.sprite = GetOrbBladeSprite();
-            sr.color = new Color(0.32f, 1f, 0.65f, 0.96f);
+            sr.color = Color.white;
             sr.sortingOrder = 19;
-            orb.transform.localScale = Vector3.one * 0.62f;
+            orb.transform.localScale = Vector3.one * 0.92f;
+            SpaceVolumetricMaterialUtility.ApplyToRenderer(sr, VolumetricSpritePreset.Ship);
             orbitBladeRenderers.Add(sr);
         }
 
-        orbitAngle += deltaTime * (155f + rank * 22f);
-        float radius = 3.2f + (rank - 1) * 0.25f;
+        orbitAngle += deltaTime * (125f + rank * 16f);
+        float hullClearance = player.BodyRenderer != null && player.BodyRenderer.sprite != null
+            ? Mathf.Max(player.BodyRenderer.sprite.bounds.extents.x, player.BodyRenderer.sprite.bounds.extents.y) * Mathf.Max(player.BodyRenderer.transform.lossyScale.x, player.BodyRenderer.transform.lossyScale.y)
+            : 2.0f;
+        float radius = Mathf.Max(5.8f, hullClearance + 3.4f) + (rank - 1) * 0.45f;
         Vector3 center = player.Transform.position;
 
         orbitTickTimer -= deltaTime;
@@ -383,7 +387,8 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
             float rad = deg * Mathf.Deg2Rad;
             Vector3 orbPos = center + new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f) * radius;
             sr.transform.position = orbPos;
-            sr.transform.Rotate(0f, 0f, -380f * deltaTime);
+            // Face tangent orbit direction with smooth subtle spin
+            sr.transform.rotation = Quaternion.Euler(0f, 0f, deg + 90f);
 
             if (checkDamage && enemies != null)
             {
@@ -391,10 +396,10 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
                 {
                     EnemyShip enemy = enemies[eIdx];
                     if (enemy == null || !enemy.IsAlive() || enemy.Transform == null) continue;
-                    if ((enemy.Transform.position - orbPos).sqrMagnitude <= 1.25f * 1.25f)
+                    if ((enemy.Transform.position - orbPos).sqrMagnitude <= 1.35f * 1.35f)
                     {
                         ApplySpellDamage(enemy, dmg, (enemy.Transform.position - center).normalized);
-                        SpawnExplosion(enemy.Transform.position, new Color(0.34f, 1f, 0.65f, 0.9f), 0.35f, 3);
+                        SpawnExplosion(enemy.Transform.position, new Color(0.28f, 0.94f, 1f, 0.9f), 0.35f, 3);
                     }
                 }
             }
@@ -989,25 +994,76 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
     private static Sprite GetOrbBladeSprite()
     {
         if (orbBladeSprite != null) return orbBladeSprite;
-        const int sz = 32;
+        const int sz = 64;
         Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
         Vector2 c = new Vector2((sz - 1) * 0.5f, (sz - 1) * 0.5f);
-        float maxR = sz * 0.46f;
+        float half = sz * 0.5f;
         for (int y = 0; y < sz; y++)
         {
             for (int x = 0; x < sz; x++)
             {
-                Vector2 d = new Vector2(x, y) - c;
-                float dist = d.magnitude / maxR;
-                if (dist > 1f) { tex.SetPixel(x, y, Color.clear); continue; }
-                float ang = Mathf.Atan2(d.y, d.x);
-                float blades = 0.65f + 0.35f * Mathf.Cos(ang * 4f + dist * 4f);
-                float core = dist < 0.38f ? 1f : Mathf.Clamp01((1f - dist) * blades * 1.5f);
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, core));
+                Vector2 d = (new Vector2(x, y) - c) / half;
+                float r = d.magnitude;
+                if (r > 0.98f)
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                    continue;
+                }
+
+                // Metallic sci-fi tactical satellite pod + twin side radiator wings + cyan reactor eye + emitter ring
+                float absX = Mathf.Abs(d.x);
+                float absY = Mathf.Abs(d.y);
+                bool wingBody = absX <= 0.72f && absY <= 0.20f && (absX > 0.34f);
+                bool wingFrame = absX <= 0.76f && absY <= 0.25f && (absX > 0.32f);
+                bool centerPod = r <= 0.42f;
+                bool emitterRing = Mathf.Abs(r - 0.80f) <= 0.055f;
+
+                if (r <= 0.19f)
+                {
+                    // Bright glowing plasma reactor core
+                    float glow = 1f - r / 0.19f;
+                    Color core = Color.Lerp(new Color(0.18f, 0.88f, 1.0f, 1f), new Color(0.92f, 1f, 1f, 1f), glow);
+                    tex.SetPixel(x, y, core);
+                }
+                else if (centerPod)
+                {
+                    // Armored steel satellite casing
+                    float rim = smoothStep(0.34f, 0.42f, r);
+                    Color steel = Color.Lerp(new Color(0.54f, 0.64f, 0.76f, 1f), new Color(0.18f, 0.26f, 0.36f, 1f), rim);
+                    tex.SetPixel(x, y, steel);
+                }
+                else if (wingBody)
+                {
+                    bool solarStripe = (Mathf.FloorToInt((absX * 16f)) % 2) == 0;
+                    tex.SetPixel(x, y, solarStripe ? new Color(0.24f, 0.54f, 0.78f, 1f) : new Color(0.45f, 0.68f, 0.84f, 1f));
+                }
+                else if (wingFrame)
+                {
+                    tex.SetPixel(x, y, new Color(0.22f, 0.28f, 0.36f, 1f));
+                }
+                else if (emitterRing)
+                {
+                    float arc = Mathf.Abs(Mathf.Sin(Mathf.Atan2(d.y, d.x) * 2f));
+                    float a = Mathf.Clamp01(0.45f + 0.55f * arc) * 0.85f;
+                    tex.SetPixel(x, y, new Color(0.35f, 0.96f, 1f, a));
+                }
+                else
+                {
+                    // Subtle soft glow halo around pod
+                    float halo = r < 0.65f ? Mathf.Pow(1f - r / 0.65f, 2.2f) * 0.32f : 0f;
+                    tex.SetPixel(x, y, halo > 0.01f ? new Color(0.25f, 0.88f, 1f, halo) : Color.clear);
+                }
             }
         }
         tex.Apply();
-        orbBladeSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 32f);
+        orbBladeSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 48f);
         return orbBladeSprite;
+    }
+
+    private static float smoothStep(float edge0, float edge1, float x)
+    {
+        float t = Mathf.Clamp01((x - edge0) / Mathf.Max(0.0001f, edge1 - edge0));
+        return t * t * (3f - 2f * t);
     }
 }

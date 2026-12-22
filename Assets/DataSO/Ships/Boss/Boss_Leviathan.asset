@@ -28,6 +28,8 @@ MonoBehaviour:
   rotationSpeed: 5.5
   drag: 1.8
   enemyBehaviorPreset: 2
+  forceDirectAttack: 0
+  isBoss: 0
   enemyPreferredDistance: 0
   enemyPreferredDistanceFromRange: 0.82
   enemyPreferredDistanceVariance: 0.55
@@ -46,9 +48,9 @@ MonoBehaviour:
   capacitorRechargeRate: 1.15
   scoreReward: 1200
   scrapDropAmount: 8
-  projectileDodgeChance: 0.1
+  projectileDodgeChance: 0.05
   projectileDodgeCapacitorCost: 80
-  projectileDodgeCooldown: 1.2
+  projectileDodgeCooldown: 1.4
   weaponSlotCount: 3
   moduleSlotCount: 3
   damageMultiplier: 1.35
@@ -57,6 +59,7 @@ MonoBehaviour:
   startingWeapons:
   - {fileID: 11400000, guid: 728982d392d2fea4c86011c9dd5f9540, type: 2}
   - {fileID: 11400000, guid: b545bd16fbe6c054b8e20e625fd2f7f1, type: 2}
+  - {fileID: 0}
   startingModules:
   - {fileID: 11400000, guid: 6f4d4e7d1d3c4f50a5a49d6c8df8c4e1, type: 2}
   - {fileID: 11400000, guid: 86deb6aaa00c43d5a1bc955cef82b135, type: 2}
@@ -66,6 +69,7 @@ MonoBehaviour:
   companionDroneEnabled: 1
   companionDronePrefab: {fileID: 0}
   startingDroneCount: 1
+  maxDroneSlots: 2
   spawnSupportCorvette: 0
   shipAbility: 2
   shipAbilityDisplayName: Boss Aura
@@ -92,3 +96,5 @@ MonoBehaviour:
   accentColor: {r: 0.32, g: 0.95, b: 0.48, a: 1}
   auraColor: {r: 0.32, g: 0.95, b: 0.48, a: 0.72}
   shipIcon: {fileID: -149936938662290505, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  hullSpriteOverride: {fileID: 0}
+  hullVisualScale: 1

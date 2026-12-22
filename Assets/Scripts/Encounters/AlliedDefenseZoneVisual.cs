@@ -12,13 +12,16 @@ public sealed class AlliedDefenseZoneVisual : MonoBehaviour
 
     [Header("Размер и цвета")]
     [SerializeField, Min(0.1f)] private float radius = 7.5f;
-    [SerializeField] private Color inactiveFillColor = new Color(0.1f, 0.8f, 0.42f, 0.10f);
-    [SerializeField] private Color activeFillColor = new Color(0.2f, 1f, 0.55f, 0.24f);
-    [SerializeField] private Color ringColor = new Color(0.2f, 1f, 0.55f, 0.8f);
-    [SerializeField] private Color warningRingColor = new Color(1f, 0.62f, 0.18f, 0.9f);
-    [SerializeField] private Color completedRingColor = new Color(0.35f, 0.95f, 1f, 0.95f);
+    [SerializeField] private Color inactiveFillColor = new Color(0.18f, 0.95f, 0.62f, 1f);
+    [SerializeField] private Color activeFillColor = new Color(0.18f, 0.95f, 0.62f, 1f);
+    [SerializeField] private Color ringColor = new Color(0.18f, 0.95f, 0.62f, 1f);
+    [SerializeField] private Color warningRingColor = new Color(1f, 0.64f, 0.18f, 1f);
+    [SerializeField] private Color completedRingColor = new Color(0.32f, 0.96f, 1f, 1f);
     [SerializeField, Min(0.01f)] private float pulseSpeed = 2.4f;
     [SerializeField, Min(0.01f)] private float pulseAmount = 0.06f;
+
+    private static Sprite cachedQuadSprite;
+    private Material zoneMaterial;
 
     private float duration = 1f;
     private float progress;
@@ -32,6 +35,7 @@ public sealed class AlliedDefenseZoneVisual : MonoBehaviour
     {
         radius = Mathf.Max(0.1f, zoneRadius);
         duration = Mathf.Max(0.1f, rescueDuration);
+        EnsureZoneShaderMaterial();
         ApplyScale();
         RefreshVisual();
     }
@@ -47,59 +51,141 @@ public sealed class AlliedDefenseZoneVisual : MonoBehaviour
 
     private void Awake()
     {
+        EnsureZoneShaderMaterial();
         ApplyScale();
         RefreshVisual();
     }
 
+    private void OnDestroy()
+    {
+        if (zoneMaterial != null)
+        {
+            Destroy(zoneMaterial);
+            zoneMaterial = null;
+        }
+    }
+
     private void Update()
     {
-        if (ringRenderer == null || completed)
+        if (zoneMaterial == null && ringRenderer != null && !completed)
+        {
+            float pulse = 1f + Mathf.Sin(Time.time * pulseSpeed) * pulseAmount;
+            ringRenderer.transform.localScale = Vector3.one * pulse;
+        }
+    }
+
+    private void EnsureZoneShaderMaterial()
+    {
+        Shader shader = Shader.Find("SpaceFrontier/RescueZone2D");
+        if (shader == null || fillRenderer == null)
         {
             return;
         }
 
-        float pulse = 1f + Mathf.Sin(Time.time * pulseSpeed) * pulseAmount;
-        ringRenderer.transform.localScale = Vector3.one * pulse;
+        if (zoneMaterial == null || zoneMaterial.shader != shader)
+        {
+            if (zoneMaterial != null) Destroy(zoneMaterial);
+            zoneMaterial = new Material(shader)
+            {
+                name = "RescueZone2D_Runtime",
+                hideFlags = HideFlags.HideAndDontSave
+            };
+        }
+
+        fillRenderer.sprite = GetUnitQuadSprite();
+        fillRenderer.sharedMaterial = zoneMaterial;
+        fillRenderer.color = Color.white;
+        fillRenderer.sortingOrder = 1;
+
+        if (ringRenderer != null)
+        {
+            // The procedural shader draws both crisp outer perimeter and clockwise capture progress ring
+            ringRenderer.enabled = false;
+        }
     }
 
     private void ApplyScale()
     {
-        transform.localScale = Vector3.one * (radius * 2f);
+        float diameter = radius * 2f;
+        transform.localScale = Vector3.one * diameter;
+
+        // Keep world labels at uniform 1:1 world scale regardless of zone radius
+        float invScale = diameter > 0.01f ? 1f / diameter : 1f;
+        if (rescueText != null)
+        {
+            rescueText.transform.localScale = Vector3.one * invScale;
+            rescueText.transform.localPosition = new Vector3(0f, 0.72f * invScale, 0f);
+            rescueText.fontSize = 4.2f;
+        }
+        if (timerText != null)
+        {
+            timerText.transform.localScale = Vector3.one * invScale;
+            timerText.transform.localPosition = new Vector3(0f, -0.72f * invScale, 0f);
+            timerText.fontSize = 3.2f;
+        }
     }
 
     private void RefreshVisual()
     {
-        if (fillRenderer != null)
+        if (zoneMaterial != null)
         {
-            fillRenderer.color = playerInside || completed ? activeFillColor : inactiveFillColor;
+            zoneMaterial.SetColor("_BaseColor", ringColor);
+            zoneMaterial.SetColor("_WarningColor", warningRingColor);
+            zoneMaterial.SetColor("_ProgressColor", completedRingColor);
+            zoneMaterial.SetFloat("_Progress", completed ? 1f : progress);
+            zoneMaterial.SetFloat("_Inside", playerInside ? 1f : 0f);
+            zoneMaterial.SetFloat("_Completed", completed ? 1f : 0f);
+            zoneMaterial.SetFloat("_RadiusWorld", radius);
         }
-
-        if (ringRenderer != null)
+        else
         {
-            ringRenderer.color = completed
-                ? completedRingColor
-                : playerInside
-                    ? ringColor
-                    : warningRingColor;
+            if (fillRenderer != null)
+            {
+                fillRenderer.color = playerInside || completed ? activeFillColor : inactiveFillColor;
+            }
+
+            if (ringRenderer != null)
+            {
+                ringRenderer.color = completed
+                    ? completedRingColor
+                    : playerInside
+                        ? ringColor
+                        : warningRingColor;
+            }
         }
 
         if (rescueText != null)
         {
+            bool isRu = GameSettingsService.IsRussian;
             rescueText.text = completed
-                ? "ЭКИПАЖ ЭВАКУИРОВАН"
-                : $"СПАСЕНИЕ ЭКИПАЖА\n{Mathf.RoundToInt(progress * 100f)}%";
-            rescueText.color = completed ? completedRingColor : (playerInside ? Color.white : warningRingColor);
+                ? (isRu ? "ЭКИПАЖ ЭВАКУИРОВАН" : "CREW EVACUATED")
+                : (isRu ? $"СПАСЕНИЕ ЭКИПАЖА {Mathf.RoundToInt(progress * 100f)}%" : $"RESCUE {Mathf.RoundToInt(progress * 100f)}%");
+            rescueText.color = completed ? completedRingColor : (playerInside ? new Color(0.82f, 1f, 0.92f, 0.96f) : warningRingColor);
         }
 
         if (timerText != null)
         {
+            bool isRu = GameSettingsService.IsRussian;
             timerText.text = completed
-                ? "ЗАВЕРШЕНО"
+                ? (isRu ? "ЗАВЕРШЕНО" : "COMPLETE")
                 : playerInside
-                    ? $"ОСТАЛОСЬ {remaining:0.0} СЕК"
-                    : "ВОЙДИТЕ В ЗОНУ";
-            timerText.color = completed ? completedRingColor : Color.white;
+                    ? (isRu ? $"ОСТАЛОСЬ {remaining:0.0} СЕК" : $"REMAINING {remaining:0.0}S")
+                    : (isRu ? "ВОЙДИТЕ В ЗОНУ ОБОРОНЫ" : "ENTER DEFENSE PERIMETER");
+            timerText.color = completed ? completedRingColor : new Color(0.88f, 0.96f, 1f, 0.92f);
         }
+    }
+
+    private static Sprite GetUnitQuadSprite()
+    {
+        if (cachedQuadSprite != null) return cachedQuadSprite;
+        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        Color32[] px = new Color32[16];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        cachedQuadSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+        cachedQuadSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedQuadSprite;
     }
 
     private void OnValidate()

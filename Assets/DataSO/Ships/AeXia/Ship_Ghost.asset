@@ -26,6 +26,8 @@ MonoBehaviour:
   rotationSpeed: 14.8
   drag: 2.65
   enemyBehaviorPreset: 2
+  forceDirectAttack: 0
+  isBoss: 0
   enemyPreferredDistance: 0
   enemyPreferredDistanceFromRange: 0.82
   enemyPreferredDistanceVariance: 0.55
@@ -44,9 +46,9 @@ MonoBehaviour:
   capacitorRechargeRate: 1.95
   scoreReward: 40
   scrapDropAmount: 0
-  projectileDodgeChance: 0.55
+  projectileDodgeChance: 0.22
   projectileDodgeCapacitorCost: 30
-  projectileDodgeCooldown: 0.45
+  projectileDodgeCooldown: 0.75
   weaponSlotCount: 6
   moduleSlotCount: 5
   damageMultiplier: 1
@@ -73,8 +75,8 @@ MonoBehaviour:
   maxDroneSlots: 1
   spawnSupportCorvette: 0
   shipAbility: 1
-  shipAbilityDisplayName: Teleport
-  shipAbilityCooldown: 5
+  shipAbilityDisplayName: "\u0424\u0430\u0437\u043E\u0432\u044B\u0439 \u043F\u0440\u044B\u0436\u043E\u043A"
+  shipAbilityCooldown: 6.5
   shipAbilityCapacitorCost: 85
   shipAbilityRangeFactor: 0.92
   shipAbilitySafetyOffset: 0.8

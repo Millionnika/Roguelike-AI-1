@@ -1,4 +1,5 @@
-﻿using SpaceFrontier.Player;
+using System.Collections.Generic;
+using SpaceFrontier.Player;
 using UnityEngine;
 
 public partial class SpaceCombatSceneController
@@ -16,6 +17,12 @@ public partial class SpaceCombatSceneController
                 return TryActivateTeleportBehindTarget(module);
             case ShipAbilityType.RepairAura:
                 return TryActivateRepairAura(module);
+            case ShipAbilityType.EmpPulse:
+                return TryActivateEmpPulse(module);
+            case ShipAbilityType.StasisField:
+                return TryActivateStasisField(module);
+            case ShipAbilityType.HeavyRam:
+                return TryActivateHeavyRam(module);
             default:
                 return false;
         }
@@ -293,5 +300,247 @@ public partial class SpaceCombatSceneController
 
         activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.18f);
         activePlayer.ThrusterPulse = Mathf.Max(activePlayer.ThrusterPulse, 1f);
+    }
+
+    private bool TryActivateEmpPulse(ModuleState module)
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null)
+        {
+            return false;
+        }
+
+        float capacitorCost = Mathf.Max(0f, module != null ? module.CapPerShot : 0f);
+        if (capacitorCost > 0f && !activePlayer.ConsumeCapacitor(capacitorCost))
+        {
+            LogMessage("Недостаточно энергии для ЭМИ-импульса", "warning");
+            return false;
+        }
+
+        Vector3 center = activePlayer.Transform.position;
+        float radius = 9.5f;
+        float stunDuration = 2.6f;
+        float shieldDamage = 75f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
+        int affectedCount = 0;
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy == null || !enemy.IsAlive() || enemy.Transform == null)
+            {
+                continue;
+            }
+
+            Vector2 offset = (Vector2)enemy.Transform.position - (Vector2)center;
+            if (offset.sqrMagnitude > radius * radius)
+            {
+                continue;
+            }
+
+            enemy.StunTimer = Mathf.Max(enemy.StunTimer, enemy.IsBoss ? stunDuration * 0.55f : stunDuration);
+            enemy.SlowTimer = Mathf.Max(enemy.SlowTimer, stunDuration + 1.2f);
+            enemy.SlowMultiplier = Mathf.Min(enemy.SlowMultiplier, 0.5f);
+            enemy.Shield = Mathf.Max(0f, enemy.Shield - shieldDamage * 1.4f);
+            enemy.HitFlashTimer = Mathf.Max(enemy.HitFlashTimer, 0.25f);
+            ApplyAbilityDamageToEnemy(enemy, activePlayer.Transform.gameObject, shieldDamage * 0.45f, offset.normalized);
+            affectedCount++;
+        }
+
+        SpawnSkillPulse(center, radius, new Color(0.24f, 0.88f, 1f, 0.88f), 0.52f, activePlayer.Transform);
+        GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(center, new Color(0.28f, 0.92f, 1f, 0.9f), 1.35f, 12);
+        combatCameraController?.AddExplosionShake(Vector2.up, 0.45f);
+        activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.14f);
+        LogMessage($"ЭМИ-импульс: оглушено целей {affectedCount}", "info");
+        return true;
+    }
+
+    private bool TryActivateStasisField(ModuleState module)
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null)
+        {
+            return false;
+        }
+
+        float capacitorCost = Mathf.Max(0f, module != null ? module.CapPerShot : 0f);
+        if (capacitorCost > 0f && !activePlayer.ConsumeCapacitor(capacitorCost))
+        {
+            LogMessage("Недостаточно энергии для стазис-поля", "warning");
+            return false;
+        }
+
+        Vector3 center = activePlayer.Transform.position;
+        if (TryResolveShipAbilityTarget(out Transform targetTransform) && targetTransform != null)
+        {
+            float distToTarget = Vector2.Distance(center, targetTransform.position);
+            if (distToTarget <= 14f)
+            {
+                center = targetTransform.position;
+            }
+        }
+
+        float radius = 8.5f;
+        float slowDuration = 4.5f;
+        float crushDamage = 55f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
+        int affectedCount = 0;
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy == null || !enemy.IsAlive() || enemy.Transform == null)
+            {
+                continue;
+            }
+
+            Vector2 offset = (Vector2)enemy.Transform.position - (Vector2)center;
+            if (offset.sqrMagnitude > radius * radius)
+            {
+                continue;
+            }
+
+            enemy.SlowTimer = Mathf.Max(enemy.SlowTimer, enemy.IsBoss ? slowDuration * 0.65f : slowDuration);
+            enemy.SlowMultiplier = Mathf.Min(enemy.SlowMultiplier, 0.32f);
+            enemy.Velocity *= 0.25f;
+            enemy.HitFlashTimer = Mathf.Max(enemy.HitFlashTimer, 0.2f);
+            ApplyAbilityDamageToEnemy(enemy, activePlayer.Transform.gameObject, crushDamage, -offset.normalized);
+            affectedCount++;
+        }
+
+        SpawnSkillPulse(center, radius, new Color(0.55f, 0.42f, 1f, 0.85f), 0.72f, null);
+        GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(center, new Color(0.58f, 0.46f, 1f, 0.85f), 1.2f, 10);
+        LogMessage($"Стазис-поле: замедлено целей {affectedCount}", "info");
+        return true;
+    }
+
+    private bool TryActivateHeavyRam(ModuleState module)
+    {
+        PlayerShip activePlayer = ResolveActivePlayer();
+        if (activePlayer == null || activePlayer.Transform == null)
+        {
+            return false;
+        }
+
+        float capacitorCost = Mathf.Max(0f, module != null ? module.CapPerShot : 0f);
+        if (capacitorCost > 0f && !activePlayer.ConsumeCapacitor(capacitorCost))
+        {
+            LogMessage("Недостаточно энергии для форсаж-тарана", "warning");
+            return false;
+        }
+
+        Vector2 startPos = activePlayer.Transform.position;
+        Vector2 dashDir = activePlayer.Transform.up;
+        float dashDistance = 6.2f;
+        if (TryResolveShipAbilityTarget(out Transform targetTransform) && targetTransform != null)
+        {
+            Vector2 toTarget = (Vector2)targetTransform.position - startPos;
+            if (toTarget.sqrMagnitude > 0.25f)
+            {
+                dashDir = toTarget.normalized;
+                dashDistance = Mathf.Clamp(toTarget.magnitude * 0.92f, 3.6f, 8.2f);
+            }
+        }
+
+        Vector2 endPos = startPos + dashDir * dashDistance;
+        activePlayer.Transform.position = new Vector3(endPos.x, endPos.y, activePlayer.Transform.position.z);
+        activePlayer.Transform.up = dashDir;
+        activePlayer.Velocity = dashDir * (activePlayer.Speed * 1.45f);
+        activePlayer.Shield = Mathf.Min(activePlayer.MaxShield, activePlayer.Shield + activePlayer.MaxShield * 0.12f);
+        PulseTeleportVisual(activePlayer);
+
+        float impactRadius = 5.4f;
+        float ramDamage = 135f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
+        int hitCount = 0;
+
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip enemy = enemies[i];
+            if (enemy == null || !enemy.IsAlive() || enemy.Transform == null)
+            {
+                continue;
+            }
+
+            Vector2 enemyPos = enemy.Transform.position;
+            float segDist = DistancePointToSegment(enemyPos, startPos, endPos);
+            float endDist = Vector2.Distance(enemyPos, endPos);
+            if (segDist > 2.4f && endDist > impactRadius)
+            {
+                continue;
+            }
+
+            Vector2 knockDir = (enemyPos - endPos).sqrMagnitude > 0.04f ? (enemyPos - endPos).normalized : dashDir;
+            enemy.Velocity += knockDir * (enemy.IsBoss ? 4.5f : 11.5f);
+            enemy.StunTimer = Mathf.Max(enemy.StunTimer, enemy.IsBoss ? 0.8f : 1.75f);
+            enemy.HitFlashTimer = Mathf.Max(enemy.HitFlashTimer, 0.25f);
+            ApplyAbilityDamageToEnemy(enemy, activePlayer.Transform.gameObject, ramDamage, knockDir);
+            hitCount++;
+        }
+
+        SpawnTeleportTrail(startPos, endPos);
+        SpawnSkillPulse(endPos, impactRadius, new Color(1f, 0.56f, 0.18f, 0.9f), 0.48f, null);
+        GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(endPos, new Color(1f, 0.58f, 0.2f, 0.95f), 1.45f, 14);
+        combatCameraController?.AddExplosionShake(dashDir, 0.65f);
+        LogMessage($"Форсаж-таран: протаранено целей {hitCount}", "info");
+        return true;
+    }
+
+    private void SpawnSkillPulse(Vector3 position, float radius, Color color, float duration, Transform followTransform)
+    {
+        if (worldRoot == null)
+        {
+            return;
+        }
+
+        GameObject pulseObject = new GameObject("ShipSkillPulseVfx");
+        pulseObject.transform.SetParent(worldRoot, true);
+        SectorScanPulseVfx pulse = pulseObject.AddComponent<SectorScanPulseVfx>();
+        pulse.Initialize(
+            position,
+            color,
+            duration,
+            Mathf.Max(2f, radius),
+            0.1f,
+            44,
+            scanPulseSprite,
+            followTransform);
+    }
+
+    private static void ApplyAbilityDamageToEnemy(EnemyShip enemy, GameObject source, float amount, Vector2 direction)
+    {
+        if (enemy == null || enemy.Transform == null || amount <= 0f)
+        {
+            return;
+        }
+
+        IDamageable damageable = enemy.Transform.GetComponentInParent<IDamageable>();
+        if (damageable == null)
+        {
+            damageable = enemy.Transform.GetComponentInChildren<IDamageable>();
+        }
+
+        if (damageable != null)
+        {
+            damageable.TakeDamage(new DamageInfo
+            {
+                Amount = amount,
+                SourceFaction = CombatFaction.Player,
+                Source = source,
+                HitPoint = enemy.Transform.position,
+                Direction = direction
+            });
+        }
+    }
+
+    private static float DistancePointToSegment(Vector2 point, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float lenSqr = ab.sqrMagnitude;
+        if (lenSqr <= 0.0001f)
+        {
+            return Vector2.Distance(point, a);
+        }
+
+        float t = Mathf.Clamp01(Vector2.Dot(point - a, ab) / lenSqr);
+        Vector2 proj = a + ab * t;
+        return Vector2.Distance(point, proj);
     }
 }

@@ -52,11 +52,11 @@ Shader "SpaceFrontier/VolumetricSprite2D"
 
     TEXTURE2D(_MainTex);
     SAMPLER(sampler_MainTex);
+    float4 _MainTex_TexelSize;
     TEXTURE2D(_BumpMap);
     SAMPLER(sampler_BumpMap);
 
     CBUFFER_START(UnityPerMaterial)
-        float4 _MainTex_TexelSize;
         half4  _Color;
         half   _UseBumpMap;
         half   _BumpStrength;
@@ -187,22 +187,22 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         half rim = pow(edgeMask, 0.74h) * max(rimKey, rimMirror * 0.85h) * _RimStrength;
 
         half baseLuma = dot(baseSample.rgb, half3(0.299h, 0.587h, 0.114h));
-        half selfEmissive = smoothstep(_SelfIllumThreshold, 1.0h, baseLuma) * 0.26h;
+        half selfEmissive = smoothstep(_SelfIllumThreshold, 1.0h, baseLuma) * 0.14h;
 
         half3 litFactor = _AmbientColor.rgb
             + _KeyColor.rgb * keyTerm
-            + _TopLightColor.rgb * (mirrorTerm * 0.62h)
+            + _TopLightColor.rgb * (mirrorTerm * 0.58h)
             + _FillColor.rgb * (fillTerm * 0.36h);
         half maxLit = max(litFactor.r, max(litFactor.g, litFactor.b));
-        if (maxLit > 1.32h)
+        if (maxLit > 1.24h)
         {
-            litFactor *= (1.32h + (maxLit - 1.32h) * 0.24h) / maxLit;
+            litFactor *= (1.24h + (maxLit - 1.24h) * 0.22h) / maxLit;
         }
 
         half3 finalRgb = col.rgb * litFactor * _BrightnessBoost
             + col.rgb * selfEmissive
-            + _KeyColor.rgb * (specKey * (0.34h + baseLuma * 0.62h))
-            + _TopLightColor.rgb * (specMirror * (0.28h + baseLuma * 0.52h))
+            + _KeyColor.rgb * (specKey * (0.30h + baseLuma * 0.55h))
+            + _TopLightColor.rgb * (specMirror * (0.26h + baseLuma * 0.48h))
             + _RimColor.rgb * rim;
 
         if (_DistanceHaze > 0.001h)
@@ -211,7 +211,7 @@ Shader "SpaceFrontier/VolumetricSprite2D"
             finalRgb = lerp(finalRgb, _DistanceHazeColor.rgb, hazeMask);
         }
 
-        finalRgb = min(finalRgb, half3(1.26h, 1.26h, 1.26h));
+        finalRgb = min(finalRgb, half3(1.14h, 1.14h, 1.14h));
 
         half colorBoost = max(input.color.r, max(input.color.g, input.color.b));
         finalRgb = lerp(finalRgb, col.rgb * 1.12h, saturate(colorBoost - 1.0h));

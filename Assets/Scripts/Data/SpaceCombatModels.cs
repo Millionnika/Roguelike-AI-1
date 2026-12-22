@@ -105,6 +105,12 @@ internal sealed class EnemyShip
     public float SectorMovementMultiplier = 1f;
     public float HitFlashTimer;
     public float AttackFlashTimer;
+    public float StunTimer;
+    public float SlowTimer;
+    public float SlowMultiplier = 1f;
+    public float AfterburnerRetreatTimer;
+    public float BurnoutSlowTimer;
+    public bool HasTriggeredLowHpAfterburner;
     public bool Retreating;
     public bool PatrolUntilAggro;
     public bool AggroTriggered;
@@ -164,6 +170,7 @@ internal sealed class ModuleState
     public float EffectDuration;
     public float EffectRemaining;
     public WeaponDataSO WeaponData;
+    public ModuleDataSO SourceModuleData;
     public ShipAbilityType ShipAbility;
     public Sprite Icon;
 

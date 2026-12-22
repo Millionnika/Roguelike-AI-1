@@ -9,10 +9,10 @@ public sealed class PlayerShipController : MonoBehaviour
 
     [Header("Player Dodge")]
     [SerializeField] private bool playerProjectileDodgeEnabled = true;
-    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.5f;
-    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.2f;
-    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.6f;
-    [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.45f;
+    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.15f;
+    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.25f;
+    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.65f;
+    [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.85f;
     [SerializeField, Min(0.05f)] private float playerDodgeDuration = 0.62f;
     [SerializeField, Min(0f)] private float playerDodgePhysicalDistance = 1.45f;
     [SerializeField, Min(0f)] private float playerDodgeVisualDistance = 0f;
@@ -832,12 +832,20 @@ public sealed class PlayerShipController : MonoBehaviour
         SpriteRenderer[] allRenderers = playerVisualInstance.GetComponentsInChildren<SpriteRenderer>(true);
         for (int i = 0; i < allRenderers.Length; i++)
         {
-            if (allRenderers[i] != null && allRenderers[i].sortingOrder < 10)
+            SpriteRenderer sr = allRenderers[i];
+            if (sr == null) continue;
+            string lower = sr.name.ToLowerInvariant();
+            if (lower.Contains("booster") || lower.Contains("flame") || lower.Contains("thruster") || lower.Contains("engine"))
             {
-                allRenderers[i].sortingOrder = 10;
+                // Keep engine flames strictly behind the hull body (order 10)
+                sr.sortingOrder = 6;
+            }
+            else if (sr.sortingOrder < 10)
+            {
+                sr.sortingOrder = 10;
             }
         }
-        if (thruster != null) thruster.sortingOrder = 9;
+        if (thruster != null) thruster.sortingOrder = 6;
         if (aura != null) aura.sortingOrder = 12;
         player.VisualRoot = playerVisualInstance.transform;
         player.BodyRenderer = body;
@@ -1155,6 +1163,7 @@ public sealed class PlayerShipController : MonoBehaviour
                 visualRenderers[r].sortingOrder = 11;
             }
         }
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(visual, VolumetricSpritePreset.Ship);
     }
 
     private static Transform GetWeaponMountTransform(Transform muzzleTransform)

@@ -26,6 +26,8 @@ MonoBehaviour:
   rotationSpeed: 8.5
   drag: 1.6
   enemyBehaviorPreset: 2
+  forceDirectAttack: 0
+  isBoss: 0
   enemyPreferredDistance: 0
   enemyPreferredDistanceFromRange: 0.82
   enemyPreferredDistanceVariance: 0.55
@@ -44,9 +46,9 @@ MonoBehaviour:
   capacitorRechargeRate: 0.9
   scoreReward: 40
   scrapDropAmount: 0
-  projectileDodgeChance: 0.15
+  projectileDodgeChance: 0.1
   projectileDodgeCapacitorCost: 45
-  projectileDodgeCooldown: 0.8
+  projectileDodgeCooldown: 1
   weaponSlotCount: 2
   moduleSlotCount: 4
   damageMultiplier: 1
@@ -65,6 +67,7 @@ MonoBehaviour:
   companionDroneEnabled: 1
   companionDronePrefab: {fileID: 2028250468480151051, guid: b69d37921dd91c04e9db423b2b67cf6d, type: 3}
   startingDroneCount: 1
+  maxDroneSlots: 2
   spawnSupportCorvette: 0
   shipAbility: 0
   shipAbilityDisplayName: Ability
@@ -91,3 +94,5 @@ MonoBehaviour:
   accentColor: {r: 0.28, g: 0.6, b: 0.94, a: 1}
   auraColor: {r: 0.38, g: 0.76, b: 1, a: 0.72}
   shipIcon: {fileID: -1025847066175078499, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  hullSpriteOverride: {fileID: 0}
+  hullVisualScale: 1

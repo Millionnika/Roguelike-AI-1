@@ -554,6 +554,8 @@ public void BindModuleSlots(RectTransform panelRect)
 
             ModuleState module = i == 5 ? GetSkillModule() : GetActivationModuleForSlot(i);
 
+            if (slotImage != null) slotImage.raycastTarget = true;
+
             if (module != null)
             {
                 module.SlotImage = slotImage;
@@ -578,6 +580,7 @@ public void BindModuleSlots(RectTransform panelRect)
                     module.SlotTitle.gameObject.SetActive(false);
                 }
 
+                EnsureHudModuleTooltip(out GameObject tooltipPanel, out TMP_Text tipTitle, out TMP_Text tipStats);
                 TMP_Text hoverTarget = sharedHoverLabel != null ? sharedHoverLabel : module.SlotTitle;
                 string hoverText = module.Name;
                 if (module.Type == ModuleType.ShipAbility && module.ShipAbility == ShipAbilityType.TeleportBehindTarget && targetRequiredHoverLabel != null)
@@ -586,7 +589,16 @@ public void BindModuleSlots(RectTransform panelRect)
                     hoverText = "Требует цель";
                 }
 
-                hoverLabel.Bind(hoverTarget, hoverText);
+                ModuleState capturedModule = module;
+                hoverLabel.BindContextTooltip(
+                    hoverTarget,
+                    hoverText,
+                    tooltipPanel,
+                    tipTitle,
+                    tipStats,
+                    slotTransform as RectTransform,
+                    () => FormatModuleTooltipTitle(capturedModule),
+                    () => FormatModuleTooltipStats(capturedModule));
                 updateModuleVisual?.Invoke(module);
             }
             else
@@ -643,6 +655,164 @@ public void BindModuleSlots(RectTransform panelRect)
 
         return labelText;
     }
+    private GameObject hudTooltipPanel;
+    private TMP_Text hudTooltipTitle;
+    private TMP_Text hudTooltipStats;
+
+    private void EnsureHudModuleTooltip(out GameObject panel, out TMP_Text title, out TMP_Text stats)
+    {
+        if (hudTooltipPanel != null)
+        {
+            panel = hudTooltipPanel;
+            title = hudTooltipTitle;
+            stats = hudTooltipStats;
+            return;
+        }
+
+        Transform parent = modulePanelRect != null && modulePanelRect.parent != null ? modulePanelRect.parent : modulePanelRect;
+        if (parent == null)
+        {
+            panel = null;
+            title = null;
+            stats = null;
+            return;
+        }
+
+        GameObject go = new GameObject("ModuleHudContextTooltip", typeof(RectTransform), typeof(Image), typeof(Outline));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.sizeDelta = new Vector2(236f, 114f);
+
+        Image bg = go.GetComponent<Image>();
+        bg.sprite = MenuTheme.GetOrCreateSquareSprite();
+        bg.color = new Color(0.03f, 0.06f, 0.11f, 0.96f);
+        bg.raycastTarget = false;
+
+        Outline outline = go.GetComponent<Outline>();
+        outline.effectColor = MenuTheme.AccentFrameOutline;
+        outline.effectDistance = new Vector2(1.4f, -1.4f);
+
+        GameObject titleGo = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI));
+        titleGo.transform.SetParent(go.transform, false);
+        RectTransform trt = titleGo.GetComponent<RectTransform>();
+        trt.anchorMin = new Vector2(0f, 1f);
+        trt.anchorMax = new Vector2(1f, 1f);
+        trt.pivot = new Vector2(0.5f, 1f);
+        trt.anchoredPosition = new Vector2(0f, -6f);
+        trt.sizeDelta = new Vector2(-16f, 22f);
+        TMP_Text t = titleGo.GetComponent<TMP_Text>();
+        t.fontSize = 13f;
+        t.fontStyle = FontStyles.Bold;
+        t.color = MenuTheme.TitleColor;
+        t.alignment = TextAlignmentOptions.TopLeft;
+        t.raycastTarget = false;
+
+        GameObject statsGo = new GameObject("Stats", typeof(RectTransform), typeof(TextMeshProUGUI));
+        statsGo.transform.SetParent(go.transform, false);
+        RectTransform srt = statsGo.GetComponent<RectTransform>();
+        srt.anchorMin = Vector2.zero;
+        srt.anchorMax = Vector2.one;
+        srt.offsetMin = new Vector2(8f, 6f);
+        srt.offsetMax = new Vector2(-8f, -28f);
+        TMP_Text st = statsGo.GetComponent<TMP_Text>();
+        st.fontSize = 11f;
+        st.color = MenuTheme.BodyTextColor;
+        st.alignment = TextAlignmentOptions.TopLeft;
+        st.raycastTarget = false;
+
+        go.SetActive(false);
+        hudTooltipPanel = go;
+        hudTooltipTitle = t;
+        hudTooltipStats = st;
+        panel = go;
+        title = t;
+        stats = st;
+    }
+
+    private static string FormatModuleTooltipTitle(ModuleState module)
+    {
+        if (module == null || module.Type == ModuleType.Empty) return string.Empty;
+        string name = SpaceCombatLocalizationService.TranslateDisplayName(module.Name, GameSettingsService.IsRussian);
+        return string.IsNullOrWhiteSpace(module.KeyLabel) ? name : $"[{module.KeyLabel}] {name}";
+    }
+
+    private static string FormatModuleTooltipStats(ModuleState module)
+    {
+        if (module == null || module.Type == ModuleType.Empty) return string.Empty;
+        bool isRu = GameSettingsService.IsRussian;
+        System.Text.StringBuilder sb = new System.Text.StringBuilder(160);
+
+        switch (module.Type)
+        {
+            case ModuleType.Weapon:
+                sb.AppendLine(isRu ? $"Режим атаки: {(module.Active ? "ВКЛ" : "ВЫКЛ")}" : $"Weapon Fire: {(module.Active ? "ON" : "OFF")}");
+                if (module.Damage > 0f) sb.AppendLine(isRu ? $"Базовый урон: {module.Damage:0.#}" : $"Base Damage: {module.Damage:0.#}");
+                if (module.RateOfFire > 0f) sb.AppendLine(isRu ? $"Интервал: {module.RateOfFire:0.##} с" : $"Interval: {module.RateOfFire:0.##}s");
+                if (module.CapPerShot > 0f) sb.AppendLine(isRu ? $"Энергия: {module.CapPerShot:0}" : $"Capacitor: {module.CapPerShot:0}");
+                break;
+
+            case ModuleType.ShieldRep:
+                sb.AppendLine(isRu ? $"+{module.RepairPerSecond:0} прочности щита" : $"+{module.RepairPerSecond:0} Shield");
+                sb.AppendLine(isRu ? $"Перезарядка: {module.CooldownDuration:0.#} с  |  Заряд: {module.CapPerShot:0}" : $"Cooldown: {module.CooldownDuration:0.#}s  |  Cap: {module.CapPerShot:0}");
+                break;
+
+            case ModuleType.ArmorRep:
+                sb.AppendLine(isRu ? $"+{module.RepairPerSecond:0} ремонта брони" : $"+{module.RepairPerSecond:0} Armor");
+                sb.AppendLine(isRu ? $"Перезарядка: {module.CooldownDuration:0.#} с  |  Заряд: {module.CapPerShot:0}" : $"Cooldown: {module.CooldownDuration:0.#}s  |  Cap: {module.CapPerShot:0}");
+                break;
+
+            case ModuleType.Afterburner:
+                sb.AppendLine(isRu ? $"Скорость: x{module.SpeedBonus:0.00} на {module.EffectDuration:0.#} с" : $"Speed: x{module.SpeedBonus:0.00} for {module.EffectDuration:0.#}s");
+                sb.AppendLine(isRu ? $"Перезарядка: {module.CooldownDuration:0.#} с  |  Заряд: {module.CapPerShot:0}" : $"Cooldown: {module.CooldownDuration:0.#}s  |  Cap: {module.CapPerShot:0}");
+                break;
+
+            case ModuleType.Reactor:
+                sb.AppendLine(isRu ? $"+{module.CapPerSecond:0} к импульсу реактора" : $"+{module.CapPerSecond:0} Capacitor Pulse");
+                break;
+
+            case ModuleType.ShipAbility:
+                sb.AppendLine(GetShipAbilityTooltipSummary(module.ShipAbility, isRu));
+                sb.AppendLine(isRu ? $"Перезарядка: {module.CooldownDuration:0.#} с  |  Заряд: {module.CapPerShot:0}" : $"Cooldown: {module.CooldownDuration:0.#}s  |  Cap: {module.CapPerShot:0}");
+                break;
+        }
+
+        if (module.SourceModuleData != null)
+        {
+            ModuleDataSO d = module.SourceModuleData;
+            if (d.shieldFlatBonus > 0f) sb.AppendLine(isRu ? $"Пассивно: +{d.shieldFlatBonus:0} щита" : $"Passive: +{d.shieldFlatBonus:0} Shield");
+            if (d.armorFlatBonus > 0f) sb.AppendLine(isRu ? $"Пассивно: +{d.armorFlatBonus:0} брони" : $"Passive: +{d.armorFlatBonus:0} Armor");
+            if (d.hullFlatBonus > 0f) sb.AppendLine(isRu ? $"Пассивно: +{d.hullFlatBonus:0} корпуса" : $"Passive: +{d.hullFlatBonus:0} Hull");
+            if (d.capacitorFlatBonus > 0f) sb.AppendLine(isRu ? $"Пассивно: +{d.capacitorFlatBonus:0} энергии" : $"Passive: +{d.capacitorFlatBonus:0} Cap");
+            if (d.speedFlatBonus > 0f) sb.AppendLine(isRu ? $"Пассивно: +{d.speedFlatBonus:0.#} скорости" : $"Passive: +{d.speedFlatBonus:0.#} Speed");
+        }
+
+        if (module.CooldownRemaining > 0.05f)
+        {
+            sb.AppendLine(isRu ? $"Осталось КД: {module.CooldownRemaining:0.0} с" : $"CD Left: {module.CooldownRemaining:0.0}s");
+        }
+        return sb.ToString().TrimEnd();
+    }
+
+    private static string GetShipAbilityTooltipSummary(ShipAbilityType ability, bool isRu)
+    {
+        switch (ability)
+        {
+            case ShipAbilityType.TeleportBehindTarget:
+                return isRu ? "Мгновенный варп за спину цели" : "Instant warp behind target";
+            case ShipAbilityType.RepairAura:
+                return isRu ? "Импульс ремонта щита, брони и корпуса" : "Shield, armor & hull repair pulse";
+            case ShipAbilityType.EmpPulse:
+                return isRu ? "ЭМИ-удар: сжигает щиты и оглушает врагов (2.6 с)" : "EMP blast: strips shields & stuns enemies (2.6s)";
+            case ShipAbilityType.StasisField:
+                return isRu ? "Стазис-поле: -65% скорости врагов и огня (4.5 с)" : "Stasis field: -65% enemy speed & fire rate (4.5s)";
+            case ShipAbilityType.HeavyRam:
+                return isRu ? "Таран: рывок вперёд с уроном, отбросом и станом" : "Heavy Ram: forward surge dealing impact & stun";
+            default:
+                return string.Empty;
+        }
+    }
+
 private static Image EnsureCooldownOverlay(Transform slotTransform)
     {
         Transform existing = slotTransform != null ? slotTransform.Find("CooldownOverlay") : null;
@@ -657,18 +827,18 @@ private static Image EnsureCooldownOverlay(Transform slotTransform)
             overlayRect.offsetMin = Vector2.zero;
             overlayRect.offsetMax = Vector2.zero;
             overlay = overlayObject.GetComponent<Image>();
-            overlay.color = new Color(0f, 0f, 0f, 0.58f);
-            overlay.fillCenter = true;
-            overlay.type = Image.Type.Filled;
-            overlay.fillMethod = Image.FillMethod.Radial360;
-            overlay.fillOrigin = 2;
-            overlay.fillClockwise = false;
         }
 
         if (overlay != null)
         {
+            overlay.sprite = MenuTheme.GetOrCreateSquareSprite(overlay.sprite);
+            overlay.color = new Color(0.28f, 0.30f, 0.34f, 0.65f);
+            overlay.fillCenter = true;
+            overlay.type = Image.Type.Filled;
+            overlay.fillMethod = Image.FillMethod.Vertical;
+            overlay.fillOrigin = (int)Image.OriginVertical.Bottom;
             overlay.raycastTarget = false;
-            overlay.transform.SetAsLastSibling();
+            overlay.transform.SetAsFirstSibling();
         }
 
         return overlay;
@@ -812,6 +982,7 @@ private static ModuleState CreateModuleFromData(ModuleDataSO moduleData, int key
         module.Name = string.IsNullOrWhiteSpace(moduleData.displayName) ? module.Name : moduleData.displayName;
         module.KeyLabel = keyIndex.ToString();
         module.Icon = moduleData.icon;
+        module.SourceModuleData = moduleData;
         return module;
     }
 

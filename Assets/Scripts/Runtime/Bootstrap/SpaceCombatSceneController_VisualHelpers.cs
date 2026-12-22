@@ -66,6 +66,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         visual.transform.localRotation = weapon.visualPrefab.transform.localRotation;
         visual.transform.localScale = Vector3.one;
         WeaponMountPoseUtility.ApplySharedPose(weapon, muzzleTransform, visual.transform);
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(visual, VolumetricSpritePreset.Ship);
     }
 
     private static Transform GetWeaponMountTransform(Transform muzzleTransform)

@@ -45,9 +45,9 @@ MonoBehaviour:
   capacitorRechargeRate: 1.15
   scoreReward: 1200
   scrapDropAmount: 8
-  projectileDodgeChance: 0.1
+  projectileDodgeChance: 0.05
   projectileDodgeCapacitorCost: 80
-  projectileDodgeCooldown: 1.2
+  projectileDodgeCooldown: 1.4
   weaponSlotCount: 18
   moduleSlotCount: 3
   damageMultiplier: 1.35

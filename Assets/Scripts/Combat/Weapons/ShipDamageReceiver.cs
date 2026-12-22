@@ -6,10 +6,10 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
     private const bool EnableWeaponDebugLogs = false;
     [Header("Player Dodge")]
     [SerializeField] private bool playerProjectileDodgeEnabled = true;
-    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.5f;
-    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.2f;
-    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.6f;
-    [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.45f;
+    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.15f;
+    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.25f;
+    [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.65f;
+    [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.85f;
     [SerializeField, Min(0f)] private float playerProjectileDodgeCapacitorCost = 45f;
     private CombatFaction faction = CombatFaction.Neutral;
     private Func<ShipDurabilityState> readState;

@@ -26,6 +26,8 @@ MonoBehaviour:
   rotationSpeed: 11.5
   drag: 1.6
   enemyBehaviorPreset: 0
+  forceDirectAttack: 0
+  isBoss: 0
   enemyPreferredDistance: 1.35
   enemyPreferredDistanceFromRange: 0.58
   enemyPreferredDistanceVariance: 0.18
@@ -61,6 +63,7 @@ MonoBehaviour:
   companionDroneEnabled: 1
   companionDronePrefab: {fileID: 2028250468480151051, guid: b69d37921dd91c04e9db423b2b67cf6d, type: 3}
   startingDroneCount: 1
+  maxDroneSlots: 2
   spawnSupportCorvette: 0
   shipAbility: 0
   shipAbilityDisplayName: Ability
@@ -87,3 +90,5 @@ MonoBehaviour:
   accentColor: {r: 0.28, g: 0.6, b: 0.94, a: 1}
   auraColor: {r: 0.38, g: 0.76, b: 1, a: 0.72}
   shipIcon: {fileID: 6693715957964596480, guid: 8298e682b0f1e304fa1df152fb329dbe, type: 3}
+  hullSpriteOverride: {fileID: 0}
+  hullVisualScale: 1

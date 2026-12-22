@@ -30,6 +30,8 @@ MonoBehaviour:
   rotationSpeed: 7.6
   drag: 1.48
   enemyBehaviorPreset: 2
+  forceDirectAttack: 0
+  isBoss: 0
   enemyPreferredDistance: 0
   enemyPreferredDistanceFromRange: 0.82
   enemyPreferredDistanceVariance: 0.55
@@ -48,9 +50,9 @@ MonoBehaviour:
   capacitorRechargeRate: 1
   scoreReward: 40
   scrapDropAmount: 0
-  projectileDodgeChance: 0.35
+  projectileDodgeChance: 0.12
   projectileDodgeCapacitorCost: 35
-  projectileDodgeCooldown: 0.55
+  projectileDodgeCooldown: 0.95
   weaponSlotCount: 1
   moduleSlotCount: 5
   damageMultiplier: 1
@@ -72,9 +74,9 @@ MonoBehaviour:
   maxDroneSlots: 4
   spawnSupportCorvette: 1
   shipAbility: 2
-  shipAbilityDisplayName: Aura
-  shipAbilityCooldown: 5
-  shipAbilityCapacitorCost: 0
+  shipAbilityDisplayName: "\u0410\u0443\u0440\u0430 \u0440\u0435\u043C\u043E\u043D\u0442\u0430"
+  shipAbilityCooldown: 7.5
+  shipAbilityCapacitorCost: 50
   shipAbilityRangeFactor: 1
   shipAbilitySafetyOffset: 0
   repairAuraShieldFraction: 0.025

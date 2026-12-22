@@ -2020,11 +2020,11 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
                 if (!player.HasPrevHeading) { player.PrevHeadingDeg = curHeading; player.HasPrevHeading = true; }
                 float turnRateDeg = Mathf.DeltaAngle(player.PrevHeadingDeg, curHeading) / dtVis;
                 player.PrevHeadingDeg = curHeading;
-                float targetBank = sectorWarping ? 0f : Mathf.Clamp(-turnRateDeg * 0.14f, -22f, 22f);
+                float targetBank = sectorWarping ? 0f : Mathf.Clamp(-turnRateDeg * 0.10f, -12f, 12f);
                 player.BankRollDeg = Mathf.Lerp(player.BankRollDeg, targetBank, Mathf.Clamp01(dtVis * 6.5f));
             }
-            float playerSway = sectorWarping ? 0f : Mathf.Sin(Time.time * 2.6f) * 2.0f * speed01;
-            float pitchDip = sectorWarping ? 0f : speed01 * -5.5f;
+            float playerSway = sectorWarping ? 0f : Mathf.Sin(Time.time * 2.6f) * 1.6f * speed01;
+            float pitchDip = sectorWarping ? 0f : speed01 * -3.0f;
             player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(pitchDip, player.BankRollDeg, playerSway);
             EnsureHullDepthShadow(player.BodyRenderer);
 
@@ -2070,7 +2070,17 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
             if (enemy.BodyRenderer != null)
             {
                 float flash = Mathf.Max(enemy.HitFlashTimer, enemy.AttackFlashTimer * 0.4f);
-                enemy.BodyRenderer.color = Color.Lerp(enemy.BaseBodyColor, new Color(1f, 0.25f, 0.25f, 1f), flash);
+                Color baseC = enemy.BaseBodyColor;
+                if (enemy.StunTimer > 0f)
+                {
+                    float empPulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 18f);
+                    baseC = Color.Lerp(baseC, new Color(0.35f, 0.90f, 1.0f, 1f), empPulse * 0.65f);
+                }
+                else if (enemy.SlowTimer > 0f)
+                {
+                    baseC = Color.Lerp(baseC, new Color(0.55f, 0.62f, 1.0f, 1f), 0.42f);
+                }
+                enemy.BodyRenderer.color = Color.Lerp(baseC, new Color(1f, 0.25f, 0.25f, 1f), flash);
                 float dtVis = Mathf.Max(0.0001f, Time.deltaTime);
                 if (enemy.Transform != null)
                 {
@@ -2087,12 +2097,16 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
 
             if (enemy.ThrusterRenderer != null)
             {
-                float pulse = 0.4f + Mathf.Sin(Time.time * 8f + i) * 0.15f + enemy.AttackFlashTimer * 0.35f;
-                enemy.ThrusterRenderer.color = new Color(1f, 0.36f, 0.22f, Mathf.Clamp01(pulse));
+                float thrustMul = enemy.StunTimer > 0f ? 0.05f : (enemy.BurnoutSlowTimer > 0f ? 0.12f : (enemy.AfterburnerRetreatTimer > 0f ? 1.35f : 1f));
+                float pulse = (0.4f + Mathf.Sin(Time.time * 8f + i) * 0.15f + enemy.AttackFlashTimer * 0.35f) * thrustMul;
+                enemy.ThrusterRenderer.color = enemy.AfterburnerRetreatTimer > 0f
+                    ? new Color(1f, 0.72f, 0.28f, Mathf.Clamp01(pulse))
+                    : new Color(1f, 0.36f, 0.22f, Mathf.Clamp01(pulse));
             }
             if (enemy.ThrusterEffect != null)
             {
-                enemy.ThrusterEffect.SetIntensity(0.55f + enemy.AttackFlashTimer * 0.35f);
+                float effectInt = enemy.StunTimer > 0f ? 0f : (enemy.BurnoutSlowTimer > 0f ? 0.08f : (enemy.AfterburnerRetreatTimer > 0f ? 1.0f : 0.55f + enemy.AttackFlashTimer * 0.35f));
+                enemy.ThrusterEffect.SetIntensity(effectInt);
             }
         }
 
@@ -2114,25 +2128,32 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
             GameObject shadowGo = new GameObject("HullDepthShadow");
             shadowGo.transform.SetParent(body.transform, false);
             shadowGo.transform.localRotation = Quaternion.identity;
-            shadowGo.transform.localScale = new Vector3(1.03f, 1.03f, 1f);
+            shadowGo.transform.localScale = new Vector3(1.02f, 1.02f, 1f);
             shadowSr = shadowGo.AddComponent<SpriteRenderer>();
             shadowSr.sprite = body.sprite;
             shadowSr.sortingLayerID = body.sortingLayerID;
-            shadowSr.sortingOrder = body.sortingOrder - 2;
-            shadowSr.color = new Color(0.01f, 0.02f, 0.04f, 0.34f);
+            shadowSr.sortingOrder = Mathf.Max(0, body.sortingOrder - 5);
+            shadowSr.color = new Color(0.01f, 0.02f, 0.04f, 0.17f);
+            Shader unlitSh = Shader.Find("Sprites/Default");
+            if (unlitSh != null)
+            {
+                shadowSr.sharedMaterial = new Material(unlitSh) { hideFlags = HideFlags.HideAndDontSave };
+            }
             existing = shadowGo.transform;
         }
         else
         {
             shadowSr = existing.GetComponent<SpriteRenderer>();
-            if (shadowSr != null && shadowSr.sprite != body.sprite)
+            if (shadowSr != null)
             {
-                shadowSr.sprite = body.sprite;
+                if (shadowSr.sprite != body.sprite) shadowSr.sprite = body.sprite;
+                shadowSr.sortingOrder = Mathf.Max(0, body.sortingOrder - 5);
+                shadowSr.color = new Color(0.01f, 0.02f, 0.04f, 0.17f);
             }
         }
 
-        // Keep drop shadow consistently cast to world bottom-right (+X, -Y) regardless of ship heading
-        Vector3 worldShadowPos = body.transform.position + new Vector3(0.16f, -0.16f, 0f);
+        // Keep drop shadow subtle, beneath hull/thrusters/shields, and consistently bottom-right (+X, -Y)
+        Vector3 worldShadowPos = body.transform.position + new Vector3(0.11f, -0.11f, 0f);
         existing.position = worldShadowPos;
     }
 

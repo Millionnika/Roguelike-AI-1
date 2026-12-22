@@ -361,12 +361,13 @@ public sealed class CombatHudPresenter : MonoBehaviour
         int cooldownSeconds = onCooldown ? Mathf.CeilToInt(module.CooldownRemaining) : -1;
         float duration = Mathf.Max(0.01f, module.CooldownDuration);
         float cooldownFill = onCooldown ? Mathf.Clamp01(module.CooldownRemaining / duration) : 0f;
+        float readyProgress = onCooldown ? Mathf.Clamp01(1f - cooldownFill) : 1f;
 
         bool needsRefresh = module.LastVisualActive != module.Active ||
                             module.LastVisualOnCooldown != onCooldown ||
                             module.LastVisualShowArmedState != showArmedState ||
                             module.LastVisualCooldownSeconds != cooldownSeconds ||
-                            Mathf.Abs(module.LastVisualCooldownFill - cooldownFill) > 0.035f ||
+                            Mathf.Abs(module.LastVisualCooldownFill - cooldownFill) > 0.02f ||
                             !string.Equals(module.LastVisualName, module.Name, System.StringComparison.Ordinal) ||
                             module.LastVisualIcon != module.Icon;
 
@@ -383,17 +384,20 @@ public sealed class CombatHudPresenter : MonoBehaviour
         module.LastVisualCooldownSeconds = cooldownSeconds;
         module.LastVisualCooldownFill = cooldownFill;
 
+        // From faint dim gray at start of cooldown to bright luminous emerald when charged/ready
         module.SlotImage.color = onCooldown
-            ? new Color(0.18f, 0.12f, 0.08f, 0.96f)
+            ? Color.Lerp(new Color(0.08f, 0.09f, 0.11f, 0.96f), new Color(0.11f, 0.24f, 0.20f, 0.98f), readyProgress)
             : showArmedState
                 ? new Color(0.08f, 0.42f, 0.28f, 1f)
-                : new Color(0.05f, 0.1f, 0.14f, 0.96f);
+                : new Color(0.06f, 0.12f, 0.17f, 0.96f);
         Outline slotOutline = module.SlotImage.GetComponent<Outline>();
         if (slotOutline != null)
         {
-            slotOutline.effectColor = module.Active
-                ? new Color(0.12f, 0.92f, 0.42f, 1f)
-                : new Color(0.86f, 0.22f, 0.22f, 1f);
+            slotOutline.effectColor = onCooldown
+                ? Color.Lerp(new Color(0.32f, 0.35f, 0.40f, 0.95f), new Color(0.24f, 0.88f, 0.56f, 1f), readyProgress)
+                : (module.Active
+                    ? new Color(0.16f, 0.94f, 0.48f, 1f)
+                    : new Color(0.86f, 0.22f, 0.22f, 1f));
         }
 
         if (module.SlotTitle != null)
@@ -401,30 +405,49 @@ public sealed class CombatHudPresenter : MonoBehaviour
             module.SlotTitle.text = module.Name;
         }
 
+        if (module.CooldownOverlay != null)
+        {
+            module.CooldownOverlay.gameObject.SetActive(onCooldown);
+            if (onCooldown)
+            {
+                module.CooldownOverlay.sprite = MenuTheme.GetOrCreateSquareSprite(module.CooldownOverlay.sprite);
+                module.CooldownOverlay.type = Image.Type.Filled;
+                module.CooldownOverlay.fillMethod = Image.FillMethod.Vertical;
+                module.CooldownOverlay.fillOrigin = (int)Image.OriginVertical.Bottom;
+                module.CooldownOverlay.fillAmount = readyProgress;
+                module.CooldownOverlay.color = Color.Lerp(
+                    new Color(0.28f, 0.30f, 0.34f, 0.65f),
+                    new Color(0.18f, 0.86f, 0.56f, 0.82f),
+                    readyProgress);
+            }
+            module.CooldownOverlay.raycastTarget = false;
+            module.CooldownOverlay.transform.SetAsFirstSibling();
+        }
+
         if (module.SlotIcon != null)
         {
             Sprite resolvedIcon = module.Icon != null ? module.Icon : (isAttackToggle ? GetOrCreateAutoAttackSprite() : null);
             module.SlotIcon.sprite = resolvedIcon;
             module.SlotIcon.enabled = resolvedIcon != null;
-            module.SlotIcon.color = resolvedIcon != null
-                ? (module.Icon != null ? Color.white : (module.Active ? new Color(0.55f, 1f, 0.72f, 1f) : new Color(1f, 0.45f, 0.45f, 0.92f)))
-                : new Color(1f, 1f, 1f, 0f);
-            module.SlotIcon.raycastTarget = false;
-            if (module.SlotIcon.transform.parent != null && module.SlotIcon.transform.GetSiblingIndex() != 0)
+            if (resolvedIcon != null)
             {
-                module.SlotIcon.transform.SetAsFirstSibling();
+                Color readyCol = module.Icon != null
+                    ? Color.white
+                    : (module.Active ? new Color(0.55f, 1f, 0.72f, 1f) : new Color(1f, 0.45f, 0.45f, 0.92f));
+                Color dimGrayCol = new Color(0.42f, 0.44f, 0.48f, 0.74f);
+                module.SlotIcon.color = onCooldown
+                    ? Color.Lerp(dimGrayCol, readyCol, readyProgress * 0.82f)
+                    : readyCol;
             }
-        }
-
-        if (module.CooldownOverlay != null)
-        {
-            module.CooldownOverlay.gameObject.SetActive(onCooldown);
-            module.CooldownOverlay.fillAmount = cooldownFill;
-            module.CooldownOverlay.raycastTarget = false;
-            Transform overlayTransform = module.CooldownOverlay.transform;
-            if (overlayTransform.parent != null && overlayTransform.GetSiblingIndex() != overlayTransform.parent.childCount - 1)
+            else
             {
-                overlayTransform.SetAsLastSibling();
+                module.SlotIcon.color = new Color(1f, 1f, 1f, 0f);
+            }
+            module.SlotIcon.raycastTarget = false;
+            if (module.SlotIcon.transform.parent != null)
+            {
+                int targetIdx = module.CooldownOverlay != null ? 1 : 0;
+                module.SlotIcon.transform.SetSiblingIndex(Mathf.Min(targetIdx, module.SlotIcon.transform.parent.childCount - 1));
             }
         }
 
