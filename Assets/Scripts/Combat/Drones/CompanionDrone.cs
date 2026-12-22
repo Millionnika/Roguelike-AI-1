@@ -401,6 +401,26 @@ public sealed class CompanionDrone : MonoBehaviour
             Direction = dir
         };
         damageable.TakeDamage(info);
+        SpawnHitscanTracer(origin, target.position);
+    }
+
+    private void SpawnHitscanTracer(Vector3 start, Vector3 end)
+    {
+        start.z = 0f;
+        end.z = 0f;
+        GameObject tracerGo = new GameObject("DroneTracer");
+        LineRenderer lr = tracerGo.AddComponent<LineRenderer>();
+        lr.positionCount = 2;
+        lr.SetPosition(0, start);
+        lr.SetPosition(1, end);
+        lr.useWorldSpace = true;
+        lr.startWidth = 0.08f;
+        lr.endWidth = 0.04f;
+        lr.sortingOrder = 15;
+        lr.material = new Material(Shader.Find("Sprites/Default"));
+        lr.startColor = new Color(0.75f, 0.96f, 1f, 0.95f);
+        lr.endColor = new Color(0.25f, 0.85f, 1f, 0.6f);
+        Destroy(tracerGo, 0.12f);
     }
 
     private void SpawnProjectile(WeaponInstance weapon, Transform target)

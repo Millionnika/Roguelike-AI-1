@@ -1,3 +1,11 @@
+## Видимый лазерный трассер для hitscan-выстрелов дронов
+- Версия: v0.6.237-drone-hitscan-tracer
+- Что сделано:
+  - Найдена истинная причина невидимых выстрелов у дронов Валькирии: в `CompanionDrone.FireWeapon()` ветка hitscan-fallback (когда `projectilePrefab == null` или `poolService == null`) наносила урон напрямую без создания какого-либо визуала.
+  - `Assets/Scripts/Combat/Drones/CompanionDrone.cs`: добавлен метод `SpawnHitscanTracer(start, end)` — создаёт яркий голубовато-белый `LineRenderer` трассер (`sortingOrder = 15`, время жизни `0.12с`) от дула дрона до цели.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Видимость снарядов дронов (в т.ч. у Валькирии)
 - Версия: v0.6.236-drone-projectile-visibility
 - Что сделано:
