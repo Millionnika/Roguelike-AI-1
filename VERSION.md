@@ -1,1 +1,1 @@
-v0.6.243-ghost-symmetry-and-dock-beacons
+v0.6.244-revert-timescale-boost-maxspeed

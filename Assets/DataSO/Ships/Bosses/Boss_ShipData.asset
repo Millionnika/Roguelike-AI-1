@@ -20,7 +20,7 @@ MonoBehaviour:
     \u043D\u0430 \u0431\u0430\u0437\u0435 Aegis."
   shipClass: 2
   allowedWeaponMode: 4
-  maxSpeed: 7.54
+  maxSpeed: 9.43
   acceleration: 12.75
   rotationSpeed: 5.5
   drag: 1.8

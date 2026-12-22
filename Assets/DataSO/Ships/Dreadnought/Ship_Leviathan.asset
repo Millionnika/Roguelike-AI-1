@@ -21,7 +21,7 @@ MonoBehaviour:
     Ship Factory."
   shipClass: 4
   allowedWeaponMode: 0
-  maxSpeed: 5
+  maxSpeed: 6.25
   acceleration: 5.8
   rotationSpeed: 4.7
   drag: 1.02

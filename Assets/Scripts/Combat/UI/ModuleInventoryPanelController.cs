@@ -133,7 +133,7 @@ public void Bind(SpaceCombatSceneController controller)
             }
         }
 
-        Time.timeScale = visible ? 0f : 1.25f;
+        Time.timeScale = visible ? 0f : 1f;
         sceneController?.SetEquipmentMenuOpenState(visible);
         if (visible)
         {

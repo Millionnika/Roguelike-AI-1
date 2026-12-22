@@ -1,3 +1,11 @@
+## Откат `Time.timeScale` к `1.0` и +25% именно к скорости передвижения (`maxSpeed`)
+- Версия: v0.6.244-revert-timescale-boost-maxspeed
+- Что сделано:
+  - `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`: возвращён нормальный `Time.timeScale = 1f` (вместо `1.25f`).
+  - Во всех 19 `ShipDataSO` (`Assets/DataSO/Ships/**/*.asset`) параметр `maxSpeed` увеличен на +25% (игроки, враги, мини-боссы и боссы).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается 0 ошибок.
+
 ## Симметрия оружия у Призрака, сигнальные огни и свечение центра порта
 - Версия: v0.6.243-ghost-symmetry-and-dock-beacons
 - Что сделано:
