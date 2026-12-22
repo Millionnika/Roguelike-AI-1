@@ -1,3 +1,11 @@
+## Фикс «схождения/расхождения» огней у Валькирии (заморозка scale родителя `Engine_Fire_L/R`)
+- Версия: v0.6.233-thruster-parent-scale-lock
+- Что сделано:
+  - Найдена настоящая причина, почему огни у `Ship_Summoner_Prefab.prefab` физически съезжались и разъезжались: `Engine_Fire_L` и `Engine_Fire_R` имеют старый `SpriteRenderer` (не `SpaceBoosterFlame2D`), поэтому `ShipThrusterEffect.UpdateSpriteThrusters()` умножал их `localScale` на `scaleMultiplier` (`0.75–1.45x`), из-за чего смещение дочерних `BoosterFlame_red` (`pos.x = -5.4` и `+5.7`) масштабировалось вместе с родителем и двигало огни друг к другу и обратно.
+  - `Assets/Scripts/Visuals/ShipThrusterEffect.cs`: добавлен флаг `hasSpaceBoosterChild[]` — если у `Engine_Fire_*` внутри есть дочерний `SpaceBoosterFlame`, масштаб родителя жёстко фиксируется на `baseScales[i]`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается подтверждение ниже.
+
 ## Русская локализация тултипов, названий и описаний во вкладке «Редактор»
 - Версия: v0.6.232-content-studio-ru-tooltips
 - Что сделано:

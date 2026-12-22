@@ -48,6 +48,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
     private Color[] baseColors;
     private Vector3[] baseScales;
     private bool[] isSpaceBoosterShader;
+    private bool[] hasSpaceBoosterChild;
     private MaterialPropertyBlock thrusterMpb;
     private float smoothedThrust;
     private float smoothedBend;
@@ -194,6 +195,17 @@ public sealed class ShipThrusterEffect : MonoBehaviour
                 continue;
             }
 
+            if (hasSpaceBoosterChild != null && i < hasSpaceBoosterChild.Length && hasSpaceBoosterChild[i])
+            {
+                // Parent anchor (e.g. Engine_Fire_L/R) must keep its exact scale so child BoosterFlame
+                // offsets do not slide closer/farther apart when thrust or pulse changes.
+                renderer.transform.localScale = baseScales[i];
+                Color parentColor = baseColors[i];
+                parentColor.a = Mathf.Clamp01(baseColors[i].a * alpha);
+                renderer.color = parentColor;
+                continue;
+            }
+
             Color color = baseColors[i];
             color.a = Mathf.Clamp01(baseColors[i].a * alpha);
             renderer.color = color;
@@ -250,6 +262,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
         baseColors = new Color[count];
         baseScales = new Vector3[count];
         isSpaceBoosterShader = new bool[count];
+        hasSpaceBoosterChild = new bool[count];
 
         int index = 0;
         for (int i = 0; i < allRenderers.Length; i++)
@@ -267,6 +280,27 @@ public sealed class ShipThrusterEffect : MonoBehaviour
                 renderer.sharedMaterial.shader != null &&
                 renderer.sharedMaterial.shader.name.Contains("SpaceBoosterFlame");
             isSpaceBoosterShader[index] = usesSpaceShader;
+            bool hasChildShader = false;
+            if (!usesSpaceShader)
+            {
+                SpriteRenderer[] childRenderers = renderer.GetComponentsInChildren<SpriteRenderer>(true);
+                for (int c = 0; c < childRenderers.Length; c++)
+                {
+                    SpriteRenderer child = childRenderers[c];
+                    if (child == null || child == renderer)
+                    {
+                        continue;
+                    }
+                    if (child.sharedMaterial != null &&
+                        child.sharedMaterial.shader != null &&
+                        child.sharedMaterial.shader.name.Contains("SpaceBoosterFlame"))
+                    {
+                        hasChildShader = true;
+                        break;
+                    }
+                }
+            }
+            hasSpaceBoosterChild[index] = hasChildShader;
             if (usesSpaceShader)
             {
                 // Disable legacy BoosterFlameController (which lacked deltaTime and used degrees in Cos)

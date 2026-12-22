@@ -1,1 +1,1 @@
-v0.6.232-content-studio-ru-tooltips
+v0.6.233-thruster-parent-scale-lock
