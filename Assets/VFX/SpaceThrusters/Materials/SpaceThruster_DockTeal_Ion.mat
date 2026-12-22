@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: SpaceThruster_DockTeal_Ion
+  m_Shader: {fileID: 4800000, guid: f7272c7577847574e9a7bfef62ec81c5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 8305fa761c0fd4a0eb6c79f235bc907a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Alpha: 0.62
+    - _RingCount: 3
+    - _RingStrength: 0.3
+    - _TipSharpness: 1.85
+    - _bend: 0
+    - _flameSpeed: 9.2
+    - _intensity: 1
+    - _intensity_base_value: 0.22
+    - _squash: 1
+    - _vertical_stream_intensity: 0.65
+    - _vertical_stream_scale: 8.5
+    m_Colors:
+    - _Color: {r: 0.14, g: 0.74, b: 1.05, a: 1}
+    - _CoreColor: {r: 0.76, g: 0.96, b: 1.25, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

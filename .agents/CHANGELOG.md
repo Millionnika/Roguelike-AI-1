@@ -1,3 +1,16 @@
+## Космический шейдер двигателей без квадратного среза и 3 готовых стиля (включая бирюзово-голубой под порт)
+- Версия: v0.6.225-space-thruster-shader-and-variants
+- Что сделано:
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`:
+    - На базе `BoosterFlameShader` создан новый URP 2D шейдер `SpaceFrontier/SpaceBoosterFlame2D` с полной совместимостью с `BoosterFlameController` (`_bend`, `_squash`, `_intensity`, `_Color`, `_flameSpeed`), но без прямоугольной/ракетной обрезки на краях: коническая заострённая форма струи (`_TipSharpness`), мягкое 4-стороннее затухание (`edgeGuard` / `nozzleFade` / `tailFade`), плазменные потоки, кольца Маха (`_RingCount`/`_RingStrength`) и полупрозрачность (`_Alpha`).
+  - `Assets/VFX/SpaceThrusters/Materials/*` и `Assets/VFX/SpaceThrusters/Prefabs/*`:
+    - Созданы 3 материала и 3 готовых префаба-эффекта:
+      1. `SpaceThruster_Amber_Smooth` (`SpaceBooster_Amber.prefab`) — скопированный и исправленный оранжево-золотой космический выхлоп с плавным хвостом (подключён в `Ship_Archon_Prefab.prefab`).
+      2. `SpaceThruster_DockTeal_Ion` (`SpaceBooster_DockTeal.prefab`) — новый полупрозрачный голубовато-бирюзовый ионный выхлоп в палитре середины порта (`DockPad`).
+      3. `SpaceThruster_AquaPulse_Plasma` (`SpaceBooster_AquaPlasma.prefab`) — новый полупрозрачный аквамариново-бирюзовый плазменный выхлоп с выраженными кольцами Маха.
+- Проверка:
+  - Play Mode на движущемся `Ship_Archon` (`VerifySpaceThrustersPlayMode.TestAmber` и `TestTeal` + `capture game_view --source camera`): подтверждены плавный заострённый космический хвост без квадратного среза и полупрозрачная голубовато-бирюзовая стилистика в тон порта.
+
 ## Чёткость и сглаживание текстур оружия при уменьшении
 - Версия: v0.6.224-weapon-textures-mipmap-trilinear
 - Что сделано:
