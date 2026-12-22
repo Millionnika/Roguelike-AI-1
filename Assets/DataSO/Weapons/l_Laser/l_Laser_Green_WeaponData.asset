@@ -20,7 +20,7 @@ MonoBehaviour:
   maxRange: 11.5
   firingAngle: 30
   spreadAngle: 0
-  aimTurnSpeed: 720
+  aimTurnSpeed: 220
   projectileRotationOffset: 90
   projectilePrefab: {fileID: 0}
   projectileSpeed: 18

@@ -23,7 +23,7 @@ MonoBehaviour:
   allowedWeaponMode: 4
   maxSpeed: 11.78
   acceleration: 16.5
-  rotationSpeed: 8.5
+  rotationSpeed: 5.27
   drag: 1.6
   enemyBehaviorPreset: 2
   forceDirectAttack: 0

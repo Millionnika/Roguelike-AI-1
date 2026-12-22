@@ -1,1 +1,1 @@
-v0.6.246-attach-shipdatalinks-to-prefabs
+v0.6.247-smooth-rotation-and-turret-aim
