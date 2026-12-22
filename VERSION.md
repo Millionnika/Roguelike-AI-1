@@ -1,1 +1,1 @@
-v0.6.242-all-ships-new-thrusters-and-weapon-offset
+v0.6.243-ghost-symmetry-and-dock-beacons

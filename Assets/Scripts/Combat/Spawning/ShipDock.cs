@@ -217,6 +217,38 @@ public sealed class ShipDock : MonoBehaviour
         }
 
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(visualRoot.gameObject, VolumetricSpritePreset.Dock);
+        EnsureDockBeaconsAndHoloGlow(visualRoot);
+    }
+
+    private void EnsureDockBeaconsAndHoloGlow(Transform visualRoot)
+    {
+        if (FindChild(visualRoot, "DockHoloGlow") == null)
+        {
+            GameObject glowGo = new GameObject("DockHoloGlow", typeof(SpriteRenderer));
+            glowGo.transform.SetParent(visualRoot, false);
+            glowGo.transform.localPosition = Vector3.zero;
+            SpriteRenderer sr = glowGo.GetComponent<SpriteRenderer>();
+            sr.sprite = GetOrCreatePadSprite();
+            sr.material = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
+            sr.color = new Color(0.14f, 0.88f, 1f, 0.34f);
+            sr.sortingOrder = -17;
+            float glowDiameter = interactionRadius * 1.45f;
+            glowGo.transform.localScale = new Vector3(glowDiameter, glowDiameter, 1f);
+            // Pulsing holographic center
+            NavigationBeacon2D.Create(glowGo.transform, "HoloCorePulse", Vector3.zero, new Color(0.22f, 0.96f, 1f, 1f), 1.4f, 0f, 0.45f, 1.05f, -16);
+        }
+
+        if (FindChild(visualRoot, "DockBeacon_NW") == null)
+        {
+            float bx = interactionRadius * 0.68f;
+            float by = interactionRadius * 0.82f;
+            Color cyan = new Color(0.18f, 0.92f, 1f, 1f);
+            Color amber = new Color(1f, 0.68f, 0.16f, 1f);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NW", new Vector3(-bx, by, 0f), cyan, 2.6f, 0f, 0.24f, 1.15f, 10);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NE", new Vector3(bx, by, 0f), amber, 2.6f, 0.8f, 0.24f, 1.15f, 10);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SW", new Vector3(-bx, -by, 0f), amber, 2.6f, 1.6f, 0.24f, 1.15f, 10);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SE", new Vector3(bx, -by, 0f), cyan, 2.6f, 2.4f, 0.24f, 1.15f, 10);
+        }
     }
 
     private static void SetChildActive(Transform parent, string childName, bool active)

@@ -1,3 +1,13 @@
+## Симметрия оружия у Призрака, сигнальные огни и свечение центра порта
+- Версия: v0.6.243-ghost-symmetry-and-dock-beacons
+- Что сделано:
+  - `Assets/DataSO/Ships/Light/Ship_Ghost.asset`: исправлен асимметричный порядок `startingWeapons` (раньше оружие стояло в слотах `0, 2, 4` — всё слева/сзади, а правое крыло `1` было пустым). Теперь `febecf76` стоят симметрично слева и справа (`WeaponSlot_1` и `WeaponSlot_2`), а `e594034b` по центру сзади (`WeaponSlot_3`).
+  - `Assets/Scripts/Visuals/NavigationBeacon2D.cs`: создан лёгкий компонент мигающих сигнальных огней с мягким ореолом (работает на `unscaledTime`).
+  - `Assets/Scripts/Combat/Spawning/ShipDock.cs`: добавлены 4 угловых сигнальных огня (`DockBeacon_NW/NE/SW/SE`) и светящийся пульсирующий голографический центр (`DockHoloGlow` + `HoloCorePulse`).
+  - `Assets/Scripts/Combat/Spawning/AlliedRepairBase.cs`: добавлены 4 периметральных сигнальных огня (`StationBeacon_N/S/E/W`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Перевод всех кораблей на новый ионный трастер и точный перенос смещения оружия
 - Версия: v0.6.242-all-ships-new-thrusters-and-weapon-offset
 - Что сделано:

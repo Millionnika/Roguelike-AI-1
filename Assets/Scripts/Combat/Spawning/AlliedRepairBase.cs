@@ -72,7 +72,20 @@ public sealed class AlliedRepairBase : MonoBehaviour
             }
         }
         EnsureStationShieldVisual();
+        EnsureStationBeacons();
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Station);
+    }
+
+    private void EnsureStationBeacons()
+    {
+        if (transform.Find("StationBeacon_N") != null) return;
+        float r = 2.6f;
+        Color green = new Color(0.24f, 1f, 0.62f, 1f);
+        Color amber = new Color(1f, 0.72f, 0.18f, 1f);
+        NavigationBeacon2D.Create(transform, "StationBeacon_N", new Vector3(0f, r, 0f), green, 2.0f, 0f, 0.26f, 1.25f, 12);
+        NavigationBeacon2D.Create(transform, "StationBeacon_S", new Vector3(0f, -r, 0f), green, 2.0f, 1.6f, 0.26f, 1.25f, 12);
+        NavigationBeacon2D.Create(transform, "StationBeacon_E", new Vector3(r, 0f, 0f), amber, 2.0f, 0.8f, 0.26f, 1.25f, 12);
+        NavigationBeacon2D.Create(transform, "StationBeacon_W", new Vector3(-r, 0f, 0f), amber, 2.0f, 2.4f, 0.26f, 1.25f, 12);
     }
 
     private void EnsureStationShieldVisual()
