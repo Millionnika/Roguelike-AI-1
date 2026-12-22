@@ -50,10 +50,11 @@ public bool TryEquipOwnedModule(int ownedIndex)
             return false;
         }
 
+        int maxModuleSlots = state.ShipData != null ? Mathf.Max(1, state.ShipData.moduleSlotCount) : 4;
         int targetSlot = FindFirstEmptyModuleSlot(state);
-        if (targetSlot < 0)
+        if (targetSlot < 0 || targetSlot >= maxModuleSlots)
         {
-            targetSlot = Mathf.Max(0, state.InstalledModules.Count);
+            return false;
         }
 
         return TryEquipOwnedModule(ownedIndex, targetSlot);
@@ -63,6 +64,12 @@ public bool TryEquipOwnedModule(int ownedIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null || ownedIndex < 0 || ownedIndex >= state.OwnedModules.Count || slotIndex < 0)
+        {
+            return false;
+        }
+
+        int maxModuleSlots = state.ShipData != null ? Mathf.Max(1, state.ShipData.moduleSlotCount) : 4;
+        if (slotIndex >= maxModuleSlots)
         {
             return false;
         }

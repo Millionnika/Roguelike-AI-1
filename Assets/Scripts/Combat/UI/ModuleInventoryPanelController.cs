@@ -629,6 +629,33 @@ public void Bind(SpaceCombatSceneController controller)
                 : 1;
             int shipMax = activeShip != null ? Mathf.Max(shipBase, activeShip.maxDroneSlots) : 4;
             int activeCount = Mathf.Clamp(shipBase + CompanionDroneService.BonusDroneSlots, 1, shipMax);
+            int displaySlotCount = Mathf.Max(4, shipMax);
+
+            // Ensure DroneSlotsRow has enough slots for ships with >4 hangar slots (e.g. 6 drones)
+            while (slotsRoot.childCount < displaySlotCount)
+            {
+                int slotIdx = slotsRoot.childCount + 1;
+                GameObject slotGo = new GameObject("DroneSlot_" + slotIdx, typeof(RectTransform), typeof(Image), typeof(EventTrigger));
+                slotGo.transform.SetParent(slotsRoot, false);
+                slotGo.GetComponent<RectTransform>().sizeDelta = new Vector2(48f, 48f);
+                Image bg = slotGo.GetComponent<Image>();
+                bg.color = MenuTheme.EmptyChipBg;
+
+                Image iconImg = MenuTheme.CreateImage("Icon", slotGo.transform, Color.white);
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
+                MenuTheme.Stretch(iconImg.rectTransform, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+
+                TMP_Text badge = MenuTheme.CreateText("Badge", slotGo.transform, string.Empty, 10, FontStyles.Bold, MenuTheme.GoldAccentColor);
+                badge.alignment = TextAlignmentOptions.BottomRight;
+                MenuTheme.SetAnchoredRect(badge.rectTransform, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-3f, -2f));
+            }
+
+            // Fit 5+ slots neatly inside the hangar row width
+            HorizontalLayoutGroup hlgFit = slotsRoot.GetComponent<HorizontalLayoutGroup>();
+            float slotSize = displaySlotCount <= 4 ? 48f : (displaySlotCount == 5 ? 44f : 38f);
+            if (hlgFit != null) hlgFit.spacing = displaySlotCount <= 4 ? 12f : 6f;
+
             bool isRu = GameSettingsService.IsRussian;
             Sprite droneSprite = ResolveCurrentDroneSprite();
             string variantName = CompanionDroneService.GetVariantDisplayName(isRu);
@@ -636,6 +663,11 @@ public void Bind(SpaceCombatSceneController controller)
             for (int i = 0; i < slotsRoot.childCount; i++)
             {
                 Transform slotTf = slotsRoot.GetChild(i);
+                bool visible = i < displaySlotCount;
+                slotTf.gameObject.SetActive(visible);
+                if (!visible) continue;
+                RectTransform droneSlotRt = slotTf as RectTransform;
+                if (droneSlotRt != null) droneSlotRt.sizeDelta = new Vector2(slotSize, slotSize);
                 bool unlocked = i < activeCount;
                 Image bg = slotTf.GetComponent<Image>();
                 if (bg != null) bg.color = unlocked ? MenuTheme.PrimaryFrameBg : MenuTheme.EmptyChipBg;

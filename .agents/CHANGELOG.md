@@ -1,3 +1,11 @@
+## Лимит слотов модулей и динамические слоты ангара дронов
+- Версия: v0.6.235-module-cap-and-drone-hangar-slots
+- Что сделано:
+  - `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Loadout.cs`: исправлена установка модулей — раньше при отсутствии пустого слота `TryEquipOwnedModule()` подставлял `state.InstalledModules.Count` и через `EnsureModuleSlotCapacity()` бесконечно расширял список. Теперь в обеих перегрузках жёстко проверяется лимит `ship.moduleSlotCount`.
+  - `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`: убран хардкод `for (int i = 0; i < 4; i++)` в `DroneSlotsRow` — теперь ангар дронов динамически создаёт слоты до `ship.maxDroneSlots` (например, 6 дронов) и подгоняет размер/отступ (`38px`, `spacing 6`) под ширину рамки.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Уменьшение зоны спасения на 30% и анимация исчезновения после захвата
 - Версия: v0.6.234-rescue-zone-smaller-fadeout
 - Что сделано:
