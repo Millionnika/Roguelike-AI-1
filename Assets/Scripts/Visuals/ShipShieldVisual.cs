@@ -35,12 +35,12 @@ public sealed class ShipShieldVisual : MonoBehaviour
     [SerializeField] private Material shieldMaterial;
 
     [Header("SpaceMMO Shield Visuals")]
-    [SerializeField] private Color baseColor = new Color(0.22f, 0.84f, 1.0f, 1.0f);
-    [SerializeField] private Color hitColor = new Color(0.65f, 0.92f, 1.0f, 1.0f);
-    [SerializeField, Range(1f, 6f)] private float rimPower = 2.6f;
-    [SerializeField, Range(0f, 0.5f)] private float idleAlpha = 0.14f;
-    [SerializeField, Range(0f, 1f)] private float centerAlpha = 0.16f;
-    [SerializeField, Range(2f, 30f)] private float hexScale = 9.0f;
+    [SerializeField] private Color baseColor = new Color(0.26f, 0.88f, 1.0f, 1.0f);
+    [SerializeField] private Color hitColor = new Color(0.72f, 0.95f, 1.0f, 1.0f);
+    [SerializeField, Range(1f, 6f)] private float rimPower = 3.35f;
+    [SerializeField, Range(0f, 0.5f)] private float idleAlpha = 0.42f;
+    [SerializeField, Range(0f, 1f)] private float centerAlpha = 0.02f;
+    [SerializeField, Range(2f, 30f)] private float hexScale = 6.2f;
     [SerializeField, Min(0.05f)] private float impactDuration = 0.38f;
     [SerializeField, Min(0.05f)] private float breakDuration = 0.24f;
     [SerializeField, Range(0f, 0.25f)] private float breakScaleBoost = 0.10f;
@@ -80,10 +80,11 @@ public sealed class ShipShieldVisual : MonoBehaviour
         }
         else
         {
-            rimPower = 3.0f;
-            idleAlpha = 0.15f;
-            centerAlpha = 0.16f;
-            hexScale = 9.0f;
+            // Match the clean transparent-center station style on all ships, brighter outer shell
+            rimPower = 3.35f;
+            idleAlpha = 0.42f;
+            centerAlpha = 0.02f;
+            hexScale = 6.2f;
         }
     }
 

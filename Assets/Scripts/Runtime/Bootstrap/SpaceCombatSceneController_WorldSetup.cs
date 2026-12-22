@@ -88,58 +88,82 @@ public partial class SpaceCombatSceneController
         }
     }
 
+    private static Sprite cachedPortalQuadSprite;
+    private static Sprite GetPortalQuadSprite()
+    {
+        if (cachedPortalQuadSprite != null) return cachedPortalQuadSprite;
+        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        Color32[] px = new Color32[16];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        cachedPortalQuadSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+        cachedPortalQuadSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedPortalQuadSprite;
+    }
+
     private void BuildGate()
     {
         gateTransform = new GameObject("WarpGate").transform;
         gateTransform.SetParent(worldRoot, false);
-
-        Sprite vortexSprite = Resources.Load<Sprite>("WarpGate_Vortex");
-        SpriteRenderer ringRenderer = gateTransform.gameObject.AddComponent<SpriteRenderer>();
-        ringRenderer.sprite = vortexSprite != null ? vortexSprite : ringSprite;
-        ringRenderer.color = vortexSprite != null ? Color.white : new Color(0.47f, 0.86f, 1f, 0.9f);
-        ringRenderer.sortingOrder = 3;
-        gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
+        gateTransform.localScale = Vector3.one;
         gateTransform.gameObject.SetActive(false);
 
-        GameObject glow = new GameObject("Glow");
-        glow.transform.SetParent(gateTransform, false);
-        SpriteRenderer glowRenderer = glow.AddComponent<SpriteRenderer>();
-        glowRenderer.sprite = circleSprite;
-        glowRenderer.color = new Color(0.18f, 0.55f, 0.85f, 0.28f);
-        glowRenderer.sortingOrder = 2;
-        glow.transform.localScale = new Vector3(2.2f, 2.2f, 1f);
+        Shader portalShader = Shader.Find("SpaceFrontier/WarpPortal2D");
+        if (portalShader != null)
+        {
+            GameObject portalVisual = new GameObject("PortalVortex");
+            portalVisual.transform.SetParent(gateTransform, false);
+            portalVisual.transform.localScale = new Vector3(7.6f, 7.6f, 1f);
+            portalVisual.transform.localRotation = Quaternion.Euler(0f, 0f, -16f);
 
-        // Внутренний энергетический вихрь врат
-        GameObject innerRing = new GameObject("InnerRing");
-        innerRing.transform.SetParent(gateTransform, false);
-        SpriteRenderer innerSr = innerRing.AddComponent<SpriteRenderer>();
-        innerSr.sprite = ringSprite;
-        innerSr.color = new Color(0.25f, 0.95f, 1f, 0.72f);
-        innerSr.sortingOrder = 4;
-        innerRing.transform.localScale = new Vector3(0.74f, 0.74f, 1f);
+            SpriteRenderer vortexSr = portalVisual.AddComponent<SpriteRenderer>();
+            vortexSr.sprite = GetPortalQuadSprite();
+            vortexSr.color = Color.white;
+            vortexSr.sortingOrder = 3;
+
+            Material mat = new Material(portalShader)
+            {
+                name = "WarpPortal2D_Runtime",
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            vortexSr.sharedMaterial = mat;
+        }
+        else
+        {
+            Sprite vortexSprite = Resources.Load<Sprite>("WarpGate_Vortex");
+            SpriteRenderer ringRenderer = gateTransform.gameObject.AddComponent<SpriteRenderer>();
+            ringRenderer.sprite = vortexSprite != null ? vortexSprite : ringSprite;
+            ringRenderer.color = vortexSprite != null ? Color.white : new Color(0.47f, 0.86f, 1f, 0.9f);
+            ringRenderer.sortingOrder = 3;
+            gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
+        }
 
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);
+        vortexGo.transform.localRotation = Quaternion.Euler(0f, 0f, -16f);
         ParticleSystem ps = vortexGo.AddComponent<ParticleSystem>();
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         ParticleSystem.MainModule main = ps.main;
         main.playOnAwake = false;
         main.loop = true;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(-1.4f, -0.5f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0f, 0.15f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
         main.startColor = new ParticleSystem.MinMaxGradient(
-            new Color(0.3f, 0.95f, 1f, 0.9f),
-            new Color(0.65f, 0.45f, 1f, 0.85f));
-        main.maxParticles = 90;
+            new Color(0.32f, 0.95f, 1f, 0.9f),
+            new Color(0.55f, 0.35f, 1f, 0.85f));
+        main.maxParticles = 96;
         ParticleSystem.EmissionModule emission = ps.emission;
-        emission.rateOverTime = 42f;
+        emission.rateOverTime = 44f;
         ParticleSystem.ShapeModule shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Circle;
-        shape.radius = 1.35f;
+        shape.radius = 2.8f;
+        shape.radiusThickness = 0.45f;
         ParticleSystem.VelocityOverLifetimeModule vol = ps.velocityOverLifetime;
         vol.enabled = true;
         vol.orbitalZ = 2.6f;
+        vol.radial = -1.6f;
         ParticleSystemRenderer psr = vortexGo.GetComponent<ParticleSystemRenderer>();
         psr.sortingOrder = 5;
         Shader sh = Shader.Find("Sprites/Default");

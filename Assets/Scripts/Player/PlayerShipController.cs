@@ -1291,6 +1291,7 @@ public sealed class PlayerShipController : MonoBehaviour
             shieldVisual = owner.AddComponent<ShipShieldVisual>();
         }
 
+        shieldVisual.ConfigureStationStyle(false);
         shieldVisual.Initialize(renderer, shieldHitMaterial, shieldFallbackSprite, baseColor, pulseOffset);
         return shieldVisual;
     }

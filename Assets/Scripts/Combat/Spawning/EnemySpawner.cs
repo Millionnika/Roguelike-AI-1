@@ -163,7 +163,7 @@ public sealed class EnemySpawner : MonoBehaviour
         ShipThrusterEffect thrusterEffect = ConfigureThrusterEffect(enemyObject, shipData, droneFlight);
 
         float sanitizedLevelScale = Mathf.Max(0.1f, levelScale);
-        float shieldValue = Mathf.Max(1f, shipData.maxShield * sanitizedLevelScale);
+        float shieldValue = shipData.maxShield > 0.01f ? Mathf.Max(1f, shipData.maxShield * sanitizedLevelScale) : 0f;
         float armorValue = Mathf.Max(1f, shipData.maxArmor * sanitizedLevelScale);
         float hullValue = Mathf.Max(1f, shipData.maxHull * sanitizedLevelScale);
         float enemyMoveSpeed = Mathf.Max(0.5f, shipData.maxSpeed * 0.22f) + sanitizedLevelScale * 0.2f;
@@ -326,12 +326,16 @@ public sealed class EnemySpawner : MonoBehaviour
             bossAbility.ResetForSpawn();
         }
 
-        Color enemyShieldColor = new Color(1f, 0.48f, 0.18f, 0.25f);
+        Color enemyShieldColor = new Color(1f, 0.48f, 0.18f, 0.34f);
         enemy.BaseShieldColor = enemyShieldColor;
-        enemy.ShieldVisual = ConfigureShieldVisual(enemyObject, enemy.ShieldRenderer, enemyShieldColor, enemyIndexForVisualOffset * 0.47f, droneFlight);
+        enemy.ShieldVisual = ConfigureShieldVisual(enemyObject, enemy.ShieldRenderer, enemyShieldColor, enemyIndexForVisualOffset * 0.47f, shieldValue <= 0.01f);
         if (enemy.ShieldVisual != null)
         {
             enemy.ShieldVisual.SetShieldState(enemy.ShieldPercent, 0f);
+        }
+        else if (enemy.ShieldRenderer != null && shieldValue <= 0.01f)
+        {
+            enemy.ShieldRenderer.enabled = false;
         }
 
         if (compatibleWeapons.Count == 0 && enemyWeapon != null)
@@ -413,6 +417,7 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(enemyObject, VolumetricSpritePreset.Ship);
+        EnemyWarpArrivalVfx.TriggerArrival(enemyObject, isElite, enemy.IsBoss, shipData.accentColor);
         return enemy;
     }
 
@@ -574,6 +579,7 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         shieldVisual.enabled = true;
+        shieldVisual.ConfigureStationStyle(false);
         shieldVisual.Initialize(renderer, shieldHitMaterial, shieldImpactSprite, baseColor, pulseOffset);
         return shieldVisual;
     }

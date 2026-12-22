@@ -1,3 +1,21 @@
+## Чёткость станций, зеркальный верхний свет, щиты как у станций, новая аномалия/порталы и варп-прилёт врагов
+- Версия: v0.6.218-clarity-mirror-light-shields-portals-warp-in
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`, `SpaceStation.png`, `1 ships.png`:
+    - Снят DXT5-сжатый импорт со спрайтов станций и кораблей (`Uncompressed`), убравший мыльность и «грязные» артефакты; в шейдер добавлен безопасный по маске непрозрачности фильтр чёткости `_DetailSharpen`.
+    - Добавлен второй зеркальный верхний источник света `_TopLightDir = (0.56, 0.68, 0.52)` / `_TopLightColor` с отдельным металлическим бликом и верхним контурным свечением при сохранении нижней тени, а также повышены контраст и яркость корпусов станций и кораблей без засвета планет.
+  - `ShipShieldVisual.cs`, `PlayerShipController.cs`, `EnemySpawner.cs`:
+    - Все щиты кораблей переведены на стиль станций (`centerAlpha = 0.02`, чёткий контур `rimPower = 3.35`, сетка `hexScale = 6.2`), сделанный ярче по внешнему контуру (`idleAlpha = 0.42`); исправлено отображение щитов на экранированных вражеских дронах (`shieldValue > 0.01f`).
+  - `BlackHoleVortex2D.shader`, `GravityAnomaly2D.shader`, `WarpPortal2D.shader`, `SectorEffectVisualController.cs`, `SpaceCombatSceneController_WorldSetup.cs`, `SpaceCombatSceneController_SectorSpawning.cs`:
+    - Убран `BlackHoleRotation` с корня чёрной дыры — чёрная дыра стоит неподвижно с наклоном `-18°`, а внутри шейдера плавно вращаются орбитальные плазменные кольца с эффектом Доплера.
+    - Полностью переделана гравитационная аномалия на процедурный шейдер `GravityAnomaly2D` (искажённое гравитационное ядро, сходящиеся волновые фронты, приливные дуги, частицы притяжения `GravityInfallParticles`).
+    - Переделаны порталы (`WarpGate`, `BossTestPortal_TEMP`) на процедурный шейдер `WarpPortal2D` по тому же принципу: неподвижная наклонная апертура гиперпространства с внутренним звёздным вихрем и вращающимися энергетическими кольцами (голубые врата сектора и красно-янтарный портал теста босса).
+  - `EnemyWarpArrivalVfx.cs`, `EnemySpawner.cs`, `SpaceCombatSceneController_SectorSpawning.cs`:
+    - Добавлено 4 варианта появления врагов в секторе: `WarpStreak` (гиперпрыжок со шлейфом торможения), `SpatialRift` (мини-портал разлома), `QuantumFlash` (квантовая звёздная вспышка + двойное кольцо) и `BeaconDrop` (сходящийся маяк десанта + вспышка), с восстановлением масштаба при возврате в пул.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyVisualOverhaul.cs` + `capture game_view --source camera`): проверены чёткость и объёмный свет `Пилигрима` и `ShipDock`, неподвижность чёрной дыры `rot=(0.00, 0.00, 342.00)` при вращении внутренних колец, новая аномалия `GravityWell`, порталы `WarpGate` / `BossTestPortal_TEMP`, щиты кораблей и 4 варианта варп-появления врагов; `consoleErrors: 0`.
+
 ## Нативный URP 2D HLSL шейдер без батчинга атласов, мировая тень справа-снизу и красный AUTO OFF
 - Версия: v0.6.217-urp-shader-batching-shadow-red-auto
 - Что сделано:

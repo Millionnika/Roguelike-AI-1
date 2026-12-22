@@ -346,12 +346,62 @@ private ShipDamageReceiver FindMeteorHitReceiver(Transform meteor, ShipDamageRec
         root.transform.SetParent(transform, false);
         root.transform.localPosition = Vector3.zero;
 
-        SpriteRenderer body = CreateSprite(root.transform, "Planet", GetCircleSprite(), new Color(accent.r * 0.42f, accent.g * 0.48f, accent.b * 0.54f, 0.96f), radius * 0.40f, 3);
-        SpaceVolumetricMaterialUtility.ApplyToRenderer(body, VolumetricSpritePreset.Planet);
+        Shader gravityShader = Shader.Find("SpaceFrontier/GravityAnomaly2D");
+        if (gravityShader != null)
+        {
+            GameObject quadGo = new GameObject("GravityAnomalyVortex");
+            quadGo.transform.SetParent(root.transform, false);
+            quadGo.transform.localScale = Vector3.one * (radius * 2.25f);
+            SpriteRenderer sr = quadGo.AddComponent<SpriteRenderer>();
+            sr.sprite = CreateUnitQuadSpriteForVortex();
+            sr.sortingOrder = 2;
+            Material mat = new Material(gravityShader)
+            {
+                name = "GravityAnomaly2D_Runtime",
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            sr.sharedMaterial = mat;
+        }
+        else
+        {
+            CreateSprite(root.transform, "GravityRingInner", GetRingSprite(), new Color(0.24f, 0.80f, 1.0f, 0.48f), radius * 0.68f, 2);
+            CreateSprite(root.transform, "GravityRing", GetRingSprite(), new Color(accent.r, accent.g, accent.b, 0.34f), radius, 2);
+        }
 
-        CreateSprite(root.transform, "GravityRingInner", GetRingSprite(), new Color(accent.r, accent.g, accent.b, 0.34f), radius * 0.74f, 2);
-        CreateSprite(root.transform, "GravityRing", GetRingSprite(), new Color(accent.r, accent.g, accent.b, 0.28f), radius, 2);
-        CreateSprite(root.transform, "GravityGlow", GetRingSprite(), new Color(accent.r, accent.g, accent.b, 0.14f), radius * 1.28f, 1);
+        // Inward-spiraling gravity motes pulled toward the singularity center
+        GameObject dustGo = new GameObject("GravityInfallParticles");
+        dustGo.transform.SetParent(root.transform, false);
+        ParticleSystem ps = dustGo.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main = ps.main;
+        main.loop = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.9f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0f, 0.18f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.20f);
+        main.startColor = new ParticleSystem.MinMaxGradient(
+            new Color(0.32f, 0.86f, 1.0f, 0.88f),
+            new Color(1.0f, 0.68f, 0.24f, 0.78f));
+        main.maxParticles = 110;
+        var emission = ps.emission;
+        emission.rateOverTime = 42f;
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Circle;
+        shape.radius = radius * 0.96f;
+        shape.radiusThickness = 0.45f;
+        var vol = ps.velocityOverLifetime;
+        vol.enabled = true;
+        vol.orbitalZ = 2.15f;
+        vol.radial = -2.65f;
+        var psr = dustGo.GetComponent<ParticleSystemRenderer>();
+        psr.sortingOrder = 3;
+        Shader spriteSh = Shader.Find("Sprites/Default");
+        if (spriteSh != null)
+        {
+            Material pMat = new Material(spriteSh) { hideFlags = HideFlags.HideAndDontSave };
+            pMat.mainTexture = GetCircleSprite() != null ? GetCircleSprite().texture : null;
+            psr.material = pMat;
+        }
+        ps.Play();
     }
 
     private void BuildBlackHole()
@@ -359,6 +409,8 @@ private ShipDamageReceiver FindMeteorHitReceiver(Transform meteor, ShipDamageRec
         GameObject root = new GameObject("BlackHole");
         root.transform.SetParent(transform, false);
         root.transform.localPosition = Vector3.zero;
+        // Stationary dramatic tilt: rings swirl inside shader while the black hole itself stays still
+        root.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
 
         Shader vortexShader = Shader.Find("SpaceFrontier/BlackHoleVortex2D");
         if (vortexShader != null)
@@ -382,7 +434,7 @@ private ShipDamageReceiver FindMeteorHitReceiver(Transform meteor, ShipDamageRec
             CreateSprite(root.transform, "EventHorizon", GetCircleSprite(), new Color(0.005f, 0.008f, 0.015f, 1f), blackHoleRadius * 0.42f, 4);
         }
 
-        // Swirl dust particles falling into the horizon
+        // Swirl dust particles falling into the stationary horizon
         GameObject dustGo = new GameObject("BlackHoleInfallParticles");
         dustGo.transform.SetParent(root.transform, false);
         ParticleSystem ps = dustGo.AddComponent<ParticleSystem>();
@@ -416,8 +468,6 @@ private ShipDamageReceiver FindMeteorHitReceiver(Transform meteor, ShipDamageRec
             psr.material = pMat;
         }
         ps.Play();
-
-        root.AddComponent<BlackHoleRotation>();
     }
 
     private static Sprite cachedVortexQuadSprite;

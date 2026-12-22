@@ -12,18 +12,21 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         _SphereMode ("Spherical Planet Mode", Range(0, 1)) = 0
         _TexLodBias ("Texture Mip LOD", Range(0, 3)) = 0
 
-        _LightDir ("Key Light World Dir", Vector) = (-0.64, 0.62, 0.46, 0)
-        _KeyColor ("Key Starlight Color", Color) = (1.04, 0.95, 0.84, 1)
-        _FillDir ("Fill Nebula World Dir", Vector) = (0.62, -0.54, 0.56, 0)
-        _FillColor ("Fill Nebula Color", Color) = (0.42, 0.64, 0.94, 1)
-        _AmbientColor ("Ambient Lift Color", Color) = (0.62, 0.68, 0.80, 1)
+        _LightDir ("Key Light World Dir", Vector) = (-0.56, 0.68, 0.48, 0)
+        _KeyColor ("Key Starlight Color", Color) = (1.14, 1.13, 1.10, 1)
+        _TopLightDir ("Mirror Top World Dir", Vector) = (0.56, 0.68, 0.52, 0)
+        _TopLightColor ("Mirror Top Light Color", Color) = (0.86, 0.94, 1.10, 1)
+        _FillDir ("Fill Nebula World Dir", Vector) = (0.58, -0.58, 0.56, 0)
+        _FillColor ("Fill Nebula Color", Color) = (0.36, 0.56, 0.88, 1)
+        _AmbientColor ("Ambient Lift Color", Color) = (0.38, 0.44, 0.56, 1)
 
-        _SpecularPower ("Specular Gloss", Range(2, 48)) = 15
-        _SpecularStrength ("Specular Intensity", Range(0, 1.5)) = 0.36
-        _RimColor ("Rim Fresnel Color", Color) = (0.56, 0.84, 1.0, 1)
-        _RimStrength ("Rim Intensity", Range(0, 1.5)) = 0.32
-        _BrightnessBoost ("Overall Brightness", Range(0.5, 2.0)) = 1.16
-        _SelfIllumThreshold ("Emissive Luma Threshold", Range(0.5, 1.2)) = 0.86
+        _SpecularPower ("Specular Gloss", Range(2, 48)) = 18
+        _SpecularStrength ("Specular Intensity", Range(0, 1.5)) = 0.58
+        _RimColor ("Rim Fresnel Color", Color) = (0.62, 0.88, 1.0, 1)
+        _RimStrength ("Rim Intensity", Range(0, 1.5)) = 0.48
+        _BrightnessBoost ("Overall Brightness", Range(0.5, 2.0)) = 1.22
+        _DetailSharpen ("Hull Detail Sharpen", Range(0, 1.5)) = 0.30
+        _SelfIllumThreshold ("Emissive Luma Threshold", Range(0.5, 1.2)) = 0.84
         _DistanceHazeColor ("Distance Depth Haze Color", Color) = (0.05, 0.11, 0.22, 1)
         _DistanceHaze ("Distance Depth Haze", Range(0, 0.75)) = 0
     }
@@ -62,6 +65,8 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         float  _TexLodBias;
         float4 _LightDir;
         half4  _KeyColor;
+        float4 _TopLightDir;
+        half4  _TopLightColor;
         float4 _FillDir;
         half4  _FillColor;
         half4  _AmbientColor;
@@ -70,6 +75,7 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         half4  _RimColor;
         half   _RimStrength;
         half   _BrightnessBoost;
+        half   _DetailSharpen;
         half   _SelfIllumThreshold;
         half4  _DistanceHazeColor;
         half   _DistanceHaze;
@@ -90,9 +96,8 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         return output;
     }
 
-    half SampleReliefHeight(float2 uv)
+    half EvalReliefHeight(half4 s)
     {
-        half4 s = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0.0);
         half luma = dot(s.rgb, half3(0.299h, 0.587h, 0.114h));
         return luma * s.a + s.a * _EdgeBevel;
     }
@@ -114,12 +119,25 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         {
             texel = float2(0.002, 0.002);
         }
-        float2 stepUv = texel * 1.45;
+        float2 stepUv = texel * 1.25;
 
-        half hL = SampleReliefHeight(input.uv - float2(stepUv.x, 0.0));
-        half hR = SampleReliefHeight(input.uv + float2(stepUv.x, 0.0));
-        half hD = SampleReliefHeight(input.uv - float2(0.0, stepUv.y));
-        half hU = SampleReliefHeight(input.uv + float2(0.0, stepUv.y));
+        half4 sL = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv - float2(stepUv.x, 0.0), 0.0);
+        half4 sR = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2(stepUv.x, 0.0), 0.0);
+        half4 sD = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv - float2(0.0, stepUv.y), 0.0);
+        half4 sU = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2(0.0, stepUv.y), 0.0);
+
+        if (_DetailSharpen > 0.001h)
+        {
+            half opaqueMask = min(min(sL.a, sR.a), min(sD.a, sU.a));
+            half3 avgRgb = (sL.rgb + sR.rgb + sD.rgb + sU.rgb) * 0.25h;
+            half3 sharpDelta = baseSample.rgb - avgRgb;
+            col.rgb = saturate(col.rgb + sharpDelta * input.color.rgb * (_DetailSharpen * opaqueMask));
+        }
+
+        half hL = EvalReliefHeight(sL);
+        half hR = EvalReliefHeight(sR);
+        half hD = EvalReliefHeight(sD);
+        half hU = EvalReliefHeight(sU);
 
         half3 localNormal = normalize(half3(
             (hL - hR) * _BumpStrength,
@@ -145,37 +163,46 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         half3 worldNormal = normalize(half3(half(worldXY.x), half(worldXY.y), localNormal.z));
 
         half3 keyDir = normalize(half3(_LightDir.xyz));
+        half3 mirrorDir = normalize(half3(_TopLightDir.xyz));
         half3 fillDir = normalize(half3(_FillDir.xyz));
         half3 viewDir = half3(0.0h, 0.0h, 1.0h);
 
         half ndotlKey = dot(worldNormal, keyDir);
-        half keyTerm = saturate(ndotlKey * 0.52h + 0.48h);
-        keyTerm = pow(keyTerm, 1.05h);
+        half keyTerm = pow(saturate(ndotlKey * 0.62h + 0.38h), 1.12h);
 
-        half fillTerm = saturate(dot(worldNormal, fillDir) * 0.50h + 0.50h);
+        half ndotlMirror = dot(worldNormal, mirrorDir);
+        half mirrorTerm = pow(saturate(ndotlMirror * 0.58h + 0.24h), 1.22h);
 
-        half3 halfVec = normalize(keyDir + viewDir);
-        half spec = pow(saturate(dot(worldNormal, halfVec)), _SpecularPower) * _SpecularStrength;
+        half fillTerm = saturate(dot(worldNormal, fillDir) * 0.48h + 0.52h);
+
+        half3 halfVecKey = normalize(keyDir + viewDir);
+        half specKey = pow(saturate(dot(worldNormal, halfVecKey)), _SpecularPower) * _SpecularStrength;
+
+        half3 halfVecMirror = normalize(mirrorDir + viewDir);
+        half specMirror = pow(saturate(dot(worldNormal, halfVecMirror)), _SpecularPower * 1.15h) * (_SpecularStrength * 0.72h);
 
         half edgeMask = saturate(1.0h - abs(localNormal.z));
-        half rimKey = saturate(dot(half3(worldNormal.xy, 0.0h), half3(keyDir.xy, 0.0h)) * 0.50h + 0.55h);
-        half rim = pow(edgeMask, 0.78h) * rimKey * _RimStrength;
+        half rimKey = saturate(dot(half3(worldNormal.xy, 0.0h), half3(keyDir.xy, 0.0h)) * 0.55h + 0.45h);
+        half rimMirror = saturate(dot(half3(worldNormal.xy, 0.0h), half3(mirrorDir.xy, 0.0h)) * 0.55h + 0.35h);
+        half rim = pow(edgeMask, 0.74h) * max(rimKey, rimMirror * 0.85h) * _RimStrength;
 
         half baseLuma = dot(baseSample.rgb, half3(0.299h, 0.587h, 0.114h));
-        half selfEmissive = smoothstep(_SelfIllumThreshold, 1.0h, baseLuma) * 0.22h;
+        half selfEmissive = smoothstep(_SelfIllumThreshold, 1.0h, baseLuma) * 0.26h;
 
         half3 litFactor = _AmbientColor.rgb
             + _KeyColor.rgb * keyTerm
-            + _FillColor.rgb * (fillTerm * 0.46h);
+            + _TopLightColor.rgb * (mirrorTerm * 0.62h)
+            + _FillColor.rgb * (fillTerm * 0.36h);
         half maxLit = max(litFactor.r, max(litFactor.g, litFactor.b));
-        if (maxLit > 1.15h)
+        if (maxLit > 1.32h)
         {
-            litFactor *= (1.15h + (maxLit - 1.15h) * 0.22h) / maxLit;
+            litFactor *= (1.32h + (maxLit - 1.32h) * 0.24h) / maxLit;
         }
 
         half3 finalRgb = col.rgb * litFactor * _BrightnessBoost
             + col.rgb * selfEmissive
-            + _KeyColor.rgb * (spec * (0.28h + baseLuma * 0.55h))
+            + _KeyColor.rgb * (specKey * (0.34h + baseLuma * 0.62h))
+            + _TopLightColor.rgb * (specMirror * (0.28h + baseLuma * 0.52h))
             + _RimColor.rgb * rim;
 
         if (_DistanceHaze > 0.001h)
@@ -184,10 +211,10 @@ Shader "SpaceFrontier/VolumetricSprite2D"
             finalRgb = lerp(finalRgb, _DistanceHazeColor.rgb, hazeMask);
         }
 
-        finalRgb = min(finalRgb, half3(1.06h, 1.06h, 1.06h));
+        finalRgb = min(finalRgb, half3(1.26h, 1.26h, 1.26h));
 
         half colorBoost = max(input.color.r, max(input.color.g, input.color.b));
-        finalRgb = lerp(finalRgb, col.rgb * 1.10h, saturate(colorBoost - 1.0h));
+        finalRgb = lerp(finalRgb, col.rgb * 1.12h, saturate(colorBoost - 1.0h));
 
         return half4(finalRgb, col.a);
     }

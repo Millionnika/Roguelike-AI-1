@@ -122,6 +122,7 @@ public partial class SpaceCombatSceneController
             if (enemy.Transform != null)
             {
                 enemy.Transform.localScale *= 1.85f;
+                EnemyWarpArrivalVfx.NotifyExternalScaleChanged(enemy.Transform, 1.85f);
             }
         }
         else if (elite)
@@ -138,6 +139,7 @@ public partial class SpaceCombatSceneController
             if (enemy.Transform != null)
             {
                 enemy.Transform.localScale *= 1.38f;
+                EnemyWarpArrivalVfx.NotifyExternalScaleChanged(enemy.Transform, 1.38f);
             }
         }
         else
@@ -534,6 +536,11 @@ public partial class SpaceCombatSceneController
         position.z = 0f;
         gateTransform.position = position;
         gateTransform.gameObject.SetActive(true);
+        ParticleSystem[] gateParticles = gateTransform.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < gateParticles.Length; i++)
+        {
+            if (gateParticles[i] != null) gateParticles[i].Play(true);
+        }
 
         if (gateHintText != null && gateHintText.transform.parent != null)
         {
@@ -558,12 +565,35 @@ public partial class SpaceCombatSceneController
             portal.name = "BossTestPortal_TEMP";
             bossTestPortalTransform = portal.transform;
 
+            Transform bossVortex = bossTestPortalTransform.Find("PortalVortex");
+            SpriteRenderer bossVortexSr = bossVortex != null ? bossVortex.GetComponent<SpriteRenderer>() : null;
+            if (bossVortexSr != null && bossVortexSr.sharedMaterial != null)
+            {
+                Material bossMat = new Material(bossVortexSr.sharedMaterial)
+                {
+                    name = "WarpPortal2D_BossRuntime",
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                bossMat.SetColor("_CoreColor", new Color(1.0f, 0.88f, 0.72f, 1f));
+                bossMat.SetColor("_InnerDiskColor", new Color(1.0f, 0.34f, 0.14f, 1f));
+                bossMat.SetColor("_OuterDiskColor", new Color(0.68f, 0.08f, 0.32f, 1f));
+                bossMat.SetColor("_VoidColor", new Color(0.18f, 0.03f, 0.05f, 1f));
+                bossVortexSr.sharedMaterial = bossMat;
+            }
+
+            // Destroy cloned CountdownWorldText from gateTransform so bossTestPortalLabel owns its label cleanly
+            Transform clonedCountdown = bossTestPortalTransform.Find("CountdownWorldText");
+            if (clonedCountdown != null)
+            {
+                Destroy(clonedCountdown.gameObject);
+            }
+
             GameObject labelObject = new GameObject("BossTestPortalLabel");
             labelObject.transform.SetParent(bossTestPortalTransform, false);
-            labelObject.transform.localPosition = Vector3.up * 3.2f;
+            labelObject.transform.localPosition = Vector3.up * 3.4f;
             bossTestPortalLabel = labelObject.AddComponent<TextMeshPro>();
             bossTestPortalLabel.alignment = TextAlignmentOptions.Center;
-            bossTestPortalLabel.fontSize = 1.1f;
+            bossTestPortalLabel.fontSize = 3.8f;
             bossTestPortalLabel.enableWordWrapping = false;
             bossTestPortalLabel.color = new Color(1f, 0.55f, 0.22f, 1f);
             bossTestPortalLabel.text = "ТЕСТ БОССА";
@@ -576,6 +606,11 @@ public partial class SpaceCombatSceneController
 
         bossTestPortalTransform.position = center + Vector3.up * Mathf.Max(20f, homePortalDistance + 12f);
         bossTestPortalTransform.gameObject.SetActive(true);
+        ParticleSystem[] bossGateParticles = bossTestPortalTransform.GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < bossGateParticles.Length; i++)
+        {
+            if (bossGateParticles[i] != null) bossGateParticles[i].Play(true);
+        }
         if (bossTestPortalLabel != null)
         {
             bossTestPortalLabel.text = "ТЕСТ БОССА";
