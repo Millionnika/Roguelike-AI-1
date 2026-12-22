@@ -20,6 +20,12 @@ public sealed class AlliedDefenseZoneVisual : MonoBehaviour
     [SerializeField, Min(0.01f)] private float pulseSpeed = 2.4f;
     [SerializeField, Min(0.01f)] private float pulseAmount = 0.06f;
 
+    [Header("Анимация исчезновения после захвата")]
+    [Tooltip("Длительность плавного исчезновения зоны после завершения эвакуации.")]
+    [SerializeField, Min(0.1f)] private float fadeOutDuration = 1.25f;
+    [Tooltip("Масштаб зоны в конце исчезновения (1.12 — мягкое расширение, 0.85 — сжатие).")]
+    [SerializeField, Min(0.1f)] private float fadeOutScaleMultiplier = 1.12f;
+
     private static Sprite cachedQuadSprite;
     private Material zoneMaterial;
 
@@ -28,6 +34,8 @@ public sealed class AlliedDefenseZoneVisual : MonoBehaviour
     private float remaining;
     private bool playerInside;
     private bool completed;
+    private float fadeOutElapsed;
+    private bool fadeOutFinished;
 
     public float Radius => radius;
 
@@ -45,7 +53,22 @@ public sealed class AlliedDefenseZoneVisual : MonoBehaviour
         progress = Mathf.Clamp01(progress01);
         remaining = Mathf.Max(0f, remainingSeconds);
         playerInside = isPlayerInside;
-        completed = isCompleted;
+        if (isCompleted && !completed)
+        {
+            completed = true;
+            fadeOutElapsed = 0f;
+            fadeOutFinished = false;
+        }
+        else if (!isCompleted)
+        {
+            completed = false;
+            fadeOutElapsed = 0f;
+            fadeOutFinished = false;
+            if (!gameObject.activeSelf)
+            {
+                gameObject.SetActive(true);
+            }
+        }
         RefreshVisual();
     }
 
@@ -67,6 +90,55 @@ public sealed class AlliedDefenseZoneVisual : MonoBehaviour
 
     private void Update()
     {
+        if (completed && !fadeOutFinished)
+        {
+            fadeOutElapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(fadeOutElapsed / Mathf.Max(0.1f, fadeOutDuration));
+            float smooth = 1f - Mathf.Pow(1f - t, 3f);
+            float alpha = 1f - smooth;
+
+            float diameter = radius * 2f * Mathf.Lerp(1f, fadeOutScaleMultiplier, smooth);
+            transform.localScale = Vector3.one * diameter;
+
+            if (zoneMaterial != null)
+            {
+                Color b = ringColor; b.a *= alpha;
+                Color w = warningRingColor; w.a *= alpha;
+                Color p = completedRingColor; p.a *= alpha;
+                zoneMaterial.SetColor("_BaseColor", b);
+                zoneMaterial.SetColor("_WarningColor", w);
+                zoneMaterial.SetColor("_ProgressColor", p);
+                zoneMaterial.SetFloat("_Completed", 1f);
+            }
+            if (fillRenderer != null)
+            {
+                Color fc = fillRenderer.color;
+                fc.a = alpha;
+                fillRenderer.color = fc;
+            }
+            if (ringRenderer != null && ringRenderer.enabled)
+            {
+                Color rc = ringRenderer.color;
+                rc.a = alpha;
+                ringRenderer.color = rc;
+            }
+            if (rescueText != null)
+            {
+                rescueText.alpha = alpha;
+            }
+            if (timerText != null)
+            {
+                timerText.alpha = alpha;
+            }
+
+            if (t >= 1f)
+            {
+                fadeOutFinished = true;
+                gameObject.SetActive(false);
+            }
+            return;
+        }
+
         if (zoneMaterial == null && ringRenderer != null && !completed)
         {
             float pulse = 1f + Mathf.Sin(Time.time * pulseSpeed) * pulseAmount;

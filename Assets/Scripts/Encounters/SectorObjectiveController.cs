@@ -304,6 +304,7 @@ public void BeginAlliedDefense(AlliedRepairBase station, Transform player)
 
         IsObjectiveCompleted = true;
         activeDefenseStation?.MarkCrewRescued();
+        activeDefenseVisual?.SetProgress(1f, 0f, defensePlayerInside, true);
         Log("Экипаж станции эвакуирован. Станция защищена.");
     }
 

@@ -35,8 +35,8 @@ public sealed class AlliedRepairBase : MonoBehaviour
     [Header("Защита станции")]
     [Tooltip("Сколько секунд требуется игроку внутри зоны, чтобы эвакуировать экипаж.")]
     [SerializeField, Min(1f)] private float crewRescueDuration = 30f;
-    [Tooltip("Радиус зоны защиты станции.")]
-    [SerializeField, Min(1f)] private float defenseZoneRadius = 48f;
+    [Tooltip("Радиус зоны защиты станции (по умолчанию уменьшен на 30% от исходных 48).")]
+    [SerializeField, Min(1f)] private float defenseZoneRadius = 33.6f;
 
     private bool crewRescued;
 

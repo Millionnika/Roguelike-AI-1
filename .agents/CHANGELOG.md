@@ -1,3 +1,12 @@
+## Уменьшение зоны спасения на 30% и анимация исчезновения после захвата
+- Версия: v0.6.234-rescue-zone-smaller-fadeout
+- Что сделано:
+  - `Assets/Scripts/Combat/Spawning/AlliedRepairBase.cs`: `defenseZoneRadius` уменьшен на 30% (`48f` → `33.6f`), параметр и время эвакуации (`crewRescueDuration`) редактируются в инспекторе станции в разделе «Защита станции».
+  - `Assets/Scripts/Encounters/AlliedDefenseZoneVisual.cs`: добавлены настройки в инспекторе («Анимация исчезновения после захвата»: `fadeOutDuration`, `fadeOutScaleMultiplier`) и плавная анимация растворения кольца/заливки/текста с последующим выключением объекта после завершения эвакуации.
+  - `Assets/Scripts/Encounters/SectorObjectiveController.cs`: в `CompleteAlliedDefense()` добавлен вызов `activeDefenseVisual?.SetProgress(1f, 0f, defensePlayerInside, true)`, чтобы анимация исчезновения запускалась сразу по завершении захвата.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Фикс «схождения/расхождения» огней у Валькирии (заморозка scale родителя `Engine_Fire_L/R`)
 - Версия: v0.6.233-thruster-parent-scale-lock
 - Что сделано:
