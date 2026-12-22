@@ -1,3 +1,13 @@
+## Сохранение точных позиций WeaponVisualInstance из префабов кораблей
+- Версия: v0.6.223-preserve-prefab-weapon-visual-pose
+- Что сделано:
+  - `PrefabWeaponVisualPose.cs`, `PlayerShipController.cs`, `SpaceCombatSceneController_VisualHelpers.cs`:
+    - Найден и исправлен корень проблемы: при запуске `AttachWeaponVisual` удалял настроенный в префабе объект `WeaponVisualInstance` и создавал новый с жёстко заданными `localPosition = Vector3.zero` и `localScale = Vector3.one`.
+    - Добавлен компонент `PrefabWeaponVisualPose`, который один раз запоминает на `WeaponMount` авторские `localPosition` и `localScale` префабного `WeaponVisualInstance`, применяет их ко всем подставляемым орудиям (в том числе при смене/снятии оружия) и один раз сдвигает `Muzzle` на тот же оффсет, чтобы выстрелы выходили из стволов.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - Play Mode (`VerifyArchonWeaponPositions` + `capture game_view --source camera`): подтверждено на `Ship_Archon` (`WeaponVisualInstance` сохранили `(-0.20, -1.79, 0.00)` и `(0.20, -1.79, 0.00)`, `Muzzle` сдвинуты в `(-0.20, -1.59, 0.00)` и `(0.20, -1.59, 0.00)`, `WeaponSlot_3` на `(0.00, 0.00, 0.00)`), визуально обе лазерные турели сидят точно на крыльях за носовыми шипами; `consoleErrors: 0`.
+
 ## Сохранение точных позиций оружия из префабов кораблей
 - Версия: v0.6.222-respect-prefab-weapon-positions
 - Что сделано:

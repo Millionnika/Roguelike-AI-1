@@ -44,6 +44,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         }
 
         GameObject existingVisual = FindExistingWeaponVisual(mountTransform);
+        PrefabWeaponVisualPose prefabPose = PrefabWeaponVisualPose.CaptureIfMissing(mountTransform, existingVisual, muzzleTransform);
         if (existingVisual != null)
         {
             Destroy(existingVisual);
@@ -62,9 +63,9 @@ public partial class SpaceCombatSceneController : MonoBehaviour
 
         GameObject visual = Instantiate(weapon.visualPrefab, mountTransform);
         visual.name = "WeaponVisualInstance";
-        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localPosition = prefabPose != null ? prefabPose.LocalPosition : Vector3.zero;
         visual.transform.localRotation = weapon.visualPrefab.transform.localRotation;
-        visual.transform.localScale = Vector3.one;
+        visual.transform.localScale = prefabPose != null ? prefabPose.LocalScale : Vector3.one;
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(visual, VolumetricSpritePreset.Ship);
     }
 

@@ -1,1 +1,1 @@
-v0.6.222-respect-prefab-weapon-positions
+v0.6.223-preserve-prefab-weapon-visual-pose

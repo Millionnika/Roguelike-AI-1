@@ -1130,6 +1130,9 @@ public sealed class PlayerShipController : MonoBehaviour
             return;
         }
 
+        GameObject firstExisting = FindExistingWeaponVisual(mountTransform);
+        PrefabWeaponVisualPose prefabPose = PrefabWeaponVisualPose.CaptureIfMissing(mountTransform, firstExisting, muzzleTransform);
+
         while (true)
         {
             GameObject existingVisual = FindExistingWeaponVisual(mountTransform);
@@ -1150,9 +1153,9 @@ public sealed class PlayerShipController : MonoBehaviour
 
         GameObject visual = Instantiate(weapon.visualPrefab, mountTransform);
         visual.name = "WeaponVisualInstance";
-        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localPosition = prefabPose != null ? prefabPose.LocalPosition : Vector3.zero;
         visual.transform.localRotation = weapon.visualPrefab.transform.localRotation;
-        visual.transform.localScale = Vector3.one;
+        visual.transform.localScale = prefabPose != null ? prefabPose.LocalScale : Vector3.one;
 
         SpriteRenderer[] visualRenderers = visual.GetComponentsInChildren<SpriteRenderer>(true);
         for (int r = 0; r < visualRenderers.Length; r++)
