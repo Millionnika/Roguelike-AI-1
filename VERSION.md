@@ -1,1 +1,1 @@
-v0.6.231-ship-editor-tab-and-thruster-picker
+v0.6.232-content-studio-ru-tooltips

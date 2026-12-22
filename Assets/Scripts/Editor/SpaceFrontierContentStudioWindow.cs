@@ -72,6 +72,49 @@ public sealed class SpaceFrontierContentStudioWindow : EditorWindow
         win.Show();
     }
 
+    private static readonly ShipClass[] AllShipClasses =
+    {
+        ShipClass.Light, ShipClass.Medium, ShipClass.Destroyer, ShipClass.Heavy, ShipClass.Dreadnought
+    };
+    private static readonly string[] ShipClassNamesRu =
+    {
+        "Лёгкий", "Средний", "Эсминец", "Тяжёлый", "Дредноут"
+    };
+    private static readonly ShipAbilityType[] AllAbilities =
+    {
+        ShipAbilityType.None,
+        ShipAbilityType.TeleportBehindTarget,
+        ShipAbilityType.RepairAura,
+        ShipAbilityType.EmpPulse,
+        ShipAbilityType.StasisField,
+        ShipAbilityType.HeavyRam
+    };
+    private static readonly string[] AbilityNamesRu =
+    {
+        "Нет",
+        "Варп-прыжок (телепорт за цель)",
+        "Рем. аура (восстановление)",
+        "ЭМИ-импульс (оглушение и урон по щитам)",
+        "Стазис-поле (замедление и урон)",
+        "Форсаж-таран (рывок и отбрасывание)"
+    };
+
+    private static ShipClass DrawShipClassPopupRu(string label, string tooltip, ShipClass current)
+    {
+        int idx = Array.IndexOf(AllShipClasses, current);
+        if (idx < 0) idx = 1;
+        int next = EditorGUILayout.Popup(new GUIContent(label, tooltip), idx, ShipClassNamesRu);
+        return AllShipClasses[Mathf.Clamp(next, 0, AllShipClasses.Length - 1)];
+    }
+
+    private static ShipAbilityType DrawAbilityPopupRu(string label, string tooltip, ShipAbilityType current)
+    {
+        int idx = Array.IndexOf(AllAbilities, current);
+        if (idx < 0) idx = 0;
+        int next = EditorGUILayout.Popup(new GUIContent(label, tooltip), idx, AbilityNamesRu);
+        return AllAbilities[Mathf.Clamp(next, 0, AllAbilities.Length - 1)];
+    }
+
     private void OnEnable()
     {
         RefreshShipCache();
@@ -179,22 +222,22 @@ public sealed class SpaceFrontierContentStudioWindow : EditorWindow
             EditorGUILayout.LabelField("Текущий материал:", currentMat != null ? currentMat.name : "(не найден)");
 
             EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Amber Smooth", GUILayout.Height(26f)))
+            if (GUILayout.Button(new GUIContent("Янтарный (плавный)", "Огненно-золотой космический выхлоп без квадратного края"), GUILayout.Height(26f)))
             {
                 ApplyThrusterMaterialToShipPrefab(editShip, "Assets/VFX/SpaceThrusters/Materials/SpaceThruster_Amber_Smooth.mat");
             }
-            if (GUILayout.Button("DockTeal Ion", GUILayout.Height(26f)))
+            if (GUILayout.Button(new GUIContent("Ионный (как порт)", "Голубовато-бирюзовый полупрозрачный выхлоп в тон порта"), GUILayout.Height(26f)))
             {
                 ApplyThrusterMaterialToShipPrefab(editShip, "Assets/VFX/SpaceThrusters/Materials/SpaceThruster_DockTeal_Ion.mat");
             }
-            if (GUILayout.Button("Aqua Plasma", GUILayout.Height(26f)))
+            if (GUILayout.Button(new GUIContent("Бирюзовая плазма", "Аквамариново-бирюзовый выхлоп с кольцами Маха"), GUILayout.Height(26f)))
             {
                 ApplyThrusterMaterialToShipPrefab(editShip, "Assets/VFX/SpaceThrusters/Materials/SpaceThruster_AquaPulse_Plasma.mat");
             }
             EditorGUILayout.EndHorizontal();
 
             EditorGUILayout.BeginHorizontal();
-            customThrusterMat = (Material)EditorGUILayout.ObjectField("Свой материал", customThrusterMat, typeof(Material), false);
+            customThrusterMat = (Material)EditorGUILayout.ObjectField(new GUIContent("Свой материал", "Можно перетащить любой материал пламени"), customThrusterMat, typeof(Material), false);
             if (GUILayout.Button("Применить", GUILayout.Width(95f)) && customThrusterMat != null)
             {
                 ApplyThrusterMaterialToShipPrefab(editShip, AssetDatabase.GetAssetPath(customThrusterMat));
@@ -206,18 +249,22 @@ public sealed class SpaceFrontierContentStudioWindow : EditorWindow
         EditorGUILayout.Space(8f);
         EditorGUILayout.LabelField("Основные параметры", EditorStyles.boldLabel);
         EditorGUI.BeginChangeCheck();
-        editShip.displayName = EditorGUILayout.TextField("Название", editShip.displayName);
-        editShip.shipClass = (ShipClass)EditorGUILayout.EnumPopup("Класс", editShip.shipClass);
-        editShip.shipAbility = (ShipAbilityType)EditorGUILayout.EnumPopup("Навык [6]", editShip.shipAbility);
-        editShip.maxShield = EditorGUILayout.FloatField("Щит", editShip.maxShield);
-        editShip.maxArmor = EditorGUILayout.FloatField("Броня", editShip.maxArmor);
-        editShip.maxHull = EditorGUILayout.FloatField("Корпус", editShip.maxHull);
-        editShip.maxSpeed = EditorGUILayout.FloatField("Скорость", editShip.maxSpeed);
-        editShip.capacitor = EditorGUILayout.FloatField("Энергия", editShip.capacitor);
-        editShip.weaponSlotCount = EditorGUILayout.IntSlider("Слоты оружия", editShip.weaponSlotCount, 1, 10);
-        editShip.moduleSlotCount = EditorGUILayout.IntSlider("Слоты модулей", editShip.moduleSlotCount, 1, 6);
-        editShip.maxDroneSlots = EditorGUILayout.IntSlider("Слоты дронов", editShip.maxDroneSlots, 1, 4);
-        editShip.hullVisualScale = EditorGUILayout.FloatField("Масштаб корпуса", editShip.hullVisualScale);
+        editShip.displayName = EditorGUILayout.TextField(new GUIContent("Название", "Имя корабля в меню и бою"), editShip.displayName);
+        editShip.shipClass = DrawShipClassPopupRu("Класс", "Класс корпуса: влияет на масштаб и доступное оружие", editShip.shipClass);
+        editShip.shipAbility = DrawAbilityPopupRu("Навык [6]", "Базовый активный навык корабля на клавише 6", editShip.shipAbility);
+        if (editShip.shipAbility != ShipAbilityType.None)
+        {
+            EditorGUILayout.HelpBox(ShipSkillLoadoutService.GetSkillDescription(editShip.shipAbility, true), MessageType.None);
+        }
+        editShip.maxShield = EditorGUILayout.FloatField(new GUIContent("Щит", "Максимальный запас щита"), editShip.maxShield);
+        editShip.maxArmor = EditorGUILayout.FloatField(new GUIContent("Броня", "Максимальный запас брони"), editShip.maxArmor);
+        editShip.maxHull = EditorGUILayout.FloatField(new GUIContent("Корпус", "Максимальный запас прочности корпуса"), editShip.maxHull);
+        editShip.maxSpeed = EditorGUILayout.FloatField(new GUIContent("Скорость", "Базовая максимальная скорость полёта"), editShip.maxSpeed);
+        editShip.capacitor = EditorGUILayout.FloatField(new GUIContent("Энергия", "Ёмкость конденсатора (энергия для модулей и навыков)"), editShip.capacitor);
+        editShip.weaponSlotCount = EditorGUILayout.IntSlider(new GUIContent("Слоты оружия", "Количество точек крепления оружия"), editShip.weaponSlotCount, 1, 10);
+        editShip.moduleSlotCount = EditorGUILayout.IntSlider(new GUIContent("Слоты модулей", "Количество слотов модулей"), editShip.moduleSlotCount, 1, 6);
+        editShip.maxDroneSlots = EditorGUILayout.IntSlider(new GUIContent("Слоты дронов", "Максимальное число дронов в ангаре корабля"), editShip.maxDroneSlots, 1, 4);
+        editShip.hullVisualScale = EditorGUILayout.FloatField(new GUIContent("Масштаб корпуса", "Дополнительный множитель размера корпуса в мире"), editShip.hullVisualScale);
         if (EditorGUI.EndChangeCheck())
         {
             EditorUtility.SetDirty(editShip);
