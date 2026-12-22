@@ -47,6 +47,14 @@ public sealed class ShipThrusterEffect : MonoBehaviour
     private SpriteRenderer[] fireRenderers;
     private Color[] baseColors;
     private Vector3[] baseScales;
+    private bool[] isSpaceBoosterShader;
+    private MaterialPropertyBlock thrusterMpb;
+    private float smoothedThrust;
+    private float smoothedBend;
+    private float lastWorldZAngle;
+    private bool hasLastAngle;
+    private static readonly int ThrustPropId = Shader.PropertyToID("_Thrust");
+    private static readonly int BendPropId = Shader.PropertyToID("_Bend");
     private readonly List<ParticleSystem> engineParticles = new List<ParticleSystem>(4);
     private readonly List<ParticleSystem> particleBuffer = new List<ParticleSystem>(8);
     private float intensity;
@@ -122,7 +130,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
 
     public void SetIntensity(float value)
     {
-        intensity = Mathf.Clamp01(value);
+        intensity = Mathf.Clamp(value, 0f, 1.6f);
     }
 
     private void LateUpdate()
@@ -143,6 +151,25 @@ public sealed class ShipThrusterEffect : MonoBehaviour
         float alpha = Mathf.Clamp01(activeIntensity * pulse);
         float scaleMultiplier = Mathf.Lerp(0.75f, maxScaleMultiplier, activeIntensity) * Mathf.Lerp(0.9f, 1.08f, pulse - 0.78f);
 
+        float lerpSpeedThrust = intensity > smoothedThrust ? 12f : 6.5f;
+        smoothedThrust = Mathf.Lerp(smoothedThrust, Mathf.Clamp(intensity, 0f, 1.6f), 1f - Mathf.Exp(-lerpSpeedThrust * Mathf.Max(0.001f, Time.deltaTime)));
+
+        float zAngle = transform.eulerAngles.z;
+        float angularVel = 0f;
+        if (hasLastAngle && Time.deltaTime > 0.0001f)
+        {
+            angularVel = Mathf.DeltaAngle(lastWorldZAngle, zAngle) / Time.deltaTime;
+        }
+        lastWorldZAngle = zAngle;
+        hasLastAngle = true;
+        float targetBend = Mathf.Clamp(-angularVel / 190f, -1f, 1f) * Mathf.Clamp01(smoothedThrust + 0.15f);
+        smoothedBend = Mathf.Lerp(smoothedBend, targetBend, 1f - Mathf.Exp(-10f * Mathf.Max(0.001f, Time.deltaTime)));
+
+        if (thrusterMpb == null)
+        {
+            thrusterMpb = new MaterialPropertyBlock();
+        }
+
         for (int i = 0; i < fireRenderers.Length; i++)
         {
             SpriteRenderer renderer = fireRenderers[i];
@@ -151,19 +178,17 @@ public sealed class ShipThrusterEffect : MonoBehaviour
                 continue;
             }
 
-            // BoosterFlameController / SpaceBoosterFlame2D drive plume length, bend and intensity
-            // directly in shader space anchored to the nozzle lip. Scaling a center-pivoted sprite
-            // here detaches the flame from the nozzle and makes it bounce up and down.
-            bool isShaderDriven = renderer.sharedMaterial != null &&
-                renderer.sharedMaterial.shader != null &&
-                renderer.sharedMaterial.shader.name.Contains("SpaceBoosterFlame");
-
+            // SpaceBoosterFlame2D drives length, Mach diamonds, bend and HDR energy directly from
+            // real ship velocity & angular velocity without detaching the sprite from the nozzle.
+            bool isShaderDriven = isSpaceBoosterShader != null && i < isSpaceBoosterShader.Length && isSpaceBoosterShader[i];
             if (isShaderDriven)
             {
                 renderer.transform.localScale = baseScales[i];
-                Color c = baseColors[i];
-                c.a = Mathf.Clamp01(Mathf.Lerp(0.72f, 1.0f, activeIntensity));
-                renderer.color = c;
+                renderer.color = Color.white;
+                renderer.GetPropertyBlock(thrusterMpb);
+                thrusterMpb.SetFloat(ThrustPropId, smoothedThrust);
+                thrusterMpb.SetFloat(BendPropId, smoothedBend);
+                renderer.SetPropertyBlock(thrusterMpb);
                 continue;
             }
 
@@ -222,6 +247,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
         fireRenderers = new SpriteRenderer[count];
         baseColors = new Color[count];
         baseScales = new Vector3[count];
+        isSpaceBoosterShader = new bool[count];
 
         int index = 0;
         for (int i = 0; i < allRenderers.Length; i++)
@@ -235,6 +261,19 @@ public sealed class ShipThrusterEffect : MonoBehaviour
             fireRenderers[index] = renderer;
             baseColors[index] = renderer.color;
             baseScales[index] = renderer.transform.localScale;
+            bool usesSpaceShader = renderer.sharedMaterial != null &&
+                renderer.sharedMaterial.shader != null &&
+                renderer.sharedMaterial.shader.name.Contains("SpaceBoosterFlame");
+            isSpaceBoosterShader[index] = usesSpaceShader;
+            if (usesSpaceShader)
+            {
+                // Disable legacy BoosterFlameController (which lacked deltaTime and used degrees in Cos)
+                Behaviour legacy = renderer.GetComponent("BoosterFlameController") as Behaviour;
+                if (legacy != null)
+                {
+                    legacy.enabled = false;
+                }
+            }
             index++;
         }
     }

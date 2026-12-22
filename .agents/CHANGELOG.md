@@ -1,3 +1,18 @@
+## Мощный HDR-выхлоп с реальной реакцией на скорость, форсаж и виражи
+- Версия: v0.6.227-hdr-super-thrust-space-engines
+- Что сделано:
+  - Найдена корневая причина отсутствия реакции на скорость в старом `BoosterFlameController` / `Velocity.cs`: позиция вычиталась **без деления на `Time.deltaTime`** (на 50 FPS скорость `8.4` превращалась в `0.168`, т.е. `2%` тяги!), а `Vector2.Angle` (градусы) передавался в `Mathf.Cos` (радианы).
+  - `ShipThrusterEffect.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`:
+    - Для `SpaceFrontier/SpaceBoosterFlame2D` автоматически отключается устаревший `BoosterFlameController`, а `_Thrust` (`0.0` простой → `1.0` крейсерская скорость → `1.55` форсаж/сверхтяга) и `_Bend` (инерционный изгиб на поворотах от реальной угловой скорости) передаются напрямую через `MaterialPropertyBlock` без масштабирования/прыжков спрайта.
+    - В `SpaceCombatSceneController_RuntimeLoop.cs` тяга теперь считается от базовой скорости корабля (`player.Velocity.magnitude / player.Speed`), чтобы при включении ускорителя/форсажа пламя вытягивалось в сверхтягу.
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`, `Assets/VFX/SpaceThrusters/Materials/*`, `Assets/VFX/SpaceThrusters/Prefabs/*`, `Assets/Prefabs/Ships/Destroyer/Ship_Archon_Prefab.prefab`:
+    - Шейдер переведён на HDR-аддитивное свечение (`Blend SrcAlpha One`) с 5 слоями: мягкий внешний ореол, турбулентное тело струи, горячее внутреннее ядро, стоячие скачки уплотнения (Mach diamonds) и обод на срезе сопла (`_NozzleAnchorV`).
+    - Увеличена длина квада пламени в `Ship_Archon_Prefab` (`localScale = (10.5, 15.0, 10.0)`, `localPos.y = -2.12`) и в 3 префабах `SpaceBooster_*`, чтобы при сверхтяге факел свободно вытягивался почти на всю длину корпуса без обрезки.
+    - Перенастроены HDR-цвета `SpaceThruster_Amber_Smooth`, `SpaceThruster_DockTeal_Ion` (в цвет порта `DockPad`) и `SpaceThruster_AquaPulse_Plasma`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - Play Mode (`VerifySuperThrustV2`, 3x кропы камеры на всех 5 состояниях): подтверждены компактное свечение в простое (`thrust=0`), яркий длинный HDR-выхлоп на полной скорости (`thrust=1.0`), мощная сверхтяга почти в длину корпуса (`thrust=1.45–1.48`) для `Amber_Smooth`, `DockTeal_Ion` и `AquaPulse_Plasma` без зазора и квадратных краёв.
+
 ## Фикс «подпрыгивания» пламени, привязка к соплам и футуристический реактивный выхлоп
 - Версия: v0.6.226-futuristic-anchored-space-thrusters
 - Что сделано:

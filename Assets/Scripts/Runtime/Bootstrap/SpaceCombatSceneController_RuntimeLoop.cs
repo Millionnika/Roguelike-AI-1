@@ -2049,7 +2049,8 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         }
         if (player != null && player.ThrusterEffect != null)
         {
-            float thrustAmount = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
+            float baseSpeed = Mathf.Max(0.1f, player.Speed);
+            float thrustAmount = Mathf.Clamp(player.Velocity.magnitude / baseSpeed, 0f, 1.55f);
             player.ThrusterEffect.SetIntensity(thrustAmount);
         }
 
