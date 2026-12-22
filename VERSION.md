@@ -1,1 +1,1 @@
-v0.6.244-revert-timescale-boost-maxspeed
+v0.6.245-aegis-firerate-shipdatalink-thruster-lock

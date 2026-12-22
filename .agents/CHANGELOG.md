@@ -1,3 +1,12 @@
+## Снижение скорострельности ракет Эгиды, `ShipDataLink` и защита от смещения дочерних трастеров
+- Версия: v0.6.245-aegis-firerate-shipdatalink-thruster-lock
+- Что сделано:
+  - `Assets/DataSO/Weapons/Missile/Missile.asset`: уменьшена скорострельность ракет (используются на `Aegis_Prefab` и его дронах): `cooldown` `0.42 → 0.58`, `fireRate` `2.6 → 1.75`.
+  - `Assets/Scripts/Data/ShipDataLink.cs`: создан компонент-ссылка на `ShipDataSO` для префабов кораблей с кнопкой «Открыть ShipDataSO» в инспекторе.
+  - `Assets/Scripts/Visuals/ShipThrusterEffect.cs`: жёстко запрещено масштабирование любого `Engine_Fire_*`, если у него есть дочерние объекты (`childCount > 0`), и добавлена проверка `hasSpaceBoosterChild` в `RebuildParticleEffects()`, чтобы на кораблях/дронах с шейдерным пламенем никогда не появлялся второй `ParticleSystem`-выхлоп.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Откат `Time.timeScale` к `1.0` и +25% именно к скорости передвижения (`maxSpeed`)
 - Версия: v0.6.244-revert-timescale-boost-maxspeed
 - Что сделано:

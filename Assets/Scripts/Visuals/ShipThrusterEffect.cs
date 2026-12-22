@@ -206,6 +206,15 @@ public sealed class ShipThrusterEffect : MonoBehaviour
                 continue;
             }
 
+            if (renderer.transform.childCount > 0)
+            {
+                renderer.transform.localScale = baseScales[i];
+                Color childParentColor = baseColors[i];
+                childParentColor.a = Mathf.Clamp01(baseColors[i].a * alpha);
+                renderer.color = childParentColor;
+                continue;
+            }
+
             Color color = baseColors[i];
             color.a = Mathf.Clamp01(baseColors[i].a * alpha);
             renderer.color = color;
@@ -323,6 +332,13 @@ public sealed class ShipThrusterEffect : MonoBehaviour
             for (int i = 0; i < isSpaceBoosterShader.Length; i++)
             {
                 if (isSpaceBoosterShader[i]) { hasShaderFlame = true; break; }
+            }
+        }
+        if (!hasShaderFlame && hasSpaceBoosterChild != null)
+        {
+            for (int i = 0; i < hasSpaceBoosterChild.Length; i++)
+            {
+                if (hasSpaceBoosterChild[i]) { hasShaderFlame = true; break; }
             }
         }
         if (!enableParticleVfx || hasShaderFlame)
