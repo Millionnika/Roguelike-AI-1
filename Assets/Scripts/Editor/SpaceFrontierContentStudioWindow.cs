@@ -10,26 +10,8 @@ using UnityEngine;
 /// Единый чистый конструктор контента Space Frontier (Tools -> Space Frontier -> Конструктор контента).
 /// Создаёт корабли (с отдельным префабом в папке класса), оружие и выполняет сервисные операции.
 /// </summary>
-public sealed class SpaceFrontierContentStudioWindow : EditorWindow
+public sealed partial class SpaceFrontierContentStudioWindow : EditorWindow
 {
-    private enum Tab
-    {
-        EditShip = 0,
-        Ships = 1,
-        Weapons = 2,
-        Utilities = 3
-    }
-
-    private Tab currentTab = Tab.EditShip;
-    private Vector2 scrollPos;
-
-    // --- Edit Ship tab ---
-    private ShipDataSO editShip;
-    private Material customThrusterMat;
-    private List<ShipDataSO> cachedAllShips = new List<ShipDataSO>();
-    private string[] cachedShipNames = Array.Empty<string>();
-    private int selectedEditShipIndex;
-
     // --- Ship fields ---
     private string shipAssetId = "Ship_New";
     private string shipDisplayName = "Новый корабль";
@@ -68,7 +50,7 @@ public sealed class SpaceFrontierContentStudioWindow : EditorWindow
     public static void Open()
     {
         SpaceFrontierContentStudioWindow win = GetWindow<SpaceFrontierContentStudioWindow>("Space Frontier Studio");
-        win.minSize = new Vector2(460f, 540f);
+        win.minSize = new Vector2(960f, 540f);
         win.Show();
     }
 
@@ -113,212 +95,6 @@ public sealed class SpaceFrontierContentStudioWindow : EditorWindow
         if (idx < 0) idx = 0;
         int next = EditorGUILayout.Popup(new GUIContent(label, tooltip), idx, AbilityNamesRu);
         return AllAbilities[Mathf.Clamp(next, 0, AllAbilities.Length - 1)];
-    }
-
-    private void OnEnable()
-    {
-        RefreshShipCache();
-    }
-
-    private void RefreshShipCache()
-    {
-        cachedAllShips.Clear();
-        string[] guids = AssetDatabase.FindAssets("t:ShipDataSO", new[] { "Assets/DataSO/Ships" });
-        foreach (string g in guids)
-        {
-            string p = AssetDatabase.GUIDToAssetPath(g);
-            ShipDataSO s = AssetDatabase.LoadAssetAtPath<ShipDataSO>(p);
-            if (s != null) cachedAllShips.Add(s);
-        }
-        cachedShipNames = new string[cachedAllShips.Count];
-        for (int i = 0; i < cachedAllShips.Count; i++)
-        {
-            ShipDataSO s = cachedAllShips[i];
-            cachedShipNames[i] = $"{s.shipClass} / {s.displayName} ({s.name})";
-        }
-        if (editShip == null && cachedAllShips.Count > 0)
-        {
-            selectedEditShipIndex = 0;
-            editShip = cachedAllShips[0];
-        }
-    }
-
-    private void OnGUI()
-    {
-        EditorGUILayout.Space(6f);
-        currentTab = (Tab)GUILayout.Toolbar((int)currentTab, new[] { "Редактор", "Новый корабль", "Оружие", "Утилиты" }, GUILayout.Height(28f));
-        EditorGUILayout.Space(8f);
-
-        scrollPos = EditorGUILayout.BeginScrollView(scrollPos);
-        switch (currentTab)
-        {
-            case Tab.EditShip:
-                DrawEditShipTab();
-                break;
-            case Tab.Ships:
-                DrawShipsTab();
-                break;
-            case Tab.Weapons:
-                DrawWeaponsTab();
-                break;
-            case Tab.Utilities:
-                DrawUtilitiesTab();
-                break;
-        }
-        EditorGUILayout.EndScrollView();
-    }
-
-    private void DrawEditShipTab()
-    {
-        EditorGUILayout.LabelField("Редактор корабля и двигателя", EditorStyles.boldLabel);
-
-        EditorGUILayout.BeginHorizontal();
-        if (cachedShipNames.Length > 0)
-        {
-            int newIdx = EditorGUILayout.Popup("Корабль", selectedEditShipIndex, cachedShipNames);
-            if (newIdx != selectedEditShipIndex)
-            {
-                selectedEditShipIndex = newIdx;
-                editShip = cachedAllShips[selectedEditShipIndex];
-            }
-        }
-        if (GUILayout.Button("Обновить", GUILayout.Width(80f)))
-        {
-            RefreshShipCache();
-        }
-        EditorGUILayout.EndHorizontal();
-
-        editShip = (ShipDataSO)EditorGUILayout.ObjectField("ShipDataSO", editShip, typeof(ShipDataSO), false);
-        if (editShip == null)
-        {
-            EditorGUILayout.HelpBox("Выберите корабль для редактирования.", MessageType.Info);
-            return;
-        }
-
-        EditorGUILayout.BeginHorizontal();
-        if (GUILayout.Button("Открыть префаб в редакторе", GUILayout.Height(26f)))
-        {
-            if (editShip.shipPrefab != null)
-            {
-                AssetDatabase.OpenAsset(editShip.shipPrefab);
-            }
-        }
-        if (GUILayout.Button("Выделить ShipDataSO", GUILayout.Height(26f)))
-        {
-            Selection.activeObject = editShip;
-            EditorGUIUtility.PingObject(editShip);
-        }
-        EditorGUILayout.EndHorizontal();
-
-        EditorGUILayout.Space(8f);
-        EditorGUILayout.LabelField("Эффект двигателя (в префабе корабля)", EditorStyles.boldLabel);
-        if (editShip.shipPrefab == null)
-        {
-            EditorGUILayout.HelpBox("У корабля не назначен shipPrefab.", MessageType.Warning);
-        }
-        else
-        {
-            Material currentMat = FindFirstBoosterMaterial(editShip.shipPrefab);
-            EditorGUILayout.LabelField("Текущий материал:", currentMat != null ? currentMat.name : "(не найден)");
-
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button(new GUIContent("Янтарный (плавный)", "Огненно-золотой космический выхлоп без квадратного края"), GUILayout.Height(26f)))
-            {
-                ApplyThrusterMaterialToShipPrefab(editShip, "Assets/VFX/SpaceThrusters/Materials/SpaceThruster_Amber_Smooth.mat");
-            }
-            if (GUILayout.Button(new GUIContent("Ионный (как порт)", "Голубовато-бирюзовый полупрозрачный выхлоп в тон порта"), GUILayout.Height(26f)))
-            {
-                ApplyThrusterMaterialToShipPrefab(editShip, "Assets/VFX/SpaceThrusters/Materials/SpaceThruster_DockTeal_Ion.mat");
-            }
-            if (GUILayout.Button(new GUIContent("Бирюзовая плазма", "Аквамариново-бирюзовый выхлоп с кольцами Маха"), GUILayout.Height(26f)))
-            {
-                ApplyThrusterMaterialToShipPrefab(editShip, "Assets/VFX/SpaceThrusters/Materials/SpaceThruster_AquaPulse_Plasma.mat");
-            }
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.BeginHorizontal();
-            customThrusterMat = (Material)EditorGUILayout.ObjectField(new GUIContent("Свой материал", "Можно перетащить любой материал пламени"), customThrusterMat, typeof(Material), false);
-            if (GUILayout.Button("Применить", GUILayout.Width(95f)) && customThrusterMat != null)
-            {
-                ApplyThrusterMaterialToShipPrefab(editShip, AssetDatabase.GetAssetPath(customThrusterMat));
-            }
-            EditorGUILayout.EndHorizontal();
-            EditorGUILayout.HelpBox("При применении автоматически отключается старый BoosterFlameController и фиксируется sortingOrder = 6, чтобы огонь не смещался.", MessageType.None);
-        }
-
-        EditorGUILayout.Space(8f);
-        EditorGUILayout.LabelField("Основные параметры", EditorStyles.boldLabel);
-        EditorGUI.BeginChangeCheck();
-        editShip.displayName = EditorGUILayout.TextField(new GUIContent("Название", "Имя корабля в меню и бою"), editShip.displayName);
-        editShip.shipClass = DrawShipClassPopupRu("Класс", "Класс корпуса: влияет на масштаб и доступное оружие", editShip.shipClass);
-        editShip.shipAbility = DrawAbilityPopupRu("Навык [6]", "Базовый активный навык корабля на клавише 6", editShip.shipAbility);
-        if (editShip.shipAbility != ShipAbilityType.None)
-        {
-            EditorGUILayout.HelpBox(ShipSkillLoadoutService.GetSkillDescription(editShip.shipAbility, true), MessageType.None);
-        }
-        editShip.maxShield = EditorGUILayout.FloatField(new GUIContent("Щит", "Максимальный запас щита"), editShip.maxShield);
-        editShip.maxArmor = EditorGUILayout.FloatField(new GUIContent("Броня", "Максимальный запас брони"), editShip.maxArmor);
-        editShip.maxHull = EditorGUILayout.FloatField(new GUIContent("Корпус", "Максимальный запас прочности корпуса"), editShip.maxHull);
-        editShip.maxSpeed = EditorGUILayout.FloatField(new GUIContent("Скорость", "Базовая максимальная скорость полёта"), editShip.maxSpeed);
-        editShip.capacitor = EditorGUILayout.FloatField(new GUIContent("Энергия", "Ёмкость конденсатора (энергия для модулей и навыков)"), editShip.capacitor);
-        editShip.weaponSlotCount = EditorGUILayout.IntSlider(new GUIContent("Слоты оружия", "Количество точек крепления оружия"), editShip.weaponSlotCount, 1, 10);
-        editShip.moduleSlotCount = EditorGUILayout.IntSlider(new GUIContent("Слоты модулей", "Количество слотов модулей"), editShip.moduleSlotCount, 1, 6);
-        editShip.maxDroneSlots = EditorGUILayout.IntSlider(new GUIContent("Слоты дронов", "Максимальное число дронов в ангаре корабля"), editShip.maxDroneSlots, 1, 4);
-        editShip.hullVisualScale = EditorGUILayout.FloatField(new GUIContent("Масштаб корпуса", "Дополнительный множитель размера корпуса в мире"), editShip.hullVisualScale);
-        if (EditorGUI.EndChangeCheck())
-        {
-            EditorUtility.SetDirty(editShip);
-        }
-
-        if (GUILayout.Button("Сохранить изменения", GUILayout.Height(28f)))
-        {
-            EditorUtility.SetDirty(editShip);
-            AssetDatabase.SaveAssets();
-        }
-    }
-
-    private static Material FindFirstBoosterMaterial(GameObject prefab)
-    {
-        if (prefab == null) return null;
-        foreach (SpriteRenderer sr in prefab.GetComponentsInChildren<SpriteRenderer>(true))
-        {
-            if (sr.name.Contains("Booster"))
-            {
-                return sr.sharedMaterial;
-            }
-        }
-        return null;
-    }
-
-    private static void ApplyThrusterMaterialToShipPrefab(ShipDataSO ship, string matPath)
-    {
-        if (ship == null || ship.shipPrefab == null) return;
-        Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-        if (mat == null)
-        {
-            Debug.LogError($"Material not found: {matPath}");
-            return;
-        }
-
-        string prefabPath = AssetDatabase.GetAssetPath(ship.shipPrefab);
-        GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
-        if (root == null) return;
-
-        int updated = 0;
-        foreach (SpriteRenderer sr in root.GetComponentsInChildren<SpriteRenderer>(true))
-        {
-            if (!sr.name.Contains("Booster")) continue;
-            sr.sharedMaterial = mat;
-            sr.sortingOrder = 6;
-            Behaviour bfc = sr.GetComponent("BoosterFlameController") as Behaviour;
-            if (bfc != null) bfc.enabled = false;
-            updated++;
-        }
-
-        PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-        PrefabUtility.UnloadPrefabContents(root);
-        AssetDatabase.SaveAssets();
-        Debug.Log($"Applied '{mat.name}' to {updated} booster(s) in {prefabPath}", ship.shipPrefab);
     }
 
     private void DrawShipsTab()
@@ -482,26 +258,30 @@ public sealed class SpaceFrontierContentStudioWindow : EditorWindow
         so.shipPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(templatePath);
 
         AssetDatabase.CreateAsset(so, soPath);
-        AssetDatabase.SaveAssets();
+        AssetDatabase.SaveAssetIfDirty(so);
 
         string prefabLog = ShipPrefabSplitterUtility.EnsureDedicatedPrefabForShip(so, prefabPath);
-        AssetDatabase.SaveAssets();
+        AssetDatabase.SaveAssetIfDirty(so);
 
         if (!isEnemyShip && addToSceneAvailableShips)
         {
             SpaceCombatSceneController ctrl = UnityEngine.Object.FindAnyObjectByType<SpaceCombatSceneController>();
             if (ctrl != null)
             {
-                FieldInfo field = typeof(SpaceCombatSceneController).GetField("availableShips", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (field?.GetValue(ctrl) is List<ShipDataSO> list && !list.Contains(so))
+                var serialized = new SerializedObject(ctrl);
+                var list = serialized.FindProperty("availableShips");
+                if (list != null && list.isArray)
                 {
-                    list.Add(so);
-                    EditorUtility.SetDirty(ctrl);
+                    list.arraySize++;
+                    list.GetArrayElementAtIndex(list.arraySize-1).objectReferenceValue = so;
+                    serialized.ApplyModifiedProperties();
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(ctrl.gameObject.scene);
                 }
             }
         }
 
         Selection.activeObject = so;
+        OpenCreated(soPath);
         EditorGUIUtility.PingObject(so);
         Debug.Log($"Created Ship SO={soPath} | {prefabLog}", so);
     }
@@ -526,8 +306,9 @@ public sealed class SpaceFrontierContentStudioWindow : EditorWindow
         w.icon = weaponIcon;
 
         AssetDatabase.CreateAsset(w, path);
-        AssetDatabase.SaveAssets();
+        AssetDatabase.SaveAssetIfDirty(w);
         Selection.activeObject = w;
+        OpenCreated(path);
         EditorGUIUtility.PingObject(w);
         Debug.Log($"Created WeaponDataSO at {path}", w);
     }

@@ -1,0 +1,500 @@
+## Разделение дрона ангара и 3 союзных эскорт-корветов + очистка неактивных дронов
+- Версия: v0.6.254-drone-inactive-cleanup-and-escort-tint
+- Что сделано:
+  - Найдена причина, почему у Эгиды в космосе могло быть **4** дрона при **1** слоте в ангаре (`D1`): в «Союзных» секторах `SpawnAlliedEscortShipsIfNeeded()` (`SpaceCombatSceneController_SectorSpawning.cs`) спавнит **3 временных союзных корвета**, используя тот же префаб `companionDronePrefab` (1 дрон игрока + 3 эскорта = 4).
+  - `SpaceCombatSceneController_SectorSpawning.cs`: 3 союзных корвета получили мягкую изумрудную подсветку (`0.52, 1, 0.76`), чтобы визуально отличаться от собственного дрона игрока.
+  - `Assets/Scripts/Combat/Drones/CompanionDroneService.cs`: в `DestroyCurrent()` включён `FindObjectsInactive.Include`, чтобы не оставались спрятанные/неактивные дроны после возврата в ангар или варпа.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Спрайты лома из `m_v2.png` с подсветкой и иконкой в HUD
+- Версия: v0.6.253-scrap-mv2-sprites-glow-and-icon
+- Что сделано:
+  - `Assets/Scripts/Combat/Pickups/ScrapVisualConfig.cs` + `Assets/Resources/ScrapVisualConfig.asset`: отобраны **30 вариантов металлических обломков** из `Assets/Art/Other/m_v2.png` (иконка: `m_v2_3`).
+  - `Assets/Scripts/Combat/Pickups/ScrapPickupBehaviour.cs`: вместо жёлтой монетки лом теперь получает случайный спрайт из `ScrapVisualConfig`, нормализованный размер `0.50`, плавное вращение в невесомости и пульсирующую золотисто-янтарную подсветку (`ScrapGlow` на общем материале).
+  - `Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs`: в плашку `ScrapBadge` слева добавлена иконка лома (`ScrapIcon`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - `CreateScrapVisualConfig.Run`: `Created Assets/Resources/ScrapVisualConfig.asset with 30 scrap sprites (icon: m_v2_3).`
+
+## Туманности скрытности, эффект варп-прилёта врагов и фикс лимита дронов Эгиды
+- Версия: v0.6.252-stealth-nebula-warpin-and-aegis-drone-cap
+- Что сделано:
+  - `Assets/Scripts/Visuals/StealthNebulaZone2D.cs`: создан компонент процедурной дрейфующей туманности — враги внутри маскируются (`alpha = 0.08`), пока игрок не подлетит ближе `revealDistance`.
+  - `Assets/Scripts/Visuals/EnemyWarpInEffect2D.cs` + `Assets/Scripts/Combat/Spawning/EnemySpawner.cs`: при появлении каждого врага/эскадрильи (и босса) проигрывается эффект гиперпространственного прилёта (вспышка + схлопывающийся луч + плавное увеличение корпуса; бирюзовый для обычных, янтарный для боссов).
+  - `Assets/Scripts/Combat/Drones/CompanionDroneService.cs`: исправлен порядок сброса `bonusDroneSlots = 0` — проверка `lastShipData != shipData` перенесена **до** присваивания `lastShipData = shipData;` (раньше всегда была `false`).
+  - `Assets/DataSO/Ships/Light/Aegis_ShipData.asset`: `maxDroneSlots` выставлен в `1` (строго под ангар Эгиды на 1 дрона).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Облёт бортом на автопилоте, фикс FPS/дронов Эгиды и плавные трастеры врагов
+- Версия: v0.6.251-broadside-autopilot-fps-and-enemy-thrusters
+- Что сделано:
+  - **Автопилот бортом (как парусные корабли):** `SpaceCombatSceneController_RuntimeLoop.cs` — при `weaponArcAngle >= 300°` и `weaponRange >= 9` корабль в бою переходит в режим `broadsideOrbitMode`: плавно облетает цель по касательной окружности, не зацикливаясь носом в противника, пока 360°-установки ведут огонь.
+  - **Оптимизация FPS (батчинг материалов):** `WeaponDropShadow2D` (`PrefabWeaponVisualPose.cs`) и `NavigationBeacon2D.cs` переведены на единые `static` общие материалы (`sharedMaterial`) вместо создания нового `Material` на каждый объект.
+  - **Фикс лишних дронов у Эгиды:** `CompanionDroneService.cs` — сброс `bonusDroneSlots = 0` при смене корабля (`lastShipData != shipData`), чтобы бонусные дроны не перетекали с другого корпуса.
+  - **Убран двойной эффект двигателя у врагов/дронов:** префабы врагов (`AxeMini_Prefab`, `Dron_L1_Prefab`, `E1_Prefab`, `Elite_Dron_L1_Prefab`, `Tonna_Prefab`) переведены со старого оранжевого `BoosterFlameMaterialRed` на новый `SpaceThruster_Amber_Smooth.mat`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Сглаживание полёта дрона «Москит» и честная инерция поворота по статам корабля
+- Версия: v0.6.250-mosquito-smooth-and-ship-turn-inertia
+- Что сделано:
+  - `Assets/DataSO/Ships/Enemies/Dron_L1_ShipData.asset`, `Enemy_Swarm_Flanker.asset`: уменьшено дрожание (`enemyStrafeJitterAmplitude: 0.26 → 0.1`, `enemyStrafeJitterFrequency: 1.7 → 0.65`), расширен допуск дистанции (`enemyDistanceTolerance: 0.18 → 0.45`), снижена `rotationSpeed` (`7.13 → 5.4`), чтобы «Москит» перестал дёргаться.
+  - `Assets/Scripts/Player/PlayerMovementService.cs`: нижний предел скорости поворота снижен с `28f` до `12f` — скорость разворота на автопилоте и вручную теперь строго отражает собственный `rotationSpeed` корабля (тяжёлые корабли поворачиваются медленнее лёгких).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## +50% ХП всем, ×3 ХП боссам и заполняемые телеграфы навыков босса
+- Версия: v0.6.249-hp-boost-and-boss-telegraph-rework
+- Что сделано:
+  - Во всех 19 `ShipDataSO` увеличены `maxShield`, `maxArmor`, `maxHull`: **×1.5 (+50%)** для обычных кораблей/врагов/мини-боссов и **×3** для боссов (`Boss_Leviathan`, `Boss_ShipData`).
+  - `Assets/Scripts/Combat/Spawning/BossAbilityController.cs`:
+    - **Таран/рывок:** дистанция увеличена (`19f → 30f`, `RamDashDuration 0.78 → 1.05с`), исправлена локальная рамка контура (раньше туда передавались мировые координаты), добавлена красная полоса заполнения `BossRamFillBar`, которая растёт от `0` до `RamDistance` перед рывком.
+    - **Ракета с областью:** у каждой `BossSlowRocket` теперь свой телеграф-круг `BossRocketImpactTelegraph` (не пропадает при запуске!), внутри которого красный диск плавно расширяется от `0` до `BlastRadius` по мере подлёта ракеты и исчезает строго в момент взрыва.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Плавное переключение целей и повороты автопилота
+- Версия: v0.6.248-autopilot-smooth-retarget-and-turn
+- Что сделано:
+  - `Assets/Scripts/Runtime/Bootstrap/AutoPilotController.cs`: добавлен кулдаун/гистерезис удержания цели (`MinTargetHoldSeconds = 1.6s`, `NewTargetCommitSeconds = 0.9s`), порог переключения на более близкого врага ужесточён с `0.55f` до `0.30f` по квадрату дистанции — автопилот больше не мечется между целями.
+  - `Assets/Scripts/Player/PlayerMovementService.cs`: множитель скорости поворота корпуса снижен с `17f` до `12.5f` (минимум `34 → 28°/с`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается `errors: 0`.
+
+## Плавные повороты кораблей, врагов, автопилота и турелей
+- Версия: v0.6.247-smooth-rotation-and-turret-aim
+- Что сделано:
+  - Проверены скорости поворота: `Time.timeScale` уже был в норме (`1.0f`), а резкость давали завышенные значения `rotationSpeed` (до `14.8`) и `aimTurnSpeed` (`720°/с` на всех 14 пушках).
+  - Во всех 19 `ShipDataSO` (`Assets/DataSO/Ships/**/*.asset`) `rotationSpeed` снижена на 38% (`* 0.62`) для плавного космического разворота у игрока, автопилота, врагов и боссов.
+  - Во всех 14 `WeaponDataSO` (`Assets/DataSO/Weapons/**/*.asset`) `aimTurnSpeed` снижена с `720°/с` до `220°/с` — турели теперь доводятся плавно, без мгновенного дёрганья.
+- Проверка:
+  - Данные `.asset` обновлены напрямую, скрипты C# не менялись.
+
+## Снижение скорострельности ракет Эгиды, `ShipDataLink` и защита от смещения дочерних трастеров
+- Версия: v0.6.245-aegis-firerate-shipdatalink-thruster-lock
+- Что сделано:
+  - `Assets/DataSO/Weapons/Missile/Missile.asset`: уменьшена скорострельность ракет (используются на `Aegis_Prefab` и его дронах): `cooldown` `0.42 → 0.58`, `fireRate` `2.6 → 1.75`.
+  - `Assets/Scripts/Data/ShipDataLink.cs`: создан компонент-ссылка на `ShipDataSO` для префабов кораблей с кнопкой «Открыть ShipDataSO» в инспекторе.
+  - `Assets/Scripts/Visuals/ShipThrusterEffect.cs`: жёстко запрещено масштабирование любого `Engine_Fire_*`, если у него есть дочерние объекты (`childCount > 0`), и добавлена проверка `hasSpaceBoosterChild` в `RebuildParticleEffects()`, чтобы на кораблях/дронах с шейдерным пламенем никогда не появлялся второй `ParticleSystem`-выхлоп.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Откат `Time.timeScale` к `1.0` и +25% именно к скорости передвижения (`maxSpeed`)
+- Версия: v0.6.244-revert-timescale-boost-maxspeed
+- Что сделано:
+  - `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`: возвращён нормальный `Time.timeScale = 1f` (вместо `1.25f`).
+  - Во всех 19 `ShipDataSO` (`Assets/DataSO/Ships/**/*.asset`) параметр `maxSpeed` увеличен на +25% (игроки, враги, мини-боссы и боссы).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается 0 ошибок.
+
+## Симметрия оружия у Призрака, сигнальные огни и свечение центра порта
+- Версия: v0.6.243-ghost-symmetry-and-dock-beacons
+- Что сделано:
+  - `Assets/DataSO/Ships/Light/Ship_Ghost.asset`: исправлен асимметричный порядок `startingWeapons` (раньше оружие стояло в слотах `0, 2, 4` — всё слева/сзади, а правое крыло `1` было пустым). Теперь `febecf76` стоят симметрично слева и справа (`WeaponSlot_1` и `WeaponSlot_2`), а `e594034b` по центру сзади (`WeaponSlot_3`).
+  - `Assets/Scripts/Visuals/NavigationBeacon2D.cs`: создан лёгкий компонент мигающих сигнальных огней с мягким ореолом (работает на `unscaledTime`).
+  - `Assets/Scripts/Combat/Spawning/ShipDock.cs`: добавлены 4 угловых сигнальных огня (`DockBeacon_NW/NE/SW/SE`) и светящийся пульсирующий голографический центр (`DockHoloGlow` + `HoloCorePulse`).
+  - `Assets/Scripts/Combat/Spawning/AlliedRepairBase.cs`: добавлены 4 периметральных сигнальных огня (`StationBeacon_N/S/E/W`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Перевод всех кораблей на новый ионный трастер и точный перенос смещения оружия
+- Версия: v0.6.242-all-ships-new-thrusters-and-weapon-offset
+- Что сделано:
+  - Все 8 оставшихся префабов кораблей (`Boss_Prefab`, `Titan_Prefab`, `Leviathan_Prefab`, `Tempest_Prefab`, `Aegis_Prefab`, `AeXia_Prefab`, `Ghost_Prefab`, `Centurion_Prefab`) переведены со старого `BoosterFlameMaterialRed` (`7a81aa41...`) на новый `SpaceThruster_DockTeal_Ion.mat` (`4892ec80...`). `ShipThrusterEffect` автоматически отключает старый `BoosterFlameController` и не создаёт дублирующийся `ParticleSystem`-выхлоп.
+  - `Assets/Scripts/Combat/Weapons/PrefabWeaponVisualPose.cs`: при переносе смещения `WeaponVisualInstance` на `WeaponMount` теперь учитываются `mountTransform.localRotation` и `mountTransform.localScale`, чтобы оружие не уезжало в сторону на повёрнутых/отмасштабированных точках крепления (как у `Ghost_Prefab`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Мягкая тень под оружием для чёткого отделения от корпуса
+- Версия: v0.6.239-weapon-drop-shadow
+- Что сделано:
+  - `Assets/Scripts/Combat/Weapons/PrefabWeaponVisualPose.cs`: добавлен компонент `WeaponDropShadow2D` с настройками в инспекторе (`worldOffset`, `shadowAlpha`, `scaleMultiplier`), который автоматически создаёт тень (`WeaponShadow`) под спрайтом оружия на слое `sortingOrder - 1` со смещением вниз-вправо `(0.06, -0.08)` в мировых координатах (в направлении общего света) и повторяет поворот/спрайт турели.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Неоновый UI, +25% к общей скорости и устранение двойного эффекта двигателя
+- Версия: v0.6.238-neon-ui-speed-and-single-thruster
+- Что сделано:
+  - `Assets/Scripts/Combat/UI/Menu/MenuTheme.cs`: палитра UI переведена в глубокий тёмно-синий фон с бирюзово-неоновыми рамками (в цвет порта/ионного двигателя) без пересвета.
+  - `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`, `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs`: базовый `Time.timeScale` в игре увеличен с `1.0f` до `1.25f` (+25% к скорости кораблей, врагов, дронов и снарядов).
+  - `Assets/Scripts/Visuals/ShipThrusterEffect.cs`: в `RebuildParticleEffects()` добавлена проверка `hasShaderFlame` — если у корабля/дрона уже есть шейдерный эффект `SpaceBoosterFlame`, дублирующий `ParticleSystem`-выхлоп поверх него не создаётся.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Видимый лазерный трассер для hitscan-выстрелов дронов
+- Версия: v0.6.237-drone-hitscan-tracer
+- Что сделано:
+  - Найдена истинная причина невидимых выстрелов у дронов Валькирии: в `CompanionDrone.FireWeapon()` ветка hitscan-fallback (когда `projectilePrefab == null` или `poolService == null`) наносила урон напрямую без создания какого-либо визуала.
+  - `Assets/Scripts/Combat/Drones/CompanionDrone.cs`: добавлен метод `SpawnHitscanTracer(start, end)` — создаёт яркий голубовато-белый `LineRenderer` трассер (`sortingOrder = 15`, время жизни `0.12с`) от дула дрона до цели.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Видимость снарядов дронов (в т.ч. у Валькирии)
+- Версия: v0.6.236-drone-projectile-visibility
+- Что сделано:
+  - `Assets/Scripts/Combat/Drones/CompanionDrone.cs`: в `SpawnProjectile()` поднято `sortingOrder` с `6` до `14` для всех `SpriteRenderer` (и `13` для `TrailRenderer`) на корне и дочерних объектах снаряда, принудительно включён `enabled = true` и восстановлена прозрачность (`alpha = 1`), если у спрайта была `< 0.2`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Лимит слотов модулей и динамические слоты ангара дронов
+- Версия: v0.6.235-module-cap-and-drone-hangar-slots
+- Что сделано:
+  - `Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Loadout.cs`: исправлена установка модулей — раньше при отсутствии пустого слота `TryEquipOwnedModule()` подставлял `state.InstalledModules.Count` и через `EnsureModuleSlotCapacity()` бесконечно расширял список. Теперь в обеих перегрузках жёстко проверяется лимит `ship.moduleSlotCount`.
+  - `Assets/Scripts/Combat/UI/ModuleInventoryPanelController.cs`: убран хардкод `for (int i = 0; i < 4; i++)` в `DroneSlotsRow` — теперь ангар дронов динамически создаёт слоты до `ship.maxDroneSlots` (например, 6 дронов) и подгоняет размер/отступ (`38px`, `spacing 6`) под ширину рамки.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Уменьшение зоны спасения на 30% и анимация исчезновения после захвата
+- Версия: v0.6.234-rescue-zone-smaller-fadeout
+- Что сделано:
+  - `Assets/Scripts/Combat/Spawning/AlliedRepairBase.cs`: `defenseZoneRadius` уменьшен на 30% (`48f` → `33.6f`), параметр и время эвакуации (`crewRescueDuration`) редактируются в инспекторе станции в разделе «Защита станции».
+  - `Assets/Scripts/Encounters/AlliedDefenseZoneVisual.cs`: добавлены настройки в инспекторе («Анимация исчезновения после захвата»: `fadeOutDuration`, `fadeOutScaleMultiplier`) и плавная анимация растворения кольца/заливки/текста с последующим выключением объекта после завершения эвакуации.
+  - `Assets/Scripts/Encounters/SectorObjectiveController.cs`: в `CompleteAlliedDefense()` добавлен вызов `activeDefenseVisual?.SetProgress(1f, 0f, defensePlayerInside, true)`, чтобы анимация исчезновения запускалась сразу по завершении захвата.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Фикс «схождения/расхождения» огней у Валькирии (заморозка scale родителя `Engine_Fire_L/R`)
+- Версия: v0.6.233-thruster-parent-scale-lock
+- Что сделано:
+  - Найдена настоящая причина, почему огни у `Ship_Summoner_Prefab.prefab` физически съезжались и разъезжались: `Engine_Fire_L` и `Engine_Fire_R` имеют старый `SpriteRenderer` (не `SpaceBoosterFlame2D`), поэтому `ShipThrusterEffect.UpdateSpriteThrusters()` умножал их `localScale` на `scaleMultiplier` (`0.75–1.45x`), из-за чего смещение дочерних `BoosterFlame_red` (`pos.x = -5.4` и `+5.7`) масштабировалось вместе с родителем и двигало огни друг к другу и обратно.
+  - `Assets/Scripts/Visuals/ShipThrusterEffect.cs`: добавлен флаг `hasSpaceBoosterChild[]` — если у `Engine_Fire_*` внутри есть дочерний `SpaceBoosterFlame`, масштаб родителя жёстко фиксируется на `baseScales[i]`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается подтверждение ниже.
+
+## Русская локализация тултипов, названий и описаний во вкладке «Редактор»
+- Версия: v0.6.232-content-studio-ru-tooltips
+- Что сделано:
+  - `Assets/Scripts/Editor/SpaceFrontierContentStudioWindow.cs`:
+    - Переведены на русский выпадающие списки `Класс` (`Лёгкий`, `Средний`, `Эсминец`, `Тяжёлый`, `Дредноут`) и `Навык [6]` (`Нет`, `Варп-прыжок`, `Рем. аура`, `ЭМИ-импульс`, `Стазис-поле`, `Форсаж-таран`).
+    - Переведены кнопки пресетов эффекта двигателя: `Янтарный (плавный)`, `Ионный (как порт)`, `Бирюзовая плазма`.
+    - Добавлены русские `GUIContent` тултипы на основные поля вкладки «Редактор» и блок описания выбранного навыка через `ShipSkillLoadoutService.GetSkillDescription(..., true)`.
+  - Причина визуального «схождения/расхождения» огней у Валькирии (`Ship_Summoner_Prefab.prefab`): двигатели не двигаются сами по себе — во время поворота применяется 3D-наклон корпуса (`BankRollDeg`), а сами `BoosterFlame_red` смещены далеко в стороны (`pos = -5.40 / +5.70`) внутри вложенных неравномерно отмасштабированных родителей, из-за чего перспектива наклона визуально сближает/раздвигает струи (плюс есть небольшая асимметрия `-5.40` vs `+5.70`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `warnings: 0`, `failed: false`.
+
+## Вкладка «Редактор» для каждого корабля и быстрый выбор эффекта двигателя
+- Версия: v0.6.231-ship-editor-tab-and-thruster-picker
+- Что сделано:
+  - `SpaceFrontierContentStudioWindow.cs`:
+    - В `Tools -> Space Frontier -> Конструктор контента` добавлена первая вкладка **«Редактор»**: выбор любого существующего `ShipDataSO` из выпадающего списка, кнопки «Открыть префаб в редакторе» и «Выделить ShipDataSO», редактирование статов/слотов/навыка `[6]`/`hullVisualScale`.
+    - Добавлен блок **«Эффект двигателя»** с отображением текущего материала и кнопками применения в 1 клик (`Amber Smooth`, `DockTeal Ion`, `Aqua Plasma` или любой свой `Material`) прямо в префаб корабля — автоматически отключает старый `BoosterFlameController` и выставляет `sortingOrder = 6`.
+  - Продиагностирован `Ship_Summoner_Prefab.prefab`: его `BoosterFlame_red` всё ещё использовал старый `BoosterFlameMaterialRed` (`Shader Graphs/BoosterFlameShader`) с включённым `BoosterFlameController`, поэтому `ShipThrusterEffect` масштабировал его вокруг центрального pivot `(0.5, 0.5)` и смещал огонь от сопла.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Полное удаление покачивания («зажигалки») и возврат аккуратной ширины двигателя в варпе
+- Версия: v0.6.230-thruster-zero-wobble-warp-width
+- Что сделано:
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`:
+    - Полностью убран `bendOffset` и `flicker` (`u = IN.uv.x - 0.5`, `flicker = 1.0`), чтобы струя всегда била идеально ровно и прямо без эффекта зажигалки.
+    - Возвращена аккуратная ширина в варпе/ускорении: `exitWidth = _NozzleWidth * lerp(0.48, 0.78, thrust01)` (без дополнительного раздувания в варпе).
+  - `Assets/Scripts/Visuals/ShipThrusterEffect.cs`:
+    - `_Bend` жёстко зафиксирован в `0f`.
+- Проверка:
+  - Компиляция и коммит в Git (`Fix-Boss`).
+
+## Центрирование оси вращения оружия и мёртвая зона изгиба двигателя в покое
+- Версия: v0.6.229-weapon-pivot-center-and-thruster-deadzone
+- Что сделано:
+  - `PrefabWeaponVisualPose.cs`:
+    - Смещение префабного `WeaponVisualInstance` теперь переносится на сам **`WeaponMount`**, а `WeaponVisualInstance` остаётся в `(0, 0, 0)` внутри него — благодаря этому орудия поворачиваются строго вокруг собственного центра, а не «летают» по дуге радиусом `1.79` и не дёргаются в стороны при наведении.
+  - `ShipThrusterEffect.cs`, `SpaceBoosterFlame2D.shader`:
+    - Добавлена жёсткая мёртвая зона на изгиб двигателя в покое и при малом вращении (`smoothedThrust < 0.15f || Mathf.Abs(angularVel) < 12f` → `_Bend = 0`), чтобы сопловая струя не покачивалась когда корабль стоит.
+    - В движении ширина струи увеличена (`lerp(0.48, 0.96, thrust01) * (1.0 + boost01 * 0.12)`), ближе к сочному виду в варп-прыжке.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Подгонка ширины, исчезновение в покое и удаление покачивания пламени
+- Версия: v0.6.228-thruster-width-idle-stability
+- Что сделано:
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`:
+    - **Ширина на ускорении:** убрано раздувание `bellSwell`, сужены `exitWidth` (`lerp(0.50, 0.78, thrust01) * (1 + boost01 * 0.08)`) и внешний ореол `rHalo`, чтобы струя не выходила за ширину сопел и не задевала крылья.
+    - **В покое практически пропадает:** уменьшены `plumeLength` в простое (`0.20 -> 0.09`), `energy` (`0.42 -> 0.14`) и добавлено плавное `idleFade = smoothstep(0.02, 0.35, thrust01)` (альфа `0.08` в покое).
+    - **Убрано покачивание:** удалены `whip` и `edgeJitter`, ослаблен `flicker` (`0.98 + 0.04*sin`), а инерционный изгиб `bendOffset` перенесён только на дальний хвост (`pow(tNorm, 2.5)`), чтобы основание всегда стояло неподвижно на сопле.
+- Проверка:
+  - Проверен шейдер в `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader` и коммит в Git (визуальный re-check в Unity доступен сразу после импорта шейдера).
+
+## Мощный HDR-выхлоп с реальной реакцией на скорость, форсаж и виражи
+- Версия: v0.6.227-hdr-super-thrust-space-engines
+- Что сделано:
+  - Найдена корневая причина отсутствия реакции на скорость в старом `BoosterFlameController` / `Velocity.cs`: позиция вычиталась **без деления на `Time.deltaTime`** (на 50 FPS скорость `8.4` превращалась в `0.168`, т.е. `2%` тяги!), а `Vector2.Angle` (градусы) передавался в `Mathf.Cos` (радианы).
+  - `ShipThrusterEffect.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`:
+    - Для `SpaceFrontier/SpaceBoosterFlame2D` автоматически отключается устаревший `BoosterFlameController`, а `_Thrust` (`0.0` простой → `1.0` крейсерская скорость → `1.55` форсаж/сверхтяга) и `_Bend` (инерционный изгиб на поворотах от реальной угловой скорости) передаются напрямую через `MaterialPropertyBlock` без масштабирования/прыжков спрайта.
+    - В `SpaceCombatSceneController_RuntimeLoop.cs` тяга теперь считается от базовой скорости корабля (`player.Velocity.magnitude / player.Speed`), чтобы при включении ускорителя/форсажа пламя вытягивалось в сверхтягу.
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`, `Assets/VFX/SpaceThrusters/Materials/*`, `Assets/VFX/SpaceThrusters/Prefabs/*`, `Assets/Prefabs/Ships/Destroyer/Ship_Archon_Prefab.prefab`:
+    - Шейдер переведён на HDR-аддитивное свечение (`Blend SrcAlpha One`) с 5 слоями: мягкий внешний ореол, турбулентное тело струи, горячее внутреннее ядро, стоячие скачки уплотнения (Mach diamonds) и обод на срезе сопла (`_NozzleAnchorV`).
+    - Увеличена длина квада пламени в `Ship_Archon_Prefab` (`localScale = (10.5, 15.0, 10.0)`, `localPos.y = -2.12`) и в 3 префабах `SpaceBooster_*`, чтобы при сверхтяге факел свободно вытягивался почти на всю длину корпуса без обрезки.
+    - Перенастроены HDR-цвета `SpaceThruster_Amber_Smooth`, `SpaceThruster_DockTeal_Ion` (в цвет порта `DockPad`) и `SpaceThruster_AquaPulse_Plasma`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - Play Mode (`VerifySuperThrustV2`, 3x кропы камеры на всех 5 состояниях): подтверждены компактное свечение в простое (`thrust=0`), яркий длинный HDR-выхлоп на полной скорости (`thrust=1.0`), мощная сверхтяга почти в длину корпуса (`thrust=1.45–1.48`) для `Amber_Smooth`, `DockTeal_Ion` и `AquaPulse_Plasma` без зазора и квадратных краёв.
+
+## Фикс «подпрыгивания» пламени, привязка к соплам и футуристический реактивный выхлоп
+- Версия: v0.6.226-futuristic-anchored-space-thrusters
+- Что сделано:
+  - `ShipThrusterEffect.cs`:
+    - Убрано масштабирование `transform.localScale` для спрайтов с шейдером `SpaceFrontier/SpaceBoosterFlame2D` — именно масштабирование вокруг центрального pivot `(0.5, 0.5)` отрывало пламя от сопла и заставляло его «подниматься и опускаться».
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`:
+    - Переписана геометрия и физика струи:
+      - Убран разрыв у сопла (`nozzleFade`/`top edgeGuard`), добавлен яркий светящийся контур выхлопа прямо на срезе сопла (`nozzleCollar`).
+      - Исправлена инвертированная реакция на `BoosterFlameController._squash` (уменьшение `_squash` при разгоне теперь **вытягивает** струю, как в оригинальном шейдере, а не сжимает её!).
+      - Введены стоячие скачки уплотнения (Mach diamonds), тонкое ионное ядро, полупрозрачная внешняя оболочка и плавный изгиб на поворотах (`_bend`, закреплённый у сопла).
+  - `Assets/VFX/SpaceThrusters/Materials/*` и `Assets/Prefabs/Ships/Destroyer/Ship_Archon_Prefab.prefab`:
+    - Подтянуты и откалиброваны материалы `SpaceThruster_Amber_Smooth`, `SpaceThruster_DockTeal_Ion`, `SpaceThruster_AquaPulse_Plasma`; в `Ship_Archon_Prefab` `BoosterFlame_red` посажен вплотную к соплам (`localPos.y = 3.05`, `scale = (7.6, 5.2)`), а `BoosterFlameController.maxVelocity` настроен на реальную скорость корабля (`8.4`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - Play Mode + 3x кропы камеры (`crop_1_amber_idle.png`, `crop_3_teal_flight.png`): в простое сопла чистые без висячих факелов, в полёте футуристическая полупрозрачная струя плотно сидит на срезе сопла без зазора, скачков и квадратного края.
+
+## Космический шейдер двигателей без квадратного среза и 3 готовых стиля (включая бирюзово-голубой под порт)
+- Версия: v0.6.225-space-thruster-shader-and-variants
+- Что сделано:
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`:
+    - На базе `BoosterFlameShader` создан новый URP 2D шейдер `SpaceFrontier/SpaceBoosterFlame2D` с полной совместимостью с `BoosterFlameController` (`_bend`, `_squash`, `_intensity`, `_Color`, `_flameSpeed`), но без прямоугольной/ракетной обрезки на краях: коническая заострённая форма струи (`_TipSharpness`), мягкое 4-стороннее затухание (`edgeGuard` / `nozzleFade` / `tailFade`), плазменные потоки, кольца Маха (`_RingCount`/`_RingStrength`) и полупрозрачность (`_Alpha`).
+  - `Assets/VFX/SpaceThrusters/Materials/*` и `Assets/VFX/SpaceThrusters/Prefabs/*`:
+    - Созданы 3 материала и 3 готовых префаба-эффекта:
+      1. `SpaceThruster_Amber_Smooth` (`SpaceBooster_Amber.prefab`) — скопированный и исправленный оранжево-золотой космический выхлоп с плавным хвостом (подключён в `Ship_Archon_Prefab.prefab`).
+      2. `SpaceThruster_DockTeal_Ion` (`SpaceBooster_DockTeal.prefab`) — новый полупрозрачный голубовато-бирюзовый ионный выхлоп в палитре середины порта (`DockPad`).
+      3. `SpaceThruster_AquaPulse_Plasma` (`SpaceBooster_AquaPlasma.prefab`) — новый полупрозрачный аквамариново-бирюзовый плазменный выхлоп с выраженными кольцами Маха.
+- Проверка:
+  - Play Mode на движущемся `Ship_Archon` (`VerifySpaceThrustersPlayMode.TestAmber` и `TestTeal` + `capture game_view --source camera`): подтверждены плавный заострённый космический хвост без квадратного среза и полупрозрачная голубовато-бирюзовая стилистика в тон порта.
+
+## Чёткость и сглаживание текстур оружия при уменьшении
+- Версия: v0.6.224-weapon-textures-mipmap-trilinear
+- Что сделано:
+  - `Assets/Sprites/Bullets/Weapon and ammo (2).png`, `Assets/Sprites/Bullets/Bullets.png`, `Assets/Sprites/Weapons.png`, `Assets/Sprites/Weapons/*.png`:
+    - Всем 14 текстурам оружия выставлены: `mipmapEnabled = true`, `filterMode = FilterMode.Trilinear`, `mipMapBias = -0.35f`, `anisoLevel = 4`, `textureCompression = TextureImporterCompression.Uncompressed`, чтобы при уменьшении турелей (`0.4x`) и повороте корабля не было «лесенок», ряби и DXT-артефактов.
+- Проверка:
+  - Play Mode на `Ship_Archon` (`capture game_view --source camera`): визуально подтверждена ровная и чёткая отрисовка лазерных турелей и ракетного модуля без ребристости.
+
+## Сохранение точных позиций WeaponVisualInstance из префабов кораблей
+- Версия: v0.6.223-preserve-prefab-weapon-visual-pose
+- Что сделано:
+  - `PrefabWeaponVisualPose.cs`, `PlayerShipController.cs`, `SpaceCombatSceneController_VisualHelpers.cs`:
+    - Найден и исправлен корень проблемы: при запуске `AttachWeaponVisual` удалял настроенный в префабе объект `WeaponVisualInstance` и создавал новый с жёстко заданными `localPosition = Vector3.zero` и `localScale = Vector3.one`.
+    - Добавлен компонент `PrefabWeaponVisualPose`, который один раз запоминает на `WeaponMount` авторские `localPosition` и `localScale` префабного `WeaponVisualInstance`, применяет их ко всем подставляемым орудиям (в том числе при смене/снятии оружия) и один раз сдвигает `Muzzle` на тот же оффсет, чтобы выстрелы выходили из стволов.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - Play Mode (`VerifyArchonWeaponPositions` + `capture game_view --source camera`): подтверждено на `Ship_Archon` (`WeaponVisualInstance` сохранили `(-0.20, -1.79, 0.00)` и `(0.20, -1.79, 0.00)`, `Muzzle` сдвинуты в `(-0.20, -1.59, 0.00)` и `(0.20, -1.59, 0.00)`, `WeaponSlot_3` на `(0.00, 0.00, 0.00)`), визуально обе лазерные турели сидят точно на крыльях за носовыми шипами; `consoleErrors: 0`.
+
+## Сохранение точных позиций оружия из префабов кораблей
+- Версия: v0.6.222-respect-prefab-weapon-positions
+- Что сделано:
+  - `PlayerShipController.cs`:
+    - Убран вызов `WeaponMountPoseUtility.ApplySharedPose(...)` при установке визуала орудия игрока — теперь пушки встают строго в те координаты и масштаб (`WeaponSlot_1..N` / `WeaponMount_i`), которые настроены вручную в префабе конкретного корабля.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
+## Структура папок кораблей по классам и новый единый конструктор в Tools
+- Версия: v0.6.221-class-folders-and-content-studio
+- Что сделано:
+  - `Assets/DataSO/Ships/**`, `Assets/Prefabs/Ships/**`, `ShipPrefabSplitterUtility.cs`:
+    - Все `ShipDataSO` и префабы кораблей перенесены через `AssetDatabase.MoveAsset` с сохранением всех ссылок в логичные папки по классам и ролям: `Light` (`Эгида`, `Эксия`, `Призрак`), `Medium` (`Валькирия`, `Центурион`), `Destroyer` (`Архонт`, `Титан`), `Heavy` (`Шторм`), `Dreadnought` (`Левиафан`), `Enemies`, `MiniBosses`, `Bosses`; удалены 15 старых пустых папок (`Aegis`, `AeXia`, `AxeMini`, `Tonna`, `E1`, `Dron_L1`, `Elite`, `Boss`).
+  - `SpaceFrontierContentStudioWindow.cs`, `EquipmentUiSceneBuilder.cs`, `ShipDockPrefabBuilder.cs` (удалён `RoguelikeContentCreatorWindow.cs`):
+    - Очищены старые разрозненные пункты `Tools/Roguelike/...` и с нуля собран единый конструктор `Tools/Space Frontier/Конструктор контента` со вкладками «Корабли» (автосоздание `ShipDataSO` + отдельного префаба в папке класса + добавление в `availableShips`), «Оружие» (`WeaponDataSO`) и «Утилиты».
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `warnings: 0`, `failed: false`.
+  - `InspectAvailableShipsInScene.Run`: подтверждены все 9 игровых кораблей с актуальными классовыми путями `ShipDataSO` и уникальных префабов (`hullOverride=NONE`).
+
+## 9 отдельных префабов кораблей и выбор активного навыка [6] для каждого корабля
+- Версия: v0.6.220-dedicated-ship-prefabs-and-skill-selector
+- Что сделано:
+  - `ShipPrefabSplitterUtility.cs`, `ShipDataSOEditor.cs`, `Assets/Prefabs/Ships/**`, `Assets/DataSO/Ships/**`:
+    - Разделены общие шаблоны `Aegis_Prefab` и `AeXia_Prefab` на **9 самостоятельных префабов** — по одному на каждый игровой корабль (`Aegis_Prefab`, `AeXia_Prefab`, `Ship_Ghost_Prefab`, `Ship_Summoner_Prefab`, `Ship_Centurion_Prefab`, `Ship_Tempest_Prefab`, `Ship_Titan_Prefab`, `Ship_Archon_Prefab`, `Ship_Leviathan_Prefab`).
+    - В каждый префаб перенесён его спрайт корпуса `Body`, перестроен `PolygonCollider2D`, синхронизированы слоты орудий `WeaponSlot_1..WeaponSlot_N` с `WeaponMount`/`Muzzle` по числу `weaponSlotCount` корабля, а `hullSpriteOverride` в `ShipDataSO` очищен.
+    - В `ShipDataSOEditor` добавлены поля `hullSpriteOverride`, `hullVisualScale` и кнопка «Создать / Обновить отдельный префаб корабля» для будущих кораблей.
+  - `ShipSkillLoadoutService.cs`, `PlayerModuleController.cs`, `ShipLoadoutSummaryView.cs`, `StartMenuPresenter.cs`, `MainMenuSharedStartMenuController.cs`, `SpaceCombatSceneController_PlayerSetupPart.cs`, `SpaceCombatSceneController_EnsureSetup.cs`, `SpaceCombatSceneController_AlliedBaseInteraction.cs`:
+    - Добавлен сервис `ShipSkillLoadoutService`, позволяющий выбрать любой из 5 активных навыков (`RepairAura`, `TeleportBehindTarget`, `EmpPulse`, `StasisField`, `HeavyRam`) индивидуально для каждого корабля (с сохранением в `PlayerPrefs` и корректными параметрами КД/энергии).
+    - В окне выбора корабля (`StartMenuPresenter` → `HangarPanel`) добавлен блок `НАВЫК [6]` с 5 кнопками переключения, описанием, КД и расходом энергии; на станции «Пилигрим» в `ShipFrame` добавлена панель переключения навыка `<` `>` с мгновенным обновлением слота `[6]` в бою (`RefreshShipAbilityModule`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - `InspectAvailableShipsInScene.Run`: подтверждены 9 отдельных префабов и `hullOverride=NONE` для всех 9 кораблей.
+  - Play Mode (`VerifyPrefabsAndSkillSelectorPlayMode` + `capture game_view --source camera`): проверены вёрстка и выбор навыка в `HangarPanel` (5 кнопок, КД/энергия/описание без перекрытия статов), загрузка `Ship_Titan_Prefab` (`Body sprite=1 ships_8`), смена навыка на `EmpPulse` и переключение на лету на `StasisField` (`After base switch slot[6]: ability=StasisField`), `consoleErrors: 0`, `consoleWarnings: 0`.
+
+## Баланс освещения UI/кораблей/оружия/дронов, новая панель модулей с КД и подсказками, спутники, навыки, зона спасения и переработка ИИ
+- Версия: v0.6.219-ui-lighting-modules-orbs-skills-zone-ai
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`, `SpaceCombatSceneController_WorldSetup.cs`:
+    - Вынесена `float4 _MainTex_TexelSize;` за пределы `CBUFFER_START(UnityPerMaterial)`, полностью убрав предупреждение URP 2D SRP Batcher; смягчён `EvePostProcessingVolume` (`bloom.threshold = 1.18f`, `bloom.intensity = 0.14f`, `postExposure = 0.08f`) и `EveGlobalLight2D` (`intensity = 1.18f`), чтобы UI сохранял мягкую реакцию на свет без пересвета.
+    - Поднята Z-компонента направлений света (`(-0.46, 0.56, 0.68)` и `(0.46, 0.56, 0.68)`), увеличен ambient `(0.48, 0.54, 0.64)` и снижено `selfEmissive` (`0.14h`), убрав резкий контраст центра корпуса при вращении.
+  - `PlayerShipController.cs`, `SpaceCombatSceneController_VisualHelpers.cs`, `CompanionDrone.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`, `Ships drone.png`:
+    - Объёмный шейдер `SpaceVolumetricSprite2D` (`VolumetricSpritePreset.Ship`) подключён к визуалам установленных орудий (`AttachWeaponVisual`) и к дронам (`CompanionDrone` в `BindToPlayer`/`Respawn`, текстура `Ships drone.png` переведена в `Uncompressed`).
+    - Пламя двигателей (`Booster`/`Flame`/`Thruster`/`Engine`) принудительно переведено на `sortingOrder = 6` ниже корпуса (`order = 10`), убрав голубую полосу по центру корпуса при движении; `HullDepthShadow` сделана деликатнее (`alpha = 0.17f`, смещение `(0.11, -0.11)`, `Sprites/Default`, `order = Max(0, body.order - 5)` строго под корпусом, двигателями и щитом).
+  - `CombatHudPresenter.cs`, `PlayerModuleController.cs`, `ModuleSlotHoverLabel.cs`:
+    - Слоты панели модулей переделаны под вертикальное заполнение перезарядки снизу вверх (`Image.FillMethod.Vertical`, `OriginVertical.Bottom`) с плавным переходом от тускло-серого на КД к яркому состоянию готовности; при наведении открывается контекстная подсказка `ModuleHudContextTooltip` над панелями с названием и параметрами модуля.
+  - `CombatSpellAndVfxController.cs`:
+    - Навык `OrbitBlades` («Орбитальные спутники») отодвинут на безопасную орбиту дальше щитов и дронов (`Max(5.8f, hullClearance + 3.4f) + (rank - 1) * 0.45f`), а зелёные сферы заменены на космические орбитальные спутники-турели с радиаторными крыльями и светящимся ядром под объёмным светом.
+  - `ShipDataSO.cs`, `SpaceCombatModels.cs`, `SpaceCombatSceneController_ShipAbilities.cs`, `ShipDamageReceiver.cs`, `Assets/DataSO/Ships/*.asset`:
+    - Добавлены активные навыки кораблей: `EmpPulse` (ЭМИ-импульс, оглушение и урон по щитам — `Tempest`, `Archon`), `StasisField` (Стазис-поле, сильное замедление и урон — `Centurion`, `Leviathan`) и `HeavyRam` (Форсаж-таран, рывок и отбрасывание с оглушением — `Titan`), при сохранении телепорта (`AeXia`, `Ghost`) и ремонтной ауры (`Aegis`, `Summoner`).
+    - Снижен базовый шанс физического уворота игрока и врагов (до ~`0.05..0.22` по классу корабля, дефолт `0.15f`).
+  - `RescueZone2D.shader`, `AlliedDefenseZoneVisual.cs`:
+    - Зона спасения экипажа переведена на процедурный шейдер `SpaceFrontier/RescueZone2D` с чётким тактическим периметром, сегментированными метками и кольцом прогресса захвата на 360° (`_Progress`), а подписи переведены в масштаб 1:1 к миру.
+  - `CombatService.cs`:
+    - Повышены инициатива и агрессия ИИ врагов (дальность агра `24f`, темп `EnemyPaceScale = 0.94f`, более быстрое преследование `1.32x` и развороты `110..245°/с`), а отступление на низком HP переделано в короткий форсажный рывок (`1.35 с` на `2.25x` скорости), за которым следует перегрев двигателей (`3.2 с` замедления до `0.22x` скорости).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyAllChangesPlayMode.cs`, `Ship_Titan` + префаб `VFX/Objective/AlliedDefenseZone`, `capture game_view --source camera`): проверены `WeaponVolumetric=6/6`, `CompanionDrone` на `SpaceFrontier/VolumetricSprite2D`, `HullDepthShadow` (`order=5`, `alpha=0.17`), `BoosterFlame_red` (`order=6`), `OrbitBlades` спутники, КД-бар и контекстная подсказка `ModuleSlot_3` над панелью дронов, `RescueZone2D` (`worldScale=1.000`, `progress=0.62`), запуск `HeavyRam`, обновление `ShipDataSO` ассетов и отсутствие ошибок/предупреждений SRP Batcher в консоли (`consoleErrors: 0`, `consoleWarnings: 0`).
+
+## Чёткость станций, зеркальный верхний свет, щиты как у станций, новая аномалия/порталы и варп-прилёт врагов
+- Версия: v0.6.218-clarity-mirror-light-shields-portals-warp-in
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`, `SpaceStation.png`, `1 ships.png`:
+    - Снят DXT5-сжатый импорт со спрайтов станций и кораблей (`Uncompressed`), убравший мыльность и «грязные» артефакты; в шейдер добавлен безопасный по маске непрозрачности фильтр чёткости `_DetailSharpen`.
+    - Добавлен второй зеркальный верхний источник света `_TopLightDir = (0.56, 0.68, 0.52)` / `_TopLightColor` с отдельным металлическим бликом и верхним контурным свечением при сохранении нижней тени, а также повышены контраст и яркость корпусов станций и кораблей без засвета планет.
+  - `ShipShieldVisual.cs`, `PlayerShipController.cs`, `EnemySpawner.cs`:
+    - Все щиты кораблей переведены на стиль станций (`centerAlpha = 0.02`, чёткий контур `rimPower = 3.35`, сетка `hexScale = 6.2`), сделанный ярче по внешнему контуру (`idleAlpha = 0.42`); исправлено отображение щитов на экранированных вражеских дронах (`shieldValue > 0.01f`).
+  - `BlackHoleVortex2D.shader`, `GravityAnomaly2D.shader`, `WarpPortal2D.shader`, `SectorEffectVisualController.cs`, `SpaceCombatSceneController_WorldSetup.cs`, `SpaceCombatSceneController_SectorSpawning.cs`:
+    - Убран `BlackHoleRotation` с корня чёрной дыры — чёрная дыра стоит неподвижно с наклоном `-18°`, а внутри шейдера плавно вращаются орбитальные плазменные кольца с эффектом Доплера.
+    - Полностью переделана гравитационная аномалия на процедурный шейдер `GravityAnomaly2D` (искажённое гравитационное ядро, сходящиеся волновые фронты, приливные дуги, частицы притяжения `GravityInfallParticles`).
+    - Переделаны порталы (`WarpGate`, `BossTestPortal_TEMP`) на процедурный шейдер `WarpPortal2D` по тому же принципу: неподвижная наклонная апертура гиперпространства с внутренним звёздным вихрем и вращающимися энергетическими кольцами (голубые врата сектора и красно-янтарный портал теста босса).
+  - `EnemyWarpArrivalVfx.cs`, `EnemySpawner.cs`, `SpaceCombatSceneController_SectorSpawning.cs`:
+    - Добавлено 4 варианта появления врагов в секторе: `WarpStreak` (гиперпрыжок со шлейфом торможения), `SpatialRift` (мини-портал разлома), `QuantumFlash` (квантовая звёздная вспышка + двойное кольцо) и `BeaconDrop` (сходящийся маяк десанта + вспышка), с восстановлением масштаба при возврате в пул.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyVisualOverhaul.cs` + `capture game_view --source camera`): проверены чёткость и объёмный свет `Пилигрима` и `ShipDock`, неподвижность чёрной дыры `rot=(0.00, 0.00, 342.00)` при вращении внутренних колец, новая аномалия `GravityWell`, порталы `WarpGate` / `BossTestPortal_TEMP`, щиты кораблей и 4 варианта варп-появления врагов; `consoleErrors: 0`.
+
+## Нативный URP 2D HLSL шейдер без батчинга атласов, мировая тень справа-снизу и красный AUTO OFF
+- Версия: v0.6.217-urp-shader-batching-shadow-red-auto
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`:
+    - Шейдер переписан в нативный URP 2D HLSL (`UniversalPipeline`, `Universal2D`/`UniversalForward`, `CBUFFER_START(UnityPerMaterial)`) с `"DisableBatching" = "True"`, чтобы `SpriteRenderer` разных кораблей, баз и турелей больше никогда не подхватывали текстуру соседа из батча (исправлены «сломанные» спрайты и чужие фрагменты атласа на `Tonna_Prefab`, `AxeMini_Prefab`, `E1_Prefab` и др.).
+    - В `SpaceVolumetricMaterialUtility.ShouldSkipRenderer` добавлены `EliteOutline` и `Kamikaze`; направление света синхронизировано на верх-лево `(-0.64, 0.62, 0.46)`.
+  - `EnemySpawner.cs`:
+    - При получении врага из пула (`PoolService.Get`) `bodyRenderer.transform.localRotation` и `bodyRenderer.color` сбрасываются к эталонным значениям из `enemyPrefab` до записи `BaseBodyLocalRotation`/`BaseBodyColor`.
+  - `SpaceCombatSceneController_RuntimeLoop.cs`:
+    - `EnsureHullDepthShadow` каждый кадр обновляет мировую позицию тени строго справа-снизу (`body.transform.position + (0.16f, -0.16f, 0f)`), независимо от текущего угла разворота корабля.
+  - `AutoPilotController.cs`:
+    - В состоянии `AUTO OFF` кнопка автопилота окрашивается красным (`DangerButtonBg`, красная рамка `(0.95f, 0.26f, 0.26f)` и красновато-белый текст).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Рендер-тест всех 11 префабов (`RenderPrefabsSheet.CaptureGrid` -> `prefabs_grid_fixed.png`): все 11 кораблей и баз рендерятся корректно с картой нормалей без искажения текстур.
+  - Play Mode (`VerifyShadowAndAuto.cs`) + `capture game_view` (`verify_final_hud_shadow.png`): подтверждена фиксация мировой тени `worldDelta=(0.160, -0.160)` при углах `135°` и `-45°`, целый рендер `Осадный Дредноут` и эскорта, `consoleErrors: 0`.
+
+## Зум-инвариантное освещение, масштабные планеты с глубиной, новая чёрная дыра, баланс XP, дальний спавн и UI
+- Версия: v0.6.216-zoom-lighting-blackhole-xp-shield-ui
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`, `SpaceCombatSceneController_WorldSetup.cs`, `BackgroundController.cs`:
+    - Выборка карты нормалей переведена на фиксированный MIP 0 (`tex2Dlod(..., 0)`), чтобы рельеф и освещение кораблей/планет не скакали при зуме камеры; добавлено равномерное глобальное поднятие теней (`_AmbientColor` до `0.62..0.64`) и увеличена яркость сцены (`EveGlobalLight2D.intensity = 1.38`, `postExposure = 0.28`).
+    - Масштаб `EveSpaceAtmosphere` синхронизирован с текущим `orthographicSize` камеры (`zoomScale`), убирая перепады цвета фона и планет на ближнем и дальнем зуме.
+    - Далёкие планеты увеличены до пропорционального космического масштаба (`14.0..23.0`), добавлены мягкость дальнего плана (`_TexLodBias = 1.35`), воздушная космическая дымка (`_DistanceHaze = 0.26`) и атмосферный ореол `PlanetAtmosphereGlow`.
+  - `BlackHoleVortex2D.shader`, `SectorEffectVisualController.cs`:
+    - Полностью переделана Чёрная дыра: процедурный шейдер `SpaceFrontier/BlackHoleVortex2D` с горизонтом событий, фотонной сферой, гравитационным линзированием, эффектом Доплера и спиральным аккреционным диском (золото-янтарно-фиолетовый спектр) + спиральные частицы `BlackHoleInfallParticles`.
+  - `EnergyShield2D.shader`, `ShipShieldVisual.cs`, `EnemySpawner.cs`:
+    - Убрано сплошное засвечивание центра щита («яйцо»): `centerAlpha = 0.16f`, ослаблен сплошной залив `breakBoost`, добавлена защита `firstStateApplied` и синхронизация `SetShieldState(enemy.ShieldPercent, 0f)` при повторном спавне из пула.
+  - `PlayerProgressionController.cs`, `CombatService.cs`:
+    - Плавная кривая опыта (`baseExperienceToNext = 120`, `growth = 1.24`, `+40/ур.`).
+    - Награда XP за врагов масштабируется пропорционально соотношению боевой мощи врага и игрока (`ComputeEnemyPowerScore / ComputePlayerPowerScore`), а внешний опыт баз сглажен по уровню и живучести игрока.
+  - `TimelineSpawnController.cs`, `SpaceCombatSceneController_SectorSpawning.cs`, `SpellBrigadeSurvivalDirector.cs`:
+    - Враги и базы спавнятся гарантированно за пределами максимально отдалённой камеры (`Mathf.Max(42f, halfDiag + 14f)`, `offscreenViewportMargin = 0.26f`, `GetOutOfViewSpawnRadius` `+ 16f`).
+  - `SectorMapPresenter.cs`, `UIRectBorder.cs`, `AutoPilotController.cs`:
+    - Удалена подпись «Выход» на финальном узле карты секторов.
+    - В `UIRectBorder` убрано запекание старого цвета вершин в `OnPopulateMesh`; кнопка автопилота в состоянии `AUTO OFF` корректно красится нейтральным стально-синим контуром `MenuTheme.ButtonOutline` с `SetAllDirty()`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyFinalPass.cs`) + скриншоты `game_view` (ближний, средний и `orthoSize = 24.0`): подтверждены `GlobalLight2D.intensity = 1.38`, `AutoPilotButton` рамка `(0.220, 0.480, 0.660)`, отсутствие надписи «Выход» на карте, `maxScale = 22.0` и `halos = 4` у планет, новая чёрная дыра, `consoleErrors: 0`.
+
+## Процедурные карты нормалей, светлее космос (Global Light2D) и «человеческий» пилотаж ИИ
+- Версия: v0.6.215-volumetric-normals-lighting-human-ai
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`:
+    - Написан шейдер с вычислением карты нормалей в реальном времени (фильтр Собеля по рельефу спрайта и альфе, поворот нормалей в мировые координаты, 3-точечное освещение от звезды + туманности, металлический Blinn-Phong блик, контурный rim и сферический 3D-терминатор для планет, мягкое ограничение HDR без пересвета белых деталей).
+    - Материал применён к кораблям игрока (`PlayerShipController`), врагам (`EnemySpawner`), дронам (`CompanionDrone`), станциям (`AlliedRepairBase`, `EnemyBaseLair`), доку (`ShipDock`), планетам, обломкам и астероидам (`BackgroundController`).
+  - `SpaceCombatSceneController_WorldSetup.cs`, `BackgroundController.cs`, `CombatCameraController.cs`:
+    - Добавлен `Global Light 2D` (`EveGlobalLight2D`, `intensity = 1.05`) для освещения спрайтов на `Sprite-Lit-Default` (звёзды, туманности, турели, пикапы, снаряды).
+    - Настроена мягкая экспозиция (`postExposure = 0.18f`), понижена виньетка (`0.12f`), порог `Bloom` удержан на `1.08f` (нет белых засветов на двигателях), осветлён фон камеры (`#080E1A`), а `EveSpaceAtmosphere` жёстко синхронизируется с позицией камеры во всех секторах.
+  - `SpaceCombatModels.cs`, `CombatService.cs`:
+    - Убраны маятниковые колебания влево-вправо по касательной (`Sin * Cos`) и привязка носа к игроку (`aimBlend = 0.40 -> 0.05..0.24`).
+    - Добавлен `ManeuverTurnCooldown` (`5.5..10.5s`) и курсовые фазы: бортовые широкие орбиты (`Broadside`) для турельных кораблей и дуговые заходы (`Attack Pass -> Sweep Turn`) для курсовых истребителей (`HasForwardArcWeapon`) с ориентацией корпуса по реальному вектору полёта.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyVolumetricAndAI.cs`, `VerifyDiag.cs`) + скриншоты `game_view`:
+    - В домашнем секторе: `VolumetricSprite2D` активен (`31` рендерер), объёмные планеты со сферическим терминатором, рельефные док, станция и корабль без пересветов;
+    - В перелёте/боевом секторе: `EveSpaceAtmosphere` следует за камерой (`(640, 80)`), нет белых пятен от двигателей;
+    - Замер пилотажа ИИ: `mean angle(nose, vel) = 1.5°`, `mean angle(nose, player) = 75.6°`, `consoleErrors: 0`.
+
+## Комплексная полировка: щиты, темп боя, освещение EVE, ИИ-манёвры, 3D-крен, фон, карта и метеориты
+- Версия: v0.6.214-eve-polish-ai-shields-lighting-meteors
+- Бекап-чекпоинт Git: ветка `backup-v0.6.213` и тег `v0.6.213-checkpoint` отправлены в `origin`; копии затронутых файлов сохранены в `_CodexBackups/20261222-eve-polish/`.
+- Что сделано:
+  - `EnergyShield2D.shader`, `ShipShieldVisual.cs`, `AlliedRepairBase.cs`, `EnemyBaseLair.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`:
+    - Снижена яркость суммирования множественных попаданий по щиту (`maxI + (sum - maxI)*0.22h`), добавлен rate-limit (`0.045s`) и clamp силы в `PlayImpact` (`0.42..0.95`), чтобы корабли не засвечивались в белое пятно под плотным огнём.
+    - Гарантирован `sortingOrder` щита поверх корпуса и турелей (`maxOrder + 2` и fallback `>= 8`).
+    - Щиты станций (`AlliedRepairBase`, `EnemyBaseLair`) переведены на `SpaceMMO/EnergyShield2D` с ультра-прозрачным центром (`_CenterAlpha = 0.02`), чтобы станция оставалась чётко видна внутри купола.
+  - `PlayerMovementService.cs`, `CombatService.cs`, `ProjectileBehaviour.cs`:
+    - Замедлен темп игры (`0.76f` движение игрока, `0.74f` движение врагов, `0.80f` скорость снарядов).
+    - В `CombatService.cs` добавлены плавный поворот по вектору скорости, восьмёркообразные манёвры (`figure-8`) и разделение врагов (`separation`) вместо утыкания носом и слипания в одну точку.
+  - `PlayerShip.cs`, `SpaceCombatModels.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`:
+    - Добавлен псевдо-3D объём: динамический крен (`BankRollDeg`) при поворотах, лёгкий тангаж и подложка `HullDepthShadow`.
+  - `SpaceCombatSceneController_WorldSetup.cs`, `BackgroundController.cs`, `RoguelikeContentCreatorWindow.cs`:
+    - Добавлен URP Global Volume (`EvePostProcessingVolume`: ACES Tonemapping, мягкий Bloom, Vignette) и атмосферная подсветка (`EveSpaceAtmosphere`).
+    - Стабилизированы границы параллакса `BackgroundController` (`FixedWrapHalfWidth = 70f`, `FixedWrapHalfHeight = 48f`) против пропадания объектов при зуме камеры, увеличены далёкие планеты (`4.2..7.6`).
+    - В `RoguelikeContentCreatorWindow.cs` добавлены шаблоны пропорций для кораблей по классам и вкладка «Окружение».
+  - `SectorMapPresenter.cs`, `SectorEffectVisualController.cs`:
+    - На карте секторов добавлены тонкие полупрозрачные пунктирные линии-путеуказатели (`BuildNextHopGuideLines`) только на 1 ход от текущей ноды к доступным целям.
+    - Метеоритам добавлены разные направления (`0..360°`), искривлённые дугообразные/волновые траектории (`MeteorMotionState`) и разброс скоростей (`0.58x..1.55x`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyPolish.cs`, `VerifyDeep.cs`, `VerifyCombat.cs`) + скриншоты `game_view`:
+    - `EvePostProcessingVolume` (`weight=1`), `EveSpaceAtmosphere` активны;
+    - Щит игрока (`order=13 > siblingMaxOrder=11`, `hullShadow=True`) и станции `Пилигрим` (`order=12`, `_CenterAlpha=0.020`) используют `SpaceMMO/EnergyShield2D`;
+    - Фон (`BG spaceObjects=25`, `deltaOnZoom=0.00` при зуме `6 -> 24`), крупные планеты на скриншоте боя;
+    - Карта секторов с 1-шаговыми линиями и `MeteorStorm` (`count=96`, `quadrants=4/4`, `distRange=[1.52..2.73]`) проверены; `Active enemies=16`, `BankRollDeg` активен (`10.79°`), `consoleErrors: 0`.
+
+## Исправление залипания портала и повторного показа карты секторов
+- Версия: v0.6.213-portal-reentry-and-duplicate-fix
+- Что сделано:
+  - `EncounterFlowController.cs`:
+    - Добавлены `HasPendingPortalUi` и `ReopenPendingEncounterSelection()`. При повторной активации портала в уже завершённом секторе (`encounterCompleted == true`) награды/статистика не дублируются, а карта секторов (или ожидающий выбор награды) открывается заново вместо тихого выхода.
+  - `SpaceCombatSceneController_RuntimeLoop.cs`, `SpaceCombatSceneController_SectorSpawning.cs`:
+    - `CompleteHomeSectorViaPortal()` больше не сбрасывает `postCombatPortalOpen = false` до начала фактического варпа (`ResetSectorRuntimeState()`), и `CheckPostCombatCompletion()` не создаёт дублирующиеся порталы, пока активны `postCombatPortalOpen`, `homePortalTransitionTriggered` или `HasPendingPortalUi`.
+    - В `UpdateTimelineSpawner()` при выходе игрока из портала после закрытия карты/отмены (`!hasPortalUi && !canUse`) флаг `homePortalTransitionTriggered` сбрасывается и портал готов к повторному отсчёту (`Выйдите и снова войдите в портал для прыжка`, если игрок ещё внутри зоны).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`.
+  - Play Mode (`VerifyPortalReentry.cs`): проверены выход за `0.15s` до конца (`timerAfterExit=-1`, `triggered=False`), закрытие карты и повторный заход в домашнем секторе (`mapOpen1=True`, `mapOpen2=True`), удержание `postCombatPortalOpen` и повторный показ карты в боевом секторе (`mapOpen3=True`, `mapOpen4=True`), `consoleErrors: 0`.
+
+## Анимация доступных секторов на карте («радар-пинг» и вращающиеся метки)
+- Версия: v0.6.212-sector-map-selectable-pulse
+- Что сделано:
+  - `SectorMapPresenter.cs`:
+    - Для каждого доступного для перелёта узла (`isReachableNode`) добавлены 4 слоя подсветки (`ReachableNodeGlow`, `ReachableNodeOutline`, расходящийся сонар-импульс `ReachablePulseRing`, вращающаяся прицельная разметка `ReachableNodeTicks` через процедурный спрайт `GetTargetTicksSprite`).
+    - В `Update()` (по `Time.unscaledTime`) анимируются расширяющийся радар-импульс (`0.95x -> 1.82x`), дыхание ореола/контура, плавное вращение прицельных засечек (ускорение и яркая подсветка при наведении) и вертикальное покачивание стрелки `ВЫ`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`.
+  - Play Mode + `TryShowSectorMap` + `capture game_view`: подтверждены 2 анимируемых узла (`reachableAnimCount=2`), изменение масштаба импульса и угла вращения засечек между кадрами, визуально проверен скриншот карты секторов, `consoleErrors: 0`.
+
+## Порт энергетических щитов из SpaceMMO (2D URP шейдер с гексами и волнами попаданий)
+- Версия: v0.6.211-spacemmo-energy-shield-2d
+- Что сделано:
+  - Создан шейдер [EnergyShield2D.shader](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Shaders/EnergyShield2D.shader) и материал [SpaceMMO_EnergyShield2D.mat](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Resources/Materials/SpaceMMO_EnergyShield2D.mat) — порт `SpaceMMO/EnergyShield` под 2D URP (`Universal2D` + `UniversalForward`):
+    - Реконструкция полусферы по UV (`p -> dirOS`) даёт объёмный френелевский контур, проекцию гексагональной сетки (`TriHex`), мягкую волну покоя, затухание от `_ShieldFraction`, вспышку пробития `_BreakFlash` и 3 одновременных направленных волны попаданий (`EvalImpact`).
+  - Обновлён [ShipShieldVisual.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/ShipShieldVisual.cs):
+    - Использует 1×1 полнотекстурный спрайт, автоматически подгоняет размер и ориентацию купола под габариты корпуса `Body` (компенсируя масштаб промежуточного узла `Aura`), обновляет параметры шейдера на экземпляре материала (`runtimeMaterial`) и ограничивает шаг `dt` (`<= 0.05s`) во избежание мгновенного затухания волны при просадках.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: без ошибок.
+  - Play Mode + `capture game_view`: проверены пропорциональная посадка щита вокруг корпуса (`Shield_0`, `ord=12`, `3.69 x 2.18` на `Эгиде`), отрисовка гексов и направленных волн попадания (`hd0=(0.16, 1.60)`), `consoleErrors: 0`.
+
+## Исправление повторного использования ракет и эффектов попадания
+- Версия: v0.6.210-projectile-pool-shield-fix
+- Что сделано:
+  - Исправлено скопление ракет у щитов: очищается список уже задетых коллайдеров при каждом новом запуске pooled-снаряда.
+  - Сбрасываются настройки пробивания/рикошета и позиция кинематического Rigidbody синхронизируется с точкой нового запуска.
+  - Эффект попадания по щиту игрока не пропускается при полном уклонении от урона.
+  - Вспышка и расходящиеся кольца ракетного взрыва стали крупнее и заметнее.
+  - В `.agents/KNOWN_ISSUES.md` записана подтверждённая причина и текущий статус runtime-проверки.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: успешно, ошибок компиляции 0; Unity сообщила существующие предупреждения API/полей и unreachable-code, относящиеся к текущим debug-константам.
+  - Повторная проверка попаданий, щитов и взрывов в Play Mode ещё не выполнена.
+
+## Многослойный фон из космических объектов
+- Версия: v0.6.209-layered-space-object-background
+- Что сделано:
+  - В `BackgroundController` добавлены три мягких декоративных слоя из субспрайтов `Assets/Art/Other/Space Objects.png`: дальние планеты, обломки/спутники среднего плана и астероиды переднего плана.
+  - Планеты неподвижны в собственном слое и смещаются с очень слабым параллаксом; обломки движутся медленнее игрового мира; астероиды плавно дрейфуют и вращаются. Все объекты оборачиваются по границам текущего поля камеры.
+  - Слои размещены ниже кораблей и с низкой непрозрачностью, чтобы фон не закрывал бой. Старый круглый asteroid fallback выключен, когда назначены реальные спрайты.
+  - В `GameScene.unity` сохранены ссылки на импортированные срезы Sprite Objects; `.agents/PROJECT_TREE.md` обновлён.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: успешно, ошибок компиляции 0; Unity выдала предупреждения существующих API/полей.
+  - Play Mode: создано 18 фоновых объектов (3 планеты, 5 объектов среднего плана, 10 астероидов). Play Mode остановлен после проверки.
+  - Полное визуальное прохождение игры и разные масштабы камеры не проверялись.
+
