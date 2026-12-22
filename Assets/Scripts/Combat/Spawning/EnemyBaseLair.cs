@@ -90,6 +90,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
         EnsureDamageReceiver();
         EnsureDefenseBattery();
         EnsureStationShieldVisual();
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Station);
         ResolveSceneController();
         TryStartContinuousSpawn();
     }

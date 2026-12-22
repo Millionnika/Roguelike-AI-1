@@ -49,9 +49,9 @@ internal sealed class CombatService : ICombatService
     private const bool EnableWeaponDebugLogs = false;
     private const float MultiShotLateralSpacing = 0.32f;
     private const float EnemyBaseCollisionRadiusFallback = 0.38f;
-    private const float MinAttackPhaseDuration = 1.4f;
-    private const float MaxFlankingPhaseDuration = 3.2f;
-    private const float AttackToFlankChancePerSecond = 0.55f;
+    private const float MinAttackPhaseDuration = 2.4f;
+    private const float MaxFlankingPhaseDuration = 4.2f;
+    private const float AttackToFlankChancePerSecond = 0.34f;
     private const float EnemyAimPointRetargetInterval = 0.55f;
     private const float EnemyPaceScale = 0.74f;
     private const float EnemySeparationRadius = 1.9f;
@@ -171,44 +171,58 @@ internal sealed class CombatService : ICombatService
             bool isAtOptimalDistance = Mathf.Abs(distanceToPlayer - orbitDistance) <= tolerance;
             enemy.PhaseTimer += deltaTime;
 
-            // Управление фазами
-            if (enemy.CombatPhase == EnemyCombatPhase.Attack || !isAtOptimalDistance)
+            // Плавное удержание бортового галса без маятниковых дёрганий влево-вправо
+            if (enemy.ManeuverTurnCooldown <= 0f)
             {
-                // Если на оптимальной дистанции и не отступаем, с вероятностью переходим в облёт
+                enemy.ManeuverTurnCooldown = UnityEngine.Random.Range(5.5f, 10.5f);
+                if (UnityEngine.Random.value < 0.55f)
+                {
+                    enemy.FlankDirection = -enemy.FlankDirection;
+                }
+            }
+            else
+            {
+                enemy.ManeuverTurnCooldown -= deltaTime;
+            }
+
+            bool hasForwardWeapon = HasForwardArcWeapon(enemy);
+
+            // Управление фазами живых заходов (Attack Pass -> Sweep Turn)
+            if (enemy.CombatPhase == EnemyCombatPhase.Attack)
+            {
                 bool canStartFlanking = !enemy.ForceDirectAttack && enemy.PhaseTimer >= MinAttackPhaseDuration;
-                float flankChanceThisFrame = AttackToFlankChancePerSecond * deltaTime;
-                if (canStartFlanking && isAtOptimalDistance && !enemy.Retreating && UnityEngine.Random.value < flankChanceThisFrame)
+                bool tooCloseForPass = distanceToPlayer < Mathf.Max(1.6f, orbitDistance * 0.72f);
+                float flankChanceThisFrame = (tooCloseForPass ? AttackToFlankChancePerSecond * 2.1f : AttackToFlankChancePerSecond) * deltaTime;
+                if (canStartFlanking && !enemy.Retreating && (isAtOptimalDistance || tooCloseForPass) && UnityEngine.Random.value < flankChanceThisFrame)
                 {
                     enemy.CombatPhase = EnemyCombatPhase.Flanking;
-                    enemy.FlankDirection = UnityEngine.Random.value > 0.5f ? 1f : -1f;
-                    enemy.PhaseTimer = 0f; // сброс таймера при входе в Flanking
+                    enemy.PhaseTimer = 0f;
                 }
-                // Если слишком далеко или слишком близко, остаёмся в атаке (двигаемся к оптимальной дистанции)
             }
-            else // Flanking
+            else // Flanking — длинная естественная дуга выхода из атаки перед новым заходом
             {
-                // Увеличиваем таймер фазы
-                // Максимальное время облёта (секунды)
-                float maxFlankingDuration = MaxFlankingPhaseDuration;
-                // Если вышел за пределы оптимальной дистанции, или отступаем, или таймер превысил лимит, возвращаемся в атаку
-                if (!isAtOptimalDistance || enemy.Retreating || enemy.PhaseTimer >= maxFlankingDuration)
+                float maxFlankingDuration = hasForwardWeapon ? MaxFlankingPhaseDuration : MaxFlankingPhaseDuration * 1.2f;
+                if (enemy.Retreating || enemy.PhaseTimer >= maxFlankingDuration || distanceToPlayer > orbitDistance * 1.65f)
                 {
                     enemy.CombatPhase = EnemyCombatPhase.Attack;
                     enemy.PhaseTimer = 0f;
                 }
             }
 
-            // Плавный поворот по вектору реального движения + лёгкое упреждение на игрока (без жёсткого «утыкания» носом)
+            // Нос корабля смотрит по реальному курсу полёта (а не висит лицом к игроку),
+            // курсовые истребители лишь слегка упреждают при заходе на выстрел.
             Vector3 toPlayerDir = (playerPosition - enemy.Transform.position).normalized;
-            Vector3 moveDir = appliedDelta.sqrMagnitude > 0.0001f ? appliedDelta.normalized : toPlayerDir;
+            Vector3 velocityDir = enemy.Velocity.sqrMagnitude > 0.04f
+                ? ((Vector3)enemy.Velocity).normalized
+                : (appliedDelta.sqrMagnitude > 0.0001f ? appliedDelta.normalized : toPlayerDir);
             float aimBlend = enemy.IsKamikaze
                 ? 0.90f
-                : (enemy.CombatPhase == EnemyCombatPhase.Attack && isAtOptimalDistance ? 0.40f : 0.14f);
-            Vector3 headingDir = Vector3.Slerp(moveDir, toPlayerDir, aimBlend);
+                : (hasForwardWeapon && enemy.CombatPhase == EnemyCombatPhase.Attack && !enemy.Retreating ? 0.24f : 0.05f);
+            Vector3 headingDir = Vector3.Slerp(velocityDir, toPlayerDir, aimBlend);
             if (headingDir.sqrMagnitude > 0.0001f)
             {
                 Quaternion targetRot = Quaternion.Euler(0f, 0f, Mathf.Atan2(headingDir.y, headingDir.x) * Mathf.Rad2Deg - 90f);
-                float turnSpeedDeg = Mathf.Clamp(Mathf.Max(0.8f, enemy.DistanceResponsiveness) * 185f, 70f, 225f);
+                float turnSpeedDeg = Mathf.Clamp(Mathf.Max(0.8f, enemy.DistanceResponsiveness) * 145f, 65f, 185f);
                 enemy.Transform.rotation = Quaternion.RotateTowards(
                     enemy.Transform.rotation,
                     targetRot,
@@ -240,6 +254,25 @@ internal sealed class CombatService : ICombatService
                 ApplyDamageToPlayer(context, fallbackDamage, enemy.Id);
             }
         }
+    }
+
+    private static bool HasForwardArcWeapon(EnemyShip enemy)
+    {
+        if (enemy == null || enemy.WeaponInstances == null || enemy.WeaponInstances.Count == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < enemy.WeaponInstances.Count; i++)
+        {
+            WeaponInstance w = enemy.WeaponInstances[i];
+            if (w != null && w.Data != null && w.Data.firingAngle < 220f)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool TryUpdateSectorPatrol(EnemyShip enemy, Vector3 playerPosition, float deltaTime)
@@ -470,55 +503,82 @@ internal sealed class CombatService : ICombatService
         float jitterFrequency = Mathf.Max(0.1f, enemy.StrafeJitterFrequency);
         float jitter = Mathf.Sin(Time.time * jitterFrequency + enemy.StrafeJitterPhase) * jitterAmplitude;
         
-        // Плавная скорость орбиты и манёвров с учётом темпа боя
+        // Живые курсовые дуги и бортовые орбиты (без роботичного маятника и стрейфа на месте)
         float pacedDrift = enemy.DriftSpeed * EnemyPaceScale;
-        float orbitSpeed = enemy.OrbitSpeed * EnemyPaceScale * enemy.FlankDirection;
-        if (enemy.CombatPhase == EnemyCombatPhase.Flanking)
-        {
-            orbitSpeed *= 2.15f;
-        }
-        
+        float flankSign = Mathf.Abs(enemy.FlankDirection) > 0.01f ? Mathf.Sign(enemy.FlankDirection) : 1f;
         Vector3 tangent = new Vector3(-radialDirection.y, radialDirection.x, 0f);
-        Vector3 sepPush = separation * (pacedDrift * 0.85f);
-        
-        Vector3 moveDelta;
+        Vector3 sepPush = separation * (pacedDrift * 0.90f);
+        bool forwardPassPilot = HasForwardArcWeapon(enemy);
+
+        // Медленное дыхание радиуса орбиты (индивидуальное для каждого корабля, чтобы эскадрилья не ходила строем)
+        float slowCurveWave = Mathf.Sin(Time.time * 0.34f + enemy.StrafeJitterPhase + enemy.OrbitAngle) * 0.22f;
+        float desiredCruiseSpeed = pacedDrift * (enemy.IsDrone ? 1.05f : 0.92f);
+
+        Vector3 desiredDir;
         if (enemy.Retreating)
         {
-            float retreatWeave = Mathf.Sin(Time.time * 1.25f + enemy.StrafeJitterPhase) * pacedDrift * 0.45f;
-            moveDelta = (radialDirection * (radialSpeed * EnemyPaceScale) + tangent * retreatWeave + sepPush) * deltaTime;
+            // Плавный отворот с дугой (не пятится строго хвостом назад)
+            desiredDir = (radialDirection * 0.78f + tangent * (flankSign * (0.62f + slowCurveWave * 0.4f))).normalized;
+            desiredCruiseSpeed = Mathf.Max(pacedDrift * 0.85f, Mathf.Abs(radialSpeed * EnemyPaceScale));
+        }
+        else if (enemy.ForceDirectAttack)
+        {
+            desiredDir = (-radialDirection).normalized;
         }
         else if (enemy.CombatPhase == EnemyCombatPhase.Attack)
         {
-            // Манёвры восьмёркой и широкими дугами захода вместо лобового столкновения
-            float figure8 = enemy.ForceDirectAttack
-                ? 0f
-                : Mathf.Sin(Time.time * 0.88f + enemy.StrafeJitterPhase) * Mathf.Cos(Time.time * 0.44f + enemy.OrbitAngle) * 1.15f;
-            float tangentScale = enemy.ForceDirectAttack
-                ? 0f
-                : enemy.FlankDirection * (enemy.IsDrone ? 0.58f : 0.46f)
-                    + jitter * (enemy.IsDrone ? 0.45f : 0.32f)
-                    + figure8;
-            float minRadialSpeed = pacedDrift * 0.12f;
-            float scaledRadial = radialSpeed * EnemyPaceScale;
-            float effectiveRadialSpeed = Mathf.Abs(scaledRadial) < minRadialSpeed ? Mathf.Sign(scaledRadial) * minRadialSpeed : scaledRadial;
-            float swoopWeave = enemy.ForceDirectAttack ? 0f : Mathf.Sin(Time.time * 1.35f + enemy.OrbitAngle * 1.7f) * (pacedDrift * 0.42f);
-            moveDelta = (radialDirection * effectiveRadialSpeed + tangent * (pacedDrift * tangentScale + swoopWeave) + sepPush) * deltaTime;
+            if (outOfFireRange)
+            {
+                // Сближение по пологой дуге с фланга, а не по линейке
+                desiredDir = (-radialDirection * 0.86f + tangent * (flankSign * (0.48f + slowCurveWave * 0.25f))).normalized;
+            }
+            else if (forwardPassPilot)
+            {
+                // Истребительный заход: угловой проход мимо игрока под ~35-55° к радиусу
+                float radialPull = currentDistance < desiredDistance * 0.80f ? 0.38f : -0.52f;
+                desiredDir = (radialDirection * radialPull + tangent * (flankSign * (0.85f + slowCurveWave * 0.2f))).normalized;
+                desiredCruiseSpeed = pacedDrift * 1.02f;
+            }
+            else
+            {
+                // Бортовой орбитальный курс (Broadside): летит вперёд по касательной с мягкой коррекцией дистанции
+                float distRatio = (desiredDistance - currentDistance) / Mathf.Max(1.0f, desiredDistance);
+                float radialBias = Mathf.Clamp(distRatio * 1.35f + slowCurveWave, -0.58f, 0.58f);
+                desiredDir = (tangent * flankSign + radialDirection * radialBias).normalized;
+                desiredCruiseSpeed = Mathf.Max(pacedDrift * 0.68f, enemy.OrbitSpeed * EnemyPaceScale * 0.88f);
+            }
+        }
+        else // Flanking — широкая петля разворота / выхода на новый угол атаки
+        {
+            float targetSweepRadius = Mathf.Max(enemy.OrbitDistance, desiredDistance * 1.18f);
+            float distError = currentDistance - targetSweepRadius;
+            float radialBias = Mathf.Clamp(-distError * 0.16f + slowCurveWave * 0.55f, -0.45f, 0.55f);
+            desiredDir = (tangent * flankSign + radialDirection * radialBias).normalized;
+            desiredCruiseSpeed = pacedDrift * 1.04f;
+            enemy.OrbitAngle += flankSign * 0.38f * deltaTime;
+        }
+
+        Vector3 desiredVel3 = desiredDir * desiredCruiseSpeed + sepPush;
+        if (desiredVel3.sqrMagnitude > 0.001f)
+        {
+            float maxSpeed = desiredCruiseSpeed * 1.25f;
+            if (desiredVel3.magnitude > maxSpeed)
+            {
+                desiredVel3 = desiredVel3.normalized * maxSpeed;
+            }
+        }
+
+        Vector3 moveDelta;
+        if (deltaTime > 0.0001f)
+        {
+            Vector2 desiredVelocity = (Vector2)desiredVel3;
+            // Инерция пилотирования: плавно перекладываем курс вместо резких стрейф-рывков
+            enemy.Velocity = Vector2.Lerp(enemy.Velocity, desiredVelocity, Mathf.Clamp01(deltaTime * 2.4f));
+            moveDelta = (Vector3)(enemy.Velocity * deltaTime);
         }
         else
         {
-            // Широкий восьмёрочный облёт по дуге
-            float distError = currentDistance - enemy.OrbitDistance;
-            float arcWave = Mathf.Sin(Time.time * 1.1f + enemy.StrafeJitterPhase) * (pacedDrift * 0.35f);
-            Vector3 radialCorrection = radialDirection * (-distError * responsiveness * 0.22f + arcWave);
-            moveDelta = (tangent * orbitSpeed + radialCorrection + sepPush) * deltaTime;
-            enemy.OrbitAngle += orbitSpeed * 0.45f * deltaTime;
-        }
-
-        if (deltaTime > 0.0001f)
-        {
-            Vector2 desiredVelocity = (Vector2)(moveDelta / deltaTime);
-            enemy.Velocity = Vector2.Lerp(enemy.Velocity, desiredVelocity, Mathf.Clamp01(deltaTime * 3.8f));
-            moveDelta = (Vector3)(enemy.Velocity * deltaTime);
+            moveDelta = desiredVel3 * deltaTime;
         }
 
         Vector3 beforePos = enemy.Transform.position;

@@ -215,6 +215,8 @@ public sealed class ShipDock : MonoBehaviour
         {
             dockHintText = hintT.GetComponent<TextMeshPro>();
         }
+
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(visualRoot.gameObject, VolumetricSpritePreset.Dock);
     }
 
     private static void SetChildActive(Transform parent, string childName, bool active)

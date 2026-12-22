@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public enum VolumetricSpritePreset
+{
+    Ship = 0,
+    Station = 1,
+    Dock = 2,
+    Planet = 3,
+    Asteroid = 4
+}
+
+/// <summary>
+/// Applies procedural normal-mapped volumetric cosmic lighting (key starlight, nebula fill, rim, specular)
+/// to 2D hull/station/planet SpriteRenderers without needing separate read/write textures.
+/// </summary>
+public static class SpaceVolumetricMaterialUtility
+{
+    private const string ShaderName = "SpaceFrontier/VolumetricSprite2D";
+    private static readonly Dictionary<VolumetricSpritePreset, Material> CachedMaterials = new Dictionary<VolumetricSpritePreset, Material>();
+    private static Shader cachedShader;
+
+    public static Material GetSharedMaterial(VolumetricSpritePreset preset)
+    {
+        if (CachedMaterials.TryGetValue(preset, out Material existing) && existing != null)
+        {
+            return existing;
+        }
+
+        if (cachedShader == null)
+        {
+            cachedShader = Shader.Find(ShaderName);
+        }
+
+        if (cachedShader == null)
+        {
+            return null;
+        }
+
+        Material mat = new Material(cachedShader)
+        {
+            name = $"VolumetricSprite2D_{preset}",
+            hideFlags = HideFlags.HideAndDontSave
+        };
+
+        // Distant star from upper-right, deep cosmic nebula counter-fill from lower-left
+        mat.SetVector("_LightDir", new Vector4(0.66f, 0.58f, 0.48f, 0f));
+        mat.SetVector("_FillDir", new Vector4(-0.62f, -0.50f, 0.60f, 0f));
+
+        switch (preset)
+        {
+            case VolumetricSpritePreset.Ship:
+                mat.SetFloat("_BumpStrength", 2.8f);
+                mat.SetFloat("_EdgeBevel", 0.90f);
+                mat.SetFloat("_SphereMode", 0f);
+                mat.SetColor("_KeyColor", new Color(0.92f, 0.84f, 0.72f, 1f));
+                mat.SetColor("_FillColor", new Color(0.26f, 0.44f, 0.72f, 1f));
+                mat.SetColor("_AmbientColor", new Color(0.36f, 0.42f, 0.54f, 1f));
+                mat.SetFloat("_SpecularPower", 15f);
+                mat.SetFloat("_SpecularStrength", 0.34f);
+                mat.SetColor("_RimColor", new Color(0.52f, 0.80f, 1.0f, 1f));
+                mat.SetFloat("_RimStrength", 0.30f);
+                mat.SetFloat("_BrightnessBoost", 1.04f);
+                mat.SetFloat("_SelfIllumThreshold", 0.88f);
+                break;
+
+            case VolumetricSpritePreset.Station:
+                mat.SetFloat("_BumpStrength", 3.1f);
+                mat.SetFloat("_EdgeBevel", 0.85f);
+                mat.SetFloat("_SphereMode", 0f);
+                mat.SetColor("_KeyColor", new Color(0.92f, 0.84f, 0.72f, 1f));
+                mat.SetColor("_FillColor", new Color(0.28f, 0.48f, 0.76f, 1f));
+                mat.SetColor("_AmbientColor", new Color(0.40f, 0.46f, 0.58f, 1f));
+                mat.SetFloat("_SpecularPower", 16f);
+                mat.SetFloat("_SpecularStrength", 0.36f);
+                mat.SetColor("_RimColor", new Color(0.50f, 0.82f, 1.0f, 1f));
+                mat.SetFloat("_RimStrength", 0.32f);
+                mat.SetFloat("_BrightnessBoost", 1.05f);
+                mat.SetFloat("_SelfIllumThreshold", 0.86f);
+                break;
+
+            case VolumetricSpritePreset.Dock:
+                mat.SetFloat("_BumpStrength", 2.9f);
+                mat.SetFloat("_EdgeBevel", 0.80f);
+                mat.SetFloat("_SphereMode", 0f);
+                mat.SetColor("_KeyColor", new Color(0.90f, 0.82f, 0.70f, 1f));
+                mat.SetColor("_FillColor", new Color(0.28f, 0.46f, 0.74f, 1f));
+                mat.SetColor("_AmbientColor", new Color(0.38f, 0.44f, 0.56f, 1f));
+                mat.SetFloat("_SpecularPower", 15f);
+                mat.SetFloat("_SpecularStrength", 0.34f);
+                mat.SetColor("_RimColor", new Color(0.46f, 0.80f, 1.0f, 1f));
+                mat.SetFloat("_RimStrength", 0.30f);
+                mat.SetFloat("_BrightnessBoost", 1.04f);
+                mat.SetFloat("_SelfIllumThreshold", 0.84f);
+                break;
+
+            case VolumetricSpritePreset.Planet:
+                mat.SetFloat("_BumpStrength", 1.6f);
+                mat.SetFloat("_EdgeBevel", 0.35f);
+                mat.SetFloat("_SphereMode", 0.92f);
+                mat.SetColor("_KeyColor", new Color(1.18f, 1.04f, 0.86f, 1f));
+                mat.SetColor("_FillColor", new Color(0.18f, 0.36f, 0.62f, 1f));
+                mat.SetColor("_AmbientColor", new Color(0.18f, 0.24f, 0.36f, 1f));
+                mat.SetFloat("_SpecularPower", 22f);
+                mat.SetFloat("_SpecularStrength", 0.16f);
+                mat.SetColor("_RimColor", new Color(0.48f, 0.78f, 1.0f, 1f));
+                mat.SetFloat("_RimStrength", 0.48f);
+                mat.SetFloat("_BrightnessBoost", 1.15f);
+                mat.SetFloat("_SelfIllumThreshold", 0.92f);
+                break;
+
+            case VolumetricSpritePreset.Asteroid:
+                mat.SetFloat("_BumpStrength", 3.4f);
+                mat.SetFloat("_EdgeBevel", 0.95f);
+                mat.SetFloat("_SphereMode", 0.32f);
+                mat.SetColor("_KeyColor", new Color(1.12f, 0.98f, 0.82f, 1f));
+                mat.SetColor("_FillColor", new Color(0.28f, 0.44f, 0.68f, 1f));
+                mat.SetColor("_AmbientColor", new Color(0.32f, 0.37f, 0.48f, 1f));
+                mat.SetFloat("_SpecularPower", 10f);
+                mat.SetFloat("_SpecularStrength", 0.24f);
+                mat.SetColor("_RimColor", new Color(0.46f, 0.70f, 0.92f, 1f));
+                mat.SetFloat("_RimStrength", 0.28f);
+                mat.SetFloat("_BrightnessBoost", 1.12f);
+                mat.SetFloat("_SelfIllumThreshold", 0.92f);
+                break;
+        }
+
+        CachedMaterials[preset] = mat;
+        return mat;
+    }
+
+    public static void ApplyToHierarchy(GameObject root, VolumetricSpritePreset preset)
+    {
+        if (root == null)
+        {
+            return;
+        }
+
+        Material mat = GetSharedMaterial(preset);
+        if (mat == null)
+        {
+            return;
+        }
+
+        SpriteRenderer[] renderers = root.GetComponentsInChildren<SpriteRenderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer sr = renderers[i];
+            if (sr == null || ShouldSkipRenderer(sr))
+            {
+                continue;
+            }
+
+            sr.sharedMaterial = mat;
+        }
+    }
+
+    public static void ApplyToRenderer(SpriteRenderer sr, VolumetricSpritePreset preset)
+    {
+        if (sr == null || ShouldSkipRenderer(sr))
+        {
+            return;
+        }
+
+        Material mat = GetSharedMaterial(preset);
+        if (mat != null)
+        {
+            sr.sharedMaterial = mat;
+        }
+    }
+
+    private static bool ShouldSkipRenderer(SpriteRenderer sr)
+    {
+        if (sr.GetComponent<ShipShieldVisual>() != null)
+        {
+            return true;
+        }
+
+        string shaderName = sr.sharedMaterial != null && sr.sharedMaterial.shader != null
+            ? sr.sharedMaterial.shader.name
+            : string.Empty;
+        if (!string.IsNullOrEmpty(shaderName) &&
+            !shaderName.Equals("Sprites/Default", StringComparison.OrdinalIgnoreCase) &&
+            !shaderName.Equals("Universal Render Pipeline/2D/Sprite-Lit-Default", StringComparison.OrdinalIgnoreCase) &&
+            !shaderName.Equals(ShaderName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        string n = sr.gameObject.name;
+        return n.IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Aura", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Thruster", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Engine_Fire", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Shadow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Glow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Ring", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Target", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Lock", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Laser", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("Beam", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               n.IndexOf("HpBar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               (sr.transform.parent != null && sr.transform.parent.name.IndexOf("HpBar", StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+}

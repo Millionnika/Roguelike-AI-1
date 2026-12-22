@@ -1,3 +1,22 @@
+## Процедурные карты нормалей, светлее космос (Global Light2D) и «человеческий» пилотаж ИИ
+- Версия: v0.6.215-volumetric-normals-lighting-human-ai
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`:
+    - Написан шейдер с вычислением карты нормалей в реальном времени (фильтр Собеля по рельефу спрайта и альфе, поворот нормалей в мировые координаты, 3-точечное освещение от звезды + туманности, металлический Blinn-Phong блик, контурный rim и сферический 3D-терминатор для планет, мягкое ограничение HDR без пересвета белых деталей).
+    - Материал применён к кораблям игрока (`PlayerShipController`), врагам (`EnemySpawner`), дронам (`CompanionDrone`), станциям (`AlliedRepairBase`, `EnemyBaseLair`), доку (`ShipDock`), планетам, обломкам и астероидам (`BackgroundController`).
+  - `SpaceCombatSceneController_WorldSetup.cs`, `BackgroundController.cs`, `CombatCameraController.cs`:
+    - Добавлен `Global Light 2D` (`EveGlobalLight2D`, `intensity = 1.05`) для освещения спрайтов на `Sprite-Lit-Default` (звёзды, туманности, турели, пикапы, снаряды).
+    - Настроена мягкая экспозиция (`postExposure = 0.18f`), понижена виньетка (`0.12f`), порог `Bloom` удержан на `1.08f` (нет белых засветов на двигателях), осветлён фон камеры (`#080E1A`), а `EveSpaceAtmosphere` жёстко синхронизируется с позицией камеры во всех секторах.
+  - `SpaceCombatModels.cs`, `CombatService.cs`:
+    - Убраны маятниковые колебания влево-вправо по касательной (`Sin * Cos`) и привязка носа к игроку (`aimBlend = 0.40 -> 0.05..0.24`).
+    - Добавлен `ManeuverTurnCooldown` (`5.5..10.5s`) и курсовые фазы: бортовые широкие орбиты (`Broadside`) для турельных кораблей и дуговые заходы (`Attack Pass -> Sweep Turn`) для курсовых истребителей (`HasForwardArcWeapon`) с ориентацией корпуса по реальному вектору полёта.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyVolumetricAndAI.cs`, `VerifyDiag.cs`) + скриншоты `game_view`:
+    - В домашнем секторе: `VolumetricSprite2D` активен (`31` рендерер), объёмные планеты со сферическим терминатором, рельефные док, станция и корабль без пересветов;
+    - В перелёте/боевом секторе: `EveSpaceAtmosphere` следует за камерой (`(640, 80)`), нет белых пятен от двигателей;
+    - Замер пилотажа ИИ: `mean angle(nose, vel) = 1.5°`, `mean angle(nose, player) = 75.6°`, `consoleErrors: 0`.
+
 ## Комплексная полировка: щиты, темп боя, освещение EVE, ИИ-манёвры, 3D-крен, фон, карта и метеориты
 - Версия: v0.6.214-eve-polish-ai-shields-lighting-meteors
 - Бекап-чекпоинт Git: ветка `backup-v0.6.213` и тег `v0.6.213-checkpoint` отправлены в `origin`; копии затронутых файлов сохранены в `_CodexBackups/20261222-eve-polish/`.

@@ -159,7 +159,7 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
         targetOrthographicSize = Mathf.Clamp(defaultOrthographicSize, minOrthographicSize, maxOrthographicSize);
         targetCamera.orthographicSize = targetOrthographicSize;
         targetCamera.clearFlags = CameraClearFlags.SolidColor;
-        targetCamera.backgroundColor = new Color(0.01f, 0.03f, 0.05f);
+        targetCamera.backgroundColor = new Color(0.032f, 0.056f, 0.102f);
     }
 
     private void EnsureCamera()

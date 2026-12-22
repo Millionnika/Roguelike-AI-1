@@ -129,6 +129,7 @@ public sealed class CompanionDrone : MonoBehaviour
         EnsureHpBar();
         UpdateHpBar();
         SetCombatVisualActive(true);
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Ship);
     }
 
     private void LateUpdate()

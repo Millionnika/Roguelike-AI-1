@@ -60,21 +60,32 @@ public partial class SpaceCombatSceneController
         tone.mode.value = TonemappingMode.ACES;
 
         Bloom bloom = profile.Add<Bloom>(true);
-        bloom.threshold.value = 1.05f;
-        bloom.intensity.value = 0.36f;
-        bloom.scatter.value = 0.58f;
+        bloom.threshold.value = 1.08f;
+        bloom.intensity.value = 0.28f;
+        bloom.scatter.value = 0.56f;
 
         ColorAdjustments colorAdj = profile.Add<ColorAdjustments>(true);
-        colorAdj.contrast.value = 10f;
-        colorAdj.saturation.value = 6f;
-        colorAdj.colorFilter.value = new Color(0.96f, 0.99f, 1.04f, 1f);
+        colorAdj.postExposure.value = 0.18f;
+        colorAdj.contrast.value = 6f;
+        colorAdj.saturation.value = 8f;
+        colorAdj.colorFilter.value = new Color(0.98f, 1.0f, 1.04f, 1f);
 
         Vignette vignette = profile.Add<Vignette>(true);
-        vignette.intensity.value = 0.24f;
-        vignette.smoothness.value = 0.48f;
-        vignette.color.value = new Color(0.01f, 0.03f, 0.06f, 1f);
+        vignette.intensity.value = 0.12f;
+        vignette.smoothness.value = 0.55f;
+        vignette.color.value = new Color(0.02f, 0.04f, 0.09f, 1f);
 
         vol.sharedProfile = profile;
+
+        if (worldRoot.Find("EveGlobalLight2D") == null)
+        {
+            GameObject lightGo = new GameObject("EveGlobalLight2D");
+            lightGo.transform.SetParent(worldRoot, false);
+            Light2D globalLight = lightGo.AddComponent<Light2D>();
+            globalLight.lightType = Light2D.LightType.Global;
+            globalLight.color = new Color(0.92f, 0.96f, 1.0f, 1f);
+            globalLight.intensity = 1.05f;
+        }
     }
 
     private void BuildGate()

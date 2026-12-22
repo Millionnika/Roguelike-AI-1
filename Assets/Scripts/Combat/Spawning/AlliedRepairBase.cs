@@ -72,6 +72,7 @@ public sealed class AlliedRepairBase : MonoBehaviour
             }
         }
         EnsureStationShieldVisual();
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Station);
     }
 
     private void EnsureStationShieldVisual()

@@ -860,6 +860,7 @@ public sealed class PlayerShipController : MonoBehaviour
         player.BaseBodyColor = body != null ? body.color : ship.accentColor;
         player.BaseAuraColor = aura != null && aura.color.a > 0.001f ? aura.color : ship.auraColor;
         player.ShieldVisual = EnsureShieldVisual(playerVisualInstance, player.AuraRenderer, player.BaseAuraColor, 0f);
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(playerVisualInstance, VolumetricSpritePreset.Ship);
     }
 
     private static ShipThrusterEffect EnsureThrusterEffect(GameObject shipObject)

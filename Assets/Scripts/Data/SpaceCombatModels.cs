@@ -49,6 +49,8 @@ internal sealed class EnemyShip
     public EnemyCombatPhase CombatPhase = EnemyCombatPhase.Attack;
     public float PhaseTimer;
     public float FlankDirection = 1f;
+    public float ManeuverTurnCooldown;
+    public float DesiredCourseOffsetDeg;
     public string Id;
     public string Type;
     public Transform Transform;

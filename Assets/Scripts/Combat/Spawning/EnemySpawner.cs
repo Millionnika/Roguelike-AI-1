@@ -402,6 +402,7 @@ public sealed class EnemySpawner : MonoBehaviour
             }
         }
 
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(enemyObject, VolumetricSpritePreset.Ship);
         return enemy;
     }
 
