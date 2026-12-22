@@ -1,3 +1,12 @@
+## Разделение дрона ангара и 3 союзных эскорт-корветов + очистка неактивных дронов
+- Версия: v0.6.254-drone-inactive-cleanup-and-escort-tint
+- Что сделано:
+  - Найдена причина, почему у Эгиды в космосе могло быть **4** дрона при **1** слоте в ангаре (`D1`): в «Союзных» секторах `SpawnAlliedEscortShipsIfNeeded()` (`SpaceCombatSceneController_SectorSpawning.cs`) спавнит **3 временных союзных корвета**, используя тот же префаб `companionDronePrefab` (1 дрон игрока + 3 эскорта = 4).
+  - `SpaceCombatSceneController_SectorSpawning.cs`: 3 союзных корвета получили мягкую изумрудную подсветку (`0.52, 1, 0.76`), чтобы визуально отличаться от собственного дрона игрока.
+  - `Assets/Scripts/Combat/Drones/CompanionDroneService.cs`: в `DestroyCurrent()` включён `FindObjectsInactive.Include`, чтобы не оставались спрятанные/неактивные дроны после возврата в ангар или варпа.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Спрайты лома из `m_v2.png` с подсветкой и иконкой в HUD
 - Версия: v0.6.253-scrap-mv2-sprites-glow-and-icon
 - Что сделано:

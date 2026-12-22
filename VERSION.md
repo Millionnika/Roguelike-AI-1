@@ -1,1 +1,1 @@
-v0.6.253-scrap-mv2-sprites-glow-and-icon
+v0.6.254-drone-inactive-cleanup-and-escort-tint
