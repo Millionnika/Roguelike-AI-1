@@ -61,6 +61,9 @@ internal sealed class EnemyShip
     public ShipThrusterEffect ThrusterEffect;
     public EnemyRoleVisual RoleVisual;
     public Quaternion BaseBodyLocalRotation = Quaternion.identity;
+    public float BankRollDeg;
+    public float PrevHeadingDeg;
+    public bool HasPrevHeading;
     public float OrbitDistance;
     public float OrbitAngle;
     public float OrbitSpeed;

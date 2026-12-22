@@ -1,3 +1,31 @@
+## Комплексная полировка: щиты, темп боя, освещение EVE, ИИ-манёвры, 3D-крен, фон, карта и метеориты
+- Версия: v0.6.214-eve-polish-ai-shields-lighting-meteors
+- Бекап-чекпоинт Git: ветка `backup-v0.6.213` и тег `v0.6.213-checkpoint` отправлены в `origin`; копии затронутых файлов сохранены в `_CodexBackups/20261222-eve-polish/`.
+- Что сделано:
+  - `EnergyShield2D.shader`, `ShipShieldVisual.cs`, `AlliedRepairBase.cs`, `EnemyBaseLair.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`:
+    - Снижена яркость суммирования множественных попаданий по щиту (`maxI + (sum - maxI)*0.22h`), добавлен rate-limit (`0.045s`) и clamp силы в `PlayImpact` (`0.42..0.95`), чтобы корабли не засвечивались в белое пятно под плотным огнём.
+    - Гарантирован `sortingOrder` щита поверх корпуса и турелей (`maxOrder + 2` и fallback `>= 8`).
+    - Щиты станций (`AlliedRepairBase`, `EnemyBaseLair`) переведены на `SpaceMMO/EnergyShield2D` с ультра-прозрачным центром (`_CenterAlpha = 0.02`), чтобы станция оставалась чётко видна внутри купола.
+  - `PlayerMovementService.cs`, `CombatService.cs`, `ProjectileBehaviour.cs`:
+    - Замедлен темп игры (`0.76f` движение игрока, `0.74f` движение врагов, `0.80f` скорость снарядов).
+    - В `CombatService.cs` добавлены плавный поворот по вектору скорости, восьмёркообразные манёвры (`figure-8`) и разделение врагов (`separation`) вместо утыкания носом и слипания в одну точку.
+  - `PlayerShip.cs`, `SpaceCombatModels.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`:
+    - Добавлен псевдо-3D объём: динамический крен (`BankRollDeg`) при поворотах, лёгкий тангаж и подложка `HullDepthShadow`.
+  - `SpaceCombatSceneController_WorldSetup.cs`, `BackgroundController.cs`, `RoguelikeContentCreatorWindow.cs`:
+    - Добавлен URP Global Volume (`EvePostProcessingVolume`: ACES Tonemapping, мягкий Bloom, Vignette) и атмосферная подсветка (`EveSpaceAtmosphere`).
+    - Стабилизированы границы параллакса `BackgroundController` (`FixedWrapHalfWidth = 70f`, `FixedWrapHalfHeight = 48f`) против пропадания объектов при зуме камеры, увеличены далёкие планеты (`4.2..7.6`).
+    - В `RoguelikeContentCreatorWindow.cs` добавлены шаблоны пропорций для кораблей по классам и вкладка «Окружение».
+  - `SectorMapPresenter.cs`, `SectorEffectVisualController.cs`:
+    - На карте секторов добавлены тонкие полупрозрачные пунктирные линии-путеуказатели (`BuildNextHopGuideLines`) только на 1 ход от текущей ноды к доступным целям.
+    - Метеоритам добавлены разные направления (`0..360°`), искривлённые дугообразные/волновые траектории (`MeteorMotionState`) и разброс скоростей (`0.58x..1.55x`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyPolish.cs`, `VerifyDeep.cs`, `VerifyCombat.cs`) + скриншоты `game_view`:
+    - `EvePostProcessingVolume` (`weight=1`), `EveSpaceAtmosphere` активны;
+    - Щит игрока (`order=13 > siblingMaxOrder=11`, `hullShadow=True`) и станции `Пилигрим` (`order=12`, `_CenterAlpha=0.020`) используют `SpaceMMO/EnergyShield2D`;
+    - Фон (`BG spaceObjects=25`, `deltaOnZoom=0.00` при зуме `6 -> 24`), крупные планеты на скриншоте боя;
+    - Карта секторов с 1-шаговыми линиями и `MeteorStorm` (`count=96`, `quadrants=4/4`, `distRange=[1.52..2.73]`) проверены; `Active enemies=16`, `BankRollDeg` активен (`10.79°`), `consoleErrors: 0`.
+
 ## Исправление залипания портала и повторного показа карты секторов
 - Версия: v0.6.213-portal-reentry-and-duplicate-fix
 - Что сделано:

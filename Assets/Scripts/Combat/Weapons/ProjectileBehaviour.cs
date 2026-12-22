@@ -99,7 +99,7 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         weaponData = sourceWeaponData;
         direction = startDirection.sqrMagnitude > 0.0001f ? startDirection.normalized : Vector2.up;
         damage = Mathf.Max(0f, projectileDamage);
-        speed = Mathf.Max(0.01f, projectileSpeed);
+        speed = Mathf.Max(0.01f, projectileSpeed * 0.80f);
         maxDistance = Mathf.Max(0f, projectileMaxDistance);
         maxLifetime = Mathf.Max(0f, projectileLifetime);
         impactVfxPrefab = sourceImpactVfxPrefab;

@@ -21,8 +21,21 @@ public sealed class SectorEffectVisualController : MonoBehaviour
     [SerializeField, Min(0.05f)] private float meteorDamageInterval = 0.35f;
     private float meteorDamageTimer;
 
+    private struct MeteorMotionState
+    {
+        public Vector2 Direction;
+        public float Speed;
+        public float CurveAngularSpeedRad;
+        public float WaveAmplitude;
+        public float WaveFrequency;
+        public float Phase;
+        public float SpinSpeedDeg;
+        public Transform RockChild;
+    }
+
     private readonly List<Transform> meteorites = new List<Transform>();
     private readonly Dictionary<Transform, Vector3> meteorDamageStartPositions = new Dictionary<Transform, Vector3>();
+    private readonly Dictionary<Transform, MeteorMotionState> meteorMotions = new Dictionary<Transform, MeteorMotionState>();
     private ShipDamageReceiver playerDamageReceiver;
     private SectorEffectType activeEffect;
     private Vector3 fieldCenter;
@@ -75,6 +88,7 @@ public sealed class SectorEffectVisualController : MonoBehaviour
 
         meteorites.Clear();
         meteorDamageStartPositions.Clear();
+        meteorMotions.Clear();
         meteorDamageTimer = 0f;
         activeEffect = SectorEffectType.None;
     }
@@ -87,6 +101,7 @@ private void Update()
         }
 
         float deltaTime = Time.deltaTime;
+        float timeNow = Time.time;
         meteorDamageTimer -= deltaTime;
         for (int i = meteorites.Count - 1; i >= 0; i--)
         {
@@ -97,10 +112,48 @@ private void Update()
                 continue;
             }
 
-            meteor.Translate(Vector3.right * meteorSpeed * deltaTime, Space.World);
-            if (Vector2.Distance(meteor.position, fieldCenter) > meteorFieldRadius * 1.5f)
+            if (!meteorMotions.TryGetValue(meteor, out MeteorMotionState motion))
             {
-                meteor.position = fieldCenter + new Vector3(-meteorFieldRadius, Random.Range(-meteorFieldRadius, meteorFieldRadius), 0f);
+                motion = CreateMeteorMotionState(meteor, i);
+            }
+
+            // Gently bend velocity along a curved orbital/gravitational arc
+            float turnAngle = motion.CurveAngularSpeedRad * deltaTime;
+            float cosA = Mathf.Cos(turnAngle);
+            float sinA = Mathf.Sin(turnAngle);
+            Vector2 dir = new Vector2(
+                motion.Direction.x * cosA - motion.Direction.y * sinA,
+                motion.Direction.x * sinA + motion.Direction.y * cosA).normalized;
+            motion.Direction = dir;
+
+            Vector2 perp = new Vector2(-dir.y, dir.x);
+            float waveVel = Mathf.Cos(timeNow * motion.WaveFrequency + motion.Phase) * motion.WaveAmplitude;
+            Vector2 stepVelocity = dir * motion.Speed + perp * waveVel;
+
+            meteor.position += (Vector3)(stepVelocity * deltaTime);
+
+            // Align root toward instantaneous flight path while tumbling rock core if present
+            if (stepVelocity.sqrMagnitude > 0.001f)
+            {
+                float headingDeg = Mathf.Atan2(stepVelocity.y, stepVelocity.x) * Mathf.Rad2Deg;
+                meteor.rotation = Quaternion.Euler(0f, 0f, headingDeg);
+            }
+
+            if (motion.RockChild != null)
+            {
+                motion.RockChild.Rotate(0f, 0f, motion.SpinSpeedDeg * deltaTime, Space.Self);
+            }
+
+            meteorMotions[meteor] = motion;
+
+            if (Vector2.Distance(meteor.position, fieldCenter) > meteorFieldRadius * 1.48f)
+            {
+                motion = CreateMeteorMotionState(meteor, i);
+                Vector2 entryPerp = new Vector2(-motion.Direction.y, motion.Direction.x);
+                meteor.position = fieldCenter
+                    - (Vector3)(motion.Direction * (meteorFieldRadius * 1.05f))
+                    + (Vector3)(entryPerp * Random.Range(-meteorFieldRadius * 0.85f, meteorFieldRadius * 0.85f));
+                meteorMotions[meteor] = motion;
                 meteorDamageStartPositions[meteor] = meteor.position;
             }
         }
@@ -258,6 +311,7 @@ private ShipDamageReceiver FindMeteorHitReceiver(Transform meteor, ShipDamageRec
         Vector3 position = meteor.position;
         meteorites.Remove(meteor);
         meteorDamageStartPositions.Remove(meteor);
+        meteorMotions.Remove(meteor);
         Destroy(meteor.gameObject);
 
         GameObject fragmentPrefab = Resources.Load<GameObject>("VFX/Sector/MeteorFragment_Sprite");
@@ -341,7 +395,34 @@ private void BuildMeteorStorm()
 
             meteorites.Add(meteor.transform);
             meteorDamageStartPositions[meteor.transform] = meteor.transform.position;
+            MeteorMotionState motion = CreateMeteorMotionState(meteor.transform, i);
+            meteorMotions[meteor.transform] = motion;
+            float initialDeg = Mathf.Atan2(motion.Direction.y, motion.Direction.x) * Mathf.Rad2Deg;
+            meteor.transform.rotation = Quaternion.Euler(0f, 0f, initialDeg);
         }
+    }
+
+    private MeteorMotionState CreateMeteorMotionState(Transform meteor, int seedIndex)
+    {
+        // Combine sweeping cross-sector streams with free multi-directional arcs
+        float baseDeg = (seedIndex % 3 == 0)
+            ? Random.Range(-35f, 35f) + (seedIndex % 2 == 0 ? 25f : 155f)
+            : Random.Range(0f, 360f);
+        float rad = baseDeg * Mathf.Deg2Rad;
+        Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)).normalized;
+
+        Transform rockChild = meteor != null ? meteor.Find("Rock") : null;
+        return new MeteorMotionState
+        {
+            Direction = dir,
+            Speed = meteorSpeed * Random.Range(0.58f, 1.55f),
+            CurveAngularSpeedRad = Random.Range(-22f, 22f) * Mathf.Deg2Rad,
+            WaveAmplitude = Random.Range(0.2f, 2.3f),
+            WaveFrequency = Random.Range(0.45f, 1.25f),
+            Phase = Random.Range(0f, Mathf.PI * 2f),
+            SpinSpeedDeg = Random.Range(-90f, 90f),
+            RockChild = rockChild
+        };
     }
 
     private Vector3 ResolveOffset(SectorEffectType effect)

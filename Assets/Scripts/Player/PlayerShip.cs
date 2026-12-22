@@ -33,6 +33,9 @@ namespace SpaceFrontier.Player
         public Color BaseAuraColor { get; set; } = Color.white;
         public float HitFlashTimer { get; set; }
         public float ThrusterPulse { get; set; }
+        public float BankRollDeg { get; set; }
+        public float PrevHeadingDeg { get; set; }
+        public bool HasPrevHeading { get; set; }
         public float DodgeVisualTimer { get; set; }
         public float DodgeVisualDuration { get; set; } = 0.34f;
         public float DodgeVisualDistance { get; set; } = 0.28f;

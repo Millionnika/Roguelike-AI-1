@@ -65,6 +65,7 @@ internal sealed class PlayerMovementService : IMovementService
     private const float ClickThresholdSeconds = 0.16f;
     private const float ClickMaxTravel = 0.45f;
     private const float ClickStopDistance = 0.25f;
+    private const float CombatMovementPaceScale = 0.76f;
     private const float RotationVelocityThreshold = 0.18f;
     private const float BaseCollisionRadiusFallback = 0.42f;
     private static readonly Collider2D[] BaseCollisionBuffer = new Collider2D[16];
@@ -110,6 +111,7 @@ internal sealed class PlayerMovementService : IMovementService
         {
             desiredSpeed = player.Speed *
                            player.SpeedMultiplier *
+                           CombatMovementPaceScale *
                            Mathf.Clamp(player.AutopilotMoveSpeedMultiplier, 0.15f, 1.25f) *
                            Mathf.Clamp(player.SectorMovementMultiplier, 0.1f, 1f);
         }
@@ -120,6 +122,7 @@ internal sealed class PlayerMovementService : IMovementService
             0.1f,
             player.Speed *
             Mathf.Max(0.1f, player.SpeedMultiplier) *
+            CombatMovementPaceScale *
             Mathf.Clamp(player.AutopilotMoveSpeedMultiplier, 0.15f, 1.25f) *
             Mathf.Clamp(player.SectorMovementMultiplier, 0.1f, 1f));
         player.Velocity = Vector2.SmoothDamp(player.Velocity, desiredVelocity, ref velocitySmoothRef, smoothTime, maxSpeed, deltaTime);
@@ -132,7 +135,7 @@ internal sealed class PlayerMovementService : IMovementService
         {
             float angle = Mathf.Atan2(player.Velocity.y, player.Velocity.x) * Mathf.Rad2Deg - 90f;
             Quaternion targetRotation = Quaternion.Euler(0f, 0f, angle);
-            float turnSpeed = Mathf.Max(38f, player.RotationResponsiveness * 20f);
+            float turnSpeed = Mathf.Max(34f, player.RotationResponsiveness * 17f);
             player.Transform.rotation = Quaternion.RotateTowards(
                 player.Transform.rotation,
                 targetRotation,

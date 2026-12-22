@@ -6,7 +6,8 @@ Shader "SpaceMMO/EnergyShield2D"
         [MainColor] _Color ("Shield Color", Color) = (0.22, 0.84, 1.0, 1.0)
         _HitColor ("Hit Ripple Color", Color) = (0.80, 0.97, 1.0, 1.0)
         _RimPower ("Fresnel Rim Power", Range(1.0, 6.0)) = 2.6
-        _IdleAlpha ("Idle Alpha", Range(0.0, 0.5)) = 0.09
+        _IdleAlpha ("Idle Alpha", Range(0.0, 0.5)) = 0.14
+        _CenterAlpha ("Center Transparency Retention", Range(0.0, 1.0)) = 1.0
         _HexScale ("Hex Scale", Range(2.0, 30.0)) = 9.5
         _ShieldFraction ("Shield Fraction", Range(0.0, 1.0)) = 1.0
         _BreakFlash ("Break Flash", Range(0.0, 1.0)) = 0.0
@@ -42,6 +43,7 @@ Shader "SpaceMMO/EnergyShield2D"
         half4 _HitColor;
         half _RimPower;
         half _IdleAlpha;
+        half _CenterAlpha;
         half _HexScale;
         half _ShieldFraction;
         half _BreakFlash;
@@ -83,10 +85,10 @@ Shader "SpaceMMO/EnergyShield2D"
         half cosAng = dot(dirOS, nHit);
         half arcDist = saturate((1.0h - cosAng) * 0.5h);
         half radius = age * 0.85h;
-        half ring = exp(-pow((arcDist - radius) * 5.8h, 2.0h));
-        half spot = exp(-arcDist * 4.5h) * saturate(1.0h - age * 1.45h);
-        half fade = (1.0h - age) * (1.0h - age * 0.35h);
-        return (ring * 1.85h + spot * 1.65h) * fade * strength;
+        half ring = exp(-pow((arcDist - radius) * 8.5h, 2.0h));
+        half spot = exp(-arcDist * 8.5h) * saturate(1.0h - age * 1.75h);
+        half fade = (1.0h - age) * (1.0h - age * 0.45h);
+        return (ring * 0.95h + spot * 0.68h) * fade * strength;
     }
 
     Varyings ShieldVert(Attributes input)
@@ -114,19 +116,21 @@ Shader "SpaceMMO/EnergyShield2D"
         half hex = TriHex(dirOS, _HexScale);
 
         half wave = 0.85h + 0.15h * sin(_Time.y * 2.4h + _PhaseOffset + dirOS.y * 5.0h + dirOS.x * 3.0h);
-        half impact = EvalImpact(dirOS, _HitDir0.xyz, _HitData0.x, _HitData0.y)
-                    + EvalImpact(dirOS, _HitDir1.xyz, _HitData1.x, _HitData1.y)
-                    + EvalImpact(dirOS, _HitDir2.xyz, _HitData2.x, _HitData2.y);
-        impact = saturate(impact);
+        half i0 = EvalImpact(dirOS, _HitDir0.xyz, _HitData0.x, _HitData0.y);
+        half i1 = EvalImpact(dirOS, _HitDir1.xyz, _HitData1.x, _HitData1.y);
+        half i2 = EvalImpact(dirOS, _HitDir2.xyz, _HitData2.x, _HitData2.y);
+        half maxI = max(i0, max(i1, i2));
+        half impact = saturate(maxI + (i0 + i1 + i2 - maxI) * 0.22h);
 
-        half idle = _IdleAlpha * (0.28h + 0.72h * fresnel) * (0.45h + 0.95h * hex) * wave * saturate(0.25h + 0.75h * _ShieldFraction);
-        half hitBoost = impact * (0.95h + 1.85h * hex + 0.75h * fresnel);
-        half breakBoost = _BreakFlash * (0.65h + 1.05h * fresnel + 0.85h * hex);
+        half centerMask = lerp(pow(fresnel, 1.4h), 1.0h, _CenterAlpha);
+        half idle = _IdleAlpha * (0.24h + 0.76h * fresnel) * (0.45h + 0.90h * hex) * wave * centerMask * saturate(0.25h + 0.75h * _ShieldFraction);
+        half hitBoost = impact * (0.26h + 0.82h * hex + 0.28h * fresnel) * lerp(0.35h + 0.65h * fresnel, 1.0h, _CenterAlpha);
+        half breakBoost = _BreakFlash * (0.55h + 0.95h * fresnel + 0.75h * hex);
 
-        half alpha = saturate(idle + hitBoost + breakBoost) * circleMask;
+        half alpha = min(0.84h, saturate(idle + hitBoost + breakBoost)) * circleMask;
         half3 baseCol = _Color.rgb * input.color.rgb;
-        half3 col = lerp(baseCol, _HitColor.rgb, saturate(impact * 0.92h + _BreakFlash * 0.75h));
-        col *= (1.0h + impact * 1.85h + _BreakFlash * 1.5h);
+        half3 col = lerp(baseCol, _HitColor.rgb, saturate(impact * 0.68h + _BreakFlash * 0.65h));
+        col *= (1.0h + impact * 0.42h + _BreakFlash * 0.95h);
         return half4(col, alpha * _Color.a * input.color.a);
     }
     ENDHLSL

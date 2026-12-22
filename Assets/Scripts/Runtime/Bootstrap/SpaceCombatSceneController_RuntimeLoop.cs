@@ -2013,8 +2013,20 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
             }
 
             float speed01 = Mathf.Clamp01(player.Velocity.magnitude / Mathf.Max(0.1f, player.Speed * player.SpeedMultiplier));
-            float playerSway = sectorWarping ? 0f : Mathf.Sin(Time.time * 3.2f) * 2.4f * speed01;
-            player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(0f, 0f, playerSway);
+            float dtVis = Mathf.Max(0.0001f, Time.deltaTime);
+            if (player.Transform != null)
+            {
+                float curHeading = player.Transform.eulerAngles.z;
+                if (!player.HasPrevHeading) { player.PrevHeadingDeg = curHeading; player.HasPrevHeading = true; }
+                float turnRateDeg = Mathf.DeltaAngle(player.PrevHeadingDeg, curHeading) / dtVis;
+                player.PrevHeadingDeg = curHeading;
+                float targetBank = sectorWarping ? 0f : Mathf.Clamp(-turnRateDeg * 0.14f, -22f, 22f);
+                player.BankRollDeg = Mathf.Lerp(player.BankRollDeg, targetBank, Mathf.Clamp01(dtVis * 6.5f));
+            }
+            float playerSway = sectorWarping ? 0f : Mathf.Sin(Time.time * 2.6f) * 2.0f * speed01;
+            float pitchDip = sectorWarping ? 0f : speed01 * -5.5f;
+            player.VisualRoot.localRotation = player.BaseVisualRootLocalRotation * Quaternion.Euler(pitchDip, player.BankRollDeg, playerSway);
+            EnsureHullDepthShadow(player.BodyRenderer);
 
             if (!sectorWarping && player.DodgeVisualTimer > 0f)
             {
@@ -2059,7 +2071,18 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
             {
                 float flash = Mathf.Max(enemy.HitFlashTimer, enemy.AttackFlashTimer * 0.4f);
                 enemy.BodyRenderer.color = Color.Lerp(enemy.BaseBodyColor, new Color(1f, 0.25f, 0.25f, 1f), flash);
-                enemy.BodyRenderer.transform.localRotation = enemy.BaseBodyLocalRotation;
+                float dtVis = Mathf.Max(0.0001f, Time.deltaTime);
+                if (enemy.Transform != null)
+                {
+                    float curH = enemy.Transform.eulerAngles.z;
+                    if (!enemy.HasPrevHeading) { enemy.PrevHeadingDeg = curH; enemy.HasPrevHeading = true; }
+                    float turnRate = Mathf.DeltaAngle(enemy.PrevHeadingDeg, curH) / dtVis;
+                    enemy.PrevHeadingDeg = curH;
+                    enemy.BankRollDeg = Mathf.Lerp(enemy.BankRollDeg, Mathf.Clamp(-turnRate * 0.14f, -20f, 20f), Mathf.Clamp01(dtVis * 6f));
+                }
+                Vector3 fwdAxisLocal = Quaternion.Inverse(enemy.BaseBodyLocalRotation) * Vector3.up;
+                enemy.BodyRenderer.transform.localRotation = enemy.BaseBodyLocalRotation * Quaternion.AngleAxis(enemy.BankRollDeg, fwdAxisLocal);
+                EnsureHullDepthShadow(enemy.BodyRenderer);
             }
 
             if (enemy.ThrusterRenderer != null)
@@ -2077,12 +2100,33 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         moveCommandVisualController?.Tick();
     }
 
+    private static void EnsureHullDepthShadow(SpriteRenderer body)
+    {
+        if (body == null || body.sprite == null || body.transform.Find("HullDepthShadow") != null)
+        {
+            return;
+        }
+
+        GameObject shadowGo = new GameObject("HullDepthShadow");
+        shadowGo.transform.SetParent(body.transform, false);
+        shadowGo.transform.localPosition = new Vector3(-0.08f, -0.10f, 0f);
+        shadowGo.transform.localRotation = Quaternion.identity;
+        shadowGo.transform.localScale = new Vector3(1.03f, 1.03f, 1f);
+        SpriteRenderer shadowSr = shadowGo.AddComponent<SpriteRenderer>();
+        shadowSr.sprite = body.sprite;
+        shadowSr.sortingLayerID = body.sortingLayerID;
+        shadowSr.sortingOrder = body.sortingOrder - 2;
+        shadowSr.color = new Color(0.01f, 0.02f, 0.04f, 0.34f);
+    }
+
     private void ApplyShieldVisual(SpriteRenderer renderer, Color baseColor, float shieldPercent, float hitFlash, float pulseOffset)
     {
         if (renderer == null)
         {
             return;
         }
+
+        renderer.sortingOrder = Mathf.Max(renderer.sortingOrder, 8);
 
         float clampedPercent = Mathf.Clamp01(shieldPercent);
         float hit = Mathf.Clamp01(hitFlash);

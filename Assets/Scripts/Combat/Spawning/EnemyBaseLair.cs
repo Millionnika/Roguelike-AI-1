@@ -70,6 +70,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
     [SerializeField] private SpaceCombatSceneController sceneController;
 
     private ShipDamageReceiver damageReceiver;
+    private ShipShieldVisual shieldVisual;
     private ShipDurabilityState durabilityState;
     private float initialTotalDurability;
     private bool spawnTriggered;
@@ -88,6 +89,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
         EnsureTeamMember();
         EnsureDamageReceiver();
         EnsureDefenseBattery();
+        EnsureStationShieldVisual();
         ResolveSceneController();
         TryStartContinuousSpawn();
     }
@@ -102,8 +104,29 @@ public sealed class EnemyBaseLair : MonoBehaviour
         StopContinuousSpawn();
     }
 
+    private void EnsureStationShieldVisual()
+    {
+        Transform auraTr = transform.Find("Aura");
+        SpriteRenderer auraSr = auraTr != null ? auraTr.GetComponent<SpriteRenderer>() : null;
+        if (auraSr == null) return;
+
+        shieldVisual = auraTr.GetComponent<ShipShieldVisual>();
+        if (shieldVisual == null)
+        {
+            shieldVisual = auraTr.gameObject.AddComponent<ShipShieldVisual>();
+        }
+        shieldVisual.ConfigureStationStyle(true);
+        shieldVisual.Initialize(auraSr, null, null, new Color(1.0f, 0.42f, 0.16f, 1f), 0.7f);
+    }
+
     private void Update()
     {
+        if (shieldVisual != null)
+        {
+            float pct = durabilityState.MaxShield > 0.01f ? Mathf.Clamp01(durabilityState.Shield / durabilityState.MaxShield) : 0f;
+            shieldVisual.SetShieldState(pct, 0f);
+        }
+
         if (!idleSpinEnabled)
         {
             return;
@@ -215,6 +238,11 @@ public sealed class EnemyBaseLair : MonoBehaviour
 
     private void OnDamageApplied(DamageInfo info, DamageResolutionResult result)
     {
+        if (shieldVisual != null && (result.AppliedShieldDamage > 0f || info.HitShieldSurface))
+        {
+            shieldVisual.PlayImpact(info.HitPoint, Mathf.Max(result.AppliedShieldDamage, 30f));
+        }
+
         if (spawnTriggered || destroyedHandled)
         {
             return;

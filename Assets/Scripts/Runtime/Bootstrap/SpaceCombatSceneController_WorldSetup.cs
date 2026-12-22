@@ -1,5 +1,7 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 public partial class SpaceCombatSceneController
 {
@@ -24,7 +26,55 @@ public partial class SpaceCombatSceneController
         projectileRoot.SetParent(worldRoot, false);
 
         BuildGate();
+        EnsureEvePostProcessing();
         combatSceneReferences?.CacheWorldRoots(mainCamera, worldRoot, enemyRoot, projectileRoot, baseRoot, gateTransform);
+    }
+
+    private void EnsureEvePostProcessing()
+    {
+        Camera cam = mainCamera != null ? mainCamera : Camera.main;
+        if (cam != null)
+        {
+            UniversalAdditionalCameraData camData = cam.GetComponent<UniversalAdditionalCameraData>();
+            if (camData != null)
+            {
+                camData.renderPostProcessing = true;
+            }
+        }
+
+        if (worldRoot == null || worldRoot.Find("EvePostProcessingVolume") != null)
+        {
+            return;
+        }
+
+        GameObject volGo = new GameObject("EvePostProcessingVolume");
+        volGo.transform.SetParent(worldRoot, false);
+        Volume vol = volGo.AddComponent<Volume>();
+        vol.isGlobal = true;
+        vol.priority = 10f;
+
+        VolumeProfile profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        profile.hideFlags = HideFlags.HideAndDontSave;
+
+        Tonemapping tone = profile.Add<Tonemapping>(true);
+        tone.mode.value = TonemappingMode.ACES;
+
+        Bloom bloom = profile.Add<Bloom>(true);
+        bloom.threshold.value = 1.05f;
+        bloom.intensity.value = 0.36f;
+        bloom.scatter.value = 0.58f;
+
+        ColorAdjustments colorAdj = profile.Add<ColorAdjustments>(true);
+        colorAdj.contrast.value = 10f;
+        colorAdj.saturation.value = 6f;
+        colorAdj.colorFilter.value = new Color(0.96f, 0.99f, 1.04f, 1f);
+
+        Vignette vignette = profile.Add<Vignette>(true);
+        vignette.intensity.value = 0.24f;
+        vignette.smoothness.value = 0.48f;
+        vignette.color.value = new Color(0.01f, 0.03f, 0.06f, 1f);
+
+        vol.sharedProfile = profile;
     }
 
     private void BuildGate()

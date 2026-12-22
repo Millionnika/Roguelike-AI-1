@@ -28,6 +28,7 @@ public sealed class AlliedRepairBase : MonoBehaviour
     private SpaceCombatSceneController sceneController;
     private ShipDurabilityState durabilityState;
     private ShipDamageReceiver damageReceiver;
+    private ShipShieldVisual shieldVisual;
 
     private float nextHealTime;
 
@@ -70,10 +71,30 @@ public sealed class AlliedRepairBase : MonoBehaviour
                 baseRenderers[i].sortingOrder = 0;
             }
         }
+        EnsureStationShieldVisual();
+    }
+
+    private void EnsureStationShieldVisual()
+    {
+        Transform auraTr = transform.Find("Aura");
+        SpriteRenderer auraSr = auraTr != null ? auraTr.GetComponent<SpriteRenderer>() : null;
+        if (auraSr == null) return;
+
+        shieldVisual = auraTr.GetComponent<ShipShieldVisual>();
+        if (shieldVisual == null)
+        {
+            shieldVisual = auraTr.gameObject.AddComponent<ShipShieldVisual>();
+        }
+        shieldVisual.ConfigureStationStyle(true);
+        shieldVisual.Initialize(auraSr, null, null, new Color(0.28f, 0.96f, 0.58f, 1f), 0f);
     }
 
     private void OnDestroy()
     {
+        if (damageReceiver != null)
+        {
+            damageReceiver.DamageApplied -= OnDamageApplied;
+        }
         damageReceiver = null;
     }
 
@@ -87,6 +108,12 @@ public sealed class AlliedRepairBase : MonoBehaviour
             {
                 transform.Rotate(0f, 0f, spin, Space.Self);
             }
+        }
+
+        if (shieldVisual != null)
+        {
+            float pct = durabilityState.MaxShield > 0.01f ? Mathf.Clamp01(durabilityState.Shield / durabilityState.MaxShield) : 1f;
+            shieldVisual.SetShieldState(pct, 0f);
         }
 
         if (Time.time < nextHealTime || sceneController == null)
@@ -174,6 +201,15 @@ public sealed class AlliedRepairBase : MonoBehaviour
             ReadDurability,
             WriteDurability,
             OnDestroyedByDamage);
+        damageReceiver.DamageApplied += OnDamageApplied;
+    }
+
+    private void OnDamageApplied(DamageInfo info, DamageResolutionResult result)
+    {
+        if (shieldVisual != null && (result.AppliedShieldDamage > 0f || info.HitShieldSurface))
+        {
+            shieldVisual.PlayImpact(info.HitPoint, Mathf.Max(result.AppliedShieldDamage, 30f));
+        }
     }
 
     private ShipDurabilityState ReadDurability()

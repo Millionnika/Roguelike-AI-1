@@ -33,6 +33,9 @@ public sealed class BackgroundController : MonoBehaviour
     private Vector3 lastPlayerPos;
     private bool hasLastPlayerPos;
 
+    private const float FixedWrapHalfWidth = 70f;
+    private const float FixedWrapHalfHeight = 48f;
+
     private sealed class SpaceObjectState
     {
         public Transform Transform;
@@ -72,6 +75,7 @@ public sealed class BackgroundController : MonoBehaviour
         }
 
         BuildStarfield(fallbackLayers);
+        EnsureEveAtmosphereBackdrop(worldRoot);
         BuildSpaceObjects(worldRoot);
         EnsureFlightSpeedLines(worldRoot);
     }
@@ -228,9 +232,87 @@ public sealed class BackgroundController : MonoBehaviour
         }
 
         System.Random random = new System.Random(unchecked(GetInstanceID() * 397 ^ (int)(Time.realtimeSinceStartup * 1000f)));
-        SpawnSpaceObjectGroup(distantPlanetSprites, 3, 1.8f, 3.2f, 0.20f, -52, 0.035f, false, random);
-        SpawnSpaceObjectGroup(midgroundWreckSprites, 5, 0.72f, 1.15f, 0.14f, -26, 0.14f, false, random);
-        SpawnSpaceObjectGroup(foregroundAsteroidSprites, 10, 0.28f, 0.58f, 0.19f, -6, 0.34f, true, random);
+        List<Sprite> largePlanets = FilterSpritesByMinSize(distantPlanetSprites, 56f);
+        if (largePlanets.Count == 0) largePlanets = distantPlanetSprites;
+
+        SpawnSpaceObjectGroup(largePlanets, 4, 4.2f, 7.6f, 0.28f, -55, 0.025f, false, random);
+        SpawnSpaceObjectGroup(midgroundWreckSprites, 7, 1.2f, 2.1f, 0.16f, -26, 0.11f, false, random);
+        SpawnSpaceObjectGroup(foregroundAsteroidSprites, 14, 0.36f, 0.80f, 0.22f, -6, 0.30f, true, random);
+    }
+
+    private static List<Sprite> FilterSpritesByMinSize(List<Sprite> source, float minPixels)
+    {
+        List<Sprite> filtered = new List<Sprite>();
+        if (source == null) return filtered;
+        for (int i = 0; i < source.Count; i++)
+        {
+            Sprite s = source[i];
+            if (s != null && (s.rect.width >= minPixels || s.rect.height >= minPixels))
+            {
+                filtered.Add(s);
+            }
+        }
+        return filtered;
+    }
+
+    private void EnsureEveAtmosphereBackdrop(Transform worldRoot)
+    {
+        if (worldRoot == null || worldRoot.Find("EveSpaceAtmosphere") != null) return;
+
+        GameObject atmoGo = new GameObject("EveSpaceAtmosphere");
+        atmoGo.transform.SetParent(worldRoot, false);
+        atmoGo.transform.localPosition = Vector3.zero;
+
+        Sprite radial = CreateSoftRadialGlowSprite();
+        // Distant warm EVE starlight source from upper-right
+        CreateAtmospherePatch(atmoGo.transform, "DistantStarGlow", radial, new Vector3(24f, 16f, 0f), 46f, new Color(1.0f, 0.72f, 0.38f, 0.11f), -68);
+        CreateAtmospherePatch(atmoGo.transform, "DistantStarCore", radial, new Vector3(28f, 19f, 0f), 11f, new Color(1.0f, 0.92f, 0.76f, 0.22f), -67);
+        // Deep cold cosmic nebula counter-fill from lower-left
+        CreateAtmospherePatch(atmoGo.transform, "DeepNebulaFill", radial, new Vector3(-22f, -14f, 0f), 58f, new Color(0.08f, 0.32f, 0.56f, 0.14f), -69);
+        CreateAtmospherePatch(atmoGo.transform, "MidNebulaVeil", radial, new Vector3(4f, -6f, 0f), 52f, new Color(0.18f, 0.14f, 0.42f, 0.09f), -70);
+
+        spaceObjects.Add(new SpaceObjectState
+        {
+            Transform = atmoGo.transform,
+            ParallaxFactor = 0.994f, // almost camera-locked distant star skybox feel
+            DriftVelocity = Vector2.zero,
+            RotationSpeed = 0f,
+            WrapMargin = 9999f
+        });
+    }
+
+    private static void CreateAtmospherePatch(Transform parent, string name, Sprite sprite, Vector3 localPos, float scale, Color color, int sortingOrder)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localPos;
+        go.transform.localScale = Vector3.one * scale;
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        sr.color = color;
+        sr.sortingOrder = sortingOrder;
+    }
+
+    private static Sprite softRadialGlowSprite;
+    private static Sprite CreateSoftRadialGlowSprite()
+    {
+        if (softRadialGlowSprite != null) return softRadialGlowSprite;
+        const int sz = 128;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        Vector2 c = new Vector2((sz - 1) * 0.5f, (sz - 1) * 0.5f);
+        float maxR = sz * 0.5f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float d = Mathf.Clamp01(Vector2.Distance(new Vector2(x, y), c) / maxR);
+                float a = Mathf.Pow(1f - d, 2.2f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.Apply(false, true);
+        softRadialGlowSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
+        return softRadialGlowSprite;
     }
 
     private void SpawnSpaceObjectGroup(
@@ -246,11 +328,8 @@ public sealed class BackgroundController : MonoBehaviour
     {
         if (sprites == null || sprites.Count == 0) return;
 
-        Camera camera = Camera.main;
-        float halfHeight = camera != null && camera.orthographic ? camera.orthographicSize : 18f;
-        float halfWidth = halfHeight * (camera != null ? camera.aspect : 16f / 9f);
         Vector2 center = playerTransform != null ? playerTransform.position : Vector2.zero;
-        float margin = Mathf.Lerp(1.2f, 3.5f, maxScale / 3.2f);
+        float margin = Mathf.Lerp(2f, 8f, Mathf.Clamp01(maxScale / 8f));
 
         for (int i = 0; i < count; i++)
         {
@@ -260,8 +339,8 @@ public sealed class BackgroundController : MonoBehaviour
             GameObject item = new GameObject("SpaceObject_" + (spaceObjects.Count + 1));
             item.transform.SetParent(spaceObjectsRoot, false);
             Vector2 offset = new Vector2(
-                RandomRange(random, -halfWidth * 1.35f, halfWidth * 1.35f),
-                RandomRange(random, -halfHeight * 1.35f, halfHeight * 1.35f));
+                RandomRange(random, -FixedWrapHalfWidth, FixedWrapHalfWidth),
+                RandomRange(random, -FixedWrapHalfHeight, FixedWrapHalfHeight));
             item.transform.position = center + offset;
             float scale = RandomRange(random, minScale, maxScale);
             item.transform.localScale = Vector3.one * scale;
@@ -308,9 +387,6 @@ public sealed class BackgroundController : MonoBehaviour
         Vector2 playerDelta = playerPosition - lastSpacePlayerPosition;
         lastSpacePlayerPosition = playerPosition;
 
-        Camera camera = Camera.main;
-        float halfHeight = camera != null && camera.orthographic ? camera.orthographicSize : 18f;
-        float halfWidth = halfHeight * (camera != null ? camera.aspect : 16f / 9f);
         float dt = Mathf.Max(0f, deltaTime);
         for (int i = 0; i < spaceObjects.Count; i++)
         {
@@ -319,14 +395,18 @@ public sealed class BackgroundController : MonoBehaviour
 
             Vector3 position = item.Transform.position;
             position += (Vector3)(playerDelta * item.ParallaxFactor + item.DriftVelocity * dt);
-            Vector2 relative = position - playerPosition;
-            float wrapX = halfWidth + item.WrapMargin;
-            float wrapY = halfHeight + item.WrapMargin;
-            if (relative.x > wrapX) relative.x -= wrapX * 2f;
-            else if (relative.x < -wrapX) relative.x += wrapX * 2f;
-            if (relative.y > wrapY) relative.y -= wrapY * 2f;
-            else if (relative.y < -wrapY) relative.y += wrapY * 2f;
-            item.Transform.position = new Vector3(playerPosition.x + relative.x, playerPosition.y + relative.y, position.z);
+            if (item.WrapMargin < 5000f)
+            {
+                Vector2 relative = position - playerPosition;
+                float wrapX = FixedWrapHalfWidth + item.WrapMargin;
+                float wrapY = FixedWrapHalfHeight + item.WrapMargin;
+                if (relative.x > wrapX) relative.x -= wrapX * 2f;
+                else if (relative.x < -wrapX) relative.x += wrapX * 2f;
+                if (relative.y > wrapY) relative.y -= wrapY * 2f;
+                else if (relative.y < -wrapY) relative.y += wrapY * 2f;
+                position = new Vector3(playerPosition.x + relative.x, playerPosition.y + relative.y, position.z);
+            }
+            item.Transform.position = position;
             if (item.RotationSpeed != 0f)
             {
                 item.Transform.Rotate(0f, 0f, item.RotationSpeed * dt, Space.Self);

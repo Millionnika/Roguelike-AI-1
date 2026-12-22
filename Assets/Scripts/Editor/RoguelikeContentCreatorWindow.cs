@@ -12,11 +12,21 @@ using UnityEngine.UI;
 public sealed class RoguelikeContentCreatorWindow : EditorWindow
 {
     private int selectedTab;
-    private readonly string[] tabs = { "Корабль", "Оружие", "UI Меню / Кнопка" };
+    private readonly string[] tabs = { "Корабль", "Оружие", "Окружение", "UI Меню / Кнопка" };
 
     // Поля для создания корабля
     private string shipName = "Новый Корабль";
     private ShipClass shipClass = ShipClass.Light;
+    private int shipPresetIndex;
+    private readonly string[] shipPresetLabels =
+    {
+        "Лёгкий истребитель (Scale 0.92)",
+        "Средний фрегат (Scale 1.08)",
+        "Эсминец (Scale 1.18)",
+        "Тяжёлый крейсер (Scale 1.32)",
+        "Дредноут / Титан (Scale 1.45)"
+    };
+    private float shipHullScale = 0.94f;
     private float shipShield = 4000f;
     private float shipArmor = 2800f;
     private float shipHull = 2000f;
@@ -26,6 +36,18 @@ public sealed class RoguelikeContentCreatorWindow : EditorWindow
     private int shipDrones = 1;
     private Sprite shipSprite;
     private bool addShipToScenes = true;
+
+    // Поля для создания окружения по стандартным пропорциям
+    private int envTemplateIndex;
+    private readonly string[] envTemplates =
+    {
+        "Планета (фон) — Scale 5.5, Alpha 0.28, Order -55",
+        "Гигантский обломок / Луна — Scale 2.0, Alpha 0.18, Order -28",
+        "Астероид (передний фон) — Scale 0.6, Alpha 0.24, Order -6",
+        "Космическая станция — Scale 2.0, Order 0"
+    };
+    private Sprite envSprite;
+    private float envScale = 5.5f;
 
     // Поля для создания оружия
     private string weaponName = "Новое Оружие";
@@ -61,15 +83,24 @@ public sealed class RoguelikeContentCreatorWindow : EditorWindow
         {
             case 0: DrawShipTab(); break;
             case 1: DrawWeaponTab(); break;
-            case 2: DrawUiTab(); break;
+            case 2: DrawEnvironmentTab(); break;
+            case 3: DrawUiTab(); break;
         }
     }
 
     private void DrawShipTab()
     {
         EditorGUILayout.LabelField("Создание нового корабля игрока", EditorStyles.boldLabel);
+        int nextPreset = EditorGUILayout.Popup("Шаблон пропорций", shipPresetIndex, shipPresetLabels);
+        if (nextPreset != shipPresetIndex || GUILayout.Button("Применить шаблон пропорций", GUILayout.Height(24)))
+        {
+            shipPresetIndex = nextPreset;
+            ApplyShipProportionPreset(shipPresetIndex);
+        }
+
         shipName = EditorGUILayout.TextField("Название", shipName);
         shipClass = (ShipClass)EditorGUILayout.EnumPopup("Класс", shipClass);
+        shipHullScale = EditorGUILayout.Slider("Масштаб корпуса (Hull Scale)", shipHullScale, 0.7f, 1.8f);
         shipShield = EditorGUILayout.FloatField("Щит", shipShield);
         shipArmor = EditorGUILayout.FloatField("Броня", shipArmor);
         shipHull = EditorGUILayout.FloatField("Корпус", shipHull);
@@ -137,6 +168,7 @@ public sealed class RoguelikeContentCreatorWindow : EditorWindow
         ShipDataSO ship = AssetDatabase.LoadAssetAtPath<ShipDataSO>(assetPath);
         ship.displayName = shipName;
         ship.shipClass = shipClass;
+        ship.hullVisualScale = shipHullScale;
         ship.maxShield = shipShield;
         ship.maxArmor = shipArmor;
         ship.maxHull = shipHull;
@@ -144,7 +176,11 @@ public sealed class RoguelikeContentCreatorWindow : EditorWindow
         ship.weaponSlotCount = shipWeaponSlots;
         ship.moduleSlotCount = shipModuleSlots;
         ship.startingDroneCount = shipDrones;
-        if (shipSprite != null) ship.shipIcon = shipSprite;
+        if (shipSprite != null)
+        {
+            ship.shipIcon = shipSprite;
+            ship.hullSpriteOverride = shipSprite;
+        }
 
         EditorUtility.SetDirty(ship);
         AssetDatabase.SaveAssets();
@@ -156,6 +192,56 @@ public sealed class RoguelikeContentCreatorWindow : EditorWindow
 
         Selection.activeObject = ship;
         EditorUtility.DisplayDialog("Готово", "Создан корабль: " + assetPath, "OK");
+    }
+
+    private void ApplyShipProportionPreset(int preset)
+    {
+        switch (preset)
+        {
+            case 0: // Light Fighter
+                shipClass = ShipClass.Light; shipHullScale = 0.92f; shipSpeed = 8.8f; shipShield = 3600f; shipArmor = 2400f; shipHull = 1800f; shipWeaponSlots = 3; shipModuleSlots = 5; shipDrones = 1; break;
+            case 1: // Medium Frigate
+                shipClass = ShipClass.Medium; shipHullScale = 1.08f; shipSpeed = 6.6f; shipShield = 5200f; shipArmor = 3800f; shipHull = 2800f; shipWeaponSlots = 6; shipModuleSlots = 6; shipDrones = 2; break;
+            case 2: // Destroyer
+                shipClass = ShipClass.Destroyer; shipHullScale = 1.18f; shipSpeed = 6.2f; shipShield = 6400f; shipArmor = 4800f; shipHull = 3600f; shipWeaponSlots = 8; shipModuleSlots = 6; shipDrones = 2; break;
+            case 3: // Heavy Cruiser
+                shipClass = ShipClass.Heavy; shipHullScale = 1.32f; shipSpeed = 5.2f; shipShield = 8200f; shipArmor = 6200f; shipHull = 4800f; shipWeaponSlots = 10; shipModuleSlots = 7; shipDrones = 3; break;
+            default: // Dreadnought
+                shipClass = ShipClass.Dreadnought; shipHullScale = 1.45f; shipSpeed = 4.6f; shipShield = 11000f; shipArmor = 8400f; shipHull = 6500f; shipWeaponSlots = 10; shipModuleSlots = 8; shipDrones = 4; break;
+        }
+    }
+
+    private void DrawEnvironmentTab()
+    {
+        EditorGUILayout.LabelField("Шаблоны пропорций окружения (Планеты / Станции / Астероиды)", EditorStyles.boldLabel);
+        int next = EditorGUILayout.Popup("Шаблон объекта", envTemplateIndex, envTemplates);
+        if (next != envTemplateIndex)
+        {
+            envTemplateIndex = next;
+            envScale = envTemplateIndex == 0 ? 5.5f : envTemplateIndex == 1 ? 2.0f : envTemplateIndex == 2 ? 0.6f : 2.0f;
+        }
+        envSprite = (Sprite)EditorGUILayout.ObjectField("Спрайт объекта", envSprite, typeof(Sprite), false);
+        envScale = EditorGUILayout.Slider("Масштаб (Scale)", envScale, 0.2f, 12f);
+
+        EditorGUILayout.HelpBox("Эталонные пропорции проекта:\n• Игрок (Лёгкий–Дредноут): Scale 0.9 – 1.45 (~1.5 – 4.5 ед.)\n• Станция / База: Scale 1.8 – 2.6 (~6 – 8 ед.)\n• Планета на фоне: Scale 4.2 – 7.8 (Order -55, Alpha 0.28)", MessageType.Info);
+
+        if (GUILayout.Button("Создать объект окружения на сцене", GUILayout.Height(36)))
+        {
+            CreateEnvironmentObjectOnScene();
+        }
+    }
+
+    private void CreateEnvironmentObjectOnScene()
+    {
+        GameObject go = new GameObject("EnvObject_" + envTemplateIndex);
+        go.transform.localScale = Vector3.one * envScale;
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = envSprite;
+        sr.sortingOrder = envTemplateIndex == 0 ? -55 : envTemplateIndex == 1 ? -28 : envTemplateIndex == 2 ? -6 : 0;
+        float alpha = envTemplateIndex == 0 ? 0.28f : envTemplateIndex == 1 ? 0.18f : envTemplateIndex == 2 ? 0.22f : 1f;
+        sr.color = new Color(0.88f, 0.93f, 1f, alpha);
+        Selection.activeGameObject = go;
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
     }
 
     private void CreateWeaponAsset()

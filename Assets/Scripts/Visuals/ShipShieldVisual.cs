@@ -11,6 +11,7 @@ public sealed class ShipShieldVisual : MonoBehaviour
     private static readonly int HitColorId = Shader.PropertyToID("_HitColor");
     private static readonly int RimPowerId = Shader.PropertyToID("_RimPower");
     private static readonly int IdleAlphaId = Shader.PropertyToID("_IdleAlpha");
+    private static readonly int CenterAlphaId = Shader.PropertyToID("_CenterAlpha");
     private static readonly int HexScaleId = Shader.PropertyToID("_HexScale");
     private static readonly int ShieldFractionId = Shader.PropertyToID("_ShieldFraction");
     private static readonly int BreakFlashId = Shader.PropertyToID("_BreakFlash");
@@ -35,14 +36,18 @@ public sealed class ShipShieldVisual : MonoBehaviour
 
     [Header("SpaceMMO Shield Visuals")]
     [SerializeField] private Color baseColor = new Color(0.22f, 0.84f, 1.0f, 1.0f);
-    [SerializeField] private Color hitColor = new Color(0.80f, 0.97f, 1.0f, 1.0f);
-    [SerializeField, Range(1f, 6f)] private float rimPower = 2.4f;
-    [SerializeField, Range(0f, 0.5f)] private float idleAlpha = 0.18f;
+    [SerializeField] private Color hitColor = new Color(0.65f, 0.92f, 1.0f, 1.0f);
+    [SerializeField, Range(1f, 6f)] private float rimPower = 2.6f;
+    [SerializeField, Range(0f, 0.5f)] private float idleAlpha = 0.14f;
+    [SerializeField, Range(0f, 1f)] private float centerAlpha = 1.0f;
     [SerializeField, Range(2f, 30f)] private float hexScale = 9.0f;
-    [SerializeField, Min(0.05f)] private float impactDuration = 0.50f;
+    [SerializeField, Min(0.05f)] private float impactDuration = 0.38f;
     [SerializeField, Min(0.05f)] private float breakDuration = 0.32f;
-    [SerializeField, Range(0f, 0.25f)] private float breakScaleBoost = 0.18f;
-    [SerializeField, Min(0.001f)] private float impactDamageScale = 0.025f;
+    [SerializeField, Range(0f, 0.25f)] private float breakScaleBoost = 0.16f;
+    [SerializeField, Min(0.001f)] private float impactDamageScale = 0.014f;
+
+    private bool stationMode;
+    private float lastImpactRecordTime = -1f;
 
     private Material runtimeMaterial;
     private Vector3 baseShieldScale = Vector3.one;
@@ -62,6 +67,25 @@ public sealed class ShipShieldVisual : MonoBehaviour
     private float hitStrength2;
     private int nextHitSlot;
 
+    public void ConfigureStationStyle(bool isStation)
+    {
+        stationMode = isStation;
+        if (isStation)
+        {
+            rimPower = 4.2f;
+            idleAlpha = 0.24f;
+            centerAlpha = 0.02f;
+            hexScale = 6.2f;
+        }
+        else
+        {
+            rimPower = 2.6f;
+            idleAlpha = 0.14f;
+            centerAlpha = 1.0f;
+            hexScale = 9.0f;
+        }
+    }
+
     public void Initialize(SpriteRenderer renderer, Material material, Sprite rippleSprite, Color fallbackBaseColor, float randomPulseOffset)
     {
         if (shieldRenderer == null)
@@ -74,6 +98,13 @@ public sealed class ShipShieldVisual : MonoBehaviour
         {
             return;
         }
+
+        float prevSpriteWorldW = shieldRenderer.sprite != null
+            ? shieldRenderer.sprite.bounds.size.x * Mathf.Abs(shieldRenderer.transform.localScale.x)
+            : 0f;
+        float prevSpriteWorldH = shieldRenderer.sprite != null
+            ? shieldRenderer.sprite.bounds.size.y * Mathf.Abs(shieldRenderer.transform.localScale.y)
+            : 0f;
 
         Material energyMat = ResolveSharedEnergyMaterial();
         if (energyMat != null)
@@ -103,24 +134,33 @@ public sealed class ShipShieldVisual : MonoBehaviour
             shieldRenderer.sprite = unitQuad;
         }
 
-        FitShieldToHullBounds();
+        if (stationMode && prevSpriteWorldW > 1f && prevSpriteWorldH > 1f)
+        {
+            shieldRenderer.transform.localScale = new Vector3(prevSpriteWorldW, prevSpriteWorldH, 1f);
+            baseShieldScale = shieldRenderer.transform.localScale;
+        }
+        else
+        {
+            FitShieldToHullBounds();
+        }
+        EnsureShieldSortingAboveShip();
         EnsurePhysicalShieldCollider();
 
         Color colorSource = fallbackBaseColor.a > 0.001f ? fallbackBaseColor : shieldRenderer.color;
         if (colorSource.r > colorSource.b * 1.15f)
         {
             baseColor = new Color(1.0f, 0.45f, 0.16f, 1.0f);
-            hitColor = new Color(1.0f, 0.86f, 0.54f, 1.0f);
+            hitColor = new Color(1.0f, 0.78f, 0.45f, 1.0f);
         }
         else if (colorSource.g > colorSource.b * 1.25f && colorSource.g > colorSource.r * 1.25f)
         {
             baseColor = new Color(0.28f, 0.96f, 0.58f, 1.0f);
-            hitColor = new Color(0.76f, 1.0f, 0.88f, 1.0f);
+            hitColor = new Color(0.68f, 1.0f, 0.84f, 1.0f);
         }
         else
         {
             baseColor = new Color(0.22f, 0.84f, 1.0f, 1.0f);
-            hitColor = new Color(0.80f, 0.97f, 1.0f, 1.0f);
+            hitColor = new Color(0.62f, 0.92f, 1.0f, 1.0f);
         }
 
         shieldRenderer.color = Color.white;
@@ -227,7 +267,12 @@ public sealed class ShipShieldVisual : MonoBehaviour
             hitDir = Vector3.forward;
         }
 
-        float strength = Mathf.Clamp(0.65f + absorbedShieldDamage * impactDamageScale, 0.65f, 1.6f);
+        float strength = Mathf.Clamp(0.42f + absorbedShieldDamage * impactDamageScale, 0.42f, 0.95f);
+        if (Time.unscaledTime - lastImpactRecordTime < 0.045f)
+        {
+            return;
+        }
+        lastImpactRecordTime = Time.unscaledTime;
         RecordImpactDirection(hitDir, strength);
     }
 
@@ -266,6 +311,7 @@ public sealed class ShipShieldVisual : MonoBehaviour
         targetMat.SetColor(HitColorId, hitColor);
         targetMat.SetFloat(RimPowerId, rimPower);
         targetMat.SetFloat(IdleAlphaId, idleAlpha);
+        targetMat.SetFloat(CenterAlphaId, centerAlpha);
         targetMat.SetFloat(HexScaleId, hexScale);
         targetMat.SetFloat(ShieldFractionId, shieldFraction);
         targetMat.SetFloat(BreakFlashId, breakFrac);
@@ -276,6 +322,37 @@ public sealed class ShipShieldVisual : MonoBehaviour
         targetMat.SetVector(HitData1Id, new Vector4(hitAge1, hitStrength1, 0f, 0f));
         targetMat.SetVector(HitDir2Id, new Vector4(hitDir2.x, hitDir2.y, hitDir2.z, 0f));
         targetMat.SetVector(HitData2Id, new Vector4(hitAge2, hitStrength2, 0f, 0f));
+    }
+
+    private void EnsureShieldSortingAboveShip()
+    {
+        if (shieldRenderer == null)
+        {
+            return;
+        }
+
+        Transform search = transform;
+        int maxOrder = 10;
+        int targetLayerId = shieldRenderer.sortingLayerID;
+        for (int depth = 0; depth < 3 && search != null; depth++)
+        {
+            SpriteRenderer[] renderers = search.GetComponentsInChildren<SpriteRenderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                SpriteRenderer sr = renderers[i];
+                if (sr == null || sr == shieldRenderer) continue;
+                string lower = sr.name.ToLowerInvariant();
+                if (lower.Contains("body") || lower.Contains("hull") || lower.Contains("weapon"))
+                {
+                    targetLayerId = sr.sortingLayerID;
+                    if (sr.sortingOrder > maxOrder) maxOrder = sr.sortingOrder;
+                }
+            }
+            search = search.parent;
+        }
+
+        shieldRenderer.sortingLayerID = targetLayerId;
+        shieldRenderer.sortingOrder = Mathf.Max(shieldRenderer.sortingOrder, maxOrder + 2);
     }
 
     private void FitShieldToHullBounds()

@@ -196,6 +196,10 @@ public sealed class SectorMapPresenter : MonoBehaviour
         {
             BuildRouteLines();
         }
+        else
+        {
+            BuildNextHopGuideLines();
+        }
         BuildNodeButtons();
         EnsureUnifiedPanelStyle();
         panelObject.SetActive(true);
@@ -405,6 +409,84 @@ public sealed class SectorMapPresenter : MonoBehaviour
                 }
 
                 CreateLine(lineRoot, from, to);
+            }
+        }
+    }
+
+    private void BuildNextHopGuideLines()
+    {
+        SectorMapNode currentNode = null;
+        for (int i = 0; i < currentNodes.Count; i++)
+        {
+            if (currentNodes[i] != null && currentNodes[i].current)
+            {
+                currentNode = currentNodes[i];
+                break;
+            }
+        }
+
+        if (currentNode == null || reachableSet.Count == 0 || !nodeAnchors.TryGetValue(currentNode, out Vector2 start))
+        {
+            return;
+        }
+
+        RectTransform lineRoot = new GameObject("NextHopGuideLines", typeof(RectTransform)).GetComponent<RectTransform>();
+        lineRoot.SetParent(mapRoot, false);
+        Stretch(lineRoot);
+        runtimeObjects.Add(lineRoot.gameObject);
+
+        const float guideWidth = 2f;
+        const float dashLen = 10f;
+        const float dashGap = 8f;
+        float endpointInset = Mathf.Max(8f, nodeSize * 0.45f);
+
+        foreach (SectorMapNode target in reachableSet)
+        {
+            if (target == null || target == currentNode || !nodeAnchors.TryGetValue(target, out Vector2 end))
+            {
+                continue;
+            }
+
+            Vector2 delta = end - start;
+            float fullDist = delta.magnitude;
+            if (fullDist <= endpointInset * 2f + 4f)
+            {
+                continue;
+            }
+
+            Vector2 dir = delta / fullDist;
+            Vector2 p0 = start + dir * endpointInset;
+            Vector2 p1 = end - dir * endpointInset;
+            float usableDist = Vector2.Distance(p0, p1);
+            float angleDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+
+            Color guideColor = target.isFinish
+                ? new Color(1f, 0.84f, 0.36f, 0.28f)
+                : target.sectorEffect.IsDebuff()
+                    ? new Color(1f, 0.56f, 0.38f, 0.24f)
+                    : new Color(0.54f, 0.90f, 1f, 0.24f);
+
+            float cursor = 0f;
+            int segIndex = 0;
+            while (cursor < usableDist)
+            {
+                float seg = Mathf.Min(dashLen, usableDist - cursor);
+                if (seg < 2f)
+                {
+                    break;
+                }
+
+                Vector2 mid = p0 + dir * (cursor + seg * 0.5f);
+                Image dash = CreateImage($"HopDash_{target.x}_{target.y}_{segIndex++}", lineRoot, guideColor);
+                dash.sprite = GetLineSprite();
+                dash.type = Image.Type.Sliced;
+                dash.raycastTarget = false;
+                RectTransform rect = dash.rectTransform;
+                rect.sizeDelta = new Vector2(seg, guideWidth);
+                rect.anchoredPosition = mid;
+                rect.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
+
+                cursor += dashLen + dashGap;
             }
         }
     }

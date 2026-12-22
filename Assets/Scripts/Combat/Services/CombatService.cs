@@ -51,8 +51,10 @@ internal sealed class CombatService : ICombatService
     private const float EnemyBaseCollisionRadiusFallback = 0.38f;
     private const float MinAttackPhaseDuration = 1.4f;
     private const float MaxFlankingPhaseDuration = 3.2f;
-    private const float AttackToFlankChancePerSecond = 0.45f;
+    private const float AttackToFlankChancePerSecond = 0.55f;
     private const float EnemyAimPointRetargetInterval = 0.55f;
+    private const float EnemyPaceScale = 0.74f;
+    private const float EnemySeparationRadius = 1.9f;
     private static readonly Collider2D[] EnemyMovementCollisionBuffer = new Collider2D[16];
     private bool levelUpRequested;
 
@@ -144,7 +146,8 @@ internal sealed class CombatService : ICombatService
                 continue;
             }
             TryActivateKamikazePhase(context, enemy);
-            TryUseEliteSkill(context, enemy, playerPosition, deltaTime);
+
+            TryUseEliteSkill(context, enemy, playerPosition, deltaTime);
 
             bool isPatrolling = TryUpdateSectorPatrol(enemy, playerPosition, deltaTime);
 
@@ -152,7 +155,8 @@ internal sealed class CombatService : ICombatService
             Vector3 appliedDelta = Vector3.zero;
             if (!isPatrolling)
             {
-                UpdateEnemyPosition(enemy, playerPosition, deltaTime, out appliedDelta);
+                Vector3 separation = ComputeEnemySeparation(context.Enemies, i, enemy.Transform.position);
+                UpdateEnemyPosition(enemy, playerPosition, separation, deltaTime, out appliedDelta);
             }
 
             // Переход в режим облёта только если враг находится на желаемой дистанции (в пределах допуска)
@@ -194,26 +198,17 @@ internal sealed class CombatService : ICombatService
                 }
             }
 
-            // Ориентация врага по направлению фактического перемещения (как у игрока)
-            // В фазе Flanking ориентация уже выполнена в UpdateEnemyPosition, но можно дополнительно скорректировать
-            if (enemy.CombatPhase == EnemyCombatPhase.Attack || !isAtOptimalDistance)
+            // Плавный поворот по вектору реального движения + лёгкое упреждение на игрока (без жёсткого «утыкания» носом)
+            Vector3 toPlayerDir = (playerPosition - enemy.Transform.position).normalized;
+            Vector3 moveDir = appliedDelta.sqrMagnitude > 0.0001f ? appliedDelta.normalized : toPlayerDir;
+            float aimBlend = enemy.IsKamikaze
+                ? 0.90f
+                : (enemy.CombatPhase == EnemyCombatPhase.Attack && isAtOptimalDistance ? 0.40f : 0.14f);
+            Vector3 headingDir = Vector3.Slerp(moveDir, toPlayerDir, aimBlend);
+            if (headingDir.sqrMagnitude > 0.0001f)
             {
-                Vector3 toPlayerDir = playerPosition - enemy.Transform.position;
-                if (toPlayerDir.sqrMagnitude > 0.0001f)
-                {
-                    Quaternion targetRot = Quaternion.Euler(0f, 0f, Mathf.Atan2(toPlayerDir.y, toPlayerDir.x) * Mathf.Rad2Deg - 90f);
-                    float turnSpeedDeg = Mathf.Max(1f, enemy.DistanceResponsiveness) * 620f;
-                    enemy.Transform.rotation = Quaternion.RotateTowards(
-                        enemy.Transform.rotation,
-                        targetRot,
-                        turnSpeedDeg * deltaTime);
-                }
-            }
-            else if (appliedDelta.sqrMagnitude > 0.0001f)
-            {
-                Vector3 moveDir = appliedDelta.normalized;
-                Quaternion targetRot = Quaternion.Euler(0f, 0f, Mathf.Atan2(moveDir.y, moveDir.x) * Mathf.Rad2Deg - 90f);
-                float turnSpeedDeg = Mathf.Max(1f, enemy.DistanceResponsiveness) * 360f;
+                Quaternion targetRot = Quaternion.Euler(0f, 0f, Mathf.Atan2(headingDir.y, headingDir.x) * Mathf.Rad2Deg - 90f);
+                float turnSpeedDeg = Mathf.Clamp(Mathf.Max(0.8f, enemy.DistanceResponsiveness) * 185f, 70f, 225f);
                 enemy.Transform.rotation = Quaternion.RotateTowards(
                     enemy.Transform.rotation,
                     targetRot,
@@ -223,7 +218,7 @@ internal sealed class CombatService : ICombatService
             Vector3 toPlayer = playerPosition - enemy.Transform.position;
             enemy.AttackTimer += deltaTime;
 
-            bool canFire = enemy.CombatPhase == EnemyCombatPhase.Attack || UnityEngine.Random.value < 0.3f;
+            bool canFire = enemy.CombatPhase == EnemyCombatPhase.Attack || UnityEngine.Random.value < 0.45f;
             bool fired = canFire && TryFireEnemyWeapons(context, enemy, playerPosition, deltaTime);
             if (fired)
             {
@@ -323,7 +318,29 @@ internal sealed class CombatService : ICombatService
             turnSpeedDeg * safeDeltaTime);
     }
 
-    private static void UpdateEnemyPosition(EnemyShip enemy, Vector3 playerPosition, float deltaTime, out Vector3 appliedDelta)
+    private static Vector3 ComputeEnemySeparation(IReadOnlyList<EnemyShip> enemies, int selfIndex, Vector3 selfPos)
+    {
+        Vector3 push = Vector3.zero;
+        float minDistSq = EnemySeparationRadius * EnemySeparationRadius;
+        int checks = 0;
+        for (int j = 0; j < enemies.Count && checks < 18; j++)
+        {
+            if (j == selfIndex) continue;
+            EnemyShip other = enemies[j];
+            if (other == null || other.Transform == null || !other.IsAlive()) continue;
+            Vector3 diff = selfPos - other.Transform.position;
+            float dSq = diff.sqrMagnitude;
+            if (dSq > 0.0001f && dSq < minDistSq)
+            {
+                float d = Mathf.Sqrt(dSq);
+                push += (diff / d) * ((EnemySeparationRadius - d) / EnemySeparationRadius);
+                checks++;
+            }
+        }
+        return push;
+    }
+
+    private static void UpdateEnemyPosition(EnemyShip enemy, Vector3 playerPosition, Vector3 separation, float deltaTime, out Vector3 appliedDelta)
     {
         appliedDelta = Vector3.zero;
         if (enemy == null || enemy.Transform == null)
@@ -343,7 +360,7 @@ internal sealed class CombatService : ICombatService
         if (enemy.IsKamikaze)
         {
             Vector3 chargeDirection = -radialDirection;
-            float chargeSpeed = enemy.DriftSpeed * Mathf.Max(1f, enemy.KamikazeApproachMultiplier);
+            float chargeSpeed = enemy.DriftSpeed * EnemyPaceScale * Mathf.Max(1f, enemy.KamikazeApproachMultiplier);
             Vector3 beforeCharge = enemy.Transform.position;
             MoveEnemyWithBaseCollision(enemy, chargeDirection * chargeSpeed * Mathf.Max(0f, deltaTime));
             appliedDelta = enemy.Transform.position - beforeCharge;
@@ -453,57 +470,54 @@ internal sealed class CombatService : ICombatService
         float jitterFrequency = Mathf.Max(0.1f, enemy.StrafeJitterFrequency);
         float jitter = Mathf.Sin(Time.time * jitterFrequency + enemy.StrafeJitterPhase) * jitterAmplitude;
         
-        // Базовая скорость орбиты (используется в фазе Flanking)
-        float orbitSpeed = enemy.OrbitSpeed * enemy.FlankDirection;
-        // Если враг в фазе Flanking, увеличиваем скорость орбиты для активного облёта
+        // Плавная скорость орбиты и манёвров с учётом темпа боя
+        float pacedDrift = enemy.DriftSpeed * EnemyPaceScale;
+        float orbitSpeed = enemy.OrbitSpeed * EnemyPaceScale * enemy.FlankDirection;
         if (enemy.CombatPhase == EnemyCombatPhase.Flanking)
         {
-            orbitSpeed *= 2.5f;
+            orbitSpeed *= 2.15f;
         }
         
-        // Возвращаем нормальное движение
         Vector3 tangent = new Vector3(-radialDirection.y, radialDirection.x, 0f);
+        Vector3 sepPush = separation * (pacedDrift * 0.85f);
         
         Vector3 moveDelta;
         if (enemy.Retreating)
         {
-            // Уже ограничили скорость выше, просто применяем
-            moveDelta = radialDirection * radialSpeed * deltaTime;
+            float retreatWeave = Mathf.Sin(Time.time * 1.25f + enemy.StrafeJitterPhase) * pacedDrift * 0.45f;
+            moveDelta = (radialDirection * (radialSpeed * EnemyPaceScale) + tangent * retreatWeave + sepPush) * deltaTime;
         }
         else if (enemy.CombatPhase == EnemyCombatPhase.Attack)
         {
-            // В фазе атаки движемся прямо к игроку (радиально), добавляем боковое движение для живости
-            float attackSway = enemy.ForceDirectAttack
+            // Манёвры восьмёркой и широкими дугами захода вместо лобового столкновения
+            float figure8 = enemy.ForceDirectAttack
                 ? 0f
-                : Mathf.Sin(Time.time * (jitterFrequency * (enemy.IsDrone ? 0.85f : 0.7f)) + enemy.StrafeJitterPhase * 1.7f)
-                    * (enemy.IsDrone ? 0.32f : 0.22f);
+                : Mathf.Sin(Time.time * 0.88f + enemy.StrafeJitterPhase) * Mathf.Cos(Time.time * 0.44f + enemy.OrbitAngle) * 1.15f;
             float tangentScale = enemy.ForceDirectAttack
                 ? 0f
-                : enemy.FlankDirection * (enemy.IsDrone ? 0.28f : 0.16f)
-                    + jitter * (enemy.IsDrone ? 0.42f : 0.28f)
-                    + attackSway;
-            // Минимальная радиальная скорость, чтобы не стоять на месте
-            float minRadialSpeed = enemy.DriftSpeed * 0.1f;
-            float effectiveRadialSpeed = Mathf.Abs(radialSpeed) < minRadialSpeed ? Mathf.Sign(radialSpeed) * minRadialSpeed : radialSpeed;
-            float weave = enemy.ForceDirectAttack ? 0f : Mathf.Sin(Time.time * 2.3f + enemy.OrbitAngle * 1.7f) * 1.35f;
-            moveDelta = (radialDirection * effectiveRadialSpeed + tangent * (enemy.DriftSpeed * tangentScale + weave)) * deltaTime;
+                : enemy.FlankDirection * (enemy.IsDrone ? 0.58f : 0.46f)
+                    + jitter * (enemy.IsDrone ? 0.45f : 0.32f)
+                    + figure8;
+            float minRadialSpeed = pacedDrift * 0.12f;
+            float scaledRadial = radialSpeed * EnemyPaceScale;
+            float effectiveRadialSpeed = Mathf.Abs(scaledRadial) < minRadialSpeed ? Mathf.Sign(scaledRadial) * minRadialSpeed : scaledRadial;
+            float swoopWeave = enemy.ForceDirectAttack ? 0f : Mathf.Sin(Time.time * 1.35f + enemy.OrbitAngle * 1.7f) * (pacedDrift * 0.42f);
+            moveDelta = (radialDirection * effectiveRadialSpeed + tangent * (pacedDrift * tangentScale + swoopWeave) + sepPush) * deltaTime;
         }
         else
         {
-            // В облете движемся по дуге, сохраняя орбитальную дистанцию, используем orbitSpeed
+            // Широкий восьмёрочный облёт по дуге
             float distError = currentDistance - enemy.OrbitDistance;
-            Vector3 radialCorrection = radialDirection * (-distError * responsiveness * 0.2f);
-            moveDelta = (tangent * orbitSpeed + radialCorrection) * deltaTime;
-            
-            // Медленно меняем OrbitAngle, чтобы враги распределялись по окружности
-            enemy.OrbitAngle += orbitSpeed * 0.5f * deltaTime;
+            float arcWave = Mathf.Sin(Time.time * 1.1f + enemy.StrafeJitterPhase) * (pacedDrift * 0.35f);
+            Vector3 radialCorrection = radialDirection * (-distError * responsiveness * 0.22f + arcWave);
+            moveDelta = (tangent * orbitSpeed + radialCorrection + sepPush) * deltaTime;
+            enemy.OrbitAngle += orbitSpeed * 0.45f * deltaTime;
         }
 
-        // Запоминаем позицию до перемещения
         if (deltaTime > 0.0001f)
         {
             Vector2 desiredVelocity = (Vector2)(moveDelta / deltaTime);
-            enemy.Velocity = Vector2.Lerp(enemy.Velocity, desiredVelocity, Mathf.Clamp01(deltaTime * 5.2f));
+            enemy.Velocity = Vector2.Lerp(enemy.Velocity, desiredVelocity, Mathf.Clamp01(deltaTime * 3.8f));
             moveDelta = (Vector3)(enemy.Velocity * deltaTime);
         }
 
