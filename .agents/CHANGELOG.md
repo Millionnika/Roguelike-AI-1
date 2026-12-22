@@ -1,3 +1,14 @@
+## Полное удаление покачивания («зажигалки») и возврат аккуратной ширины двигателя в варпе
+- Версия: v0.6.230-thruster-zero-wobble-warp-width
+- Что сделано:
+  - `Assets/VFX/SpaceThrusters/SpaceBoosterFlame2D.shader`:
+    - Полностью убран `bendOffset` и `flicker` (`u = IN.uv.x - 0.5`, `flicker = 1.0`), чтобы струя всегда била идеально ровно и прямо без эффекта зажигалки.
+    - Возвращена аккуратная ширина в варпе/ускорении: `exitWidth = _NozzleWidth * lerp(0.48, 0.78, thrust01)` (без дополнительного раздувания в варпе).
+  - `Assets/Scripts/Visuals/ShipThrusterEffect.cs`:
+    - `_Bend` жёстко зафиксирован в `0f`.
+- Проверка:
+  - Компиляция и коммит в Git (`Fix-Boss`).
+
 ## Центрирование оси вращения оружия и мёртвая зона изгиба двигателя в покое
 - Версия: v0.6.229-weapon-pivot-center-and-thruster-deadzone
 - Что сделано:

@@ -1,1 +1,1 @@
-v0.6.229-weapon-pivot-center-and-thruster-deadzone
+v0.6.230-thruster-zero-wobble-warp-width

@@ -162,10 +162,10 @@ public sealed class ShipThrusterEffect : MonoBehaviour
         }
         lastWorldZAngle = zAngle;
         hasLastAngle = true;
-        float targetBend = (smoothedThrust < 0.15f || Mathf.Abs(angularVel) < 12f)
-            ? 0f
-            : Mathf.Clamp(-angularVel / 190f, -1f, 1f) * Mathf.Clamp01(smoothedThrust);
-        smoothedBend = Mathf.Lerp(smoothedBend, targetBend, 1f - Mathf.Exp(-10f * Mathf.Max(0.001f, Time.deltaTime)));
+        smoothedBend = 0f;
+        float targetBend = 0f;
+        lastWorldZAngle = zAngle;
+        hasLastAngle = true;
 
         if (thrusterMpb == null)
         {

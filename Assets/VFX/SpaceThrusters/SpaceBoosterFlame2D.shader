@@ -121,9 +121,8 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
                 float flowSpeed = _flameSpeed * lerp(0.45, 1.65, thrust01);
                 float t = _Time.y * flowSpeed;
 
-                // Zero wobble at nozzle! Inertial bend applies only to the far tail tip (tNorm^2.5)
-                float bendOffset = _Bend * 0.16 * pow(saturate(tNorm), 2.5);
-                float u = (IN.uv.x - 0.5) - bendOffset;
+                // Zero wobble/lighter sway: always straight, locked to the nozzle axis
+                float u = IN.uv.x - 0.5;
 
                 // Multi-frequency longitudinal plasma streaks & turbulence (no edge jitter wobble)
                 float n1 = valueNoise(float2(u * _vertical_stream_scale, tNorm * 4.2 - t));
@@ -132,8 +131,8 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
                 float turb = (n1 * 0.5 + n2 * 0.3 + n3 * 0.2);
                 float streakGain = lerp(1.0, 0.70 + 0.75 * turb, _vertical_stream_intensity);
 
-                // Sleek aerospace width matching the metal nozzle bell (full rich jet in flight/warp)
-                float exitWidth = _NozzleWidth * lerp(0.48, 0.96, thrust01) * (1.0 + boost01 * 0.12);
+                // Sleek aerospace width matching the metal nozzle bell (never bloats in warp/boost)
+                float exitWidth = _NozzleWidth * lerp(0.48, 0.78, thrust01);
                 float taper = pow(saturate(1.0 - tNorm), lerp(1.45, 1.12, thrust01));
                 float outerHalfW = max(0.005, exitWidth * taper);
 
@@ -166,9 +165,9 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
                 float vLip = rawV - _NozzleAnchorV;
                 float collar = exp(-vLip * vLip * 120.0) * exp(-pow(u / max(0.02, exitWidth * 0.95), 2.0) * 2.2);
 
-                // Dynamic energy intensity (nearly invisible at idle -> roaring HDR super-thrust at speed!)
+                // Dynamic energy intensity (nearly invisible at idle -> roaring HDR super-thrust at speed, zero lighter flicker)
                 float energy = lerp(0.14, 1.15, thrust01) + boost01 * 0.45;
-                float flicker = 0.98 + 0.04 * sin(t * 2.1);
+                float flicker = 1.0;
 
                 half3 rgb = _HaloColor.rgb * haloMask * 0.36;
                 rgb += _Color.rgb * bodyMask * streakGain * 0.85;
