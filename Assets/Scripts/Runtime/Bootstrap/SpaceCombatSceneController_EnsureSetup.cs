@@ -635,6 +635,7 @@ public partial class SpaceCombatSceneController
         startMenuPresenter.OnSettingsRequested = () => startMenuPresenter.SetPage(StartMenuPage.Settings);
         startMenuPresenter.OnExitRequested = () => RequestConfirmation(ConfirmAction.ExitGame, Localize("confirm_exit"));
         startMenuPresenter.OnShipSelected = SelectShip;
+        startMenuPresenter.OnShipSkillSelected = SelectShipSkillFromUi;
         startMenuPresenter.OnStartRunRequested = () => StartRun();
         startMenuPresenter.OnLanguageToggleRequested = SetLanguageByIndex;
         startMenuPresenter.OnFpsToggleRequested = SetFpsIndex;

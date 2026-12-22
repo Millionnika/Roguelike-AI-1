@@ -1,3 +1,18 @@
+## 9 отдельных префабов кораблей и выбор активного навыка [6] для каждого корабля
+- Версия: v0.6.220-dedicated-ship-prefabs-and-skill-selector
+- Что сделано:
+  - `ShipPrefabSplitterUtility.cs`, `ShipDataSOEditor.cs`, `Assets/Prefabs/Ships/**`, `Assets/DataSO/Ships/**`:
+    - Разделены общие шаблоны `Aegis_Prefab` и `AeXia_Prefab` на **9 самостоятельных префабов** — по одному на каждый игровой корабль (`Aegis_Prefab`, `AeXia_Prefab`, `Ship_Ghost_Prefab`, `Ship_Summoner_Prefab`, `Ship_Centurion_Prefab`, `Ship_Tempest_Prefab`, `Ship_Titan_Prefab`, `Ship_Archon_Prefab`, `Ship_Leviathan_Prefab`).
+    - В каждый префаб перенесён его спрайт корпуса `Body`, перестроен `PolygonCollider2D`, синхронизированы слоты орудий `WeaponSlot_1..WeaponSlot_N` с `WeaponMount`/`Muzzle` по числу `weaponSlotCount` корабля, а `hullSpriteOverride` в `ShipDataSO` очищен.
+    - В `ShipDataSOEditor` добавлены поля `hullSpriteOverride`, `hullVisualScale` и кнопка «Создать / Обновить отдельный префаб корабля» для будущих кораблей.
+  - `ShipSkillLoadoutService.cs`, `PlayerModuleController.cs`, `ShipLoadoutSummaryView.cs`, `StartMenuPresenter.cs`, `MainMenuSharedStartMenuController.cs`, `SpaceCombatSceneController_PlayerSetupPart.cs`, `SpaceCombatSceneController_EnsureSetup.cs`, `SpaceCombatSceneController_AlliedBaseInteraction.cs`:
+    - Добавлен сервис `ShipSkillLoadoutService`, позволяющий выбрать любой из 5 активных навыков (`RepairAura`, `TeleportBehindTarget`, `EmpPulse`, `StasisField`, `HeavyRam`) индивидуально для каждого корабля (с сохранением в `PlayerPrefs` и корректными параметрами КД/энергии).
+    - В окне выбора корабля (`StartMenuPresenter` → `HangarPanel`) добавлен блок `НАВЫК [6]` с 5 кнопками переключения, описанием, КД и расходом энергии; на станции «Пилигрим» в `ShipFrame` добавлена панель переключения навыка `<` `>` с мгновенным обновлением слота `[6]` в бою (`RefreshShipAbilityModule`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - `InspectAvailableShipsInScene.Run`: подтверждены 9 отдельных префабов и `hullOverride=NONE` для всех 9 кораблей.
+  - Play Mode (`VerifyPrefabsAndSkillSelectorPlayMode` + `capture game_view --source camera`): проверены вёрстка и выбор навыка в `HangarPanel` (5 кнопок, КД/энергия/описание без перекрытия статов), загрузка `Ship_Titan_Prefab` (`Body sprite=1 ships_8`), смена навыка на `EmpPulse` и переключение на лету на `StasisField` (`After base switch slot[6]: ability=StasisField`), `consoleErrors: 0`, `consoleWarnings: 0`.
+
 ## Баланс освещения UI/кораблей/оружия/дронов, новая панель модулей с КД и подсказками, спутники, навыки, зона спасения и переработка ИИ
 - Версия: v0.6.219-ui-lighting-modules-orbs-skills-zone-ai
 - Что сделано:

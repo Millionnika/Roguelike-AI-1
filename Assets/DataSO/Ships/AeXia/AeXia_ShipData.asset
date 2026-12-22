@@ -96,5 +96,5 @@ MonoBehaviour:
   accentColor: {r: 0.2, g: 0.88, b: 1, a: 1}
   auraColor: {r: 0.38, g: 0.76, b: 1, a: 0.72}
   shipIcon: {fileID: -6699261396354587704, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
-  hullSpriteOverride: {fileID: -6699261396354587704, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  hullSpriteOverride: {fileID: 0}
   hullVisualScale: 0.94

@@ -94,15 +94,8 @@ internal static class ShipLoadoutSummaryView
             return Localize(localize, "ability_none");
         }
 
-        switch (ship.shipAbility)
-        {
-            case ShipAbilityType.TeleportBehindTarget:
-                return Localize(localize, "ability_teleport");
-            case ShipAbilityType.RepairAura:
-                return Localize(localize, "ability_repair_aura");
-            default:
-                return Localize(localize, "ability_none");
-        }
+        ShipAbilityType selected = ShipSkillLoadoutService.GetSelectedSkill(ship);
+        return ShipSkillLoadoutService.GetSkillDisplayName(selected, GameSettingsService.IsRussian);
     }
 
     public static int CountNonNull<T>(IReadOnlyList<T> items) where T : UnityEngine.Object

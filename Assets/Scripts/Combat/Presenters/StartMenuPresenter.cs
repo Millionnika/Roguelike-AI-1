@@ -97,6 +97,11 @@ public sealed class StartMenuPresenter : MonoBehaviour
     public Action OnSettingsRequested;
     public Action OnExitRequested;
     public Action<int> OnShipSelected;
+    public Action<ShipAbilityType> OnShipSkillSelected;
+
+    private readonly List<UiButtonView> hangarSkillButtons = new List<UiButtonView>();
+    private TMP_Text hangarSkillTitleText;
+    private TMP_Text hangarSkillDescText;
     public Action OnStartRunRequested;
     public Action<int> OnLanguageToggleRequested;
     public Action<int> OnFpsToggleRequested;
@@ -417,6 +422,7 @@ public sealed class StartMenuPresenter : MonoBehaviour
         hangarStatsHeaderText = FindText(statsFrame, "Label");
         hangarDescriptionText = FindText(statsFrame, "Description");
         hangarStatsText = FindText(statsFrame, "Stats");
+        EnsureHangarSkillSelector(statsFrame as RectTransform);
 
         Transform loadoutFrame = hangar != null ? hangar.Find("LoadoutFrame") : null;
         hangarLoadoutHeaderText = FindText(loadoutFrame, "Label");
@@ -660,7 +666,8 @@ public sealed class StartMenuPresenter : MonoBehaviour
         hangarStatsText = MenuTheme.CreateText("Stats", statsFrame, "-", 13, FontStyles.Normal, MenuTheme.TitleColor);
         hangarStatsText.alignment = TextAlignmentOptions.TopLeft;
         hangarStatsText.textWrappingMode = TextWrappingModes.Normal;
-        MenuTheme.SetAnchoredRect(hangarStatsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(14f, 10f), new Vector2(-14f, -108f));
+        MenuTheme.SetAnchoredRect(hangarStatsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(14f, 80f), new Vector2(-14f, -108f));
+        EnsureHangarSkillSelector(statsFrame);
 
         // Левая нижняя рамка: LoadoutFrame (подробные слоты оружия и модулей с иконками)
         RectTransform loadoutFrame = MenuTheme.CreateFrame(parent, "LoadoutFrame", MenuTheme.PrimaryFrameBg, MenuTheme.PrimaryFrameOutline, squareSprite);
@@ -1272,6 +1279,7 @@ public sealed class StartMenuPresenter : MonoBehaviour
             if (hangarShipMetaText != null) hangarShipMetaText.text = compactLoadout;
             if (hangarDescriptionText != null) hangarDescriptionText.text = description;
             if (hangarStatsText != null) hangarStatsText.text = formattedStats;
+            UpdateHangarSkillSelector(ship);
             ShipLoadoutSummaryView.PopulateLoadoutChips(hangarLoadoutGrid, ship, Localize, squareSprite, 8);
 
             if (hangarStartButtonView != null)
@@ -1404,5 +1412,173 @@ public sealed class StartMenuPresenter : MonoBehaviour
         if (keyboard.digit5Key.wasPressedThisFrame) return 4;
         if (keyboard.digit6Key.wasPressedThisFrame) return 5;
         return -1;
+    }
+
+    private void EnsureHangarSkillSelector(RectTransform statsFrame)
+    {
+        if (statsFrame == null)
+        {
+            return;
+        }
+
+        if (hangarDescriptionText != null)
+        {
+            hangarDescriptionText.fontSize = 12f;
+            MenuTheme.SetAnchoredRect(hangarDescriptionText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -32f), new Vector2(-14f, -64f));
+        }
+
+        if (hangarStatsText != null)
+        {
+            hangarStatsText.fontSize = 12f;
+            MenuTheme.SetAnchoredRect(hangarStatsText.rectTransform, Vector2.zero, Vector2.one, new Vector2(14f, 74f), new Vector2(-14f, -64f));
+        }
+
+        Transform existing = statsFrame.Find("SkillSelector");
+        if (existing != null)
+        {
+            hangarSkillTitleText = FindText(existing, "SkillHeader");
+            hangarSkillDescText = FindText(existing, "SkillDesc");
+            hangarSkillButtons.Clear();
+            Transform rowExisting = existing.Find("SkillButtonsRow");
+            if (rowExisting != null)
+            {
+                for (int i = 0; i < rowExisting.childCount; i++)
+                {
+                    Transform btnTr = rowExisting.GetChild(i);
+                    Image bg = btnTr.GetComponent<Image>();
+                    TMP_Text lbl = btnTr.GetComponentInChildren<TMP_Text>(true);
+                    if (bg != null && lbl != null)
+                    {
+                        hangarSkillButtons.Add(new UiButtonView
+                        {
+                            Rect = btnTr as RectTransform,
+                            Background = bg,
+                            Label = lbl
+                        });
+                    }
+                }
+            }
+            return;
+        }
+
+        GameObject box = new GameObject("SkillSelector", typeof(RectTransform), typeof(Image));
+        box.transform.SetParent(statsFrame, false);
+        RectTransform boxRect = box.GetComponent<RectTransform>();
+        MenuTheme.SetAnchoredRect(boxRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(10f, 6f), new Vector2(-10f, 70f));
+        Image boxBg = box.GetComponent<Image>();
+        boxBg.color = new Color(0.04f, 0.08f, 0.14f, 0.85f);
+        MenuTheme.EnsureBorder(box, new Color(0.2f, 0.45f, 0.65f, 0.55f), 1.1f);
+
+        hangarSkillTitleText = MenuTheme.CreateText("SkillHeader", box.transform, "-", 11, FontStyles.Bold, MenuTheme.GoldAccentColor);
+        hangarSkillTitleText.alignment = TextAlignmentOptions.MidlineLeft;
+        MenuTheme.SetAnchoredRect(hangarSkillTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -2f), new Vector2(-8f, -20f));
+
+        hangarSkillDescText = MenuTheme.CreateText("SkillDesc", box.transform, "-", 10, FontStyles.Normal, MenuTheme.BodyTextColor);
+        hangarSkillDescText.alignment = TextAlignmentOptions.MidlineLeft;
+        hangarSkillDescText.textWrappingMode = TextWrappingModes.NoWrap;
+        hangarSkillDescText.overflowMode = TextOverflowModes.Ellipsis;
+        MenuTheme.SetAnchoredRect(hangarSkillDescText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -18f), new Vector2(-8f, -34f));
+
+        GameObject rowGo = new GameObject("SkillButtonsRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        rowGo.transform.SetParent(box.transform, false);
+        RectTransform rowRect = rowGo.GetComponent<RectTransform>();
+        MenuTheme.SetAnchoredRect(rowRect, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(6f, 4f), new Vector2(-6f, 28f));
+        HorizontalLayoutGroup layout = rowGo.GetComponent<HorizontalLayoutGroup>();
+        layout.spacing = 4f;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = true;
+
+        hangarSkillButtons.Clear();
+        for (int i = 0; i < ShipSkillLoadoutService.SelectableSkills.Length; i++)
+        {
+            ShipAbilityType skill = ShipSkillLoadoutService.SelectableSkills[i];
+            GameObject btnGo = new GameObject("SkillBtn_" + skill, typeof(RectTransform), typeof(Image), typeof(Button));
+            btnGo.transform.SetParent(rowGo.transform, false);
+            Image btnBg = btnGo.GetComponent<Image>();
+            btnBg.sprite = squareSprite;
+            btnBg.type = Image.Type.Sliced;
+            btnBg.color = MenuTheme.ButtonBg;
+            MenuTheme.EnsureBorder(btnGo, MenuTheme.ButtonOutline, 1.1f);
+
+            Button btn = btnGo.GetComponent<Button>();
+            MenuTheme.ConfigureButtonStyle(btn, btnBg);
+            ShipAbilityType capturedSkill = skill;
+            btn.onClick.AddListener(() => OnShipSkillSelected?.Invoke(capturedSkill));
+
+            TMP_Text btnLabel = MenuTheme.CreateText("Label", btnGo.transform, ShipSkillLoadoutService.GetSkillShortName(skill, GameSettingsService.IsRussian), 10, FontStyles.Bold, MenuTheme.TitleColor);
+            btnLabel.alignment = TextAlignmentOptions.Center;
+            btnLabel.raycastTarget = false;
+            MenuTheme.SetAnchoredRect(btnLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(2f, 1f), new Vector2(-2f, -1f));
+
+            hangarSkillButtons.Add(new UiButtonView
+            {
+                Rect = btnGo.GetComponent<RectTransform>(),
+                Background = btnBg,
+                Label = btnLabel
+            });
+        }
+    }
+
+    private void UpdateHangarSkillSelector(ShipDataSO ship)
+    {
+        if (ship == null || hangarSkillButtons.Count == 0)
+        {
+            return;
+        }
+
+        bool isRu = GameSettingsService.IsRussian;
+        ShipSkillLoadoutService.ResolveSkillStats(
+            ship,
+            out ShipAbilityType activeSkill,
+            out string skillName,
+            out float cooldown,
+            out float capCost);
+
+        if (hangarSkillTitleText != null)
+        {
+            string prefix = isRu ? "НАВЫК [6]: " : "SKILL [6]: ";
+            string statsSuffix = isRu
+                ? $"  (КД {cooldown:0.#}с • {Mathf.RoundToInt(capCost)} эн.)"
+                : $"  (CD {cooldown:0.#}s • {Mathf.RoundToInt(capCost)} cap)";
+            hangarSkillTitleText.text = prefix + skillName + statsSuffix;
+            hangarSkillTitleText.color = Color.Lerp(MenuTheme.GoldAccentColor, ship.accentColor, 0.35f);
+        }
+
+        if (hangarSkillDescText != null)
+        {
+            hangarSkillDescText.text = ShipSkillLoadoutService.GetSkillDescription(activeSkill, isRu);
+        }
+
+        for (int i = 0; i < hangarSkillButtons.Count && i < ShipSkillLoadoutService.SelectableSkills.Length; i++)
+        {
+            ShipAbilityType skill = ShipSkillLoadoutService.SelectableSkills[i];
+            UiButtonView btnView = hangarSkillButtons[i];
+            if (btnView == null)
+            {
+                continue;
+            }
+
+            bool selected = skill == activeSkill;
+            if (btnView.Label != null)
+            {
+                btnView.Label.text = ShipSkillLoadoutService.GetSkillShortName(skill, isRu);
+                btnView.Label.color = selected ? Color.white : MenuTheme.MutedTextColor;
+            }
+
+            if (btnView.Background != null)
+            {
+                btnView.Background.color = selected
+                    ? Color.Lerp(MenuTheme.PrimaryFrameBg, ship.accentColor, 0.55f)
+                    : new Color(0.08f, 0.12f, 0.18f, 0.92f);
+
+                Outline outline = btnView.Background.GetComponent<Outline>();
+                if (outline != null)
+                {
+                    outline.effectColor = selected ? ship.accentColor : new Color(0.22f, 0.36f, 0.48f, 0.65f);
+                }
+            }
+        }
     }
 }

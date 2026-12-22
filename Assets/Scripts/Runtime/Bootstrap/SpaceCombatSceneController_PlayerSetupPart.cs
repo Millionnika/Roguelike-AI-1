@@ -46,6 +46,27 @@ public partial class SpaceCombatSceneController
         SelectShip(index);
     }
 
+    /// <summary>Выбрать активный навык [6] для выбранного корабля.</summary>
+    public void SelectShipSkillFromUi(ShipAbilityType ability)
+    {
+        if (availableShips == null || availableShips.Count == 0)
+        {
+            return;
+        }
+
+        int idx = Mathf.Clamp(selectedShipIndex, 0, availableShips.Count - 1);
+        ShipDataSO ship = availableShips[idx];
+        if (ship == null)
+        {
+            return;
+        }
+
+        ShipSkillLoadoutService.SetSelectedSkill(ship, ability);
+        playerModuleController?.RefreshShipAbilityModule(ship);
+        RefreshStartMenuPresenter();
+        UpdateShipFramePreview();
+    }
+
     /// <summary>Открыть меню снаряжения в режиме выбора корабля (док / база).</summary>
     public void OpenEquipmentShipSelection()
     {

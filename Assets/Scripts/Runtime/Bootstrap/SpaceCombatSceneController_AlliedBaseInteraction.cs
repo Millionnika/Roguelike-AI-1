@@ -768,6 +768,87 @@ public partial class SpaceCombatSceneController
 
         FillShipSlotRow(frame.Find("WeaponsRow"), Mathf.Max(0, ship.weaponSlotCount));
         FillShipSlotRow(frame.Find("ModulesRow"), Mathf.Max(0, ship.moduleSlotCount));
+        UpdateBaseShipSkillBar(frame, ship);
+    }
+
+    private void UpdateBaseShipSkillBar(Transform frame, ShipDataSO ship)
+    {
+        if (frame == null || ship == null)
+        {
+            return;
+        }
+
+        Transform bar = frame.Find("ShipSkillSwitchBar");
+        if (bar == null)
+        {
+            GameObject barGo = new GameObject("ShipSkillSwitchBar", typeof(RectTransform), typeof(Image));
+            barGo.transform.SetParent(frame, false);
+            bar = barGo.transform;
+            RectTransform barRect = barGo.GetComponent<RectTransform>();
+            barRect.anchorMin = new Vector2(0.04f, 0f);
+            barRect.anchorMax = new Vector2(0.96f, 0f);
+            barRect.pivot = new Vector2(0.5f, 0f);
+            barRect.anchoredPosition = new Vector2(0f, 6f);
+            barRect.sizeDelta = new Vector2(0f, 26f);
+
+            Image bg = barGo.GetComponent<Image>();
+            bg.sprite = squareSprite;
+            bg.type = Image.Type.Sliced;
+            bg.color = new Color(0.06f, 0.11f, 0.18f, 0.94f);
+            MenuTheme.EnsureBorder(barGo, new Color(0.24f, 0.5f, 0.72f, 0.75f), 1f);
+
+            UiButtonView prevBtn = CreateMenuButton(bar, "PrevSkill", new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(26f, 22f));
+            prevBtn.Label.text = "<";
+            prevBtn.Label.fontSize = 12f;
+            prevBtn.Rect.GetComponent<Button>().onClick.AddListener(() => CycleSelectedShipSkill(-1));
+
+            UiButtonView nextBtn = CreateMenuButton(bar, "NextSkill", new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(26f, 22f));
+            nextBtn.Label.text = ">";
+            nextBtn.Label.fontSize = 12f;
+            nextBtn.Rect.GetComponent<Button>().onClick.AddListener(() => CycleSelectedShipSkill(1));
+
+            TMP_Text label = MenuTheme.CreateText("SkillLabel", bar, string.Empty, 10, FontStyles.Bold, MenuTheme.GoldAccentColor);
+            label.alignment = TextAlignmentOptions.Center;
+            label.raycastTarget = false;
+            MenuTheme.SetAnchoredRect(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(30f, 2f), new Vector2(-30f, -2f));
+        }
+
+        ShipSkillLoadoutService.ResolveSkillStats(
+            ship,
+            out _,
+            out string skillName,
+            out _,
+            out _);
+
+        TMP_Text skillLabel = FindText(bar, "SkillLabel");
+        if (skillLabel != null)
+        {
+            string prefix = GameSettingsService.IsRussian ? "[6] " : "[6] ";
+            skillLabel.text = prefix + skillName;
+            skillLabel.color = Color.Lerp(MenuTheme.GoldAccentColor, ship.accentColor, 0.35f);
+        }
+    }
+
+    private void CycleSelectedShipSkill(int direction)
+    {
+        if (availableShips == null || availableShips.Count == 0)
+        {
+            return;
+        }
+
+        int idx = Mathf.Clamp(selectedShipIndex, 0, availableShips.Count - 1);
+        ShipDataSO ship = availableShips[idx];
+        if (ship == null)
+        {
+            return;
+        }
+
+        ShipAbilityType current = ShipSkillLoadoutService.GetSelectedSkill(ship);
+        ShipAbilityType[] all = ShipSkillLoadoutService.SelectableSkills;
+        int curPos = Array.IndexOf(all, current);
+        if (curPos < 0) curPos = 0;
+        int nextPos = (curPos + direction + all.Length) % all.Length;
+        SelectShipSkillFromUi(all[nextPos]);
     }
 
     /// <summary>Заполняет ряд слотов: активные — акцентным, пустые — приглушённым.</summary>

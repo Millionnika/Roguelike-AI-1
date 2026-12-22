@@ -140,6 +140,18 @@ public sealed class ShipDataSOEditor : Editor
         EditorGUILayout.PropertyField(serializedObject.FindProperty("accentColor"));
         EditorGUILayout.PropertyField(serializedObject.FindProperty("auraColor"));
         EditorGUILayout.PropertyField(serializedObject.FindProperty("shipIcon"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("hullSpriteOverride"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("hullVisualScale"));
+        EditorGUILayout.Space(6f);
+
+        if (GUILayout.Button("Создать / Обновить отдельный префаб корабля"))
+        {
+            serializedObject.ApplyModifiedProperties();
+            ShipDataSO ship = (ShipDataSO)target;
+            string msg = ShipPrefabSplitterUtility.EnsureDedicatedPrefabForShip(ship);
+            AssetDatabase.SaveAssets();
+            Debug.Log(msg, ship);
+        }
     }
 
     private void DrawEngineVfxSection()

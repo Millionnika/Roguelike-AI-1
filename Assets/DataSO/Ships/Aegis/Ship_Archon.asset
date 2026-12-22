@@ -57,7 +57,7 @@ MonoBehaviour:
   moduleSlotCount: 6
   damageMultiplier: 1
   repairMultiplier: 1
-  shipPrefab: {fileID: 2101523389554617440, guid: 8e1dcd6f50e42a44c92f8f5f5f3b5f1d, type: 3}
+  shipPrefab: {fileID: 2101523389554617440, guid: 9fe898f46eddd6748995a9cd515effd5, type: 3}
   startingWeapons:
   - {fileID: 11400000, guid: c236d706051ee3c4fb1f8b72abb9c1ac, type: 2}
   - {fileID: 11400000, guid: e594034b8d81d0341a502c60d613948a, type: 2}
@@ -101,5 +101,5 @@ MonoBehaviour:
   accentColor: {r: 1, g: 0.78, b: 0.25, a: 1}
   auraColor: {r: 0.38, g: 0.76, b: 1, a: 0.72}
   shipIcon: {fileID: -4592800702292485253, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
-  hullSpriteOverride: {fileID: -4592800702292485253, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  hullSpriteOverride: {fileID: 0}
   hullVisualScale: 0.96

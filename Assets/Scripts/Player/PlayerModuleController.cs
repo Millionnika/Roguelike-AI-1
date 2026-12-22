@@ -1092,20 +1092,51 @@ private static ModuleState CreateReactorModule()
             CapPerSecond = 100f
         };
     }
+    public void RefreshShipAbilityModule(ShipDataSO ship)
+    {
+        ModuleState updated = CreateShipAbilityModule(ship);
+        for (int i = 0; i < modules.Count; i++)
+        {
+            ModuleState m = modules[i];
+            if (m == null || m.Type != ModuleType.ShipAbility)
+            {
+                continue;
+            }
+
+            m.Name = updated.Name;
+            m.ShipAbility = updated.ShipAbility;
+            m.CapPerShot = updated.CapPerShot;
+            m.CooldownDuration = updated.CooldownDuration;
+            m.EffectDuration = updated.EffectDuration;
+            m.Active = false;
+            m.CooldownRemaining = 0f;
+            m.EffectRemaining = 0f;
+            if (m.SlotTitle != null)
+            {
+                m.SlotTitle.text = m.Name;
+            }
+            updateModuleVisual?.Invoke(m);
+            break;
+        }
+    }
+
 private static ModuleState CreateShipAbilityModule(ShipDataSO ship)
     {
-        string abilityName = ship != null && !string.IsNullOrWhiteSpace(ship.shipAbilityDisplayName)
-            ? ship.shipAbilityDisplayName
-            : "Ability";
+        ShipSkillLoadoutService.ResolveSkillStats(
+            ship,
+            out ShipAbilityType resolvedAbility,
+            out string abilityName,
+            out float cooldown,
+            out float capCost);
 
         return new ModuleState
         {
             Type = ModuleType.ShipAbility,
             Name = abilityName,
             KeyLabel = "6",
-            ShipAbility = ship != null ? ship.shipAbility : ShipAbilityType.None,
-            CapPerShot = ship != null ? Mathf.Max(0f, ship.shipAbilityCapacitorCost) : 0f,
-            CooldownDuration = ship != null ? Mathf.Max(0f, ship.shipAbilityCooldown) : 0f,
+            ShipAbility = resolvedAbility,
+            CapPerShot = capCost,
+            CooldownDuration = cooldown,
             EffectDuration = 0.2f
         };
     }

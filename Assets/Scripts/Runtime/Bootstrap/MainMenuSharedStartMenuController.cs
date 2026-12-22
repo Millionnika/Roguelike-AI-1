@@ -286,6 +286,7 @@ public sealed class MainMenuSharedStartMenuController : MonoBehaviour
         startMenuPresenter.OnSettingsRequested = () => startMenuPresenter.SetPage(StartMenuPage.Settings);
         startMenuPresenter.OnExitRequested = RequestExitConfirmation;
         startMenuPresenter.OnShipSelected = SelectShip;
+        startMenuPresenter.OnShipSkillSelected = SelectShipSkill;
         startMenuPresenter.OnStartRunRequested = StartGame;
         startMenuPresenter.OnLanguageToggleRequested = SetLanguageByIndex;
         startMenuPresenter.OnFpsToggleRequested = SetFpsIndex;
@@ -319,6 +320,24 @@ public sealed class MainMenuSharedStartMenuController : MonoBehaviour
 
         selectedShipIndex = Mathf.Clamp(index, 0, availableShips.Count - 1);
         GameSettingsService.SelectedShipIndex = selectedShipIndex;
+        RefreshMenu();
+    }
+
+    private void SelectShipSkill(ShipAbilityType ability)
+    {
+        if (availableShips == null || availableShips.Count == 0)
+        {
+            return;
+        }
+
+        int idx = Mathf.Clamp(selectedShipIndex, 0, availableShips.Count - 1);
+        ShipDataSO ship = availableShips[idx];
+        if (ship == null)
+        {
+            return;
+        }
+
+        ShipSkillLoadoutService.SetSelectedSkill(ship, ability);
         RefreshMenu();
     }
 
