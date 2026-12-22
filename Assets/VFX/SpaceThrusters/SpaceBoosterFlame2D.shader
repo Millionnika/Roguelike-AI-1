@@ -113,37 +113,33 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
                 float boost01 = saturate((thrust - 0.85) / 0.65);
 
                 // Dramatic physical length scaling:
-                // Idle = compact glowing reactor bell (0.20), Cruise = strong jet (0.62), Full/Boost = roaring super-thrust (0.98)
-                float plumeLength = lerp(0.20, 0.82, thrust01) + boost01 * 0.16;
-                float tNorm = rawV / max(0.06, plumeLength);
+                // Idle = nearly gone (0.09), Cruise = sleek jet (0.82), Full/Boost = roaring super-thrust (0.98)
+                float plumeLength = lerp(0.09, 0.82, thrust01) + boost01 * 0.16;
+                float tNorm = rawV / max(0.05, plumeLength);
 
                 // Animated high-velocity plasma flow away from the nozzle
                 float flowSpeed = _flameSpeed * lerp(0.45, 1.65, thrust01);
                 float t = _Time.y * flowSpeed;
 
-                // Subtle lateral whip at tail only (zero shift at nozzle lip -> always locked to bell!)
-                float whip = (valueNoise(float2(1.3, t * 0.45)) - 0.5) * 0.035 * (tNorm * tNorm);
-                float bendOffset = (_Bend * 0.22 * (tNorm * tNorm)) + whip;
+                // Zero wobble at nozzle! Inertial bend applies only to the far tail tip (tNorm^2.5)
+                float bendOffset = _Bend * 0.16 * pow(saturate(tNorm), 2.5);
                 float u = (IN.uv.x - 0.5) - bendOffset;
 
-                // Multi-frequency longitudinal plasma streaks & turbulence
+                // Multi-frequency longitudinal plasma streaks & turbulence (no edge jitter wobble)
                 float n1 = valueNoise(float2(u * _vertical_stream_scale, tNorm * 4.2 - t));
                 float n2 = valueNoise(float2(u * (_vertical_stream_scale * 2.2), tNorm * 9.5 - t * 1.65));
                 float n3 = valueNoise(float2(u * (_vertical_stream_scale * 0.65), tNorm * 2.4 - t * 0.75));
                 float turb = (n1 * 0.5 + n2 * 0.3 + n3 * 0.2);
-                float edgeJitter = (n1 - 0.5) * 0.08 * smoothstep(0.05, 0.45, tNorm);
-                float streakGain = lerp(1.0, 0.65 + 0.85 * turb, _vertical_stream_intensity);
+                float streakGain = lerp(1.0, 0.70 + 0.75 * turb, _vertical_stream_intensity);
 
-                // Futuristic aerospace bell-to-razor-needle silhouette:
-                // Slight expansion right at exit during super-thrust, then graceful tapered tail to zero
-                float exitWidth = _NozzleWidth * lerp(0.72, 1.05, thrust01) * (1.0 + boost01 * 0.22);
-                float bellSwell = 1.0 + 0.18 * exp(-pow((tNorm - 0.12) * 5.0, 2.0)) * thrust01;
-                float taper = pow(saturate(1.0 - tNorm), lerp(1.35, 1.05, thrust01));
-                float outerHalfW = max(0.006, exitWidth * bellSwell * taper + edgeJitter * (1.0 - tNorm));
+                // Sleek aerospace width matching the metal nozzle bell (no wide bloat at boost)
+                float exitWidth = _NozzleWidth * lerp(0.50, 0.78, thrust01) * (1.0 + boost01 * 0.08);
+                float taper = pow(saturate(1.0 - tNorm), lerp(1.45, 1.12, thrust01));
+                float outerHalfW = max(0.005, exitWidth * taper);
 
                 float rOuter = abs(u) / outerHalfW;
-                float rCore = abs(u) / max(0.004, outerHalfW * lerp(0.38, 0.52, thrust01));
-                float rHalo = abs(u) / max(0.015, outerHalfW * 1.85);
+                float rCore = abs(u) / max(0.003, outerHalfW * lerp(0.36, 0.48, thrust01));
+                float rHalo = abs(u) / max(0.012, outerHalfW * 1.48);
 
                 // Pin tightly at nozzle, feather cleanly at sides & bottom (zero flat cutoff!)
                 float topGuard = smoothstep(0.0, 0.025, rawV);
@@ -170,16 +166,17 @@ Shader "SpaceFrontier/SpaceBoosterFlame2D"
                 float vLip = rawV - _NozzleAnchorV;
                 float collar = exp(-vLip * vLip * 120.0) * exp(-pow(u / max(0.02, exitWidth * 0.95), 2.0) * 2.2);
 
-                // Dynamic energy intensity (quiet pilot glow at idle -> roaring HDR super-thrust at speed!)
-                float energy = lerp(0.42, 1.15, thrust01) + boost01 * 0.45;
-                float flicker = 0.94 + 0.12 * sin(t * 2.3 + valueNoise(float2(t * 0.5, 2.7)) * 6.283);
+                // Dynamic energy intensity (nearly invisible at idle -> roaring HDR super-thrust at speed!)
+                float energy = lerp(0.14, 1.15, thrust01) + boost01 * 0.45;
+                float flicker = 0.98 + 0.04 * sin(t * 2.1);
 
-                half3 rgb = _HaloColor.rgb * haloMask * 0.48;
+                half3 rgb = _HaloColor.rgb * haloMask * 0.36;
                 rgb += _Color.rgb * bodyMask * streakGain * 0.85;
                 rgb += _CoreColor.rgb * (coreMask * 0.95 + machDiamonds * 1.15 + collar * 0.85);
                 rgb *= energy * flicker * IN.color.rgb;
 
-                float alpha = saturate((haloMask * 0.36 + bodyMask * 0.85 + coreMask * 0.95 + machDiamonds * 0.70 + collar * 0.80) * _Alpha * lerp(0.55, 1.0, thrust01) * IN.color.a);
+                float idleFade = smoothstep(0.02, 0.35, thrust01);
+                float alpha = saturate((haloMask * 0.30 + bodyMask * 0.85 + coreMask * 0.95 + machDiamonds * 0.70 + collar * 0.78) * _Alpha * lerp(0.08, 1.0, idleFade) * IN.color.a);
                 return half4(rgb, alpha);
             }
             ENDHLSL

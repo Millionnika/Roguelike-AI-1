@@ -1,1 +1,1 @@
-v0.6.227-hdr-super-thrust-space-engines
+v0.6.228-thruster-width-idle-stability
