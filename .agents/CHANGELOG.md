@@ -1,3 +1,10 @@
+## Мягкая тень под оружием для чёткого отделения от корпуса
+- Версия: v0.6.239-weapon-drop-shadow
+- Что сделано:
+  - `Assets/Scripts/Combat/Weapons/PrefabWeaponVisualPose.cs`: добавлен компонент `WeaponDropShadow2D` с настройками в инспекторе (`worldOffset`, `shadowAlpha`, `scaleMultiplier`), который автоматически создаёт тень (`WeaponShadow`) под спрайтом оружия на слое `sortingOrder - 1` со смещением вниз-вправо `(0.06, -0.08)` в мировых координатах (в направлении общего света) и повторяет поворот/спрайт турели.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Неоновый UI, +25% к общей скорости и устранение двойного эффекта двигателя
 - Версия: v0.6.238-neon-ui-speed-and-single-thruster
 - Что сделано:

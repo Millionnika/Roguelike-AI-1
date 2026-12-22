@@ -42,6 +42,80 @@ public sealed class PrefabWeaponVisualPose : MonoBehaviour
             }
         }
 
+        if (existingVisual != null)
+        {
+            WeaponDropShadow2D.EnsureOn(existingVisual);
+        }
+
         return pose;
+    }
+}
+
+/// <summary>
+/// Soft world-space drop shadow under a weapon sprite so turrets pop crisply off the ship hull.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class WeaponDropShadow2D : MonoBehaviour
+{
+    [SerializeField] private Vector2 worldOffset = new Vector2(0.06f, -0.08f);
+    [SerializeField, Range(0f, 1f)] private float shadowAlpha = 0.46f;
+    [SerializeField, Min(0.8f)] private float scaleMultiplier = 1.04f;
+
+    private SpriteRenderer sourceRenderer;
+    private SpriteRenderer shadowRenderer;
+    private Transform shadowTransform;
+
+    public static void EnsureOn(GameObject weaponVisual)
+    {
+        if (weaponVisual == null) return;
+        SpriteRenderer sr = weaponVisual.GetComponentInChildren<SpriteRenderer>();
+        if (sr == null || sr.sprite == null) return;
+        if (sr.gameObject.GetComponent<WeaponDropShadow2D>() != null) return;
+        sr.gameObject.AddComponent<WeaponDropShadow2D>();
+    }
+
+    private void Awake()
+    {
+        sourceRenderer = GetComponent<SpriteRenderer>();
+        if (sourceRenderer == null)
+        {
+            enabled = false;
+            return;
+        }
+
+        Transform existing = transform.Find("WeaponShadow");
+        if (existing != null)
+        {
+            shadowTransform = existing;
+            shadowRenderer = existing.GetComponent<SpriteRenderer>();
+        }
+        else
+        {
+            GameObject go = new GameObject("WeaponShadow");
+            go.transform.SetParent(transform, false);
+            shadowTransform = go.transform;
+            shadowRenderer = go.AddComponent<SpriteRenderer>();
+            shadowRenderer.material = new Material(Shader.Find("Sprites/Default"));
+        }
+        Sync();
+    }
+
+    private void LateUpdate()
+    {
+        Sync();
+    }
+
+    private void Sync()
+    {
+        if (sourceRenderer == null || shadowRenderer == null || shadowTransform == null) return;
+        shadowRenderer.sprite = sourceRenderer.sprite;
+        shadowRenderer.flipX = sourceRenderer.flipX;
+        shadowRenderer.flipY = sourceRenderer.flipY;
+        shadowRenderer.sortingLayerID = sourceRenderer.sortingLayerID;
+        shadowRenderer.sortingOrder = Mathf.Max(0, sourceRenderer.sortingOrder - 1);
+        shadowRenderer.color = new Color(0f, 0f, 0f, shadowAlpha * sourceRenderer.color.a);
+        shadowRenderer.enabled = sourceRenderer.enabled && sourceRenderer.sprite != null;
+        shadowTransform.localScale = Vector3.one * scaleMultiplier;
+        shadowTransform.position = transform.position + new Vector3(worldOffset.x, worldOffset.y, 0f);
     }
 }
