@@ -1,3 +1,10 @@
+## Видимость снарядов дронов (в т.ч. у Валькирии)
+- Версия: v0.6.236-drone-projectile-visibility
+- Что сделано:
+  - `Assets/Scripts/Combat/Drones/CompanionDrone.cs`: в `SpawnProjectile()` поднято `sortingOrder` с `6` до `14` для всех `SpriteRenderer` (и `13` для `TrailRenderer`) на корне и дочерних объектах снаряда, принудительно включён `enabled = true` и восстановлена прозрачность (`alpha = 1`), если у спрайта была `< 0.2`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Лимит слотов модулей и динамические слоты ангара дронов
 - Версия: v0.6.235-module-cap-and-drone-hangar-slots
 - Что сделано:

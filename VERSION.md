@@ -1,1 +1,1 @@
-v0.6.235-module-cap-and-drone-hangar-slots
+v0.6.236-drone-projectile-visibility

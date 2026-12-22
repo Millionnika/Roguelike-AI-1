@@ -420,10 +420,19 @@ public sealed class CompanionDrone : MonoBehaviour
                                               Quaternion.Euler(0f, 0f, data.projectileRotationOffset);
         projectileObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, data.projectileVisualScale);
 
-        SpriteRenderer renderer = projectileObject.GetComponent<SpriteRenderer>();
-        if (renderer != null)
+        SpriteRenderer[] renderers = projectileObject.GetComponentsInChildren<SpriteRenderer>(true);
+        for (int r = 0; r < renderers.Length; r++)
         {
-            renderer.sortingOrder = 6;
+            if (renderers[r] == null) continue;
+            renderers[r].enabled = true;
+            renderers[r].sortingOrder = 14;
+            Color c = renderers[r].color;
+            if (c.a < 0.2f) { c.a = 1f; renderers[r].color = c; }
+        }
+        TrailRenderer[] trails = projectileObject.GetComponentsInChildren<TrailRenderer>(true);
+        for (int t = 0; t < trails.Length; t++)
+        {
+            if (trails[t] != null) trails[t].sortingOrder = 13;
         }
 
         ProjectileBehaviour behaviour = projectileObject.GetComponent<ProjectileBehaviour>();
