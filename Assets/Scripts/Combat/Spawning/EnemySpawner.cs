@@ -323,6 +323,10 @@ public sealed class EnemySpawner : MonoBehaviour
         Color enemyShieldColor = new Color(1f, 0.48f, 0.18f, 0.25f);
         enemy.BaseShieldColor = enemyShieldColor;
         enemy.ShieldVisual = ConfigureShieldVisual(enemyObject, enemy.ShieldRenderer, enemyShieldColor, enemyIndexForVisualOffset * 0.47f, droneFlight);
+        if (enemy.ShieldVisual != null)
+        {
+            enemy.ShieldVisual.SetShieldState(enemy.ShieldPercent, 0f);
+        }
 
         if (compatibleWeapons.Count == 0 && enemyWeapon != null)
         {

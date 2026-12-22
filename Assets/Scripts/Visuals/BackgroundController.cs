@@ -34,8 +34,8 @@ public sealed class BackgroundController : MonoBehaviour
     private Vector3 lastPlayerPos;
     private bool hasLastPlayerPos;
 
-    private const float FixedWrapHalfWidth = 70f;
-    private const float FixedWrapHalfHeight = 48f;
+    private const float FixedWrapHalfWidth = 110f;
+    private const float FixedWrapHalfHeight = 76f;
 
     private sealed class SpaceObjectState
     {
@@ -90,6 +90,9 @@ public sealed class BackgroundController : MonoBehaviour
             Camera atmoCam = Camera.main;
             Vector3 anchor = atmoCam != null ? atmoCam.transform.position : (playerTransform != null ? playerTransform.position : Vector3.zero);
             eveAtmosphereTransform.position = new Vector3(anchor.x, anchor.y, 0f);
+            float camSize = (atmoCam != null && atmoCam.orthographic) ? atmoCam.orthographicSize : 14f;
+            float zoomScale = Mathf.Clamp(camSize / 14f, 0.55f, 2.8f);
+            eveAtmosphereTransform.localScale = Vector3.one * zoomScale;
         }
 
         if (playerTransform == null || speedLineRenderers.Count == 0)
@@ -243,9 +246,9 @@ public sealed class BackgroundController : MonoBehaviour
         List<Sprite> largePlanets = FilterSpritesByMinSize(distantPlanetSprites, 56f);
         if (largePlanets.Count == 0) largePlanets = distantPlanetSprites;
 
-        SpawnSpaceObjectGroup(largePlanets, 4, 4.2f, 7.6f, 0.90f, -55, 0.025f, false, random, VolumetricSpritePreset.Planet);
-        SpawnSpaceObjectGroup(midgroundWreckSprites, 7, 1.2f, 2.1f, 0.56f, -26, 0.11f, false, random, VolumetricSpritePreset.Asteroid);
-        SpawnSpaceObjectGroup(foregroundAsteroidSprites, 14, 0.36f, 0.80f, 0.78f, -6, 0.30f, true, random, VolumetricSpritePreset.Asteroid);
+        SpawnSpaceObjectGroup(largePlanets, 4, 14.0f, 23.0f, 0.78f, -55, 0.012f, false, random, VolumetricSpritePreset.Planet);
+        SpawnSpaceObjectGroup(midgroundWreckSprites, 7, 1.35f, 2.3f, 0.64f, -26, 0.11f, false, random, VolumetricSpritePreset.Asteroid);
+        SpawnSpaceObjectGroup(foregroundAsteroidSprites, 14, 0.40f, 0.85f, 0.82f, -6, 0.30f, true, random, VolumetricSpritePreset.Asteroid);
     }
 
     private static List<Sprite> FilterSpritesByMinSize(List<Sprite> source, float minPixels)
@@ -279,13 +282,12 @@ public sealed class BackgroundController : MonoBehaviour
         eveAtmosphereTransform = atmoGo.transform;
 
         Sprite radial = CreateSoftRadialGlowSprite();
-        // Distant warm EVE starlight source from upper-right
-        CreateAtmospherePatch(atmoGo.transform, "DistantStarGlow", radial, new Vector3(24f, 16f, 0f), 62f, new Color(1.0f, 0.78f, 0.45f, 0.24f), -68);
-        CreateAtmospherePatch(atmoGo.transform, "DistantStarCore", radial, new Vector3(28f, 19f, 0f), 16f, new Color(1.0f, 0.94f, 0.82f, 0.42f), -67);
-        // Deep cold cosmic nebula counter-fill from lower-left + luminous cosmic haze
-        CreateAtmospherePatch(atmoGo.transform, "DeepNebulaFill", radial, new Vector3(-22f, -14f, 0f), 74f, new Color(0.12f, 0.42f, 0.72f, 0.28f), -69);
-        CreateAtmospherePatch(atmoGo.transform, "MidNebulaVeil", radial, new Vector3(4f, -6f, 0f), 66f, new Color(0.24f, 0.22f, 0.56f, 0.20f), -70);
-        CreateAtmospherePatch(atmoGo.transform, "AmbientCosmicHaze", radial, new Vector3(0f, 4f, 0f), 84f, new Color(0.10f, 0.24f, 0.42f, 0.18f), -71);
+        // Scale-invariant cosmic starlight and uniform nebula atmosphere
+        CreateAtmospherePatch(atmoGo.transform, "DistantStarGlow", radial, new Vector3(22f, 14f, 0f), 72f, new Color(1.0f, 0.80f, 0.50f, 0.22f), -68);
+        CreateAtmospherePatch(atmoGo.transform, "DistantStarCore", radial, new Vector3(25f, 17f, 0f), 18f, new Color(1.0f, 0.94f, 0.82f, 0.38f), -67);
+        CreateAtmospherePatch(atmoGo.transform, "DeepNebulaFill", radial, new Vector3(-18f, -10f, 0f), 88f, new Color(0.14f, 0.44f, 0.76f, 0.24f), -69);
+        CreateAtmospherePatch(atmoGo.transform, "MidNebulaVeil", radial, Vector3.zero, 96f, new Color(0.18f, 0.28f, 0.54f, 0.22f), -70);
+        CreateAtmospherePatch(atmoGo.transform, "AmbientCosmicHaze", radial, Vector3.zero, 110f, new Color(0.12f, 0.26f, 0.46f, 0.22f), -71);
     }
 
     private static void CreateAtmospherePatch(Transform parent, string name, Sprite sprite, Vector3 localPos, float scale, Color color, int sortingOrder)
@@ -337,7 +339,7 @@ public sealed class BackgroundController : MonoBehaviour
         if (sprites == null || sprites.Count == 0) return;
 
         Vector2 center = playerTransform != null ? playerTransform.position : Vector2.zero;
-        float margin = Mathf.Lerp(2f, 8f, Mathf.Clamp01(maxScale / 8f));
+        float margin = Mathf.Clamp(maxScale * 1.15f, 3f, 26f);
 
         for (int i = 0; i < count; i++)
         {
@@ -359,6 +361,17 @@ public sealed class BackgroundController : MonoBehaviour
             renderer.color = new Color(0.95f, 0.97f, 1f, alpha);
             renderer.sortingOrder = sortingOrder;
             SpaceVolumetricMaterialUtility.ApplyToRenderer(renderer, volumetricPreset);
+
+            if (volumetricPreset == VolumetricSpritePreset.Planet)
+            {
+                GameObject haloGo = new GameObject("PlanetAtmosphereGlow");
+                haloGo.transform.SetParent(item.transform, false);
+                haloGo.transform.localScale = Vector3.one * 1.24f;
+                SpriteRenderer haloSr = haloGo.AddComponent<SpriteRenderer>();
+                haloSr.sprite = CreateSoftRadialGlowSprite();
+                haloSr.color = new Color(0.26f, 0.52f, 0.88f, 0.24f);
+                haloSr.sortingOrder = sortingOrder - 1;
+            }
 
             Vector2 driftVelocity = Vector2.zero;
             float rotationSpeed = 0f;

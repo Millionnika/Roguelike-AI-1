@@ -1754,11 +1754,51 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
         }
     }
 
+    private static float ComputePlayerPowerScore(CombatUpdateContext context)
+    {
+        if (context == null || context.Player == null)
+        {
+            return 220f;
+        }
+
+        float ehp = Mathf.Max(100f, context.Player.MaxShield + context.Player.MaxArmor + context.Player.MaxHull);
+        float dps = 0f;
+        if (context.EquipmentState != null && context.EquipmentState.RuntimeWeapons != null)
+        {
+            for (int i = 0; i < context.EquipmentState.RuntimeWeapons.Count; i++)
+            {
+                WeaponInstance w = context.EquipmentState.RuntimeWeapons[i];
+                if (w == null || w.Data == null) continue;
+                float cd = Mathf.Max(0.15f, w.EffectiveCooldown > 0.05f ? w.EffectiveCooldown : w.Data.cooldown);
+                dps += (Mathf.Max(1f, w.Data.damage) / cd) * Mathf.Max(1f, context.Player.DamageMultiplier);
+            }
+        }
+
+        return Mathf.Max(140f, ehp * 0.04f + dps * 1.6f + Mathf.Max(1, context.Player.Level) * 24f);
+    }
+
+    private static float ComputeEnemyPowerScore(EnemyShip enemy)
+    {
+        if (enemy == null)
+        {
+            return 80f;
+        }
+
+        float ehp = Mathf.Max(20f, enemy.MaxShield + enemy.MaxArmor + enemy.MaxHull);
+        float dmg = Mathf.Max(4f, enemy.Damage);
+        float tierBonus = (enemy.IsElite ? 65f : 0f) + (enemy.IsBoss ? 240f : 0f);
+        return Mathf.Max(30f, ehp * 0.055f + dmg * 2.2f + tierBonus);
+    }
+
     private void HandleEnemyDestroyed(CombatUpdateContext context, EnemyShip enemy)
     {
         context.LogMessage?.Invoke(enemy.Id + context.Localize("log_destroyed"), "warning");
-        int reward = enemy.ScoreValue > 0 ? enemy.ScoreValue : 40;
-        reward += Mathf.Max(0, context.Wave * 8);
+        float baseScore = enemy.ScoreValue > 0 ? enemy.ScoreValue : 36f;
+        float rawXp = baseScore * 0.48f + Mathf.Max(0, context.Wave) * 2f;
+        float playerPower = ComputePlayerPowerScore(context);
+        float enemyPower = ComputeEnemyPowerScore(enemy);
+        float powerRatio = Mathf.Clamp(Mathf.Pow(enemyPower / Mathf.Max(1f, playerPower), 0.55f), 0.25f, 2.25f);
+        int reward = Mathf.Max(3, Mathf.RoundToInt(rawXp * powerRatio));
 
         float playerShare = 1f;
         if (enemy.TotalDamageContributed > 0f)

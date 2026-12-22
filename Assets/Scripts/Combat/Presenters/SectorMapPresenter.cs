@@ -730,6 +730,11 @@ public sealed class SectorMapPresenter : MonoBehaviour
             return string.Empty;
         }
 
+        if (node.isFinish)
+        {
+            return string.Empty;
+        }
+
         if (node.encounter != null && node.encounter.nodeType == LocationNodeType.Combat)
         {
             return string.Empty;
@@ -799,7 +804,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
         if (node.isFinish)
         {
-            return "Выход";
+            return string.Empty;
         }
 
         return node.encounter != null ? GetNodeTypeName(node.encounter.nodeType) : "-";

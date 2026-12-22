@@ -1,3 +1,26 @@
+## Зум-инвариантное освещение, масштабные планеты с глубиной, новая чёрная дыра, баланс XP, дальний спавн и UI
+- Версия: v0.6.216-zoom-lighting-blackhole-xp-shield-ui
+- Что сделано:
+  - `SpaceVolumetricSprite2D.shader`, `SpaceVolumetricMaterialUtility.cs`, `SpaceCombatSceneController_WorldSetup.cs`, `BackgroundController.cs`:
+    - Выборка карты нормалей переведена на фиксированный MIP 0 (`tex2Dlod(..., 0)`), чтобы рельеф и освещение кораблей/планет не скакали при зуме камеры; добавлено равномерное глобальное поднятие теней (`_AmbientColor` до `0.62..0.64`) и увеличена яркость сцены (`EveGlobalLight2D.intensity = 1.38`, `postExposure = 0.28`).
+    - Масштаб `EveSpaceAtmosphere` синхронизирован с текущим `orthographicSize` камеры (`zoomScale`), убирая перепады цвета фона и планет на ближнем и дальнем зуме.
+    - Далёкие планеты увеличены до пропорционального космического масштаба (`14.0..23.0`), добавлены мягкость дальнего плана (`_TexLodBias = 1.35`), воздушная космическая дымка (`_DistanceHaze = 0.26`) и атмосферный ореол `PlanetAtmosphereGlow`.
+  - `BlackHoleVortex2D.shader`, `SectorEffectVisualController.cs`:
+    - Полностью переделана Чёрная дыра: процедурный шейдер `SpaceFrontier/BlackHoleVortex2D` с горизонтом событий, фотонной сферой, гравитационным линзированием, эффектом Доплера и спиральным аккреционным диском (золото-янтарно-фиолетовый спектр) + спиральные частицы `BlackHoleInfallParticles`.
+  - `EnergyShield2D.shader`, `ShipShieldVisual.cs`, `EnemySpawner.cs`:
+    - Убрано сплошное засвечивание центра щита («яйцо»): `centerAlpha = 0.16f`, ослаблен сплошной залив `breakBoost`, добавлена защита `firstStateApplied` и синхронизация `SetShieldState(enemy.ShieldPercent, 0f)` при повторном спавне из пула.
+  - `PlayerProgressionController.cs`, `CombatService.cs`:
+    - Плавная кривая опыта (`baseExperienceToNext = 120`, `growth = 1.24`, `+40/ур.`).
+    - Награда XP за врагов масштабируется пропорционально соотношению боевой мощи врага и игрока (`ComputeEnemyPowerScore / ComputePlayerPowerScore`), а внешний опыт баз сглажен по уровню и живучести игрока.
+  - `TimelineSpawnController.cs`, `SpaceCombatSceneController_SectorSpawning.cs`, `SpellBrigadeSurvivalDirector.cs`:
+    - Враги и базы спавнятся гарантированно за пределами максимально отдалённой камеры (`Mathf.Max(42f, halfDiag + 14f)`, `offscreenViewportMargin = 0.26f`, `GetOutOfViewSpawnRadius` `+ 16f`).
+  - `SectorMapPresenter.cs`, `UIRectBorder.cs`, `AutoPilotController.cs`:
+    - Удалена подпись «Выход» на финальном узле карты секторов.
+    - В `UIRectBorder` убрано запекание старого цвета вершин в `OnPopulateMesh`; кнопка автопилота в состоянии `AUTO OFF` корректно красится нейтральным стально-синим контуром `MenuTheme.ButtonOutline` с `SetAllDirty()`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `"errors": []`, `"failed": false`.
+  - Play Mode (`VerifyFinalPass.cs`) + скриншоты `game_view` (ближний, средний и `orthoSize = 24.0`): подтверждены `GlobalLight2D.intensity = 1.38`, `AutoPilotButton` рамка `(0.220, 0.480, 0.660)`, отсутствие надписи «Выход» на карте, `maxScale = 22.0` и `halos = 4` у планет, новая чёрная дыра, `consoleErrors: 0`.
+
 ## Процедурные карты нормалей, светлее космос (Global Light2D) и «человеческий» пилотаж ИИ
 - Версия: v0.6.215-volumetric-normals-lighting-human-ai
 - Что сделано:

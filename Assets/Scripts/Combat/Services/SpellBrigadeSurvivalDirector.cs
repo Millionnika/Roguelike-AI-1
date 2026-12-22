@@ -213,8 +213,8 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
             float halfW = halfH * Mathf.Max(1f, mainCam.aspect);
             camHalfDiag = Mathf.Sqrt(halfW * halfW + halfH * halfH);
         }
-        float spawnMinR = Mathf.Max(26f, camHalfDiag + 4f);
-        float spawnMaxR = spawnMinR + 7f;
+        float spawnMinR = Mathf.Max(42f, camHalfDiag + 14f);
+        float spawnMaxR = spawnMinR + 10f;
 
         if (elapsedTime >= nextSurgeTime)
         {

@@ -807,7 +807,7 @@ public partial class SpaceCombatSceneController
 
         float halfH = camera.orthographicSize;
         float halfW = halfH * Mathf.Max(0.1f, camera.aspect);
-        return Mathf.Sqrt(halfW * halfW + halfH * halfH);
+        return Mathf.Max(36f, Mathf.Sqrt(halfW * halfW + halfH * halfH) + 16f);
     }
 
     private int GetAliveEnemyBaseCount()

@@ -65,14 +65,14 @@ public partial class SpaceCombatSceneController
         bloom.scatter.value = 0.56f;
 
         ColorAdjustments colorAdj = profile.Add<ColorAdjustments>(true);
-        colorAdj.postExposure.value = 0.18f;
-        colorAdj.contrast.value = 6f;
-        colorAdj.saturation.value = 8f;
-        colorAdj.colorFilter.value = new Color(0.98f, 1.0f, 1.04f, 1f);
+        colorAdj.postExposure.value = 0.28f;
+        colorAdj.contrast.value = 5f;
+        colorAdj.saturation.value = 9f;
+        colorAdj.colorFilter.value = new Color(0.99f, 1.0f, 1.04f, 1f);
 
         Vignette vignette = profile.Add<Vignette>(true);
-        vignette.intensity.value = 0.12f;
-        vignette.smoothness.value = 0.55f;
+        vignette.intensity.value = 0.10f;
+        vignette.smoothness.value = 0.58f;
         vignette.color.value = new Color(0.02f, 0.04f, 0.09f, 1f);
 
         vol.sharedProfile = profile;
@@ -83,8 +83,8 @@ public partial class SpaceCombatSceneController
             lightGo.transform.SetParent(worldRoot, false);
             Light2D globalLight = lightGo.AddComponent<Light2D>();
             globalLight.lightType = Light2D.LightType.Global;
-            globalLight.color = new Color(0.92f, 0.96f, 1.0f, 1f);
-            globalLight.intensity = 1.05f;
+            globalLight.color = new Color(0.95f, 0.98f, 1.0f, 1f);
+            globalLight.intensity = 1.38f;
         }
     }
 

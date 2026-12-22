@@ -125,12 +125,12 @@ Shader "SpaceMMO/EnergyShield2D"
         half centerMask = lerp(pow(fresnel, 1.4h), 1.0h, _CenterAlpha);
         half idle = _IdleAlpha * (0.24h + 0.76h * fresnel) * (0.45h + 0.90h * hex) * wave * centerMask * saturate(0.25h + 0.75h * _ShieldFraction);
         half hitBoost = impact * (0.26h + 0.82h * hex + 0.28h * fresnel) * lerp(0.35h + 0.65h * fresnel, 1.0h, _CenterAlpha);
-        half breakBoost = _BreakFlash * (0.55h + 0.95h * fresnel + 0.75h * hex);
+        half breakBoost = _BreakFlash * (0.12h + 0.85h * fresnel + 0.58h * hex);
 
-        half alpha = min(0.84h, saturate(idle + hitBoost + breakBoost)) * circleMask;
+        half alpha = min(0.76h, saturate(idle + hitBoost + breakBoost)) * circleMask;
         half3 baseCol = _Color.rgb * input.color.rgb;
-        half3 col = lerp(baseCol, _HitColor.rgb, saturate(impact * 0.68h + _BreakFlash * 0.65h));
-        col *= (1.0h + impact * 0.42h + _BreakFlash * 0.95h);
+        half3 col = lerp(baseCol, _HitColor.rgb, saturate(impact * 0.58h + _BreakFlash * 0.42h));
+        col *= (1.0h + impact * 0.32h + _BreakFlash * 0.35h);
         return half4(col, alpha * _Color.a * input.color.a);
     }
     ENDHLSL

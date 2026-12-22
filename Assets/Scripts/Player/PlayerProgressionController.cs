@@ -24,9 +24,9 @@ public sealed class PlayerProgressionController : MonoBehaviour
     [SerializeField] private bool levelUpPending;
 
     [Header("Кривая прогресса")]
-    [SerializeField, Min(30f)] private int baseExperienceToNext = 55;
-    [SerializeField, Range(1.05f, 1.5f)] private float experienceGrowthFactor = 1.16f;
-    [SerializeField, Min(0f)] private float experienceLevelBonus = 15f;
+    [SerializeField, Min(30f)] private int baseExperienceToNext = 120;
+    [SerializeField, Range(1.05f, 1.5f)] private float experienceGrowthFactor = 1.24f;
+    [SerializeField, Min(0f)] private float experienceLevelBonus = 40f;
 
     [SerializeField, Min(0f)] private float shieldGrowthFlat = 20f;
     [SerializeField, Min(0f)] private float shieldGrowthPercent = 0.08f;
@@ -76,7 +76,12 @@ public sealed class PlayerProgressionController : MonoBehaviour
             return;
         }
 
-        player.AddExperience(amount);
+        // Scale external XP rewards (bases/events) smoothly against current player power & level
+        float levelDamp = 1f / (1f + Mathf.Max(0, player.Level - 1) * 0.12f);
+        float powerRatio = 350f / Mathf.Max(180f, (player.MaxShield + player.MaxArmor + player.MaxHull) * 0.045f + 220f);
+        int adjustedAmount = Mathf.Max(8, Mathf.RoundToInt(amount * 0.45f * levelDamp * Mathf.Clamp(powerRatio, 0.45f, 1.35f)));
+
+        player.AddExperience(adjustedAmount);
         while (player.Experience >= player.ExperienceToNext && player.ExperienceToNext > 0)
         {
             BeginLevelUp();
@@ -139,9 +144,9 @@ public sealed class PlayerProgressionController : MonoBehaviour
     private int CalculateExperienceToNext(int level)
     {
         int levelIndex = Mathf.Max(1, level);
-        int baseXp = GameSettingsService.SpellBrigadeMode ? 32 : baseExperienceToNext;
-        float growth = GameSettingsService.SpellBrigadeMode ? 1.14f : experienceGrowthFactor;
-        float bonus = GameSettingsService.SpellBrigadeMode ? 10f : experienceLevelBonus;
+        int baseXp = GameSettingsService.SpellBrigadeMode ? 80 : Mathf.Max(110, baseExperienceToNext);
+        float growth = GameSettingsService.SpellBrigadeMode ? 1.20f : Mathf.Max(1.22f, experienceGrowthFactor);
+        float bonus = GameSettingsService.SpellBrigadeMode ? 26f : Mathf.Max(36f, experienceLevelBonus);
         float scaled = baseXp * Mathf.Pow(growth, levelIndex - 1);
         float total = scaled + (levelIndex - 1) * bonus;
         return Mathf.Max(baseXp, Mathf.RoundToInt(total));

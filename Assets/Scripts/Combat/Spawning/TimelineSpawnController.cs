@@ -13,7 +13,7 @@ public sealed class TimelineSpawnController : MonoBehaviour
 
     [Header("Спавн таймлайна")]
     [Tooltip("Отступ за границей viewport камеры, где появляются враги. 0.1 означает 10% размера экрана за пределами видимой области.")]
-    [SerializeField, Range(0.01f, 0.5f)] private float offscreenViewportMargin = 0.1f;
+    [SerializeField, Range(0.15f, 0.6f)] private float offscreenViewportMargin = 0.26f;
     [Tooltip("Длительность фазы таймлайна в секундах. Каждая новая фаза увеличивает номер волны и масштаб сложности.")]
     [SerializeField, Min(1f)] private float timelinePhaseDuration = 30f;
     [Tooltip("Прирост сложности за каждую фазу таймлайна. LevelScale считается как 1 + (wave - 1) * это значение.")]
@@ -32,7 +32,7 @@ public sealed class TimelineSpawnController : MonoBehaviour
 
     private void OnValidate()
     {
-        offscreenViewportMargin = Mathf.Clamp(offscreenViewportMargin, 0.01f, 0.5f);
+        offscreenViewportMargin = Mathf.Clamp(offscreenViewportMargin, 0.20f, 0.6f);
         timelinePhaseDuration = Mathf.Max(1f, timelinePhaseDuration);
         timelineDifficultyPerPhase = Mathf.Max(0f, timelineDifficultyPerPhase);
     }
@@ -179,9 +179,14 @@ public sealed class TimelineSpawnController : MonoBehaviour
     private int ExecutePlayerProximityPattern(ShipDataSO shipData, int count, Vector3 playerPosition)
     {
         Camera camera = GetSpawnCamera();
-        float radius = camera != null && camera.orthographic
-            ? Mathf.Clamp(camera.orthographicSize * 0.9f, 18f, 34f)
-            : 26f;
+        float radius = 42f;
+        if (camera != null && camera.orthographic)
+        {
+            float halfH = camera.orthographicSize;
+            float halfW = halfH * Mathf.Max(1f, camera.aspect);
+            float halfDiag = Mathf.Sqrt(halfW * halfW + halfH * halfH);
+            radius = Mathf.Max(42f, halfDiag + 14f);
+        }
         int spawned = 0;
 
         for (int i = 0; i < count; i++)
@@ -227,7 +232,7 @@ public sealed class TimelineSpawnController : MonoBehaviour
         float depth = Mathf.Abs(camera.transform.position.z);
         Vector3 min = camera.ViewportToWorldPoint(new Vector3(0f, 0f, depth));
         Vector3 max = camera.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
-        float radius = Vector2.Distance(min, max) * 0.55f;
+        float radius = Mathf.Max(42f, Vector2.Distance(min, max) * 0.72f + 10f);
         float startAngle = UnityEngine.Random.value * Mathf.PI * 2f;
 
         for (int i = 0; i < count; i++)

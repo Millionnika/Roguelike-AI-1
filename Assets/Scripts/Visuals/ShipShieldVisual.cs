@@ -39,14 +39,15 @@ public sealed class ShipShieldVisual : MonoBehaviour
     [SerializeField] private Color hitColor = new Color(0.65f, 0.92f, 1.0f, 1.0f);
     [SerializeField, Range(1f, 6f)] private float rimPower = 2.6f;
     [SerializeField, Range(0f, 0.5f)] private float idleAlpha = 0.14f;
-    [SerializeField, Range(0f, 1f)] private float centerAlpha = 1.0f;
+    [SerializeField, Range(0f, 1f)] private float centerAlpha = 0.16f;
     [SerializeField, Range(2f, 30f)] private float hexScale = 9.0f;
     [SerializeField, Min(0.05f)] private float impactDuration = 0.38f;
-    [SerializeField, Min(0.05f)] private float breakDuration = 0.32f;
-    [SerializeField, Range(0f, 0.25f)] private float breakScaleBoost = 0.16f;
+    [SerializeField, Min(0.05f)] private float breakDuration = 0.24f;
+    [SerializeField, Range(0f, 0.25f)] private float breakScaleBoost = 0.10f;
     [SerializeField, Min(0.001f)] private float impactDamageScale = 0.014f;
 
     private bool stationMode;
+    private bool firstStateApplied;
     private float lastImpactRecordTime = -1f;
 
     private Material runtimeMaterial;
@@ -79,9 +80,9 @@ public sealed class ShipShieldVisual : MonoBehaviour
         }
         else
         {
-            rimPower = 2.6f;
-            idleAlpha = 0.14f;
-            centerAlpha = 1.0f;
+            rimPower = 3.0f;
+            idleAlpha = 0.15f;
+            centerAlpha = 0.16f;
             hexScale = 9.0f;
         }
     }
@@ -165,7 +166,9 @@ public sealed class ShipShieldVisual : MonoBehaviour
 
         shieldRenderer.color = Color.white;
         wasShieldUp = true;
+        firstStateApplied = false;
         breakTimer = 0f;
+        lastHitFlashObserved = 0f;
         hitAge0 = 1f;
         hitAge1 = 1f;
         hitAge2 = 1f;
@@ -189,7 +192,13 @@ public sealed class ShipShieldVisual : MonoBehaviour
         }
 
         bool up = percent > 0.001f;
-        if (!up)
+        if (!firstStateApplied)
+        {
+            firstStateApplied = true;
+            wasShieldUp = up;
+            breakTimer = 0f;
+        }
+        else if (!up)
         {
             if (wasShieldUp)
             {
@@ -503,13 +512,20 @@ public sealed class ShipShieldVisual : MonoBehaviour
 
     private void OnDisable()
     {
+        wasShieldUp = true;
+        firstStateApplied = false;
+        lastHitFlashObserved = 0f;
         breakTimer = 0f;
         hitAge0 = 1f;
         hitAge1 = 1f;
         hitAge2 = 1f;
+        hitStrength0 = 0f;
+        hitStrength1 = 0f;
+        hitStrength2 = 0f;
         if (shieldRenderer != null)
         {
             shieldRenderer.transform.localScale = baseShieldScale;
+            shieldRenderer.enabled = false;
         }
     }
 
