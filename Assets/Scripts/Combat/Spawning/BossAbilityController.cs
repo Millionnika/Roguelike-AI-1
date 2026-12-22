@@ -20,12 +20,15 @@ public sealed class BossAbilityController : MonoBehaviour
     private Material warningMaterial;
     private LineRenderer warningOutline;
 
-    private const float MissileWarningDuration = 2.1f;
+    private const float MissileWarningDuration = 1.4f;
     private const float MissileFlightDuration = 4.4f;
-    private const float RamWarningDuration = 1.8f;
-    private const float RamDashDuration = 0.78f;
-    private const float RamDistance = 19f;
-    private const float RamWidth = 4.6f;
+    private const float RamWarningDuration = 1.9f;
+    private const float RamDashDuration = 1.05f;
+    private const float RamDistance = 30f;
+    private const float RamWidth = 4.8f;
+    private GameObject warningFillObject;
+    private Mesh warningFillMesh;
+    private Material warningFillMaterial;
 
     public void ResetForSpawn()
     {
@@ -183,21 +186,34 @@ public sealed class BossAbilityController : MonoBehaviour
 
     private void CreateRamWarning(Vector2 start, Vector2 direction)
     {
-        CreateWarningObject("BossRamLaneWarning", start, new Color(1f, 0.22f, 0.08f, 0.17f));
+        CreateWarningObject("BossRamLaneWarning", start, new Color(1f, 0.16f, 0.08f, 0.14f));
         Vector2 side = new Vector2(-direction.y, direction.x) * (RamWidth * 0.5f);
-        Vector2 end = start + direction * RamDistance;
-        warningMesh.vertices = new[]
-        {
-            (Vector3)(side), (Vector3)(-side), (Vector3)(direction * RamDistance - side), (Vector3)(direction * RamDistance + side)
-        };
+        Vector3 p0 = side;
+        Vector3 p1 = -side;
+        Vector3 p2 = direction * RamDistance - side;
+        Vector3 p3 = direction * RamDistance + side;
+        warningMesh.vertices = new[] { p0, p1, p2, p3 };
         warningMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
         warningMesh.RecalculateBounds();
         warningOutline.positionCount = 5;
-        warningOutline.SetPosition(0, start + side);
-        warningOutline.SetPosition(1, start - side);
-        warningOutline.SetPosition(2, end - side);
-        warningOutline.SetPosition(3, end + side);
-        warningOutline.SetPosition(4, start + side);
+        warningOutline.SetPosition(0, p0);
+        warningOutline.SetPosition(1, p1);
+        warningOutline.SetPosition(2, p2);
+        warningOutline.SetPosition(3, p3);
+        warningOutline.SetPosition(4, p0);
+
+        // Progress fill bar that grows from 0 -> RamDistance before the dash
+        warningFillObject = new GameObject("BossRamFillBar");
+        warningFillObject.transform.SetParent(warningObject.transform, false);
+        MeshFilter mf = warningFillObject.AddComponent<MeshFilter>();
+        warningFillMesh = new Mesh { name = "BossRamFillMesh" };
+        warningFillMesh.vertices = new[] { p0, p1, p2, p3 };
+        warningFillMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+        mf.sharedMesh = warningFillMesh;
+        MeshRenderer mr = warningFillObject.AddComponent<MeshRenderer>();
+        warningFillMaterial = new Material(GetMaterial()) { color = new Color(1f, 0.14f, 0.06f, 0.48f) };
+        mr.sharedMaterial = warningFillMaterial;
+        mr.sortingOrder = 16;
     }
 
     private void CreateWarningObject(string objectName, Vector2 position, Color color)
@@ -227,19 +243,47 @@ public sealed class BossAbilityController : MonoBehaviour
     {
         if (warningObject == null)
             return;
-        float pulse = 0.7f + Mathf.Abs(Mathf.Sin(elapsed * 6.5f)) * 0.3f;
-        warningObject.transform.localScale = Vector3.one * (1f + 0.035f * Mathf.Sin(elapsed * 4f));
-        MeshRenderer fill = warningObject.GetComponent<MeshRenderer>();
-        if (fill != null && fill.sharedMaterial != null)
+        float t = Mathf.Clamp01(elapsed / Mathf.Max(0.1f, duration));
+        if (warningFillObject != null && warningFillMesh != null && phase == AbilityPhase.RamWarning)
         {
-            Color color = fill.sharedMaterial.color;
-            color.a = Mathf.Lerp(0.1f, 0.32f, pulse) * Mathf.Clamp01((duration - elapsed) * 0.65f);
-            fill.sharedMaterial.color = color;
+            Vector2 side = new Vector2(-ramDirection.y, ramDirection.x) * (RamWidth * 0.5f);
+            float filledDist = RamDistance * t;
+            warningFillMesh.vertices = new[]
+            {
+                (Vector3)side,
+                (Vector3)(-side),
+                (Vector3)(ramDirection * filledDist - side),
+                (Vector3)(ramDirection * filledDist + side)
+            };
+            warningFillMesh.RecalculateBounds();
+            if (warningFillMaterial != null)
+            {
+                warningFillMaterial.color = new Color(1f, Mathf.Lerp(0.28f, 0.08f, t), 0.05f, Mathf.Lerp(0.22f, 0.62f, t));
+            }
+        }
+        else
+        {
+            // Circle warning fills from 0% -> 100% scale/opacity right up to launch
+            float pulse = 0.85f + 0.15f * Mathf.Sin(elapsed * 8f);
+            if (warningMaterial != null)
+            {
+                Color c = new Color(1f, Mathf.Lerp(0.28f, 0.06f, t), 0.05f, Mathf.Lerp(0.14f, 0.48f, t) * pulse);
+                warningMaterial.color = c;
+            }
         }
     }
 
     private void ClearWarning()
     {
+        if (warningFillObject != null)
+            Destroy(warningFillObject);
+        if (warningFillMesh != null)
+            Destroy(warningFillMesh);
+        if (warningFillMaterial != null)
+            Destroy(warningFillMaterial);
+        warningFillObject = null;
+        warningFillMesh = null;
+        warningFillMaterial = null;
         if (warningObject != null)
             Destroy(warningObject);
         if (warningMesh != null)
@@ -310,6 +354,13 @@ internal sealed class BossSlowRocket : MonoBehaviour
     private GameObject source;
     private float damage;
     private float elapsed;
+    private float startDistance;
+    private GameObject impactWarningRoot;
+    private Transform impactFillTransform;
+    private Material impactFillMaterial;
+    private Mesh outerMesh;
+    private Mesh innerMesh;
+    private Material outerMat;
     private const float Speed = 4.2f;
     private const float BlastRadius = 3.1f;
 
@@ -319,6 +370,73 @@ internal sealed class BossSlowRocket : MonoBehaviour
         receiver = targetReceiver;
         source = sourceObject;
         damage = hitDamage;
+        startDistance = Mathf.Max(0.5f, Vector2.Distance(transform.position, target));
+        CreateImpactTelegraph();
+    }
+
+    private void CreateImpactTelegraph()
+    {
+        impactWarningRoot = new GameObject("BossRocketImpactTelegraph");
+        impactWarningRoot.transform.position = new Vector3(target.x, target.y, 0.14f);
+
+        Shader shader = Shader.Find("Sprites/Default");
+        outerMat = new Material(shader != null ? shader : Shader.Find("Unlit/Color")) { color = new Color(1f, 0.18f, 0.08f, 0.16f) };
+        impactFillMaterial = new Material(shader != null ? shader : Shader.Find("Unlit/Color")) { color = new Color(1f, 0.12f, 0.05f, 0.42f) };
+
+        outerMesh = BuildDiscMesh(BlastRadius, 40);
+        innerMesh = BuildDiscMesh(BlastRadius, 40);
+
+        MeshFilter outerMf = impactWarningRoot.AddComponent<MeshFilter>();
+        outerMf.sharedMesh = outerMesh;
+        MeshRenderer outerMr = impactWarningRoot.AddComponent<MeshRenderer>();
+        outerMr.sharedMaterial = outerMat;
+        outerMr.sortingOrder = 14;
+
+        LineRenderer outline = impactWarningRoot.AddComponent<LineRenderer>();
+        outline.useWorldSpace = false;
+        outline.loop = true;
+        outline.positionCount = 40;
+        for (int i = 0; i < 40; i++)
+        {
+            float a = i * Mathf.PI * 2f / 40f;
+            outline.SetPosition(i, new Vector3(Mathf.Cos(a) * BlastRadius, Mathf.Sin(a) * BlastRadius, 0f));
+        }
+        outline.startWidth = 0.09f;
+        outline.endWidth = 0.09f;
+        outline.sharedMaterial = outerMat;
+        outline.startColor = new Color(1f, 0.35f, 0.15f, 0.9f);
+        outline.endColor = new Color(1f, 0.15f, 0.08f, 0.9f);
+        outline.sortingOrder = 16;
+
+        GameObject fillGo = new GameObject("FillDisc");
+        fillGo.transform.SetParent(impactWarningRoot.transform, false);
+        fillGo.transform.localScale = Vector3.zero;
+        impactFillTransform = fillGo.transform;
+        MeshFilter fillMf = fillGo.AddComponent<MeshFilter>();
+        fillMf.sharedMesh = innerMesh;
+        MeshRenderer fillMr = fillGo.AddComponent<MeshRenderer>();
+        fillMr.sharedMaterial = impactFillMaterial;
+        fillMr.sortingOrder = 15;
+    }
+
+    private static Mesh BuildDiscMesh(float radius, int segments)
+    {
+        Mesh m = new Mesh();
+        Vector3[] verts = new Vector3[segments + 1];
+        int[] tris = new int[segments * 3];
+        verts[0] = Vector3.zero;
+        for (int i = 0; i < segments; i++)
+        {
+            float a = i * Mathf.PI * 2f / segments;
+            verts[i + 1] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0f);
+            tris[i * 3] = 0;
+            tris[i * 3 + 1] = i + 1;
+            tris[i * 3 + 2] = (i + 1) % segments + 1;
+        }
+        m.vertices = verts;
+        m.triangles = tris;
+        m.RecalculateBounds();
+        return m;
     }
 
     private void Update()
@@ -330,6 +448,18 @@ internal sealed class BossSlowRocket : MonoBehaviour
         if (delta.sqrMagnitude > 0.001f)
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg - 90f);
         transform.position = next;
+
+        float rem = Vector2.Distance(next, target);
+        float fill01 = Mathf.Clamp01(1f - rem / startDistance);
+        if (impactFillTransform != null)
+        {
+            impactFillTransform.localScale = Vector3.one * fill01;
+        }
+        if (impactFillMaterial != null)
+        {
+            impactFillMaterial.color = new Color(1f, Mathf.Lerp(0.28f, 0.06f, fill01), 0.05f, Mathf.Lerp(0.18f, 0.58f, fill01));
+        }
+
         if (delta.sqrMagnitude <= 0.12f || elapsed > 7f)
         {
             Detonate(next);
@@ -338,6 +468,7 @@ internal sealed class BossSlowRocket : MonoBehaviour
 
     private void Detonate(Vector2 position)
     {
+        CleanupTelegraph();
         if (receiver != null && receiver.transform != null && Vector2.Distance(receiver.transform.position, position) <= BlastRadius)
         {
             Vector2 direction = ((Vector2)receiver.transform.position - position).normalized;
@@ -352,5 +483,25 @@ internal sealed class BossSlowRocket : MonoBehaviour
         }
         MissileExplosionVfx.Spawn(position, BlastRadius);
         Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        CleanupTelegraph();
+    }
+
+    private void CleanupTelegraph()
+    {
+        if (impactWarningRoot != null) Destroy(impactWarningRoot);
+        if (outerMesh != null) Destroy(outerMesh);
+        if (innerMesh != null) Destroy(innerMesh);
+        if (outerMat != null) Destroy(outerMat);
+        if (impactFillMaterial != null) Destroy(impactFillMaterial);
+        impactWarningRoot = null;
+        impactFillTransform = null;
+        outerMesh = null;
+        innerMesh = null;
+        outerMat = null;
+        impactFillMaterial = null;
     }
 }

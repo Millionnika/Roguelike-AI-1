@@ -1,3 +1,13 @@
+## +50% ХП всем, ×3 ХП боссам и заполняемые телеграфы навыков босса
+- Версия: v0.6.249-hp-boost-and-boss-telegraph-rework
+- Что сделано:
+  - Во всех 19 `ShipDataSO` увеличены `maxShield`, `maxArmor`, `maxHull`: **×1.5 (+50%)** для обычных кораблей/врагов/мини-боссов и **×3** для боссов (`Boss_Leviathan`, `Boss_ShipData`).
+  - `Assets/Scripts/Combat/Spawning/BossAbilityController.cs`:
+    - **Таран/рывок:** дистанция увеличена (`19f → 30f`, `RamDashDuration 0.78 → 1.05с`), исправлена локальная рамка контура (раньше туда передавались мировые координаты), добавлена красная полоса заполнения `BossRamFillBar`, которая растёт от `0` до `RamDistance` перед рывком.
+    - **Ракета с областью:** у каждой `BossSlowRocket` теперь свой телеграф-круг `BossRocketImpactTelegraph` (не пропадает при запуске!), внутри которого красный диск плавно расширяется от `0` до `BlastRadius` по мере подлёта ракеты и исчезает строго в момент взрыва.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Плавное переключение целей и повороты автопилота
 - Версия: v0.6.248-autopilot-smooth-retarget-and-turn
 - Что сделано:

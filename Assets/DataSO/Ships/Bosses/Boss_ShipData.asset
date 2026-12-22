@@ -37,9 +37,9 @@ MonoBehaviour:
   enemyLowDurabilityRetreatSpeedMultiplier: 1.45
   enemyStrafeJitterAmplitude: 0.24
   enemyStrafeJitterFrequency: 1.4
-  maxShield: 9600
-  maxArmor: 7600
-  maxHull: 6200
+  maxShield: 28800
+  maxArmor: 22800
+  maxHull: 18600
   capacitor: 1600
   capacitorRechargeTime: 5
   capacitorRechargeRate: 1.15

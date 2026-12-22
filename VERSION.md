@@ -1,1 +1,1 @@
-v0.6.248-autopilot-smooth-retarget-and-turn
+v0.6.249-hp-boost-and-boss-telegraph-rework
