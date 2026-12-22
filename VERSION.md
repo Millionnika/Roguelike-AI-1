@@ -1,1 +1,1 @@
-v0.6.221-class-folders-and-content-studio
+v0.6.222-respect-prefab-weapon-positions

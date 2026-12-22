@@ -1,3 +1,11 @@
+## Сохранение точных позиций оружия из префабов кораблей
+- Версия: v0.6.222-respect-prefab-weapon-positions
+- Что сделано:
+  - `PlayerShipController.cs`:
+    - Убран вызов `WeaponMountPoseUtility.ApplySharedPose(...)` при установке визуала орудия игрока — теперь пушки встают строго в те координаты и масштаб (`WeaponSlot_1..N` / `WeaponMount_i`), которые настроены вручную в префабе конкретного корабля.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+
 ## Структура папок кораблей по классам и новый единый конструктор в Tools
 - Версия: v0.6.221-class-folders-and-content-studio
 - Что сделано:
