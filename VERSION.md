@@ -1,1 +1,1 @@
-v0.6.254-escort-fix-skill-range-map-boss
+v0.6.255-rescue-zone-18-and-skill-tooltips

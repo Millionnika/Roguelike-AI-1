@@ -928,16 +928,35 @@ public void Bind(SpaceCombatSceneController controller)
 
             if (i == 0)
             {
-                bool hasShipSkill = ship != null && ship.shipAbility != ShipAbilityType.None;
-                string skillName = hasShipSkill
-                    ? (ship.shipAbility == ShipAbilityType.RepairAura ? (isRu ? "Рем. аура" : "Repair Aura") : (isRu ? "Телепорт" : "Warp Blink"))
-                    : (isRu ? "Нет" : "None");
+                ShipSkillLoadoutService.ResolveSkillStats(
+                    ship,
+                    out ShipAbilityType resolvedAbility,
+                    out string skillName,
+                    out float skillCooldown,
+                    out float skillCapCost);
+                bool hasShipSkill = ship != null && resolvedAbility != ShipAbilityType.None;
+                string shortSkillName = hasShipSkill ? ShipSkillLoadoutService.GetSkillShortName(resolvedAbility, isRu) : (isRu ? "Нет" : "None");
+                string skillDesc = hasShipSkill ? ShipSkillLoadoutService.GetSkillDescription(resolvedAbility, isRu) : string.Empty;
                 Color col = hasShipSkill ? MenuTheme.HeroFrameOutline : MenuTheme.StatsFrameOutline;
                 if (bg != null) bg.color = hasShipSkill ? MenuTheme.PrimaryFrameBg : MenuTheme.EmptyChipBg;
                 MenuTheme.EnsureBorder(child.gameObject, col, 1.3f);
-                if (label != null) label.text = skillName;
+                if (label != null) label.text = shortSkillName;
                 if (badge != null) badge.text = isRu ? "КОРП" : "HULL";
-                if (btn != null) btn.onClick.RemoveAllListeners();
+                if (btn != null)
+                {
+                    btn.onClick.RemoveAllListeners();
+                    if (ship != null)
+                    {
+                        btn.onClick.AddListener(() =>
+                        {
+                            var list = ShipSkillLoadoutService.SelectableSkills;
+                            int curIdx = System.Array.IndexOf(list, resolvedAbility);
+                            ShipAbilityType nextSkill = list[(curIdx + 1) % list.Length];
+                            sceneController?.SelectShipSkillFromUi(nextSkill);
+                            Refresh(sceneController?.CurrentEquipmentState);
+                        });
+                    }
+                }
                 if (trig != null)
                 {
                     trig.triggers.Clear();
@@ -945,8 +964,10 @@ public void Bind(SpaceCombatSceneController controller)
                     {
                         AddEventTrigger(trig, EventTriggerType.PointerEnter, () => ShowCustomAbilityTooltip(
                             skillName,
-                            isRu ? "БОРТОВОЙ НАВЫК" : "SHIP ABILITY",
-                            isRu ? $"Перезарядка: {ship.shipAbilityCooldown:0} сек.\nРасход энергии: {ship.shipAbilityCapacitorCost:0}\nУникальный навык корпуса [6]." : $"Cooldown: {ship.shipAbilityCooldown:0}s\nCost: {ship.shipAbilityCapacitorCost:0}",
+                            isRu ? "БОРТОВОЙ НАВЫК [6]" : "SHIP ABILITY [6]",
+                            isRu
+                                ? $"{skillDesc}\n\nПерезарядка: {skillCooldown:0.#} сек.\nРасход энергии: {skillCapCost:0}\n\nЛКМ: сменить навык корпуса"
+                                : $"{skillDesc}\n\nCooldown: {skillCooldown:0.#}s\nCost: {skillCapCost:0}\n\nLMB: cycle hull skill",
                             col,
                             rt));
                         AddEventTrigger(trig, EventTriggerType.PointerExit, HideTooltip);
@@ -980,7 +1001,7 @@ public void Bind(SpaceCombatSceneController controller)
                     AddEventTrigger(trig, EventTriggerType.PointerEnter, () => ShowCustomAbilityTooltip(
                         snap.Name,
                         (isRu ? "БОЕВОЕ УМЕНИЕ | Уровень " : "COMBAT ABILITY | Lv.") + snap.Rank,
-                        isRu ? "Автоматически активируется в бою.\n\nЛКМ: заменить на другое\nПКМ: удалить умение" : "Auto-activates in combat.\n\nLMB: replace with another\nRMB: remove ability",
+                        GetCombatSpellDescription(snap.Id, isRu) + (isRu ? "\n\nАвтоматически активируется в бою.\nЛКМ: заменить на другое\nПКМ: удалить умение" : "\n\nAuto-activates in combat.\nLMB: replace with another\nRMB: remove ability"),
                         snap.Accent,
                         rt));
                     AddEventTrigger(trig, EventTriggerType.PointerExit, HideTooltip);
@@ -1039,6 +1060,25 @@ public void Bind(SpaceCombatSceneController controller)
                 spellCtrl.UpgradeSpell(id);
                 return;
             }
+        }
+    }
+
+    private static string GetCombatSpellDescription(CombatSpellAndVfxController.SpellId id, bool isRu)
+    {
+        switch (id)
+        {
+            case CombatSpellAndVfxController.SpellId.ChainLightning:
+                return isRu ? "Бьёт дугой молнии, перескакивающей между ближайшими врагами." : "Fires an arc of lightning chaining between nearby enemies.";
+            case CombatSpellAndVfxController.SpellId.PlasmaNova:
+                return isRu ? "Выпускает вокруг корабля волну плазмы, наносящую урон всем врагам в радиусе." : "Releases an expanding plasma ring damaging all nearby enemies.";
+            case CombatSpellAndVfxController.SpellId.OrbitBlades:
+                return isRu ? "Запускает защитные орбитальные дроны-спутники, поражающие врагов при контакте." : "Deploys orbiting defense satellites that strike enemies on contact.";
+            case CombatSpellAndVfxController.SpellId.MeteorStrike:
+                return isRu ? "Вызывает удар тяжёлых осколков по скоплению врагов с уроном по области." : "Calls down heavy shard impacts dealing area damage to enemy clusters.";
+            case CombatSpellAndVfxController.SpellId.ArcaneBarrage:
+                return isRu ? "Выпускает залп самонаводящихся энерго-снарядов по целям вокруг." : "Launches a volley of homing energy bolts at surrounding targets.";
+            default:
+                return isRu ? "Боевая система корабля." : "Ship combat system.";
         }
     }
 

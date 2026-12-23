@@ -637,7 +637,7 @@ MonoBehaviour:
   idleSpinEnabled: 1
   idleSpinSpeed: 3
   crewRescueDuration: 30
-  defenseZoneRadius: 48
+  defenseZoneRadius: 18
 --- !u!114 &8233529163953605604
 MonoBehaviour:
   m_ObjectHideFlags: 0
