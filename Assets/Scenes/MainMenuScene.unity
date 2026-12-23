@@ -136,6 +136,10 @@ PrefabInstance:
       value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 269941365428191485, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 269941365428191485, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4294964710
       objectReference: {fileID: 0}
@@ -183,6 +187,18 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1476235688170170691, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1476235688170170691, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1554128569155482649, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 1554128569155482649, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4294964710
@@ -190,6 +206,10 @@ PrefabInstance:
     - target: {fileID: 1554128569155482649, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 2170290473652090572, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 2170290473652090572, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -221,6 +241,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2804457495448089420, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2804457495448089420, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2804457495448089420, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3122472205744649103, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
@@ -279,6 +307,18 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3549468490361545403, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3549468490361545403, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3764572153840613140, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 3764572153840613140, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4294964710
@@ -317,6 +357,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3806459411422585531, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3806459411422585531, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3806459411422585531, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3813842849831329042, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
@@ -351,6 +399,14 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3910211786405179042, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3910211786405179042, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4221717055773517503, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 3955724083
@@ -358,6 +414,10 @@ PrefabInstance:
     - target: {fileID: 4221717055773517503, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 4571731937764667593, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 4571731937764667593, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba
@@ -399,6 +459,14 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4912538565589670095, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4912538565589670095, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5546973622172172509, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4076517412
@@ -431,6 +499,14 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5665693586645174977, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5665693586645174977, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5782887949796104433, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_AnchorMax.x
       value: 0
@@ -453,6 +529,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5782887949796104433, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5782887949796104433, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5782887949796104433, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6091398743943991652, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
@@ -576,6 +660,10 @@ PrefabInstance:
       value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 7269201681509423686, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7269201681509423686, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4294964710
       objectReference: {fileID: 0}
@@ -618,6 +706,10 @@ PrefabInstance:
     - target: {fileID: 8612889579174244024, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 8684496268797250914, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
+      propertyPath: m_overflowMode
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 8684496268797250914, guid: 891e0943edc0f394086d7abbd510b0ea, type: 3}
       propertyPath: m_fontColor32.rgba

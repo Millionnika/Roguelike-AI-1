@@ -901,6 +901,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!1 &13195202
 GameObject:
   m_ObjectHideFlags: 0
@@ -4242,6 +4244,7 @@ MonoBehaviour:
   maxLogEntries: 80
   expandedHeight: 200
   collapsedHeight: 28
+  refreshThrottleSeconds: 0.05
 --- !u!114 &82261735
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4931,6 +4934,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!1 &96401627
 GameObject:
   m_ObjectHideFlags: 0
@@ -5320,7 +5325,13 @@ MonoBehaviour:
   scrollUnitsPerNotch: 40
   zoomSmoothing: 10
   followSmoothing: 6
+  combatTargetOffset: 2.2
+  combatTargetOffsetSmoothing: 5
+  cameraMovementSmoothing: 3.5
   velocityLookAhead: 0.15
+  explosionShakeAmplitude: 0.42
+  explosionShakeDuration: 0.24
+  explosionShakeFrequency: 28
 --- !u!114 &102512128
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8167,6 +8178,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &175673602
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9714,6 +9727,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &207092365
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15346,6 +15361,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &342585521
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16339,6 +16356,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &365739325
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16498,6 +16517,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &367834410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17330,6 +17351,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &406992379
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20326,6 +20349,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!1 &482329092
 GameObject:
   m_ObjectHideFlags: 0
@@ -23063,6 +23088,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &535139888
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27606,6 +27633,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &628114500
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28852,6 +28881,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &658010332
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29562,6 +29593,7 @@ MonoBehaviour:
   raiderBasePrefab: {fileID: 7866805814394971343, guid: c860f8631dd85eb478eb47be0b51eb33, type: 3}
   minEnemyBasesPerSector: 1
   maxEnemyBasesPerSector: 3
+  maxActiveEnemiesPerSector: 16
   enemyBaseSpawnRadiusMin: 18
   enemyBaseSpawnRadiusMax: 34
   enemyBaseMinSeparation: 16
@@ -29572,8 +29604,19 @@ MonoBehaviour:
   enemyBaseSpawnCycleInterval: 8
   enemyBaseSpawnStartDelay: 2
   alliedRepairBasePrefab: {fileID: 3094615717209441759, guid: 665785481a9450649aaaab1d5aa13f6c, type: 3}
+  shipDockPrefab: {fileID: 0}
+  shipDockSpawnOffset: {x: 0, y: -11.5, z: 0}
+  alliedStationNames:
+  - "\u0410\u0442\u043B\u0430\u0441"
+  - "\u041C\u0430\u044F\u043A"
+  - "\u041E\u0440\u0438\u043E\u043D"
+  - "\u0421\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u041F\u0440\u0435\u0434\u0435\u043B"
+  - "\u0413\u0435\u043B\u0438\u043E\u0441"
   spawnAlliedRepairBase: 0
   alliedBaseSpawnRadius: 14
+  alliedBaseSpawnRadiusMax: 44
+  alliedBaseMinSeparation: 44
+  baseSpawnPositionAttempts: 96
   forceHomeSectorSafeZone: 0
   homePortalSpawnRadius: 18
   homePortalInteractDistance: 4.5
@@ -29592,11 +29635,16 @@ MonoBehaviour:
   shieldHitAlphaBoost: 0.55
   shieldHitTintStrength: 0.65
   shieldHitTint: {r: 0.72, g: 0.95, b: 1, a: 1}
+  alliedBaseInteractDistance: 8
+  alliedBaseButtonWorldOffset: 4.6
   postCombatCompletionDelay: 6
-  autoPilotEnabled: 0
-  autoPilotSectorAnalysisDelay: 1.4
-  autoPilotPostAnalysisHoldDelay: 1
-  autoPilotPostClearPickupSearchRadius: 120
+  autoPilotSettings:
+    sectorAnalysisDelay: 1.4
+    postAnalysisHoldDelay: 1
+    postClearPickupSearchRadius: 120
+  homeStationDistance: 6
+  homePortalDistance: 10
+  enableBossTestPortal: 1
 --- !u!114 &675292952
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29627,6 +29675,8 @@ MonoBehaviour:
   squareSprite: {fileID: 0}
   circleSprite: {fileID: 0}
   ringSprite: {fileID: 0}
+  scanPulseSprite: {fileID: 0}
+  scanPulseRadius: 0
 --- !u!114 &675292953
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29782,7 +29832,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PerkSelectionPresenter
   panelObject: {fileID: 566256644}
   titleText: {fileID: 1713160101}
-  hintText: {fileID: 691885100}
+  optionButtons:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  optionTexts:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
 --- !u!114 &675292962
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29888,6 +29947,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BackgroundController
   backgroundLayers: []
+  distantPlanetSprites: []
+  midgroundWreckSprites: []
+  foregroundAsteroidSprites: []
 --- !u!114 &675292969
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29916,6 +29978,7 @@ MonoBehaviour:
   enemyMarkerColor: {r: 1, g: 0.34, b: 0.34, a: 0.95}
   baseMarkerColor: {r: 1, g: 0.75, b: 0.32, a: 0.98}
   portalMarkerColor: {r: 0.48, g: 0.94, b: 1, a: 0.98}
+  alliedBaseMarkerColor: {r: 0.2, g: 1, b: 0.42, a: 0.98}
 --- !u!114 &675292970
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29952,6 +30015,8 @@ MonoBehaviour:
   targetFrameSourceSprite: {fileID: 0}
   targetFrameColor: {r: 0.45, g: 0.75, b: 1, a: 0.95}
   targetFramePadding: 0.35
+  targetFrameLargeObjectScale: 1
+  targetFrameLargeObjectStartSize: 3
   targetLineColor: {r: 0.9, g: 0.96, b: 1, a: 1}
   targetLineAlpha: 0.2
   targetLineWidth: 0.035
@@ -29968,11 +30033,7 @@ MonoBehaviour:
   attackAssistFontSize: 4
   showWeaponArcVisual: 1
   showPerWeaponArcVisual: 1
-  weaponArcSegments: 72
-  weaponArcLineWidth: 0.03
-  weaponArcColor: {r: 0.5, g: 0.95, b: 1, a: 0.19607843}
-  weaponArcAlpha: 0.064
-  weaponArcSortingOrder: 18
+  weaponArcRefreshInterval: 0.05
 --- !u!114 &675292972
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29985,6 +30046,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75e9c1e13931d5a44b5d36015f427654, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
+  droneWeaponCooldownMultiplier: 0.62
+  droneWeaponRangeHoldFactor: 0.97
+  droneStrafeAmplitude: 0.9
+  droneStrafeFrequency: 1.8
+  droneKamikazeChance: 0.35
+  eliteChance: 0.12
+  eliteDurabilityMultiplier: 1.6
+  eliteSizeMultiplier: 1.35
+  eliteDamageMultiplier: 1.25
+  eliteRewardMultiplier: 2
+  eliteSkillCooldown: 8
+  eliteSkillRange: 7
+  eliteSkillRadius: 2.4
+  eliteSkillDamageMultiplier: 1.1
+  eliteDronePrefab: {fileID: 0}
+  eliteE1Prefab: {fileID: 0}
   shieldHitMaterial: {fileID: 2100000, guid: dedec5b9f0e0de743a18f8f4cf3b5caa, type: 2}
   shieldImpactSprite: {fileID: 0}
 --- !u!114 &675292973
@@ -29999,7 +30076,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86a0663fcb34f1047bb55e467532ef97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimelineSpawnController
-  offscreenViewportMargin: 0.1
+  offscreenViewportMargin: 0.2
   timelinePhaseDuration: 30
   timelineDifficultyPerPhase: 0.14
 --- !u!114 &675292974
@@ -30113,6 +30190,17 @@ MonoBehaviour:
   mapPadding: 34
   showDebugCoordinates: 0
   showOnlyImportantLabels: 1
+  selectedNodeOutlineSprite: {fileID: 0}
+  selectedNodeOutlineColor: {r: 0.62, g: 1, b: 0.38, a: 1}
+  selectedNodeOutlineSize: 48
+  selectedNodeOutlineWidth: 3
+  reachableNodeOutlineSprite: {fileID: 0}
+  reachableNodeOutlineColor: {r: 0.78, g: 0.84, b: 0.92, a: 1}
+  reachableNodeHoverColor: {r: 0.62, g: 1, b: 0.48, a: 1}
+  reachableNodeOutlineSize: 44
+  finishNodeGlowSprite: {fileID: 0}
+  finishNodeGlowColor: {r: 1, g: 0.7, b: 0.1, a: 0.72}
+  finishNodeGlowSize: 70
   normalNodeColor: {r: 0.7, g: 0.78, b: 0.92, a: 1}
   currentNodeColor: {r: 1, g: 0.9, b: 0.22, a: 1}
   reachableNodeColor: {r: 0.26, g: 0.92, b: 0.42, a: 1}
@@ -32382,6 +32470,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &724443198
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33492,6 +33582,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &751434895
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -34009,6 +34101,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &759649642
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -34564,6 +34658,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &768489061
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -35462,6 +35558,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &806545139
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -36051,6 +36149,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &825941048
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39744,6 +39844,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &908226016
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40784,6 +40886,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &932834922
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44174,6 +44278,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1018501785
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -44934,6 +45040,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1029992112
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -45290,6 +45398,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1035189006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -52204,6 +52314,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!1 &1109651703
 GameObject:
   m_ObjectHideFlags: 0
@@ -53605,6 +53717,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1139812893
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -61582,6 +61696,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1212960640
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -64711,6 +64827,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1301118638
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -65799,6 +65917,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1321299031
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -66059,6 +66179,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!1 &1333984305
 GameObject:
   m_ObjectHideFlags: 0
@@ -66622,6 +66744,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1343301426
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -67936,6 +68060,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1365701165
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -69660,26 +69786,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShipShieldVisual
   shieldRenderer: {fileID: 1393178547}
+  shieldCollider: {fileID: 0}
   shieldMaterial: {fileID: 2100000, guid: dedec5b9f0e0de743a18f8f4cf3b5caa, type: 2}
-  impactSprite: {fileID: 1942262846362446627, guid: 4d8bf4247624e9f47b0baee3920bf946, type: 3}
   baseColor: {r: 0.61209506, g: 0.82064027, b: 0.990566, a: 0.13333334}
-  readBaseColorFromRenderer: 1
-  pulseAlpha: 0.12
-  pulseSpeed: 3.2
-  hitAlphaBoost: 0.96
-  hitTintStrength: 0.65
-  hitTint: {r: 0.72, g: 0.95, b: 1, a: 1}
-  shieldHitPulseDuration: 0.18
-  shieldHitPulseAlphaBoost: 0.45
-  shieldHitPulseColor: {r: 0.72, g: 0.95, b: 1, a: 1}
-  shieldHitPulseScaleBoost: 0.04
+  hitColor: {r: 0.72, g: 0.95, b: 1, a: 1}
+  rimPower: 3.35
+  idleAlpha: 0.42
+  centerAlpha: 0.02
+  hexScale: 6.2
   impactDuration: 0.24
-  impactStartScale: 0.08
-  impactEndScale: 0.52
-  impactAlpha: 1.2
+  breakDuration: 0.24
+  breakScaleBoost: 0.1
   impactDamageScale: 0.025
-  impactColor: {r: 0.78, g: 0.97, b: 1, a: 1}
-  impactSortingOrderOffset: 1
 --- !u!212 &1393178547
 SpriteRenderer:
   serializedVersion: 2
@@ -72823,6 +72941,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1467442822
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -76102,6 +76222,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1564066295
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -76458,6 +76580,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1565640503
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -77298,6 +77422,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1580113355
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -78443,6 +78569,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.18, b: 0.18, a: 1}
   pressedTint: {r: 0.74, g: 0.08, b: 0.08, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1600250363
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -78799,6 +78927,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1618163791
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -82299,6 +82429,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!1 &1696361348
 GameObject:
   m_ObjectHideFlags: 0
@@ -82498,6 +82630,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1701403446
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -88062,6 +88196,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1858571684
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -88592,6 +88728,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1885534838
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -95399,6 +95537,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &1944703093
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -99441,8 +99581,8 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1752433714}
   m_HandleRect: {fileID: 1752433713}
   m_Direction: 2
-  m_Value: 0.0061919033
-  m_Size: 0.1925
+  m_Value: 0.0061919964
+  m_Size: 0.19249997
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -100023,6 +100163,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &2090293494
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -100321,6 +100463,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &2095264461
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -102147,6 +102291,8 @@ MonoBehaviour:
   hoverTint: {r: 1, g: 0.26, b: 0.24, a: 1}
   pressedTint: {r: 0.72, g: 0.12, b: 0.12, a: 1}
   tintLerpSpeed: 18
+  highlightOutlineOnHover: 1
+  outlineHoverBoost: 0.45
 --- !u!114 &2124319215
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -192,7 +192,7 @@ public static class CompanionDroneService
         }
         extraDrones.Clear();
 
-        CompanionDrone[] allSceneDrones = Object.FindObjectsByType<CompanionDrone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        CompanionDrone[] allSceneDrones = Object.FindObjectsByType<CompanionDrone>(FindObjectsSortMode.None);
         for (int i = 0; i < allSceneDrones.Length; i++)
         {
             if (allSceneDrones[i] != null)

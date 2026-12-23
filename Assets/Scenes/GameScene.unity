@@ -37625,7 +37625,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86a0663fcb34f1047bb55e467532ef97, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimelineSpawnController
-  offscreenViewportMargin: 0.1
+  offscreenViewportMargin: 0.2
   timelinePhaseDuration: 30
   timelineDifficultyPerPhase: 0.14
 --- !u!114 &675292974
@@ -90121,25 +90121,16 @@ MonoBehaviour:
   shieldRenderer: {fileID: 1393178547}
   shieldCollider: {fileID: 0}
   shieldMaterial: {fileID: 2100000, guid: dedec5b9f0e0de743a18f8f4cf3b5caa, type: 2}
-  impactSprite: {fileID: 1942262846362446627, guid: 4d8bf4247624e9f47b0baee3920bf946, type: 3}
   baseColor: {r: 0.61209506, g: 0.82064027, b: 0.990566, a: 0.13333334}
-  readBaseColorFromRenderer: 1
-  pulseAlpha: 0.12
-  pulseSpeed: 3.2
-  hitAlphaBoost: 0.96
-  hitTintStrength: 0.65
-  hitTint: {r: 0.72, g: 0.95, b: 1, a: 1}
-  shieldHitPulseDuration: 0.18
-  shieldHitPulseAlphaBoost: 0.45
-  shieldHitPulseColor: {r: 0.72, g: 0.95, b: 1, a: 1}
-  shieldHitPulseScaleBoost: 0.04
+  hitColor: {r: 0.72, g: 0.95, b: 1, a: 1}
+  rimPower: 3.35
+  idleAlpha: 0.42
+  centerAlpha: 0.02
+  hexScale: 6.2
   impactDuration: 0.32
-  impactStartScale: 0.08
-  impactEndScale: 0.72
-  impactAlpha: 1.45
+  breakDuration: 0.24
+  breakScaleBoost: 0.1
   impactDamageScale: 0.025
-  impactColor: {r: 0.78, g: 0.97, b: 1, a: 1}
-  impactSortingOrderOffset: 1
 --- !u!212 &1393178547
 SpriteRenderer:
   serializedVersion: 2
@@ -129559,7 +129550,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1752433714}
   m_HandleRect: {fileID: 1752433713}
   m_Direction: 2
-  m_Value: 0.0061912537
+  m_Value: 0.006195704
   m_Size: 0.925
   m_NumberOfSteps: 0
   m_OnValueChanged:
