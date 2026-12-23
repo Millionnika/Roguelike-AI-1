@@ -57,10 +57,13 @@ public sealed class BossAbilityController : MonoBehaviour
                 if (cooldown <= 0f)
                 {
                     missileTarget = context.Player.Transform.position;
-                    CreateCircleWarning(missileTarget, 4.5f);
+                    // Skip the initial volley warning circle: each rocket carries its own filling impact telegraph
+                    LaunchRocket(context, enemy, missileTarget + new Vector2(-1.6f, 0f));
+                    LaunchRocket(context, enemy, missileTarget);
+                    LaunchRocket(context, enemy, missileTarget + new Vector2(1.6f, 0f));
                     phaseTimer = 0f;
-                    phase = AbilityPhase.MissileWarning;
-                    context.LogMessage?.Invoke("Тиран заряжает ракетный залп — покиньте отмеченные зоны", "warning");
+                    phase = AbilityPhase.MissileFlight;
+                    context.LogMessage?.Invoke("Тиран выпустил ракетный залп — покиньте отмеченные зоны", "warning");
                 }
                 return false;
 
@@ -213,7 +216,7 @@ public sealed class BossAbilityController : MonoBehaviour
         MeshRenderer mr = warningFillObject.AddComponent<MeshRenderer>();
         warningFillMaterial = new Material(GetMaterial()) { color = new Color(1f, 0.14f, 0.06f, 0.48f) };
         mr.sharedMaterial = warningFillMaterial;
-        mr.sortingOrder = 16;
+        mr.sortingOrder = 2;
     }
 
     private void CreateWarningObject(string objectName, Vector2 position, Color color)
@@ -227,7 +230,7 @@ public sealed class BossAbilityController : MonoBehaviour
         MeshRenderer fill = warningObject.AddComponent<MeshRenderer>();
         warningMaterial = new Material(GetMaterial()) { color = color };
         fill.sharedMaterial = warningMaterial;
-        fill.sortingOrder = 15;
+        fill.sortingOrder = 1;
         warningOutline = warningObject.AddComponent<LineRenderer>();
         warningOutline.useWorldSpace = false;
         warningOutline.loop = false;
@@ -236,7 +239,7 @@ public sealed class BossAbilityController : MonoBehaviour
         warningOutline.sharedMaterial = GetMaterial();
         warningOutline.startColor = new Color(1f, 0.65f, 0.28f, 0.9f);
         warningOutline.endColor = new Color(1f, 0.2f, 0.1f, 0.85f);
-        warningOutline.sortingOrder = 16;
+        warningOutline.sortingOrder = 3;
     }
 
     private void PulseWarning(float elapsed, float duration)
@@ -361,7 +364,7 @@ internal sealed class BossSlowRocket : MonoBehaviour
     private Mesh outerMesh;
     private Mesh innerMesh;
     private Material outerMat;
-    private const float Speed = 4.2f;
+    private const float Speed = 6.4f;
     private const float BlastRadius = 3.1f;
 
     public void Initialize(Vector2 targetPosition, ShipDamageReceiver targetReceiver, GameObject sourceObject, float hitDamage)
@@ -390,7 +393,7 @@ internal sealed class BossSlowRocket : MonoBehaviour
         outerMf.sharedMesh = outerMesh;
         MeshRenderer outerMr = impactWarningRoot.AddComponent<MeshRenderer>();
         outerMr.sharedMaterial = outerMat;
-        outerMr.sortingOrder = 14;
+        outerMr.sortingOrder = 1;
 
         LineRenderer outline = impactWarningRoot.AddComponent<LineRenderer>();
         outline.useWorldSpace = false;
@@ -406,7 +409,7 @@ internal sealed class BossSlowRocket : MonoBehaviour
         outline.sharedMaterial = outerMat;
         outline.startColor = new Color(1f, 0.35f, 0.15f, 0.9f);
         outline.endColor = new Color(1f, 0.15f, 0.08f, 0.9f);
-        outline.sortingOrder = 16;
+        outline.sortingOrder = 3;
 
         GameObject fillGo = new GameObject("FillDisc");
         fillGo.transform.SetParent(impactWarningRoot.transform, false);
@@ -416,7 +419,7 @@ internal sealed class BossSlowRocket : MonoBehaviour
         fillMf.sharedMesh = innerMesh;
         MeshRenderer fillMr = fillGo.AddComponent<MeshRenderer>();
         fillMr.sharedMaterial = impactFillMaterial;
-        fillMr.sortingOrder = 15;
+        fillMr.sortingOrder = 2;
     }
 
     private static Mesh BuildDiscMesh(float radius, int segments)

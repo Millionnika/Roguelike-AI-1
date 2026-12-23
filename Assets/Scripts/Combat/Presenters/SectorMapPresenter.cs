@@ -154,6 +154,20 @@ public sealed class SectorMapPresenter : MonoBehaviour
         public float PhaseOffset;
     }
 
+    private sealed class AnimatedHopDash
+    {
+        public RectTransform Rect;
+        public Image Img;
+        public Vector2 Start;
+        public Vector2 Dir;
+        public float UsableDist;
+        public float BaseOffset;
+        public float DashLen;
+        public float Speed;
+        public float BaseAlpha;
+    }
+
+    private readonly List<AnimatedHopDash> animatedHopDashes = new List<AnimatedHopDash>();
     private readonly List<ReachableNodeAnimVisual> reachableAnimVisuals = new List<ReachableNodeAnimVisual>();
     private RectTransform currentPlayerArrowRect;
     private static Sprite runtimeTargetTicksSprite;
@@ -468,6 +482,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
             float cursor = 0f;
             int segIndex = 0;
+            float speed = Mathf.Lerp(26f, 68f, Mathf.Clamp01(usableDist / 320f));
             while (cursor < usableDist)
             {
                 float seg = Mathf.Min(dashLen, usableDist - cursor);
@@ -485,6 +500,19 @@ public sealed class SectorMapPresenter : MonoBehaviour
                 rect.sizeDelta = new Vector2(seg, guideWidth);
                 rect.anchoredPosition = mid;
                 rect.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
+
+                animatedHopDashes.Add(new AnimatedHopDash
+                {
+                    Rect = rect,
+                    Img = dash,
+                    Start = p0,
+                    Dir = dir,
+                    UsableDist = usableDist,
+                    BaseOffset = cursor,
+                    DashLen = dashLen,
+                    Speed = speed,
+                    BaseAlpha = guideColor.a
+                });
 
                 cursor += dashLen + dashGap;
             }
@@ -985,6 +1013,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
         ResetNodeHoverVisual();
         ClearHoverPreview();
         reachableAnimVisuals.Clear();
+        animatedHopDashes.Clear();
         currentPlayerArrowRect = null;
         for (int i = runtimeObjects.Count - 1; i >= 0; i--)
         {
@@ -1419,6 +1448,23 @@ public sealed class SectorMapPresenter : MonoBehaviour
         }
 
         float t = Time.unscaledTime;
+        for (int i = 0; i < animatedHopDashes.Count; i++)
+        {
+            AnimatedHopDash d = animatedHopDashes[i];
+            if (d == null || d.Rect == null || d.UsableDist <= 2f) continue;
+            float pos = Mathf.Repeat(d.BaseOffset + t * d.Speed, d.UsableDist);
+            float endPos = Mathf.Min(d.UsableDist, pos + d.DashLen);
+            float visibleLen = Mathf.Max(0f, endPos - pos);
+            d.Rect.anchoredPosition = d.Start + d.Dir * (pos + visibleLen * 0.5f);
+            d.Rect.sizeDelta = new Vector2(visibleLen, d.Rect.sizeDelta.y);
+            if (d.Img != null)
+            {
+                float edgeFade = Mathf.Clamp01(Mathf.Min(pos / 18f, (d.UsableDist - pos) / 18f));
+                Color c = d.Img.color;
+                c.a = d.BaseAlpha * Mathf.Lerp(0.35f, 1.35f, edgeFade);
+                d.Img.color = c;
+            }
+        }
         for (int i = 0; i < reachableAnimVisuals.Count; i++)
         {
             ReachableNodeAnimVisual v = reachableAnimVisuals[i];

@@ -24,7 +24,7 @@ public static class ShipSkillLoadoutService
             return ShipAbilityType.RepairAura;
         }
 
-        string key = PrefPrefix + ship.name;
+        string key = PrefPrefix + NormalizeShipKey(ship);
         if (PlayerPrefs.HasKey(key))
         {
             int raw = PlayerPrefs.GetInt(key, (int)ship.shipAbility);
@@ -44,9 +44,16 @@ public static class ShipSkillLoadoutService
             return;
         }
 
-        string key = PrefPrefix + ship.name;
+        string key = PrefPrefix + NormalizeShipKey(ship);
         PlayerPrefs.SetInt(key, (int)ability);
         PlayerPrefs.Save();
+    }
+
+    private static string NormalizeShipKey(ShipDataSO ship)
+    {
+        if (ship == null || string.IsNullOrWhiteSpace(ship.name)) return "default";
+        string n = ship.name.Replace("(Clone)", string.Empty).Trim();
+        return string.IsNullOrEmpty(n) ? "default" : n;
     }
 
     public static bool IsSelectableSkill(ShipAbilityType ability)

@@ -1194,6 +1194,9 @@ private void BeginCurrentEncounterObjective()
         }
 
         bool hasWeapon = false;
+        int weaponCount = 0;
+        float totalRange = 0f;
+        float minRange = float.MaxValue;
         for (int i = 0; i < state.InstalledWeapons.Count; i++)
         {
             WeaponDataSO weapon = state.InstalledWeapons[i];
@@ -1204,7 +1207,9 @@ private void BeginCurrentEncounterObjective()
 
             float baseRange = weapon.maxRange > 0f ? weapon.maxRange : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
             float range = baseRange + Mathf.Max(0f, player != null ? player.BonusWeaponRange : 0f);
-            maxRange = Mathf.Max(maxRange, range);
+            totalRange += range;
+            minRange = Mathf.Min(minRange, range);
+            weaponCount++;
             maxFiringAngle = Mathf.Max(maxFiringAngle, Mathf.Clamp(weapon.firingAngle, 0f, 360f));
             hasWeapon = true;
         }
@@ -1213,6 +1218,10 @@ private void BeginCurrentEncounterObjective()
         {
             return false;
         }
+
+        // Use average weapon range blended toward shortest weapon so all turrets stay in range
+        float avgRange = totalRange / Mathf.Max(1, weaponCount);
+        maxRange = Mathf.Lerp(minRange, avgRange, 0.45f);
 
         maxRange = Mathf.Max(0.1f, maxRange);
         maxFiringAngle = Mathf.Clamp(maxFiringAngle, 1f, 360f);

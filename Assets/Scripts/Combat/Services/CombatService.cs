@@ -1265,7 +1265,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         SpriteRenderer renderer = projectileObject.GetComponent<SpriteRenderer>();
         if (renderer != null)
         {
-            renderer.sortingOrder = 6;
+            renderer.sortingOrder = 14;
         }
 
         if (weapon.Data.projectileTrailPrefab == null)
@@ -1343,7 +1343,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         trail.autodestruct = false;
         trail.enabled = true;
         trail.emitting = true;
-        trail.sortingOrder = 5;
+        trail.sortingOrder = 13;
         trail.material = GetProjectileTrailMaterial();
         Color start = ownerFaction == CombatFaction.Player
             ? new Color(0.35f, 0.9f, 1f, 0.95f)
@@ -1371,7 +1371,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
             trail.sharedMaterial == GetProjectileTrailMaterial() ||
             (Mathf.Approximately(trail.time, 0.28f) &&
              Mathf.Approximately(trail.widthMultiplier, 0.08f) &&
-             trail.sortingOrder == 5);
+             trail.sortingOrder == 13);
         if (!looksLikeGeneratedFallback)
         {
             return;

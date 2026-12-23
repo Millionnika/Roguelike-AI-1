@@ -426,6 +426,13 @@ public partial class SpaceCombatSceneController
 
     private void SpawnAlliedEscortShipsIfNeeded()
     {
+        // Disabled auto-spawning 3 cloned player drones in allied sectors so actual flying drone
+        // count always matches the player's hangar slot count (e.g. Aegis = 1).
+        return;
+    }
+
+    private void SpawnAlliedEscortShipsIfNeeded_Legacy()
+    {
         EncounterSO enc = encounterFlowController != null && encounterFlowController.RunManager != null
             ? encounterFlowController.RunManager.CurrentEncounter
             : null;
@@ -453,8 +460,6 @@ public partial class SpaceCombatSceneController
             GameObject go = Instantiate(escortPrefab, pos, Quaternion.identity, parent);
             go.name = "Союзный Корвет #" + (i + 1);
             go.transform.localScale *= 1.38f;
-            SpriteRenderer escortSr = go.GetComponentInChildren<SpriteRenderer>(true);
-            if (escortSr != null) escortSr.color = new Color(0.52f, 1f, 0.76f, 1f);
             CompanionDrone escort = go.GetComponent<CompanionDrone>();
             if (escort == null) escort = go.AddComponent<CompanionDrone>();
             escort.SetOrbitSlot(i, 3);
