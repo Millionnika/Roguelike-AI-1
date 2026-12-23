@@ -242,6 +242,23 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
             return;
         }
 
+        // Respect weapon OFF toggle: if all weapons are manually disabled, cease automatic lightning/nova damage too
+        bool anyWeaponEnabled = true;
+        var moduleCtrl = sceneController != null ? sceneController.PlayerModuleControllerRuntime : null;
+        if (moduleCtrl != null && moduleCtrl.Modules != null)
+        {
+            anyWeaponEnabled = false;
+            var mods = moduleCtrl.Modules;
+            for (int w = 0; w < mods.Count; w++)
+            {
+                if (mods[w] != null && mods[w].Type == ModuleType.Weapon && mods[w].Active) { anyWeaponEnabled = true; break; }
+            }
+        }
+        if (!anyWeaponEnabled)
+        {
+            return;
+        }
+
         bool lightningActive = spellRanks[(int)SpellId.ChainLightning] > 0 || HasChainLightningWeapon();
         int lightningRank = Mathf.Max(1, spellRanks[(int)SpellId.ChainLightning]);
         if (lightningActive)

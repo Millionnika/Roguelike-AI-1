@@ -1,1 +1,1 @@
-v0.6.255-rescue-zone-18-and-skill-tooltips
+v0.6.256-idle-off-vfx-emp-stasis-tp3x-boss4x

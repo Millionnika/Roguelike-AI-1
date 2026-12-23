@@ -160,9 +160,9 @@ public partial class SpaceCombatSceneController
         }
 
         backward.Normalize();
-        float desiredDistance = targetRadius +
+        float desiredDistance = (targetRadius +
             Mathf.Max(2f, weaponRange * Mathf.Clamp(shipData.shipAbilityRangeFactor, 0.5f, 1.1f)) +
-            Mathf.Max(0f, shipData.shipAbilitySafetyOffset);
+            Mathf.Max(0f, shipData.shipAbilitySafetyOffset)) * 3f;
         Vector2 destination = targetPosition + backward * desiredDistance;
 
         Vector3 originPosition = activePlayer.Transform.position;
@@ -347,6 +347,7 @@ public partial class SpaceCombatSceneController
         }
 
         SpawnSkillPulse(center, radius, new Color(0.24f, 0.88f, 1f, 0.88f), 0.52f, activePlayer.Transform);
+        SpawnExpandingRingVfx(center, radius, new Color(0.18f, 0.92f, 1f, 0.95f), 0.55f, 0.24f);
         GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(center, new Color(0.28f, 0.92f, 1f, 0.9f), 1.35f, 12);
         combatCameraController?.AddExplosionShake(Vector2.up, 0.45f);
         activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.14f);
@@ -407,6 +408,7 @@ public partial class SpaceCombatSceneController
         }
 
         SpawnSkillPulse(center, radius, new Color(0.55f, 0.42f, 1f, 0.85f), 0.72f, null);
+        SpawnStasisFieldZoneVfx(center, radius, new Color(0.58f, 0.36f, 1f, 0.75f), slowDuration);
         GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(center, new Color(0.58f, 0.46f, 1f, 0.85f), 1.2f, 10);
         LogMessage($"Стазис-поле: замедлено целей {affectedCount}", "info");
         return true;
@@ -542,5 +544,116 @@ public partial class SpaceCombatSceneController
         float t = Mathf.Clamp01(Vector2.Dot(point - a, ab) / lenSqr);
         Vector2 proj = a + ab * t;
         return Vector2.Distance(point, proj);
+    }
+
+    private static void SpawnExpandingRingVfx(Vector3 center, float maxRadius, Color color, float duration, float lineWidth)
+    {
+        GameObject go = new GameObject("EmpShockwaveRing");
+        go.transform.position = new Vector3(center.x, center.y, 0.05f);
+        RingPulseVfx2D fx = go.AddComponent<RingPulseVfx2D>();
+        fx.Init(maxRadius, color, duration, lineWidth, false);
+    }
+
+    private static void SpawnStasisFieldZoneVfx(Vector3 center, float radius, Color color, float duration)
+    {
+        GameObject go = new GameObject("StasisFieldZoneVfx");
+        go.transform.position = new Vector3(center.x, center.y, 0.08f);
+        RingPulseVfx2D fx = go.AddComponent<RingPulseVfx2D>();
+        fx.Init(radius, color, duration, 0.16f, true);
+    }
+}
+
+internal sealed class RingPulseVfx2D : MonoBehaviour
+{
+    private LineRenderer lr;
+    private MeshRenderer fillMr;
+    private Material mat;
+    private Material fillMat;
+    private Mesh fillMesh;
+    private Color baseColor;
+    private float targetRadius;
+    private float duration;
+    private float elapsed;
+    private bool sustainZone;
+
+    private const int Segments = 48;
+
+    public void Init(float radius, Color color, float dur, float width, bool sustain)
+    {
+        targetRadius = Mathf.Max(0.5f, radius);
+        baseColor = color;
+        duration = Mathf.Max(0.15f, dur);
+        sustainZone = sustain;
+
+        Shader shader = Shader.Find("Sprites/Default");
+        mat = new Material(shader) { color = color };
+        lr = gameObject.AddComponent<LineRenderer>();
+        lr.useWorldSpace = false;
+        lr.loop = true;
+        lr.positionCount = Segments;
+        lr.startWidth = width;
+        lr.endWidth = width;
+        lr.sharedMaterial = mat;
+        lr.sortingOrder = 17;
+        for (int i = 0; i < Segments; i++)
+        {
+            float a = i * Mathf.PI * 2f / Segments;
+            lr.SetPosition(i, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f));
+        }
+
+        fillMesh = new Mesh();
+        Vector3[] verts = new Vector3[Segments + 1];
+        int[] tris = new int[Segments * 3];
+        verts[0] = Vector3.zero;
+        for (int i = 0; i < Segments; i++)
+        {
+            float a = i * Mathf.PI * 2f / Segments;
+            verts[i + 1] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+            tris[i * 3] = 0;
+            tris[i * 3 + 1] = i + 1;
+            tris[i * 3 + 2] = (i + 1) % Segments + 1;
+        }
+        fillMesh.vertices = verts;
+        fillMesh.triangles = tris;
+        fillMesh.RecalculateBounds();
+        GameObject fillGo = new GameObject("Fill");
+        fillGo.transform.SetParent(transform, false);
+        fillGo.AddComponent<MeshFilter>().sharedMesh = fillMesh;
+        fillMat = new Material(shader) { color = new Color(color.r, color.g, color.b, sustain ? 0.22f : 0.14f) };
+        fillMr = fillGo.AddComponent<MeshRenderer>();
+        fillMr.sharedMaterial = fillMat;
+        fillMr.sortingOrder = 3;
+
+        transform.localScale = Vector3.one * (sustain ? targetRadius : 0.5f);
+    }
+
+    private void Update()
+    {
+        elapsed += Time.deltaTime;
+        float t = Mathf.Clamp01(elapsed / duration);
+        if (sustainZone)
+        {
+            float pulse = 1f + 0.03f * Mathf.Sin(elapsed * 5f);
+            transform.localScale = Vector3.one * (targetRadius * pulse);
+            float fade = t > 0.78f ? Mathf.InverseLerp(1f, 0.78f, t) : 1f;
+            if (lr != null) { Color c = baseColor; c.a *= fade; lr.startColor = c; lr.endColor = c; }
+            if (fillMat != null) fillMat.color = new Color(baseColor.r, baseColor.g, baseColor.b, 0.22f * fade * (0.82f + 0.18f * Mathf.Sin(elapsed * 6f)));
+        }
+        else
+        {
+            float ease = 1f - Mathf.Pow(1f - t, 3f);
+            transform.localScale = Vector3.one * Mathf.Lerp(0.5f, targetRadius, ease);
+            float fade = 1f - t;
+            if (lr != null) { Color c = baseColor; c.a = fade; lr.startColor = c; lr.endColor = c; }
+            if (fillMat != null) fillMat.color = new Color(baseColor.r, baseColor.g, baseColor.b, 0.16f * fade);
+        }
+
+        if (t >= 1f)
+        {
+            if (mat != null) Destroy(mat);
+            if (fillMat != null) Destroy(fillMat);
+            if (fillMesh != null) Destroy(fillMesh);
+            Destroy(gameObject);
+        }
     }
 }

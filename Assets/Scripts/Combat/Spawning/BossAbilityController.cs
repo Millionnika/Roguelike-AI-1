@@ -114,7 +114,7 @@ public sealed class BossAbilityController : MonoBehaviour
                 Vector2 playerPosition = context.Player.Transform.position;
                 if (!ramHitApplied && DistanceToSegment(playerPosition, previousBossPosition, nextPosition) <= 3.1f)
                 {
-                    ApplyDamage(context.Player.DamageReceiver, enemy, playerPosition, ramDirection, 950f);
+                    ApplyDamage(context.Player.DamageReceiver, enemy, playerPosition, ramDirection, 3800f);
                     context.CameraShake?.Invoke(ramDirection, 1.2f);
                     ramHitApplied = true;
                 }
@@ -158,7 +158,7 @@ public sealed class BossAbilityController : MonoBehaviour
         trail.material = GetMaterial();
         trail.sortingOrder = 17;
         BossSlowRocket projectile = rocket.AddComponent<BossSlowRocket>();
-        projectile.Initialize(target, context.Player.DamageReceiver, enemy.Transform.gameObject, 460f);
+        projectile.Initialize(target, context.Player.DamageReceiver, enemy.Transform.gameObject, 1840f);
     }
 
     private void CreateCircleWarning(Vector2 center, float radius)
