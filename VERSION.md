@@ -1,1 +1,1 @@
-v0.6.256-idle-off-vfx-emp-stasis-tp3x-boss4x
+v0.6.260-aegis-normal-map-restore

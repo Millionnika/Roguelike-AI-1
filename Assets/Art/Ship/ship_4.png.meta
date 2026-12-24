@@ -361,11 +361,11 @@ TextureImporter:
         serializedVersion: 2
         x: 527
         y: 876
-        width: 483
-        height: 145
+        width: 333
+        height: 118
       alignment: 9
-      pivot: {x: 0.362843, y: 0.4195301}
-      border: {x: 0, y: 0, z: 148, w: 26}
+      pivot: {x: 0.49849978, y: 0.50885683}
+      border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
@@ -381,12 +381,12 @@ TextureImporter:
       name: ship_4_7
       rect:
         serializedVersion: 2
-        x: 0
-        y: 869
-        width: 350
-        height: 126
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+        x: 13
+        y: 878
+        width: 337
+        height: 113
+      alignment: 9
+      pivot: {x: 0.49354663, y: 0.5059756}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -403,12 +403,12 @@ TextureImporter:
       name: ship_4_14
       rect:
         serializedVersion: 2
-        x: 0
+        x: 14
         y: 729
-        width: 350
-        height: 117
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+        width: 336
+        height: 112
+      alignment: 9
+      pivot: {x: 0.49682516, y: 0.50476235}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -448,12 +448,12 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 528
-        y: 517
+        y: 520
         width: 424
-        height: 196
+        height: 167
       alignment: 9
-      pivot: {x: 0.5023887, y: 0.4431613}
-      border: {x: 0, y: 0, z: 0, w: 24}
+      pivot: {x: 0.50594026, y: 0.5014751}
+      border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
@@ -469,10 +469,10 @@ TextureImporter:
       name: ship_4_28
       rect:
         serializedVersion: 2
-        x: 1
-        y: 492
-        width: 452
-        height: 196
+        x: 15
+        y: 519
+        width: 438
+        height: 168
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -491,9 +491,9 @@ TextureImporter:
       name: ship_4_60
       rect:
         serializedVersion: 2
-        x: 0
+        x: 14
         y: 276
-        width: 503
+        width: 489
         height: 205
       alignment: 9
       pivot: {x: 0.49816176, y: 0.56177574}
@@ -518,7 +518,7 @@ TextureImporter:
         width: 492
         height: 204
       alignment: 9
-      pivot: {x: 0.4981207, y: 0.5657613}
+      pivot: {x: 0.49970165, y: 0.50475806}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -535,9 +535,9 @@ TextureImporter:
       name: ship_4_79
       rect:
         serializedVersion: 2
-        x: 0
+        x: 13
         y: 22
-        width: 509
+        width: 496
         height: 205
       alignment: 0
       pivot: {x: 0.5, y: 0.5}

@@ -1,3 +1,50 @@
+## Восстановление Sprite-Lit-Default после правки в инспекторе + нормал-материал Aegis
+- Версия: v0.6.260-aegis-normal-map-restore
+- Что сделано:
+  - **Инцидент:** в инспекторе общий пакетный материал `Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat` был изменён (шейдер на `2D/RenderAs2D-Flattening` + `_NormalMap = Gemini_..._n`) — все спрайты проекта на этом материале пропали. Материал восстановлен через `git checkout` (проверено: `shader=Sprite-Lit-Default`, `_NormalMap=NULL`).
+  - **Aegis по правильному пути:** создан отдельный `Assets/Materials/AegisVolumetricNormalMat.mat` (`SpaceFrontier/VolumetricSprite2D`, `_BumpMap = 1 ships_n`, `_UseBumpMap = 1`); `Assets/Prefabs/Ships/Light/Aegis_Prefab.prefab`: Body переключён с общего `Sprite-Lit-Default` на новый материал. Проверено: слоты `1 ships_11` и `1 ships_n_11` совпадают (rect 351,258,318×174).
+  - Бекап: `_CodexBackups/20261224-valkyrie-normal-map/Aegis_Prefab.prefab.before-aegis-fix`.
+- Проверка:
+  - `unity command script eval`: `aegisBody=AegisVolumetricNormalMat bump=1 ships_n | defaultShader=Sprite-Lit-Default defaultNormal=NULL`.
+  - Спрайты в сцене должны быть видимы снова; визуальный осмотр — на стороне пользователя.
+
+## Инструмент Normal Map Tool + настоящая карта нормалей для Валькирии
+- Версия: v0.6.259-normal-map-tool
+- Что сделано:
+  - `Assets/Sprites/Ships/1 ships_n.png.meta`: атлас нормалей переведён в **`Normal Map`** (sRGB off). Проверено: слот `1 ships_n_14` (rect 384,11,289×154) **точно совпадает** со спрайтом `1 ships_14` (Валькирия) в оригинальном атласе `1 ships.png`, размеры обоих атласов одинаковы (1008×1040) — UV совпадают, рельеф ляжет ровно на корпус.
+  - `Assets/Materials/ValkyrieVolumetricNormalMat.mat`: `_BumpMap` переключён с временной карты Gemini на `1 ships_n`.
+  - Создан редакторский инструмент `Assets/Scripts/Editor/ShipNormalMapTool.cs` (**меню `Tools/Ship/Normal Map Tool`**): выбираешь префаб корабля + текстуру нормалей → кнопка **Apply** сама исправляет импорт текстуры (Normal Map/sRGB off), создаёт или обновляет материал `<Ship>VolumetricNormalMat` (шейдер `SpaceFrontier/VolumetricSprite2D`, пресет Ship), настраивает `_BumpMap`/`_UseBumpMap`/`_BumpStrength` и назначает материал рендереру корпуса (`Body`) внутри префаба. Есть кнопка **Check import** для быстрой диагностики.
+  - Бекап: `_CodexBackups/20261224-valkyrie-normal-map/`.
+- Проверка:
+  - `unity recompile`: `errors: 0`, `failed: false`.
+  - `unity command script eval`: `1 ships_n.png` → `texType=NormalMap sRGB=False`; `Valkyrie_Prefab/Body` → `ValkyrieVolumetricNormalMat`, bump=`1 ships_n 1008x1040`.
+  - Визуальный осмотр объёма Валькирии — на стороне пользователя.
+
+## Валькирия: объёмный корпус с картой нормалей по образцу Test_Nor
+- Версия: v0.6.258-valkyrie-normal-map
+- Что сделано:
+  - Создан материал `Assets/Materials/ValkyrieVolumetricNormalMat.mat` (шейдер `SpaceFrontier/VolumetricSprite2D`, пресет `Ship`, `_UseBumpMap = 1`) — отдельный от `ShipVolumetricNormalMat`, чтобы настройки рельефа Валькирии не влияли на Test_Nor.
+  - `Assets/Prefabs/Ships/Medium/Valkyrie_Prefab.prefab`: у рендерера `Body` материал заменён с `Sprite-Lit-Default` на `ValkyrieVolumetricNormalMat`.
+  - В `_BumpMap` временно указана карта `Gemini_Generated_Image_572b1bb5c35699f0_n` — собственной карты нормалей для спрайта Валькирии (`1 ships.png`) в проекте пока нет; при появленииdedicated `_n`-текстуры достаточно подставить её в `_BumpMap` материала.
+  - Рантайм-защита из v0.6.257 (`ShouldSkipRenderer` в `SpaceVolumetricMaterialUtility.cs`) не даёт `ApplyToHierarchy` затереть этот материал при спавне корабля.
+  - Бекап: `_CodexBackups/20261224-valkyrie-normal-map/`.
+- Проверка:
+  - `unity command script eval` (после `AssetDatabase.Refresh`): `Valkyrie_Prefab/Body` → `bodyMat=ValkyrieVolumetricNormalMat|shader=SpaceFrontier/VolumetricSprite2D|useBump=1|bump=Gemini_Generated_Image_572b1bb5c35699f0_n`.
+  - Компиляция не затронута (правил только ассеты), визуальный осмотр — на стороне пользователя.
+
+## Префаб Test_Nor с внешней картой нормалей для объёмного корпуса
+- Версия: v0.6.257-test-nor-normal-map
+- Что сделано:
+  - `Assets/Art/Ship/Gemini_Generated_Image_572b1bb5c35699f0_n.png.meta`: карта нормалей переведена из `Sprite` в **`Normal Map`** (`textureType: 1`), sRGB отключён (линейное пространство — иначе `UnpackNormal` декодирует нормали неверно), помечена как внешняя (`externalNormalMap: 1`).
+  - Создан материал-пример `Assets/Materials/ShipVolumetricNormalMat.mat` на шейдере `SpaceFrontier/VolumetricSprite2D` с параметрами пресета `Ship` из `SpaceVolumetricMaterialUtility` + `_BumpMap = Gemini_Generated_Image_572b1bb5c35699f0_n` и `_UseBumpMap = 1`. Шейдер уже поддерживал внешние нормали (`_UseBumpMap`/`_BumpMap`) — новый шейдер не потребовался.
+  - `Assets/Prefabs/Ships/Test_Nor.prefab`: у рендерера `Body` материал заменён с `Sprite-Lit-Default` на `ShipVolumetricNormalMat` (спрайт `Gemini_Generated_Image_572b1bb5c35699f0` уже был назначен).
+  - `Assets/Scripts/Visuals/SpaceVolumetricMaterialUtility.cs`: в `ShouldSkipRenderer` добавлено правило — материалы с явно включённым `_UseBumpMap > 0.5` **не перезаписываются** общим пресет-материалом при `ApplyToHierarchy`/`ApplyToRenderer` (иначе `PlayerShipController`/`EnemySpawner` в play mode теряли бы авторскую карту нормалей).
+  - Бекап затронутых файлов: `_CodexBackups/20261224-test-nor-normal-map/`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false` (58 warnings — все предсуществующие CS0618/CS0162, не связанные с правкой).
+  - `unity command script eval`: материал импортирован (`shader=SpaceFrontier/VolumetricSprite2D`, `useBump=1`, `bump=Gemini_Generated_Image_572b1bb5c35699f0_n`); текстура `texType=NormalMap, sRGB=False`; на `Test_Nor/Body` материал `ShipVolumetricNormalMat`.
+  - Play-mode визуальный осмотр объёма/рельефа по карте нормалей — на стороне пользователя (префаб-пример для ручной проверки).
+
 ## Отключение молний при выкл. оружии, VFX стазиса/ЭМИ, ×3 телепорт и ×4 урон босса
 - Версия: v0.6.256-idle-off-vfx-emp-stasis-tp3x-boss4x
 - Что сделано:

@@ -211,6 +211,14 @@ public static class SpaceVolumetricMaterialUtility
             return true;
         }
 
+        // Respect artist-authored materials that explicitly enable an external normal map
+        if (sr.sharedMaterial != null &&
+            sr.sharedMaterial.HasProperty("_UseBumpMap") &&
+            sr.sharedMaterial.GetFloat("_UseBumpMap") > 0.5f)
+        {
+            return true;
+        }
+
         string n = sr.gameObject.name;
         return n.IndexOf("Shield", StringComparison.OrdinalIgnoreCase) >= 0 ||
                n.IndexOf("Aura", StringComparison.OrdinalIgnoreCase) >= 0 ||
