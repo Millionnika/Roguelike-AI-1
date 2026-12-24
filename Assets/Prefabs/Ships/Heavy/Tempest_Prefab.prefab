@@ -149,8 +149,8 @@ Transform:
   m_GameObject: {fileID: 531366635940017507}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.4, y: -1.19, z: 0}
-  m_LocalScale: {x: 8, y: 4, z: 10}
+  m_LocalPosition: {x: -5.7, y: 0.71, z: 0}
+  m_LocalScale: {x: 12, y: 6, z: 10}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7156601846368506019}
@@ -202,7 +202,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 11
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 8305fa761c0fd4a0eb6c79f235bc907a, type: 3}
   m_Color: {r: 0.22, g: 0.94, b: 1, a: 1}
@@ -268,13 +268,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 700551767349707173}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7598082949933435374}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &7778138671131861211
 SpriteRenderer:
   serializedVersion: 2
@@ -324,7 +324,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 4428408081873876340, guid: 0f2e9e8e4883f1746aa561637daf587c, type: 3}
+  m_Sprite: {fileID: 7431127734967404243, guid: 4cfe3cec83a136549b98cfca346a7c39, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -371,8 +371,8 @@ PolygonCollider2D:
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 2.32, y: 1.62}
+    pivot: {x: 0.5397274, y: 0.49999997}
+    oldSize: {x: 2.35, y: 2.08}
     newSize: {x: 2.59, y: 1.13}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -380,43 +380,62 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: -0.13, y: -0.57}
-      - {x: 0.07, y: -0.39999998}
-      - {x: 0.39, y: -0.26}
-      - {x: 0.59, y: -0.25}
-      - {x: 0.62, y: -0.31}
-      - {x: 0.81, y: -0.26}
-      - {x: 1.0799999, y: -0.11}
-      - {x: 1.15, y: -0.049999997}
-      - {x: 1.15, y: 0.04}
-      - {x: 1.13, y: 0.099999994}
-      - {x: 0.83, y: 0.25}
-      - {x: 0.61, y: 0.32}
-      - {x: 0.56, y: 0.22}
-      - {x: 0.26999998, y: 0.31}
-      - {x: -0.049999997, y: 0.48999998}
-      - {x: -0.01, y: 0.68}
-      - {x: -0.06, y: 0.7}
-      - {x: -0.29, y: 0.71}
-      - {x: -0.39, y: 0.79999995}
-      - {x: -0.96, y: 0.79999995}
-      - {x: -0.91999996, y: 0.71}
-      - {x: -0.84, y: 0.61}
-      - {x: -0.71999997, y: 0.29999998}
-      - {x: -0.84999996, y: 0.32999998}
-      - {x: -1.12, y: 0.24}
-      - {x: -1.15, y: 0.17}
-      - {x: -1.15, y: -0.16}
-      - {x: -1.11, y: -0.21}
-      - {x: -1.04, y: -0.24}
-      - {x: -0.9, y: -0.29}
-      - {x: -0.72999996, y: -0.39}
-      - {x: -0.95, y: -0.77}
-      - {x: -0.90999997, y: -0.79999995}
-      - {x: -0.41, y: -0.79999995}
-      - {x: -0.049999997, y: -0.7}
-      - {x: -0.01, y: -0.65999997}
-      - {x: 0.02, y: -0.64}
+    - - {x: -0.098359376, y: -0.9199999}
+      - {x: -0.05149558, y: -0.79059124}
+      - {x: 0.05550014, y: -0.7925833}
+      - {x: 0.111640625, y: -0.8999999}
+      - {x: 0.23164062, y: -0.8999999}
+      - {x: 0.27164063, y: -0.8699999}
+      - {x: 0.31164062, y: -0.7499999}
+      - {x: 0.3916406, y: -0.9399999}
+      - {x: 0.5816406, y: -0.9499999}
+      - {x: 0.6816406, y: -0.9499999}
+      - {x: 0.7516406, y: -0.81999993}
+      - {x: 0.7716406, y: -0.7299999}
+      - {x: 0.7916406, y: -0.6099999}
+      - {x: 0.8916406, y: -0.6399999}
+      - {x: 0.9816406, y: -0.6699999}
+      - {x: 1.0516406, y: -0.6799999}
+      - {x: 1.0816406, y: -0.6499999}
+      - {x: 1.0816406, y: -0.3499999}
+      - {x: 1.0716406, y: -0.3199999}
+      - {x: 0.9016406, y: -0.11999992}
+      - {x: 0.7416406, y: 0.050000075}
+      - {x: 0.7716406, y: 0.24000007}
+      - {x: 0.8316406, y: 0.31000006}
+      - {x: 0.8316406, y: 0.52000004}
+      - {x: 0.75701076, y: 0.6024441}
+      - {x: 0.72334456, y: 0.8536661}
+      - {x: 0.5316406, y: 0.97}
+      - {x: 0.4216406, y: 0.99000007}
+      - {x: 0.33164063, y: 0.8600001}
+      - {x: 0.33164063, y: 0.50000006}
+      - {x: 0.25164062, y: 0.87000006}
+      - {x: 0.18164062, y: 0.95000005}
+      - {x: 0.10164062, y: 1.0300001}
+      - {x: -0.12835938, y: 1.0300001}
+      - {x: -0.26835936, y: 0.8500001}
+      - {x: -0.33835936, y: 0.49000007}
+      - {x: -0.33835936, y: 0.84000003}
+      - {x: -0.40835938, y: 0.99000007}
+      - {x: -0.6783594, y: 0.9200001}
+      - {x: -0.7583594, y: 0.77000004}
+      - {x: -0.7518248, y: 0.61748594}
+      - {x: -0.82835937, y: 0.5500001}
+      - {x: -0.8183594, y: 0.28000006}
+      - {x: -0.76835936, y: 0.24000007}
+      - {x: -0.7483594, y: 0.040000074}
+      - {x: -1.0783594, y: -0.29999992}
+      - {x: -1.0783594, y: -0.6599999}
+      - {x: -1.0583594, y: -0.68999994}
+      - {x: -0.83835936, y: -0.6499999}
+      - {x: -0.78835934, y: -0.7199999}
+      - {x: -0.6883594, y: -0.9299999}
+      - {x: -0.60835934, y: -0.9499999}
+      - {x: -0.44835937, y: -0.9499999}
+      - {x: -0.38835937, y: -0.8999999}
+      - {x: -0.30835935, y: -0.7499999}
+      - {x: -0.25835937, y: -0.9199999}
   m_UseDelaunayMesh: 1
 --- !u!1 &753494162763759263
 GameObject:
@@ -2018,8 +2037,8 @@ Transform:
   m_GameObject: {fileID: 7907740146075813974}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 5.7, y: -1.19, z: 0}
-  m_LocalScale: {x: 8, y: 4, z: 10}
+  m_LocalPosition: {x: 5.7, y: 0.71, z: 0}
+  m_LocalScale: {x: 12, y: 6, z: 10}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2764375926740747552}
@@ -2071,7 +2090,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 11
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 8305fa761c0fd4a0eb6c79f235bc907a, type: 3}
   m_Color: {r: 0.22, g: 0.94, b: 1, a: 1}
