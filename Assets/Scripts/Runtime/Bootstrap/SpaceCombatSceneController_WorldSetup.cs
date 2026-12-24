@@ -139,6 +139,18 @@ public partial class SpaceCombatSceneController
             gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
         }
 
+        // Emissive core + point light so the gate/portal actually emits light into the scene.
+        Color gateGlowColor = new Color(0.42f, 0.86f, 1f, 0.85f);
+        CombatGlowUtility.AddGlow(
+            gateTransform,
+            "PortalCoreGlow",
+            Vector3.zero,
+            gateGlowColor,
+            diameter: 6.2f,
+            sortingOrder: 2,
+            lightIntensity: 2.4f,
+            lightRange: 9f);
+
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);
         vortexGo.transform.localRotation = Quaternion.Euler(0f, 0f, -16f);

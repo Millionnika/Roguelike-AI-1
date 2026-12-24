@@ -82,6 +82,9 @@ public sealed class WarpStreakOverlay : MonoBehaviour
 
             tex.Apply();
             mat.mainTexture = tex;
+            // Additive blend so the streaks read as glowing light, not flat white dashes.
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
             psr.material = mat;
         }
 

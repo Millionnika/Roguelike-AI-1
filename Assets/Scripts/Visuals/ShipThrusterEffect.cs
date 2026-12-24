@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 public sealed class ShipThrusterEffect : MonoBehaviour
 {
@@ -57,6 +58,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
     private static readonly int ThrustPropId = Shader.PropertyToID("_Thrust");
     private static readonly int BendPropId = Shader.PropertyToID("_Bend");
     private readonly List<ParticleSystem> engineParticles = new List<ParticleSystem>(4);
+    private readonly List<Light2D> engineLights = new List<Light2D>(4);
     private readonly List<ParticleSystem> particleBuffer = new List<ParticleSystem>(8);
     private float intensity;
     private float currentEmissionRate;
@@ -253,6 +255,20 @@ public sealed class ShipThrusterEffect : MonoBehaviour
                 particleSystem.Play();
             }
         }
+
+        // Engine glow light scales with throttle so the exhaust casts light on the hull.
+        if (engineLights.Count > 0)
+        {
+            float lightIntensity = Mathf.Lerp(0.35f, 2.6f, Mathf.Clamp01(activeIntensity));
+            for (int i = 0; i < engineLights.Count; i++)
+            {
+                if (engineLights[i] != null)
+                {
+                    engineLights[i].intensity = lightIntensity;
+                    engineLights[i].color = engineColor;
+                }
+            }
+        }
     }
 
     private void CacheRenderers()
@@ -382,7 +398,34 @@ public sealed class ShipThrusterEffect : MonoBehaviour
             RegisterParticleSystem(anchors[i]);
         }
 
+        EnsureEngineLights(anchors);
+
         recreatePrefabInstances = false;
+    }
+
+    /// <summary>
+    /// Attach a point light to each engine anchor so the exhaust emits light onto the hull.
+    /// Intensity is driven by throttle in UpdateParticleThrusters.
+    /// </summary>
+    private void EnsureEngineLights(Transform[] anchors)
+    {
+        engineLights.Clear();
+        if (anchors == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            if (anchors[i] == null) continue;
+            Light2D existing = anchors[i].GetComponent<Light2D>();
+            Light2D light = existing != null ? existing : anchors[i].gameObject.AddComponent<Light2D>();
+            light.lightType = Light2D.LightType.Point;
+            light.color = engineColor;
+            light.intensity = 0f;
+            light.pointLightOuterRadius = 2.4f;
+            engineLights.Add(light);
+        }
     }
 
     private void RegisterParticleSystem(Transform anchor)

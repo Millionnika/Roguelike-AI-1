@@ -1,3 +1,17 @@
+## Карта нормалей для всех кораблей из атласа `1 ships.png`
+- Версия: v0.6.261-ships-normal-map-all
+- Что сделано:
+  - **Перенос нормали:** новая карта нормалей из Laigter (`E:\Загрузки\Laigter\тест\1 ships_n.png`) скопирована в `Assets/Sprites/Ships/1 ships_n.png`. Старая версия сохранена как `1 ships_n_v1.png` (по решению владельца). Примечание: MD5 новой и старой карты идентичны — это тот же файл; главная ценность изменения — распространение нормалей на все корабли, а не на только Valkyrie/Aegis.
+  - **Импорт текстуры:** `1 ships_n.png` → `TextureImporterType.NormalMap`, `sRGB off` (линейное пространство), `mipmap off`, `compression Uncompressed` (иначе артефакты на нормалях). Размеры 1008×1040 совпадают с diffuse-атласом `1 ships.png` — UV под-спрайтов совпадают, рельеф ляжет ровно на корпуса.
+  - **Общий материал:** создан `Assets/Materials/ShipsVolumetricNormalMat.mat` (шейдер `SpaceFrontier/VolumetricSprite2D`, пресет `Ship` из `SpaceVolumetricMaterialUtility`, `_BumpMap = 1 ships_n`, `_UseBumpMap = 1`). Rантайм-защита `ShouldSkipRenderer` (material с `_UseBumpMap > 0.5` не перезаписывается) не даёт `ApplyToHierarchy` затереть материал при спавне.
+  - **Назначение на корпуса:** материал назначен на рендерер `Body` у всех префабов, использующих атлас `1 ships.png`: **AeXia, Ghost** (Light), **Centurion** (Medium), **Archon, Titan** (Destroyer), **Leviathan** (Dreadnought), а также враги **E1, Elite_E1, AxeMini, Tonna**. Valkyrie и Aegis оставлены на своих отдельных материалах (`ValkyrieVolumetricNormalMat`/`AegisVolumetricNormalMat`, ссылаются на `1 ships_n_v1`).
+  - **Не затронуты:** Tempest, Boss, Test_Nor (используют другие спрайты, не `1 ships.png` — нормаль из этого атласа на них не ляжет); дроны Dron_L1/Elite_Dron_L1 (атлас `Ships drone.png`).
+  - Бекап затронутых префабов: `_CodexBackups/20261225-ships-normal-map/`.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `errors: 0`, `warnings: 0`, `failed: false`.
+  - `unity command script eval` (verify): все 10 префабов → `mat=ShipsVolumetricNormalMat useBump=1 bump=1 ships_n`.
+  - Визуальный осмотр объёма кораблей в play mode — на стороне пользователя.
+
 ## Восстановление Sprite-Lit-Default после правки в инспекторе + нормал-материал Aegis
 - Версия: v0.6.260-aegis-normal-map-restore
 - Что сделано:

@@ -1,6 +1,7 @@
 using System;
 using SpaceFrontier.Player;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 [DisallowMultipleComponent]
 public sealed class SectorWarpController : MonoBehaviour
@@ -28,6 +29,7 @@ public sealed class SectorWarpController : MonoBehaviour
     private Action onArrived;
     private GameObject runtimeWarpVfx;
     private ParticleSystem runtimeWarpStreaks;
+    private Light2D warpLight;
     private Vector3 warpStartPosition;
     private bool hasStartPosition;
 
@@ -55,8 +57,30 @@ public sealed class SectorWarpController : MonoBehaviour
         }
 
         SpawnWarpVfxIfNeeded();
+        SpawnWarpLight();
         RecallAllDrones(true);
         return true;
+    }
+
+    /// <summary>
+    /// A point light that follows the ship during the jump so the warp streaks
+    /// actually cast light onto the hull (volumetric sprites ignore global light).
+    /// </summary>
+    private void SpawnWarpLight()
+    {
+        if (warpLight != null || activePlayer == null || activePlayer.Transform == null)
+        {
+            return;
+        }
+
+        GameObject lightGo = new GameObject("WarpStreakLight");
+        lightGo.transform.SetParent(activePlayer.Transform, false);
+        lightGo.transform.localPosition = Vector3.zero;
+        warpLight = lightGo.AddComponent<Light2D>();
+        warpLight.lightType = Light2D.LightType.Point;
+        warpLight.color = new Color(0.6f, 0.88f, 1f, 1f);
+        warpLight.intensity = 2.6f;
+        warpLight.pointLightOuterRadius = 7f;
     }
 
     private void Update()
@@ -342,6 +366,12 @@ public sealed class SectorWarpController : MonoBehaviour
         {
             Destroy(runtimeWarpVfx);
             runtimeWarpVfx = null;
+        }
+
+        if (warpLight != null)
+        {
+            Destroy(warpLight.gameObject);
+            warpLight = null;
         }
 
         runtimeWarpStreaks = null;

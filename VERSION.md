@@ -1,1 +1,1 @@
-v0.6.260-aegis-normal-map-restore
+v0.6.261-ships-normal-map-all

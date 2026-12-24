@@ -236,6 +236,17 @@ public sealed class ShipDock : MonoBehaviour
             glowGo.transform.localScale = new Vector3(glowDiameter, glowDiameter, 1f);
             // Pulsing holographic center
             NavigationBeacon2D.Create(glowGo.transform, "HoloCorePulse", Vector3.zero, new Color(0.22f, 0.96f, 1f, 1f), 1.4f, 0f, 0.45f, 1.05f, -16);
+
+            // Emissive core + point light: the dock actually casts light onto nearby hulls.
+            CombatGlowUtility.AddGlow(
+                visualRoot,
+                "DockCoreLight",
+                Vector3.zero,
+                new Color(0.20f, 0.90f, 1f, 0.7f),
+                diameter: interactionRadius * 1.7f,
+                sortingOrder: -18,
+                lightIntensity: 2.0f,
+                lightRange: interactionRadius * 2.2f);
         }
 
         if (FindChild(visualRoot, "DockBeacon_NW") == null)

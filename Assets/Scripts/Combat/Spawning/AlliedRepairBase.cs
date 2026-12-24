@@ -73,7 +73,23 @@ public sealed class AlliedRepairBase : MonoBehaviour
         }
         EnsureStationShieldVisual();
         EnsureStationBeacons();
+        EnsureStationCoreGlow();
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Station);
+    }
+
+    private void EnsureStationCoreGlow()
+    {
+        if (transform.Find("StationCoreGlow") != null) return;
+        // Emissive core + point light: the station emits light into the scene.
+        CombatGlowUtility.AddGlow(
+            transform,
+            "StationCoreGlow",
+            Vector3.zero,
+            new Color(0.30f, 0.94f, 0.66f, 0.6f),
+            diameter: 6.5f,
+            sortingOrder: -1,
+            lightIntensity: 1.8f,
+            lightRange: 8f);
     }
 
     private void EnsureStationBeacons()
