@@ -18,9 +18,9 @@ MonoBehaviour:
   damage: 24
   cooldown: 0.14
   maxRange: 18
-  firingAngle: 30
+  firingAngle: 80
   spreadAngle: 14
-  aimTurnSpeed: 720
+  aimTurnSpeed: 120
   projectileRotationOffset: 90
   projectilePrefab: {fileID: 2909663014047897968, guid: 344217c6c36b9fb4c9887b383174a20c, type: 3}
   projectileSpeed: 24
@@ -73,4 +73,4 @@ MonoBehaviour:
   muzzleVfxPrefab: {fileID: 914153613977497305, guid: 972c6b5b1297f3a43a9561c556a52ade, type: 3}
   muzzleVfxLifetime: 0.22
   muzzleVfxScale: 1
-  fireSound: {fileID: 8300000, guid: 5f21304250689ff4ba48c5769b9de092, type: 3}
+  fireSound: {fileID: 8300000, guid: d761560ae191eeb46b32a148e2eba10a, type: 3}

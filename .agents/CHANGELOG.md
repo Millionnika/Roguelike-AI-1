@@ -1,3 +1,20 @@
+## Фикс дублей оружия в Resources/Weapons (Валькирия 140° + все звуки SFX) + 3D-взрыв и 3D-дым
+- Версия: v0.6.284-all-weapon-copies-sfx-arcs-and-3d-explosion-smoke
+- Что сделано:
+  - **Найдена причина старой дуги 30° и старого звука на Валькирии**: `Ship_Summoner` ссылался на копию `Assets/Resources/Weapons/Weapon_ChainLightning.asset`, а не на `Assets/DataSO/Weapons/...`.
+  - Сгенерированы 5 новых многослойных `.wav` (44.1 kHz, 16-bit PCM) в `Assets/Resources/Audio/SFX/`: `sfx_laser_shot.wav`, `sfx_plasma_shot.wav`, `sfx_railgun_shot.wav`, `sfx_pulse_shot.wav`, `sfx_emp_shot.wav`.
+  - Обновлены **все 18 копий `WeaponDataSO`** (включая `Assets/Resources/Weapons/`):
+    - `Weapon_ChainLightning` (обе копии): `140°`, `turn=145`, `sfx_tesla_arc.wav`.
+    - `Weapon_Laser*` / `l_Laser*`: `110° / 95°`, `sfx_laser_shot.wav`.
+    - `Weapon_PulseStorm` / `Minigan505*` (все копии): `80°`, `sfx_pulse_shot.wav`.
+    - `Weapon_HeavyRail` / `Рельсотрончик` (все копии): `140°`, `sfx_railgun_shot.wav`.
+    - `Weapon_PlasmaCutter` / `PlazmaV1` (все копии): `360°`, `sfx_plasma_shot.wav`.
+    - `Weapon_EmpBlaster`: `360°`, `sfx_emp_shot.wav`.
+    - **Ракеты не тронуты** (сохранены ваши звуки).
+  - **3D-взрыв и 3D-дым (`ExplosionSphere3D.shader`, `SmokeCloud3D.shader`, `ShipDeathExplosionVfx.cs`)**: объёмный вращающийся огненный шар с трещинами магмы/Френелем + клубящийся 3D-освещённый дым с оранжевой подсветкой изнутри.
+- Проверка:
+  - `UpdateAllWeaponCopies.Run` + `unity recompile`: `errors: []`.
+
 ## Многослойные WAV-звуки (тесла и все 5 навыков) + 3D-плазменный снаряд со шлейфом
 - Версия: v0.6.283-layered-wav-sfx-tesla-skills-and-3d-plasma-sphere
 - Что сделано:

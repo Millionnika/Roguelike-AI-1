@@ -1,1 +1,1 @@
-v0.6.283-layered-wav-sfx-tesla-skills-and-3d-plasma-sphere
+v0.6.284-all-weapon-copies-sfx-arcs-and-3d-explosion-smoke

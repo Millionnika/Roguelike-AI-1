@@ -20,7 +20,7 @@ MonoBehaviour:
   maxRange: 6
   firingAngle: 360
   spreadAngle: 0
-  aimTurnSpeed: 220
+  aimTurnSpeed: 180
   projectileRotationOffset: 90
   projectilePrefab: {fileID: 1065577396662546347, guid: 52b8b9df923eef04ea32f08b650c3516, type: 3}
   projectileSpeed: 18
@@ -73,4 +73,4 @@ MonoBehaviour:
   muzzleVfxPrefab: {fileID: 914153613977497305, guid: 972c6b5b1297f3a43a9561c556a52ade, type: 3}
   muzzleVfxLifetime: 0.22
   muzzleVfxScale: 1
-  fireSound: {fileID: 8300000, guid: eb026bb0346990f40af63845de0f3f48, type: 3}
+  fireSound: {fileID: 8300000, guid: 48bd64dfee97a664ba273a6458f281a2, type: 3}

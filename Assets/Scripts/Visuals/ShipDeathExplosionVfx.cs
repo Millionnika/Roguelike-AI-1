@@ -25,6 +25,24 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
     private SpacePointLight2D flashLight;
     private float flashLightBaseIntensity;
     private static Material sharedAdditiveExplosionMat;
+    private static Material sharedExplosion3DMat;
+    private static Material sharedSmoke3DMat;
+
+    private static Material GetExplosion3DMaterial()
+    {
+        if (sharedExplosion3DMat != null) return sharedExplosion3DMat;
+        Shader sh = Shader.Find("SpaceFrontier/ExplosionSphere3D");
+        if (sh != null) sharedExplosion3DMat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+        return sharedExplosion3DMat;
+    }
+
+    private static Material GetSmoke3DMaterial()
+    {
+        if (sharedSmoke3DMat != null) return sharedSmoke3DMat;
+        Shader sh = Shader.Find("SpaceFrontier/SmokeCloud3D");
+        if (sh != null) sharedSmoke3DMat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+        return sharedSmoke3DMat;
+    }
     private float elapsed;
     private float radius;
     private float lifetime;
@@ -67,26 +85,29 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             : Mathf.Clamp(visualRadius, 0.45f, 2.4f);
         Sprite sprite = GetParticleSprite();
         Material addMat = GetAdditiveMaterial();
+        Material expl3DMat = GetExplosion3DMaterial();
+        Material smoke3DMat = GetSmoke3DMaterial();
 
-        // Bright golden-white blazing core (crisp high-energy detonation!)
+        // 3D volumetric rotating fireball core
         GameObject flashObject = new GameObject("Flash");
         flashObject.transform.SetParent(transform, false);
         flashRenderer = flashObject.AddComponent<SpriteRenderer>();
         flashRenderer.sprite = sprite;
-        if (addMat != null) flashRenderer.sharedMaterial = addMat;
-        flashRenderer.color = new Color(1f, 0.88f, 0.45f, 1f);
+        if (expl3DMat != null) flashRenderer.sharedMaterial = expl3DMat;
+        else if (addMat != null) flashRenderer.sharedMaterial = addMat;
+        flashRenderer.color = Color.white;
         flashRenderer.sortingOrder = 5201;
-        flashObject.transform.localScale = Vector3.one * radius * 1.65f;
+        flashObject.transform.localScale = Vector3.one * radius * 2.15f;
 
-        // Intense additive fiery red-orange outer plasma blast
+        // Intense additive outer plasma blast halo
         GameObject flareObject = new GameObject("OuterFlare");
         flareObject.transform.SetParent(transform, false);
         outerFlareRenderer = flareObject.AddComponent<SpriteRenderer>();
         outerFlareRenderer.sprite = sprite;
         if (addMat != null) outerFlareRenderer.sharedMaterial = addMat;
-        outerFlareRenderer.color = new Color(1f, 0.42f, 0.06f, 0.92f);
+        outerFlareRenderer.color = new Color(1f, 0.42f, 0.06f, 0.85f);
         outerFlareRenderer.sortingOrder = 5200;
-        flareObject.transform.localScale = Vector3.one * radius * 2.75f;
+        flareObject.transform.localScale = Vector3.one * radius * 3.05f;
 
         // Expanding shockwave ring for clear kinetic impact animation
         GameObject ringGo = new GameObject("ShockwaveRing");
@@ -157,8 +178,9 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
 
             SpriteRenderer smoke = smokeObject.AddComponent<SpriteRenderer>();
             smoke.sprite = sprite;
-            // Rich dark soot/charcoal smoke for realistic contrast behind fiery orange blast
-            smoke.color = new Color(0.16f, 0.12f, 0.10f, Random.Range(0.55f, 0.78f));
+            if (smoke3DMat != null) smoke.sharedMaterial = smoke3DMat;
+            // 3D-lit billowing soot smoke with ember under-glow
+            smoke.color = new Color(1f, 1f, 1f, Random.Range(0.72f, 0.92f));
             smoke.sortingOrder = 5198;
 
             smokePuffs[i] = smoke;
