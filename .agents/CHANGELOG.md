@@ -1,3 +1,13 @@
+## Упрощённое окно настройки света и нормалей (`Tools → Space Frontier → Свет и нормали`)
+- Версия: v0.6.263-simple-light-and-normal-tool
+- Что сделано:
+  - Переработан `Assets/Scripts/Editor/ShipNormalMapTool.cs` (открывается через `Tools → Space Frontier → Свет и нормали`, оставлен алиас `Tools → Ship → Normal Map Tool`):
+    - **Простой режим:** 3 пресета света в 1 клик (**«Яркий дневной»**, **«Красочный космос»**, **«Мрачный»**), которые сразу обновляют `ShipsVolumetricNormalMat`, `ValkyrieVolumetricNormalMat` и `AegisVolumetricNormalMat`, плюс 3 понятных ползунка (*Рельеф нормалей*, *Яркость*, *Сила блика*) и кнопка открытия материала в Inspector.
+    - **Полный режим** (раскрываемый список): направление солнца, цвета ключа/верха/заполнения/ambient, резкость блика, контурный свет (Rim) и фаска краёв.
+    - Упрощённый блок назначения карты нормалей на любой префаб корабля (полностью на русском).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается 0 ошибок.
+
 ## Свечение (additive glow) и локальные Point Light 2D для источников света
 - Версия: v0.6.262-glow-and-light2d-sources
 - Что сделано:
