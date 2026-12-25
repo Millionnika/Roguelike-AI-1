@@ -14,6 +14,7 @@ public sealed class SectorSpecialEventController : MonoBehaviour
     public bool IsCompleted { get; private set; }
     public EventMode ActiveMode { get; private set; }
     public float Progress01 { get; private set; }
+    public Transform EventTargetTransform => eventGo != null ? eventGo.transform : null;
 
     public string StatusText
     {

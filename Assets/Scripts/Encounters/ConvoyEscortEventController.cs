@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Dynamic moving-ship event: escort an allied transport to a jump beacon while
-/// timed enemy raider squads warp in with a bright flash to intercept it.
+/// Dynamic moving-ship event: escort an allied transport to a live WarpPortal2D jump gate
+/// while timed enemy raider squads warp in to intercept it. On arrival, the transport enters
+/// the portal, drops XP & Scrap orbs, and both ship & portal vanish cleanly!
 /// </summary>
 public sealed class ConvoyEscortEventController : MonoBehaviour
 {
@@ -18,10 +19,7 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
     {
         get
         {
-            if (!IsActive && !IsCompleted) return string.Empty;
-            if (IsCompleted) return GameSettingsService.IsRussian
-                ? "★ КОНВОЙ СПАСЁН! Награда получена."
-                : "★ CONVOY SAVED! Reward granted.";
+            if (!IsActive) return string.Empty; // Completed events disappear cleanly from Overview!
             string esc = PlayerInRange
                 ? (GameSettingsService.IsRussian ? "в эскорте" : "escorting")
                 : (GameSettingsService.IsRussian ? "подлетите ближе!" : "move closer!");
@@ -37,16 +35,19 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
     private LineRenderer pathLine;
     private Vector3 startPos;
     private Vector3 endPos;
+    private Vector3 baseShipScale = Vector3.one;
     private float maxHp = 650f;
     private float currentHp = 650f;
     private float speed = 1.65f;
     private float escortRadius = 11f;
     private float waveTimer = 7f;
+    private float portalExitTimer = -1f;
+    private const float PortalExitDuration = 0.65f;
     private const float WaveInterval = 13f;
     private Action<Vector3> onSpawnWave;
-    private Action onCompleted;
+    private Action<Vector3> onCompleted;
 
-    public void Begin(Transform worldRoot, Vector3 playerPos, Sprite convoySprite, Action<Vector3> spawnWaveCb, Action completedCb)
+    public void Begin(Transform worldRoot, Vector3 playerPos, Sprite convoySprite, float forwardAngleOffsetDeg, Action<Vector3> spawnWaveCb, Action<Vector3> completedCb)
     {
         Cleanup();
         onSpawnWave = spawnWaveCb;
@@ -64,28 +65,31 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         Progress01 = 0f;
         IsActive = true;
         IsCompleted = false;
+        portalExitTimer = -1f;
         waveTimer = 5f;
 
         convoyGo = new GameObject("AlliedConvoyShip");
         if (worldRoot != null) convoyGo.transform.SetParent(worldRoot, true);
         convoyGo.transform.position = startPos;
-        float rotZ = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+        float rotZ = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + forwardAngleOffsetDeg;
         convoyGo.transform.rotation = Quaternion.Euler(0f, 0f, rotZ);
 
         SpriteRenderer sr = convoyGo.AddComponent<SpriteRenderer>();
         sr.sprite = convoySprite != null ? convoySprite : CreateFallbackSprite();
-        sr.color = new Color(0.72f, 0.96f, 1f, 1f);
+        sr.color = Color.white;
         sr.sortingOrder = 6;
         if (convoySprite != null)
         {
             float maxDim = Mathf.Max(0.5f, Mathf.Max(convoySprite.bounds.size.x, convoySprite.bounds.size.y));
-            float targetScale = 2.6f / maxDim;
+            float targetScale = 3.2f / maxDim;
             convoyGo.transform.localScale = Vector3.one * targetScale;
         }
         else
         {
             convoyGo.transform.localScale = new Vector3(1.6f, 2.4f, 1f);
         }
+        baseShipScale = convoyGo.transform.localScale;
+        SpaceVolumetricMaterialUtility.ApplyToHierarchy(convoyGo, VolumetricSpritePreset.Ship);
 
         // Translucent cyan escort zone ring
         GameObject ringGo = new GameObject("EscortRing");
@@ -106,11 +110,24 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
             escortRing.sharedMaterial = mat;
         }
 
-        // Extraction jump beacon
-        beaconGo = new GameObject("ConvoyExtractionBeacon");
+        // Extraction warp portal vortex at endPos
+        beaconGo = new GameObject("ConvoyWarpPortal");
         if (worldRoot != null) beaconGo.transform.SetParent(worldRoot, true);
         beaconGo.transform.position = endPos;
-        CombatGlowUtility.AddGlow(beaconGo.transform, "BeaconGlow", Vector3.zero, new Color(0.18f, 1f, 0.55f, 0.65f), 4.2f, 0, 0f, 0f);
+        beaconGo.transform.localScale = new Vector3(4.8f, 4.8f, 1f);
+        SpriteRenderer portalSr = beaconGo.AddComponent<SpriteRenderer>();
+        portalSr.sprite = CreateFallbackSprite();
+        portalSr.sortingOrder = 1;
+        Shader portalShader = Shader.Find("SpaceFrontier/WarpPortal2D");
+        if (portalShader != null)
+        {
+            Material pMat = new Material(portalShader) { hideFlags = HideFlags.HideAndDontSave };
+            portalSr.sharedMaterial = pMat;
+        }
+        else
+        {
+            portalSr.color = new Color(0.22f, 0.92f, 1f, 0.72f);
+        }
 
         GameObject lineGo = new GameObject("ConvoyRouteLine");
         lineGo.transform.SetParent(beaconGo.transform, false);
@@ -127,13 +144,32 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
 
     internal void Tick(float deltaTime, Transform playerTransform, IReadOnlyList<EnemyShip> enemies)
     {
-        if (!IsActive || IsCompleted || convoyGo == null) return;
-
+        if (!IsActive || convoyGo == null) return;
         float dt = Mathf.Max(0f, deltaTime);
+
+        // Smoothly shrink convoy & portal away once convoy enters the jump gate
+        if (portalExitTimer >= 0f)
+        {
+            portalExitTimer += dt;
+            float t = Mathf.Clamp01(portalExitTimer / PortalExitDuration);
+            float s = 1f - t * t;
+            convoyGo.transform.localScale = baseShipScale * s;
+            if (beaconGo != null) beaconGo.transform.localScale = new Vector3(4.8f * s, 4.8f * s, 1f);
+            if (t >= 1f)
+            {
+                IsCompleted = true;
+                IsActive = false;
+                Vector3 dropPos = endPos;
+                if (convoyGo != null) Destroy(convoyGo);
+                if (beaconGo != null) Destroy(beaconGo);
+                onCompleted?.Invoke(dropPos);
+            }
+            return;
+        }
+
         float playerDist = playerTransform != null ? Vector2.Distance(playerTransform.position, convoyGo.transform.position) : 999f;
         PlayerInRange = playerDist <= escortRadius;
 
-        // Convoy advances faster when player stays inside escort ring
         float moveMul = PlayerInRange ? 1.25f : 0.45f;
         float totalDist = Mathf.Max(1f, Vector3.Distance(startPos, endPos));
         Progress01 = Mathf.Clamp01(Progress01 + (speed * moveMul * dt) / totalDist);
@@ -144,7 +180,6 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
             currentHp = Mathf.Min(maxHp, currentHp + 8f * dt);
         }
 
-        // Enemies close to convoy slowly damage it
         if (enemies != null)
         {
             for (int i = 0; i < enemies.Count; i++)
@@ -161,7 +196,6 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
 
         UpdateVisuals();
 
-        // Timed warp-in wave of raiders attacking the convoy
         waveTimer -= dt;
         if (waveTimer <= 0f)
         {
@@ -171,12 +205,10 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
 
         if (Progress01 >= 1f)
         {
-            IsCompleted = true;
-            IsActive = false;
-            ShipDeathExplosionVfx.Spawn(convoyGo.transform.position, 1.4f);
-            onCompleted?.Invoke();
-            if (convoyGo != null) Destroy(convoyGo);
-            if (beaconGo != null) Destroy(beaconGo);
+            portalExitTimer = 0f;
+            CombatJuiceAudio.PlayLevelUp();
+            if (escortRing != null) escortRing.enabled = false;
+            if (pathLine != null) pathLine.enabled = false;
         }
     }
 
@@ -209,6 +241,7 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         IsCompleted = false;
         Progress01 = 0f;
         PlayerInRange = false;
+        portalExitTimer = -1f;
         if (convoyGo != null) Destroy(convoyGo);
         if (beaconGo != null) Destroy(beaconGo);
         convoyGo = null;
@@ -221,7 +254,7 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
     {
         Texture2D tex = new Texture2D(16, 16, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
         Color32[] px = new Color32[256];
-        for (int i = 0; i < px.Length; i++) px[i] = new Color32(130, 220, 255, 255);
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
         tex.SetPixels32(px);
         tex.Apply(false, true);
         return Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16f);

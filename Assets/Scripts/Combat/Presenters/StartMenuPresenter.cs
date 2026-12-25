@@ -958,7 +958,11 @@ public sealed class StartMenuPresenter : MonoBehaviour
         }
         if (shipTooltipSkillText != null)
         {
-            shipTooltipSkillText.text = unlocked ? BuildTooltipSkillAndHangarLine(ship) : string.Empty;
+            string baseLine = unlocked ? BuildTooltipSkillAndHangarLine(ship) : string.Empty;
+            string passive = unlocked ? HullPassiveService.GetPassiveSummary(ship, GameSettingsService.IsRussian) : string.Empty;
+            shipTooltipSkillText.text = string.IsNullOrEmpty(passive)
+                ? baseLine
+                : baseLine + "\n<color=#5CE6FF>" + passive + "</color>";
         }
 
         ResizeShipTooltipToContent();

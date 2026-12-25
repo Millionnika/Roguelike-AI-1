@@ -67,8 +67,11 @@ public sealed class CombatHudPresenter : MonoBehaviour
     private RectTransform overviewEventsBox;
     private TMP_Text overviewEventsHeaderText;
     private TMP_Text overviewEventsBodyText;
+    private Button overviewEventLockButton;
+    private Image overviewEventLockIcon;
     private bool? lastOverviewEventActive;
     private ScrollRect overviewScrollRect;
+    private SpaceCombatSceneController cachedSceneCtrl;
     private GameObject droneIconRoot;
     private TMP_Text droneIconText;
     private Button overviewCollapseButton;
@@ -240,39 +243,41 @@ public sealed class CombatHudPresenter : MonoBehaviour
         if (objectiveText != null)
         {
             bool showObjective = context.HasObjective && !string.IsNullOrWhiteSpace(context.ObjectiveProgressText);
-            objectiveText.gameObject.SetActive(false); // Rendered inside dedicated highlighted EventsSection at top of Overview
+            objectiveText.gameObject.SetActive(false);
             if (overviewEventsBox != null)
             {
-                overviewEventsBox.gameObject.SetActive(true);
-                if (overviewEventsHeaderText != null)
+                // Completed events disappear cleanly from the Overview panel!
+                overviewEventsBox.gameObject.SetActive(showObjective);
+                if (showObjective)
                 {
-                    overviewEventsHeaderText.text = GameSettingsService.IsRussian
-                        ? (showObjective ? "★ АКТИВНОЕ СОБЫТИЕ" : "СОБЫТИЯ СЕКТОРА")
-                        : (showObjective ? "★ ACTIVE EVENT" : "SECTOR EVENTS");
-                }
-                if (overviewEventsBodyText != null)
-                {
-                    overviewEventsBodyText.text = showObjective
-                        ? context.ObjectiveProgressText
-                        : (GameSettingsService.IsRussian ? "Особых активных задач сейчас нет." : "No active sector event right now.");
-                    overviewEventsBodyText.color = showObjective
-                        ? new Color(1f, 0.90f, 0.48f, 1f)
-                        : new Color(0.60f, 0.72f, 0.82f, 0.85f);
+                    if (overviewEventsHeaderText != null)
+                    {
+                        overviewEventsHeaderText.text = GameSettingsService.IsRussian ? "★ АКТИВНОЕ СОБЫТИЕ" : "★ ACTIVE EVENT";
+                    }
+                    if (overviewEventsBodyText != null)
+                    {
+                        overviewEventsBodyText.text = context.ObjectiveProgressText;
+                        overviewEventsBodyText.color = new Color(1f, 0.90f, 0.48f, 1f);
+                    }
+                    if (cachedSceneCtrl == null) cachedSceneCtrl = FindAnyObjectByType<SpaceCombatSceneController>();
+                    bool evLocked = cachedSceneCtrl != null && cachedSceneCtrl.EventPriorityLocked;
+                    if (overviewEventLockIcon != null)
+                    {
+                        overviewEventLockIcon.sprite = GetLockIconSprite(evLocked);
+                        overviewEventLockIcon.color = evLocked ? new Color(0.76f, 1f, 0.80f, 1f) : new Color(0.75f, 0.84f, 0.94f, 0.92f);
+                    }
+                    Image lockBg = overviewEventLockButton != null ? overviewEventLockButton.GetComponent<Image>() : null;
+                    if (lockBg != null)
+                    {
+                        lockBg.color = evLocked ? new Color(0.10f, 0.48f, 0.24f, 1f) : new Color(0.12f, 0.16f, 0.22f, 0.95f);
+                    }
                 }
                 if (lastOverviewEventActive != showObjective)
                 {
                     lastOverviewEventActive = showObjective;
                     Image evBg = overviewEventsBox.GetComponent<Image>();
-                    if (evBg != null)
-                    {
-                        evBg.color = showObjective
-                            ? new Color(0.18f, 0.12f, 0.03f, 0.96f)
-                            : new Color(0.05f, 0.09f, 0.13f, 0.90f);
-                    }
-                    MenuTheme.EnsureBorder(
-                        overviewEventsBox.gameObject,
-                        showObjective ? new Color(1f, 0.74f, 0.18f, 0.95f) : new Color(0.16f, 0.30f, 0.40f, 0.75f),
-                        showObjective ? 1.6f : 1.0f);
+                    if (evBg != null) evBg.color = new Color(0.18f, 0.12f, 0.03f, 0.96f);
+                    MenuTheme.EnsureBorder(overviewEventsBox.gameObject, new Color(1f, 0.74f, 0.18f, 0.95f), 1.6f);
                 }
             }
         }
@@ -1467,13 +1472,41 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 new Color(0.95f, 0.90f, 0.74f, 0.96f));
             overviewEventsBodyText.textWrappingMode = TextWrappingModes.Normal;
             overviewEventsBodyText.overflowMode = TextOverflowModes.Ellipsis;
-            MenuTheme.SetAnchoredRect(overviewEventsBodyText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(8f, 4f), new Vector2(-8f, -21f));
+            MenuTheme.SetAnchoredRect(overviewEventsBodyText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(36f, 4f), new Vector2(-8f, -21f));
+
+            // Priority lock button identical to Overview target rows (toggles autopilot priority on the active event!)
+            GameObject lockGo = new GameObject("EventLockButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            lockGo.transform.SetParent(evRect, false);
+            RectTransform lockRt = lockGo.GetComponent<RectTransform>();
+            lockRt.anchorMin = new Vector2(0f, 0.5f);
+            lockRt.anchorMax = new Vector2(0f, 0.5f);
+            lockRt.pivot = new Vector2(0f, 0.5f);
+            lockRt.sizeDelta = new Vector2(24f, 24f);
+            lockRt.anchoredPosition = new Vector2(6f, -6f);
+            Image lbg = lockGo.GetComponent<Image>();
+            lbg.color = new Color(0.12f, 0.16f, 0.22f, 0.95f);
+            overviewEventLockButton = lockGo.GetComponent<Button>();
+            overviewEventLockButton.onClick.AddListener(() =>
+            {
+                SpaceCombatSceneController sc = FindAnyObjectByType<SpaceCombatSceneController>();
+                sc?.ToggleEventPriorityLock();
+            });
+            GameObject iconGo = new GameObject("LockIcon", typeof(RectTransform), typeof(Image));
+            iconGo.transform.SetParent(lockGo.transform, false);
+            MenuTheme.Stretch(iconGo.GetComponent<RectTransform>(), new Vector2(3f, 3f), new Vector2(-3f, -3f));
+            overviewEventLockIcon = iconGo.GetComponent<Image>();
+            overviewEventLockIcon.sprite = GetLockIconSprite(false);
+            overviewEventLockIcon.preserveAspect = true;
+            overviewEventLockIcon.raycastTarget = false;
         }
         else
         {
             overviewEventsBox = existing as RectTransform;
             overviewEventsHeaderText = FindText(existing, "Header");
             overviewEventsBodyText = FindText(existing, "Body");
+            Transform lb = existing.Find("EventLockButton");
+            overviewEventLockButton = lb != null ? lb.GetComponent<Button>() : null;
+            overviewEventLockIcon = lb != null ? lb.Find("LockIcon")?.GetComponent<Image>() : null;
         }
 
         // Shift EnemyHeader + EnemyViewport down cleanly below the highlighted Events block and stretch down to ScrapBadge

@@ -374,22 +374,9 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        // Pick an actual ship HULL sprite ("Body"), NEVER the first child SpriteRenderer (which on stations is a turret gun!)
-        Sprite convoySprite = null;
-        if (availableShips != null)
-        {
-            for (int i = 0; i < availableShips.Count && convoySprite == null; i++)
-            {
-                ShipDataSO s = availableShips[i];
-                if (s == null || s.shipPrefab == null) continue;
-                Transform bodyTf = s.shipPrefab.transform.Find("Body");
-                if (bodyTf != null)
-                {
-                    SpriteRenderer bsr = bodyTf.GetComponent<SpriteRenderer>();
-                    if (bsr != null && bsr.sprite != null) convoySprite = bsr.sprite;
-                }
-            }
-        }
+        // Use a dedicated crisp hull sprite pointing forward along +Y (or ship_4 / fallback)
+        Sprite convoySprite = ResolveFriendlyHullSprite();
+        float forwardOffsetDeg = -90f; // ship Body sprites face +Y
         if (convoySprite == null && alliedRepairBasePrefab != null)
         {
             Transform stBody = alliedRepairBasePrefab.transform.Find("Body");
@@ -400,18 +387,35 @@ public partial class SpaceCombatSceneController
             worldRoot,
             player.Transform.position,
             convoySprite,
+            forwardOffsetDeg,
             convoyPos => SpawnConvoyWarpRaiders(convoyPos),
-            () =>
+            dropPos =>
             {
-                int bonusScrap = 95;
-                if (encounterFlowController != null && encounterFlowController.RunManager != null && encounterFlowController.RunManager.Resources != null)
+                // Spawn real XP orbs & Scrap pickups right at the closing jump gate!
+                RunResources resources = encounterFlowController != null && encounterFlowController.RunManager != null
+                    ? encounterFlowController.RunManager.Resources
+                    : null;
+                if (resources != null && worldRoot != null)
                 {
-                    encounterFlowController.RunManager.Resources.AddScrap(bonusScrap);
+                    for (int s = 0; s < 5; s++)
+                    {
+                        GameObject sp = new GameObject("ScrapPickup");
+                        sp.transform.SetParent(worldRoot, true);
+                        sp.transform.position = dropPos + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.8f);
+                        SpriteRenderer sr = sp.AddComponent<SpriteRenderer>();
+                        sr.sprite = circleSprite;
+                        sr.sortingOrder = 18;
+                        ScrapPickupBehaviour pb = sp.AddComponent<ScrapPickupBehaviour>();
+                        pb.Initialize(20, resources, player != null ? player.Transform : null, null, player != null ? player.BonusPickupRange : 0f);
+                    }
                 }
-                AddExternalExperience(160);
+                for (int x = 0; x < 4; x++)
+                {
+                    SpawnHybridXpPickup(dropPos + (Vector3)(UnityEngine.Random.insideUnitCircle * 2.1f), null, 45);
+                }
                 LogMessage(GameSettingsService.IsRussian
-                    ? $"Конвой доставлен к точке прыжка! +{bonusScrap} лома, +опыт."
-                    : $"Convoy reached jump beacon! +{bonusScrap} scrap, +XP.", "warning");
+                    ? "Конвой ушёл в портал! Соберите сброшенный лом и сферы опыта."
+                    : "Convoy entered the portal! Collect dropped scrap and XP orbs.", "warning");
             });
         LogMessage(GameSettingsService.IsRussian
             ? "Событие сектора: Сопровождение конвоя! Держитесь в кольце и отбивайте варп-налёты."

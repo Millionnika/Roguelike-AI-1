@@ -118,6 +118,10 @@ public partial class SpaceCombatSceneController
             poolService,
             projectileRoot);
         RefreshPlayerBindings(player);
+        if (resetProgress && ship != null)
+        {
+            HullPassiveService.ApplyHullPassive(player, ship);
+        }
     }
 
     private void PreparePlayerForNextEncounter()

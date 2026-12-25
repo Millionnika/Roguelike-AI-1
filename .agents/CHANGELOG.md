@@ -1,3 +1,22 @@
+## Этап 4: Пассивки корпусов + фикс элитного Осадного Крейсера, портал конвоя, замок задания и углы пушек (Тесла 140°)
+- Версия: v0.6.282-phase4-hull-passives-siege-fix-convoy-portal-event-lock-arcs
+- Что сделано:
+  - **Фикс не стреляющих элиток «Осадный Крейсер»**: у `Enemy_Heavy_Artillery` (в `Resources/Enemies` и `DataSO/Ships/Enemies`) оба слота оружия были `null` → выданы `Weapon_HeavyRail` и `Weapon_HeavyTorpedo`. У `Enemy_LaserSniper` второй слот был `null` → выданы 2× `Weapon_LaserRed`.
+  - **Углы поворота и плавное наведение (`CombatService.cs` + 11 `WeaponDataSO`)**:
+    - `Weapon_ChainLightning` (Тесла-пушка): `90° → 140°` (`smoothTurn = 145`).
+    - Лазеры `Weapon_LaserBlue/Red/Green`: `75° → 110°`; `l_Laser*`: `65° → 95°`; `Minigan505*`/`PulseStorm`: `60° → 80°`; рельсотроны: `140°`.
+    - Наведение переведено на плавный `Quaternion.Slerp` с ограничением скорости.
+  - **Конвой уходит в портал + правильная ориентация (`ConvoyEscortEventController.cs`, `SpaceCombatSceneController_SectorSpawning.cs`)**:
+    - Добавлен настоящий портал `SpaceFrontier/WarpPortal2D`, исправлена ориентация корабля по курсу (`forwardOffsetDeg = -90°`).
+    - При прибытии корабль плавно исчезает в портале вместе с порталом и сбрасывает 5 кучек лома и 4 сферы опыта.
+  - **Задания в Обзоре: замок приоритета + автоскрытие выполненных (`CombatHudPresenter.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`, `AutoPilotController.cs`)**:
+    - Выполненные события пропадают из Обзора (`IsActive`).
+    - В блок `OverviewEventsBox` добавлена кнопка замка приоритета — автопилот летит к залоченному событию (конвой/тайник/курьер).
+  - **Этап 4 — Уникальные пассивки корпусов (`HullPassiveService.cs`, `SpaceCombatSceneController_PlayerSetupPart.cs`, `StartMenuPresenter.cs`)**:
+    - Пассивные бонусы у всех 9 игровых корпусов, применяются один раз при `resetProgress`, отображаются в тултипе ангара.
+- Проверка:
+  - `FixSiegeWeaponsAndArcs.Run` + `unity recompile`: выполнены (см. ответ).
+
 ## Этап 3: Живые события секторов (Заброшенный тайник + Золотой курьер) + ещё плавнее камера телепорта
 - Версия: v0.6.281-phase3-sector-events-derelict-cache-golden-courier-cam-smooth
 - Что сделано:

@@ -181,6 +181,18 @@ internal sealed class AutoPilotController
             return;
         }
 
+        if (owner.EventPriorityLocked && owner.ActiveEventTargetTransform != null)
+        {
+            Transform evTf = owner.ActiveEventTargetTransform;
+            float dist = Vector2.Distance(activePlayer.Transform.position, evTf.position);
+            if (dist > 4.5f)
+            {
+                activePlayer.MoveCommandActive = true;
+                activePlayer.MoveCommandTarget = evTf.position;
+                owner.AutoApproachCommandActive = true;
+            }
+        }
+
         if (targetingController.HasPriorityTargetLock)
         {
             TryActivateShipAbility();

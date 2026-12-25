@@ -1089,7 +1089,10 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         float targetAngle = Mathf.Atan2(aimedForward.y, aimedForward.x) * Mathf.Rad2Deg - 90f;
         Quaternion targetRotation = Quaternion.Euler(0f, 0f, targetAngle);
         float turnSpeed = Mathf.Max(1f, weapon.Data.aimTurnSpeed);
-        mount.rotation = Quaternion.RotateTowards(mount.rotation, targetRotation, turnSpeed * Mathf.Max(0f, deltaTime));
+        float maxStep = turnSpeed * Mathf.Max(0f, deltaTime);
+        float angleDiff = Quaternion.Angle(mount.rotation, targetRotation);
+        float smoothT = angleDiff > 0.01f ? Mathf.Clamp01(maxStep / angleDiff) * 0.72f : 1f;
+        mount.rotation = Quaternion.Slerp(mount.rotation, targetRotation, Mathf.Max(smoothT, Mathf.Clamp01(deltaTime * 3.5f)));
     }
 
     private bool ExecuteWeaponFire(

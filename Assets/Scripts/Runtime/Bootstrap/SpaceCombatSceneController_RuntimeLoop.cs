@@ -195,6 +195,25 @@ public partial class SpaceCombatSceneController
         XpOrbPickupBehaviour.MagnetizeAllActiveOrbs();
     }
 
+    internal bool EventPriorityLocked { get; private set; }
+
+    internal Transform ActiveEventTargetTransform
+    {
+        get
+        {
+            if (convoyEscortController != null && convoyEscortController.IsActive && convoyEscortController.ConvoyTransform != null)
+                return convoyEscortController.ConvoyTransform;
+            if (specialEventController != null && specialEventController.IsActive && specialEventController.EventTargetTransform != null)
+                return specialEventController.EventTargetTransform;
+            return null;
+        }
+    }
+
+    internal void ToggleEventPriorityLock()
+    {
+        EventPriorityLocked = !EventPriorityLocked;
+    }
+
     private void UpdateSurvivalMode(float deltaTime)
     {
         Transform hudCanvas = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
@@ -2388,9 +2407,12 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         {
             scrapAmount = encounterFlowController.RunManager.Resources.Scrap;
         }
-        bool hasConvoyEvent = convoyEscortController != null && (convoyEscortController.IsActive || convoyEscortController.IsCompleted);
-        bool hasSpecialEvent = specialEventController != null && specialEventController.ActiveMode != SectorSpecialEventController.EventMode.None;
-        bool hasObjective = (sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective) || hasConvoyEvent || hasSpecialEvent;
+        // Completed events vanish cleanly from the Overview panel!
+        bool hasConvoyEvent = convoyEscortController != null && convoyEscortController.IsActive;
+        bool hasSpecialEvent = specialEventController != null && specialEventController.IsActive;
+        bool hasObjective = (sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective && !sectorObjectiveController.IsObjectiveCompleted)
+                            || hasConvoyEvent || hasSpecialEvent;
+        if (!hasObjective && EventPriorityLocked) EventPriorityLocked = false;
         string objectiveProgressText = hasConvoyEvent
             ? convoyEscortController.StatusText
             : (hasSpecialEvent
