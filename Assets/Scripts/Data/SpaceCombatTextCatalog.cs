@@ -269,6 +269,14 @@
              .Replace("Тяжёлый рельсотрон", "Heavy Railgun")
              .Replace("Роевые ракеты", "Swarm Missiles")
              .Replace("Weapon_HeavyTorpedo", "Heavy Torpedo")
+             .Replace("Weapon_LaserBlue", "Blue Laser")
+             .Replace("Weapon_LaserRed", "Red Laser")
+             .Replace("Weapon_LaserGreen", "Green Laser")
+             .Replace("Weapon_EmpBlaster", "EMP Blaster")
+             .Replace("Синий лазер", "Blue Laser")
+             .Replace("Красный лазер", "Red Laser")
+             .Replace("Зелёный лазер", "Green Laser")
+             .Replace("ЭМИ-бластер", "EMP Blaster")
              .Replace("Тяжёлая торпеда", "Heavy Torpedo")
              .Replace("Дуговой излучатель", "Chain Lightning");
         return s;

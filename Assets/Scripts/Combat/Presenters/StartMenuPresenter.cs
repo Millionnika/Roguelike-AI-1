@@ -690,17 +690,72 @@ public sealed class StartMenuPresenter : MonoBehaviour
         MenuTheme.SetAnchoredRect(shipsFrame, new Vector2(0.42f, 0f), new Vector2(1f, 1f), new Vector2(8f, 92f), new Vector2(-22f, -92f));
         hangarShipsHeaderText = MenuTheme.CreateFrameHeader(shipsFrame, "КОРПУСА ФЛОТА", MenuTheme.AccentFrameOutline);
 
-        GameObject cardsGo = new GameObject("Cards", typeof(RectTransform), typeof(GridLayoutGroup));
-        cardsGo.transform.SetParent(shipsFrame, false);
+        RectTransform shipsViewport = new GameObject("ShipsViewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D)).GetComponent<RectTransform>();
+        shipsViewport.SetParent(shipsFrame, false);
+        MenuTheme.SetAnchoredRect(shipsViewport, Vector2.zero, Vector2.one, new Vector2(12f, 12f), new Vector2(-18f, -40f));
+        Image vpImg = shipsViewport.GetComponent<Image>();
+        vpImg.color = new Color(0f, 0f, 0f, 0.01f);
+        vpImg.raycastTarget = true;
+
+        GameObject cardsGo = new GameObject("Cards", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
+        cardsGo.transform.SetParent(shipsViewport, false);
         cardsContainerRect = cardsGo.GetComponent<RectTransform>();
-        MenuTheme.SetAnchoredRect(cardsContainerRect, Vector2.zero, Vector2.one, new Vector2(14f, 12f), new Vector2(-14f, -40f));
+        cardsContainerRect.anchorMin = new Vector2(0f, 1f);
+        cardsContainerRect.anchorMax = new Vector2(1f, 1f);
+        cardsContainerRect.pivot = new Vector2(0.5f, 1f);
+        cardsContainerRect.anchoredPosition = Vector2.zero;
+        cardsContainerRect.sizeDelta = new Vector2(0f, 0f);
+
+        ContentSizeFitter cardsFitter = cardsGo.GetComponent<ContentSizeFitter>();
+        cardsFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        cardsFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         GridLayoutGroup grid = cardsGo.GetComponent<GridLayoutGroup>();
         grid.cellSize = new Vector2(196f, 152f);
         grid.spacing = new Vector2(10f, 10f);
+        grid.padding = new RectOffset(0, 0, 2, 6);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 3;
         grid.childAlignment = TextAnchor.UpperLeft;
+
+        // Thin vertical scrollbar on right edge of ShipsFrame
+        GameObject sbGo = new GameObject("ShipsScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+        sbGo.transform.SetParent(shipsFrame, false);
+        RectTransform sbRt = sbGo.GetComponent<RectTransform>();
+        sbRt.anchorMin = new Vector2(1f, 0f);
+        sbRt.anchorMax = new Vector2(1f, 1f);
+        sbRt.pivot = new Vector2(1f, 0.5f);
+        sbRt.offsetMin = new Vector2(-12f, 12f);
+        sbRt.offsetMax = new Vector2(-5f, -40f);
+        Image sbTrack = sbGo.GetComponent<Image>();
+        sbTrack.color = new Color(0.05f, 0.10f, 0.15f, 0.72f);
+
+        GameObject handleArea = new GameObject("Sliding Area", typeof(RectTransform));
+        handleArea.transform.SetParent(sbGo.transform, false);
+        MenuTheme.SetAnchoredRect(handleArea.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        GameObject handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+        handleGo.transform.SetParent(handleArea.transform, false);
+        Image handleImg = handleGo.GetComponent<Image>();
+        handleImg.color = MenuTheme.AccentFrameOutline;
+        RectTransform handleRt = handleGo.GetComponent<RectTransform>();
+        handleRt.sizeDelta = Vector2.zero;
+
+        Scrollbar scrollbar = sbGo.GetComponent<Scrollbar>();
+        scrollbar.direction = Scrollbar.Direction.BottomToTop;
+        scrollbar.handleRect = handleRt;
+        scrollbar.targetGraphic = handleImg;
+
+        ScrollRect shipsScroll = shipsViewport.gameObject.AddComponent<ScrollRect>();
+        shipsScroll.horizontal = false;
+        shipsScroll.vertical = true;
+        shipsScroll.viewport = shipsViewport;
+        shipsScroll.content = cardsContainerRect;
+        shipsScroll.verticalScrollbar = scrollbar;
+        shipsScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+        shipsScroll.movementType = ScrollRect.MovementType.Clamped;
+        shipsScroll.inertia = true;
+        shipsScroll.decelerationRate = 0.135f;
+        shipsScroll.scrollSensitivity = 36f;
 
         shipCardViews.Clear();
         EnsureShipCardCount(ships != null ? ships.Count : 0);
@@ -776,18 +831,17 @@ public sealed class StartMenuPresenter : MonoBehaviour
             grid.spacing = new Vector2(10f, 10f);
         }
 
-        Rect containerRect = cardsContainerRect.rect;
-        int rows = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(1, shipCount) / (float)columns));
-
+        RectTransform vpRect = cardsContainerRect.parent as RectTransform;
+        Rect containerRect = vpRect != null && vpRect.rect.width > 40f ? vpRect.rect : cardsContainerRect.rect;
         float cellWidth = containerRect.width > 40f
             ? (containerRect.width - grid.spacing.x * (columns - 1)) / columns
-            : 220f;
+            : 206f;
+        // Keep cards comfortably sized so >9 ships scroll cleanly instead of squishing
         float cellHeight = containerRect.height > 40f
-            ? (containerRect.height - grid.spacing.y * (rows - 1)) / rows
-            : 174f;
+            ? Mathf.Clamp((containerRect.height - grid.spacing.y * 2f) / 3f, 146f, 196f)
+            : 162f;
 
         cellWidth = Mathf.Clamp(cellWidth, 140f, 420f);
-        cellHeight = Mathf.Clamp(cellHeight, 126f, 360f);
         grid.cellSize = new Vector2(cellWidth, cellHeight);
 
         // Иконка занимает верхнюю половину карточки и растёт вместе с ней.

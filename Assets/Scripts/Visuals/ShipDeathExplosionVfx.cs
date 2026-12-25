@@ -21,6 +21,7 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
 
     private SpriteRenderer flashRenderer;
     private SpriteRenderer outerFlareRenderer;
+    private LineRenderer shockwaveRing;
     private SpacePointLight2D flashLight;
     private float flashLightBaseIntensity;
     private static Material sharedAdditiveExplosionMat;
@@ -67,34 +68,54 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         Sprite sprite = GetParticleSprite();
         Material addMat = GetAdditiveMaterial();
 
-        // Tight golden-yellow core (short pop, NOT a giant white flour-ball!)
+        // Bright golden-white blazing core (crisp high-energy detonation!)
         GameObject flashObject = new GameObject("Flash");
         flashObject.transform.SetParent(transform, false);
         flashRenderer = flashObject.AddComponent<SpriteRenderer>();
         flashRenderer.sprite = sprite;
         if (addMat != null) flashRenderer.sharedMaterial = addMat;
-        flashRenderer.color = new Color(1f, 0.58f, 0.08f, 0.88f);
+        flashRenderer.color = new Color(1f, 0.88f, 0.45f, 1f);
         flashRenderer.sortingOrder = 5201;
-        flashObject.transform.localScale = Vector3.one * radius * 1.15f;
+        flashObject.transform.localScale = Vector3.one * radius * 1.65f;
 
-        // Fiery red-orange turbulent outer blast
+        // Intense additive fiery red-orange outer plasma blast
         GameObject flareObject = new GameObject("OuterFlare");
         flareObject.transform.SetParent(transform, false);
         outerFlareRenderer = flareObject.AddComponent<SpriteRenderer>();
         outerFlareRenderer.sprite = sprite;
-        outerFlareRenderer.color = new Color(0.95f, 0.26f, 0.04f, 0.72f);
+        if (addMat != null) outerFlareRenderer.sharedMaterial = addMat;
+        outerFlareRenderer.color = new Color(1f, 0.42f, 0.06f, 0.92f);
         outerFlareRenderer.sortingOrder = 5200;
-        flareObject.transform.localScale = Vector3.one * radius * 1.95f;
+        flareObject.transform.localScale = Vector3.one * radius * 2.75f;
 
-        // Localized warm orange blast light (doesn't strobe the entire sector)
-        flashLightBaseIntensity = epicExplosion ? 1.35f : 0.95f;
+        // Expanding shockwave ring for clear kinetic impact animation
+        GameObject ringGo = new GameObject("ShockwaveRing");
+        ringGo.transform.SetParent(transform, false);
+        shockwaveRing = ringGo.AddComponent<LineRenderer>();
+        shockwaveRing.useWorldSpace = false;
+        shockwaveRing.loop = true;
+        shockwaveRing.positionCount = 32;
+        shockwaveRing.startWidth = Mathf.Clamp(radius * 0.16f, 0.10f, 0.34f);
+        shockwaveRing.endWidth = shockwaveRing.startWidth;
+        shockwaveRing.sortingOrder = 5203;
+        if (addMat != null) shockwaveRing.sharedMaterial = addMat;
+        shockwaveRing.startColor = new Color(1f, 0.72f, 0.25f, 0.95f);
+        shockwaveRing.endColor = new Color(1f, 0.45f, 0.10f, 0.95f);
+        for (int s = 0; s < 32; s++)
+        {
+            float a = s * Mathf.PI * 2f / 32f;
+            shockwaveRing.SetPosition(s, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (radius * 0.35f));
+        }
+
+        // Punchy warm orange blast light
+        flashLightBaseIntensity = epicExplosion ? 2.4f : 1.75f;
         flashLight = SpacePointLight2D.CreateChild(
             transform,
             "ExplosionPointLight",
             Vector3.zero,
-            new Color(1f, 0.48f, 0.10f, 1f),
+            new Color(1f, 0.56f, 0.14f, 1f),
             flashLightBaseIntensity,
-            Mathf.Clamp(radius * 5.2f, 5.5f, 11f));
+            Mathf.Clamp(radius * 6.5f, 7.5f, 14.5f));
 
         CreateShipPartFragments(sourceTransform);
         SpawnPhysicalSmoke();
@@ -264,14 +285,14 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             if (epicExplosion)
             {
                 float pulse = GetEpicFlashPulse(elapsed);
-                flashRenderer.transform.localScale = Vector3.one * radius * (1.25f + Mathf.Min(elapsed, 3.2f) * 0.35f);
-                color.a = pulse * 0.90f;
+                flashRenderer.transform.localScale = Vector3.one * radius * (1.65f + Mathf.Min(elapsed, 3.2f) * 0.45f);
+                color.a = Mathf.Clamp01(pulse * 1.0f);
             }
             else
             {
-                float ft = Mathf.Clamp01(t * 2.1f);
-                flashRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 1.15f, radius * 2.25f, ft);
-                color.a = Mathf.Lerp(0.88f, 0f, ft * ft);
+                float ft = Mathf.Clamp01(t * 1.75f);
+                flashRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 1.65f, radius * 3.1f, ft);
+                color.a = Mathf.Lerp(1f, 0f, ft * ft);
             }
             flashRenderer.color = color;
         }
@@ -282,15 +303,33 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             if (epicExplosion)
             {
                 float pulse = GetEpicFlashPulse(elapsed);
-                outerFlareRenderer.transform.localScale = Vector3.one * radius * (2.0f + Mathf.Min(elapsed, 3.2f) * 0.55f);
-                flareCol.a = pulse * 0.72f;
+                outerFlareRenderer.transform.localScale = Vector3.one * radius * (2.65f + Mathf.Min(elapsed, 3.2f) * 0.72f);
+                flareCol.a = Mathf.Clamp01(pulse * 0.92f);
             }
             else
             {
-                outerFlareRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 1.95f, radius * 3.1f, t);
-                flareCol.a = Mathf.Lerp(0.72f, 0f, Mathf.Pow(t, 0.8f));
+                outerFlareRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 2.55f, radius * 4.2f, t);
+                flareCol.a = Mathf.Lerp(0.92f, 0f, Mathf.Pow(t, 0.75f));
             }
             outerFlareRenderer.color = flareCol;
+        }
+
+        if (shockwaveRing != null)
+        {
+            float rt = Mathf.Clamp01(t * (epicExplosion ? 2.4f : 1.35f));
+            float ease = 1f - (1f - rt) * (1f - rt);
+            float ringRad = Mathf.Lerp(radius * 0.35f, radius * 3.65f, ease);
+            for (int s = 0; s < shockwaveRing.positionCount; s++)
+            {
+                float a = s * Mathf.PI * 2f / shockwaveRing.positionCount;
+                shockwaveRing.SetPosition(s, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * ringRad);
+            }
+            float w = Mathf.Lerp(Mathf.Clamp(radius * 0.22f, 0.12f, 0.38f), 0.01f, rt);
+            shockwaveRing.startWidth = w;
+            shockwaveRing.endWidth = w;
+            Color sc = new Color(1f, Mathf.Lerp(0.82f, 0.32f, rt), 0.15f, Mathf.Lerp(0.95f, 0f, rt));
+            shockwaveRing.startColor = sc;
+            shockwaveRing.endColor = sc;
         }
 
         if (flashLight != null)

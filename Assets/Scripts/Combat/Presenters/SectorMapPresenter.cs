@@ -715,15 +715,18 @@ public sealed class SectorMapPresenter : MonoBehaviour
                 continue;
             }
 
-            TMP_Text label = CreateText("Label", buttonObject.transform, labelText, fontSize, FontStyle.Bold, Color.white);
-            label.alignment = TextAlignmentOptions.Bottom;
+            Color lblColor = node.isWormhole
+                ? new Color(0.92f, 0.52f, 1f, 1f)
+                : (!node.IsRevealed ? new Color(0.68f, 0.72f, 0.92f, 0.95f) : Color.white);
+            TMP_Text label = CreateText("Label", buttonObject.transform, labelText, Mathf.Max(10, fontSize - 2), FontStyle.Bold, lblColor);
+            label.alignment = TextAlignmentOptions.Top;
             label.overflowMode = TextOverflowModes.Overflow;
             RectTransform lRect = label.rectTransform;
             lRect.anchorMin = new Vector2(0.5f, 0f);
             lRect.anchorMax = new Vector2(0.5f, 0f);
             lRect.pivot = new Vector2(0.5f, 1f);
-            lRect.sizeDelta = new Vector2(nodeSize * 4f, 38f);
-            lRect.anchoredPosition = new Vector2(0f, -nodeSize * 0.55f);
+            lRect.sizeDelta = new Vector2(nodeSize * 4f, 24f);
+            lRect.anchoredPosition = new Vector2(0f, -nodeSize * 0.22f);
         }
     }
 
@@ -747,6 +750,21 @@ public sealed class SectorMapPresenter : MonoBehaviour
         if (node.isHome)
         {
             return startNodeColor;
+        }
+
+        if (node.isWormhole)
+        {
+            return new Color(0.76f, 0.28f, 1f, 1f);
+        }
+
+        if (!node.IsRevealed)
+        {
+            return new Color(0.32f, 0.34f, 0.52f, 0.88f);
+        }
+
+        if (node.sectorEffect == SectorEffectType.ConvoyEscort)
+        {
+            return new Color(0.28f, 0.84f, 1f, 1f);
         }
 
         if (node.sectorEffect.IsDebuff())
@@ -796,7 +814,27 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
         if (node.isFinish)
         {
+            return GameSettingsService.IsRussian ? "БОСС" : "BOSS";
+        }
+
+        if (node.isHome)
+        {
             return string.Empty;
+        }
+
+        if (node.isWormhole)
+        {
+            return GameSettingsService.IsRussian ? "НОРА" : "WARP";
+        }
+
+        if (!node.IsRevealed)
+        {
+            return "?";
+        }
+
+        if (node.sectorEffect != SectorEffectType.None)
+        {
+            return node.sectorEffect.GetShortBadge();
         }
 
         if (node.encounter != null && node.encounter.nodeType == LocationNodeType.Combat)
@@ -1159,7 +1197,48 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
     private void CreateSectorEffectTooltip(RectTransform parent, SectorMapNode node)
     {
-        if (parent == null || node == null || node.sectorEffect == SectorEffectType.None)
+        if (parent == null || node == null)
+        {
+            return;
+        }
+
+        string title;
+        string description;
+        Color accent;
+        if (!node.IsRevealed)
+        {
+            title = GameSettingsService.IsRussian ? "ТАЙНЫЙ СЕКТОР [?]" : "UNKNOWN SECTOR [?]";
+            description = GameSettingsService.IsRussian
+                ? "Сигналы скрыты вне радиуса сканера корабля. Приблизьтесь на карте, чтобы раскрыть угрозу и событие."
+                : "Out of ship scanner range. Move closer to reveal sector signals and events.";
+            accent = new Color(0.58f, 0.64f, 0.96f, 1f);
+        }
+        else if (node.isWormhole)
+        {
+            title = GameSettingsService.IsRussian ? "КРОТОВАЯ НОРА" : "WORMHOLE SHORTCUT";
+            description = GameSettingsService.IsRussian
+                ? $"Редкая пространственная аномалия! Позволяет перепрыгнуть дальше по маршруту ({node.wormholeTarget.x},{node.wormholeTarget.y}). " +
+                  node.sectorEffect.GetDescription()
+                : $"Rare spatial rift jumping ahead to ({node.wormholeTarget.x},{node.wormholeTarget.y}).";
+            accent = new Color(0.86f, 0.42f, 1f, 1f);
+        }
+        else if (node.isFinish)
+        {
+            title = GameSettingsService.IsRussian ? "ФИНАЛЬНЫЙ БОСС" : "FINAL BOSS";
+            description = GameSettingsService.IsRussian ? "Главная угроза сектора. Подготовьте корабль, дронов и модули!" : "Sector boss encounter.";
+            accent = new Color(1f, 0.42f, 0.28f, 1f);
+        }
+        else if (node.sectorEffect != SectorEffectType.None)
+        {
+            title = node.sectorEffect.GetDisplayName();
+            description = node.sectorEffect.GetDescription();
+            accent = node.sectorEffect == SectorEffectType.ConvoyEscort
+                ? new Color(0.28f, 0.86f, 1f, 1f)
+                : (node.sectorEffect.IsDebuff()
+                    ? new Color(1f, 0.42f, 0.3f, 1f)
+                    : new Color(0.35f, 1f, 0.58f, 1f));
+        }
+        else
         {
             return;
         }
@@ -1169,12 +1248,6 @@ public sealed class SectorMapPresenter : MonoBehaviour
         {
             tooltipHost = parent;
         }
-
-        string title = node.sectorEffect.GetDisplayName();
-        string description = node.sectorEffect.GetDescription();
-        Color accent = node.sectorEffect.IsDebuff()
-            ? new Color(1f, 0.42f, 0.3f, 1f)
-            : new Color(0.35f, 1f, 0.58f, 1f);
 
         Image panel = CreateImage("SectorEffectTooltip", tooltipHost, MenuTheme.WindowBg);
         panel.raycastTarget = false;

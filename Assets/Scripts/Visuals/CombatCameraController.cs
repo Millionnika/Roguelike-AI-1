@@ -87,19 +87,22 @@ public void SetCombatTarget(Transform newTarget)
         combatTarget = newTarget;
     }
 
-    public void Tick(float deltaTime)
+    public void Tick(float deltaTime, bool allowZoom = true)
     {
         if (targetCamera == null)
         {
             return;
         }
 
-        float scrollY = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
-        if (Mathf.Abs(scrollY) > 0.01f)
+        if (allowZoom)
         {
-            float scrollNotches = scrollY / scrollUnitsPerNotch;
-            targetOrthographicSize -= scrollNotches * zoomStep;
-            targetOrthographicSize = Mathf.Clamp(targetOrthographicSize, minOrthographicSize, maxOrthographicSize);
+            float scrollY = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0f;
+            if (Mathf.Abs(scrollY) > 0.01f)
+            {
+                float scrollNotches = scrollY / scrollUnitsPerNotch;
+                targetOrthographicSize -= scrollNotches * zoomStep;
+                targetOrthographicSize = Mathf.Clamp(targetOrthographicSize, minOrthographicSize, maxOrthographicSize);
+            }
         }
 
         targetCamera.orthographicSize = Mathf.Lerp(

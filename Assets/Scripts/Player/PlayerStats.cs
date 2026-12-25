@@ -37,6 +37,9 @@ namespace SpaceFrontier.Player
         public int BonusRicochetCount;
         public int BonusChainTargets;
         public float BonusAttackSpeedPercent;
+        public float BonusSkillCooldownReduction;
+        public float BonusSkillPowerMultiplier = 1f;
+        public float BonusSkillRadiusMultiplier = 1f;
 
         private float baseDamageMultiplier = 1f;
         private float baseSpeedMultiplier = 1f;

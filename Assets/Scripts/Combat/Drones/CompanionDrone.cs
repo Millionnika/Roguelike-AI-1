@@ -707,12 +707,51 @@ public sealed class CompanionDrone : MonoBehaviour
 
         if (visualRenderer == null)
         {
-            visualRenderer = GetComponentInChildren<SpriteRenderer>();
+            visualRenderer = GetComponent<SpriteRenderer>();
+            if (visualRenderer == null)
+            {
+                visualRenderer = GetComponentInChildren<SpriteRenderer>(true);
+            }
         }
 
         if (visualRenderer != null)
         {
             visualRenderer.enabled = active;
+        }
+
+        // Disable thruster object & ALL child flame/spark renderers when docked in hangar
+        if (thrusterEffect == null)
+        {
+            thrusterEffect = GetComponent<ShipThrusterEffect>();
+        }
+        if (thrusterEffect != null)
+        {
+            if (!active) thrusterEffect.SetIntensity(0f);
+            thrusterEffect.enabled = active;
+        }
+
+        Transform thrusterRoot = transform.Find("Thruster");
+        if (thrusterRoot != null)
+        {
+            thrusterRoot.gameObject.SetActive(active);
+        }
+
+        SpriteRenderer[] allRenderers = GetComponentsInChildren<SpriteRenderer>(true);
+        for (int i = 0; i < allRenderers.Length; i++)
+        {
+            SpriteRenderer sr = allRenderers[i];
+            if (sr == null) continue;
+            if (hpBarRoot != null && sr.transform.IsChildOf(hpBarRoot)) continue;
+            sr.enabled = active;
+        }
+
+        ParticleSystem[] allParticles = GetComponentsInChildren<ParticleSystem>(true);
+        for (int i = 0; i < allParticles.Length; i++)
+        {
+            ParticleSystem ps = allParticles[i];
+            if (ps == null) continue;
+            if (active) ps.Play(true);
+            else ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         if (hpBarRoot != null)

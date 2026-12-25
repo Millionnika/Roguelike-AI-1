@@ -107,8 +107,8 @@ public static class ShipSkillLoadoutService
                 capacitorCost = 95f;
                 break;
             case ShipAbilityType.StasisField:
-                cooldown = 9.5f;
-                capacitorCost = 90f;
+                cooldown = 6.5f;
+                capacitorCost = 72f;
                 break;
             case ShipAbilityType.HeavyRam:
                 cooldown = 8.5f;

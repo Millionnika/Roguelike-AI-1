@@ -181,7 +181,10 @@ public sealed class PlayerProgressionController : MonoBehaviour
             CreatePickupRangePerk(),
             CreateSpeedPerk(),
             CreateBonusDronePerk(),
-            CreateSpellOverloadPerk()
+            CreateSpellOverloadPerk(),
+            CreateSkillCooldownPerk(),
+            CreateSkillPowerPerk(),
+            CreateSkillRadiusPerk()
         };
 
         if (HasMissileWeapon())
@@ -432,6 +435,66 @@ public sealed class PlayerProgressionController : MonoBehaviour
                 return true;
         }
         return false;
+    }
+
+    private PerkChoice CreateSkillCooldownPerk()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = ru ? "УСКОРЕНИЕ НАВЫКОВ" : "SKILL HASTE",
+            Description = ru
+                ? "Перезарядка всех активных навыков корабля (Рем.аура, Варп, ЭМИ, Стазис, Таран) снижена на 15%."
+                : "Reduces cooldown of all active ship skills by 15%.",
+            Category = PerkCategory.Systems,
+            Apply = () =>
+            {
+                if (player != null && player.Stats != null)
+                {
+                    player.Stats.BonusSkillCooldownReduction = Mathf.Clamp(player.Stats.BonusSkillCooldownReduction + 0.15f, 0f, 0.6f);
+                }
+            }
+        };
+    }
+
+    private PerkChoice CreateSkillPowerPerk()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = ru ? "МОЩЬ НАВЫКОВ" : "SKILL POWER",
+            Description = ru
+                ? "+25% к урону, длительности оглушения/стазиса и эффекту всех навыков корабля."
+                : "+25% damage, stun/stasis duration and effect of all ship skills.",
+            Category = PerkCategory.Offense,
+            Apply = () =>
+            {
+                if (player != null && player.Stats != null)
+                {
+                    player.Stats.BonusSkillPowerMultiplier += 0.25f;
+                }
+            }
+        };
+    }
+
+    private PerkChoice CreateSkillRadiusPerk()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = ru ? "РАДИУС НАВЫКОВ" : "SKILL REACH",
+            Description = ru
+                ? "+22% к радиусу действия и дистанции активации всех навыков корабля (ЭМИ, Стазис, Рем.аура, Таран)."
+                : "+22% area radius and activation range of all ship skills.",
+            Category = PerkCategory.Systems,
+            Apply = () =>
+            {
+                if (player != null && player.Stats != null)
+                {
+                    player.Stats.BonusSkillRadiusMultiplier += 0.22f;
+                }
+            }
+        };
     }
 
     private PerkChoice CreateSpellOverloadPerk()

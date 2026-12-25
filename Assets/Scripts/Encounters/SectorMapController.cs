@@ -245,6 +245,9 @@ public sealed class SectorMapController : MonoBehaviour
 
     private void AssignSectorEffects(SectorMapNode start, SectorMapNode finish)
     {
+        List<SectorMapNode> wormholeCandidates = new List<SectorMapNode>();
+        int maxRow = finish != null ? finish.y : 6;
+
         for (int i = 0; i < nodes.Count; i++)
         {
             SectorMapNode node = nodes[i];
@@ -253,31 +256,76 @@ public sealed class SectorMapController : MonoBehaviour
                 continue;
             }
 
+            // Every intermediate sector gets a distinct event/modifier (zero empty sectors)
             float roll = Random.value;
-            float cursor = 0f;
-            cursor += Mathf.Clamp01(config.alliedDefenseChance);
-            if (roll < cursor)
+            if (roll < 0.24f)
+            {
+                node.sectorEffect = SectorEffectType.ConvoyEscort;
+            }
+            else if (roll < 0.44f)
             {
                 node.sectorEffect = SectorEffectType.AlliedDefense;
-                continue;
             }
-
-            cursor += Mathf.Clamp01(config.meteorStormChance);
-            if (roll < cursor)
+            else if (roll < 0.66f)
             {
                 node.sectorEffect = SectorEffectType.MeteorStorm;
-                continue;
             }
-
-            cursor += Mathf.Clamp01(config.gravityWellChance);
-            if (roll < cursor)
+            else if (roll < 0.85f)
             {
                 node.sectorEffect = SectorEffectType.GravityWell;
-                continue;
+            }
+            else
+            {
+                node.sectorEffect = SectorEffectType.BlackHole;
             }
 
-            cursor += Mathf.Clamp01(config.blackHoleChance);
-            node.sectorEffect = roll < cursor ? SectorEffectType.BlackHole : SectorEffectType.None;
+            // Mark ~32% of non-first-row nodes as secret until player's sector scanner reveals them
+            node.isSecret = node.y >= 2 && Random.value < 0.32f;
+            node.revealedByScanner = false;
+            node.isWormhole = false;
+
+            if (node.y >= 1 && node.y <= maxRow - 3)
+            {
+                wormholeCandidates.Add(node);
+            }
+        }
+
+        // Rare wormhole shortcut (1 per map usually, occasional 2nd) jumping +2..3 rows ahead into another branch
+        if (wormholeCandidates.Count > 0)
+        {
+            int wormholeCount = Random.value < 0.30f ? 2 : 1;
+            for (int w = 0; w < wormholeCount && wormholeCandidates.Count > 0; w++)
+            {
+                int pick = Random.Range(0, wormholeCandidates.Count);
+                SectorMapNode entry = wormholeCandidates[pick];
+                wormholeCandidates.RemoveAt(pick);
+
+                SectorMapNode bestDest = null;
+                float bestScore = -1f;
+                for (int j = 0; j < nodes.Count; j++)
+                {
+                    SectorMapNode cand = nodes[j];
+                    if (cand == null || cand == entry || cand == start || cand.locked || cand.encounter == null) continue;
+                    int dy = cand.y - entry.y;
+                    if (dy < 2 || dy > 3) continue;
+                    if (entry.IsConnectedTo(cand)) continue;
+                    float laneDelta = Mathf.Abs(cand.x - entry.x);
+                    float score = dy * 2f + laneDelta * 1.4f + Random.value;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestDest = cand;
+                    }
+                }
+
+                if (bestDest != null)
+                {
+                    entry.isWormhole = true;
+                    entry.isSecret = false;
+                    entry.wormholeTarget = bestDest.Coordinates;
+                    entry.nextCoordinates.Add(bestDest.Coordinates);
+                }
+            }
         }
     }
 
@@ -929,6 +977,21 @@ public sealed class SectorMapController : MonoBehaviour
             }
 
             candidate.reachable = true;
+            candidate.revealedByScanner = true;
+        }
+
+        // Ship Sector Scanner reveals secret sectors within 2 hops (rows) of current position
+        int scannerRowRange = 2;
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            SectorMapNode n = nodes[i];
+            if (n == null || !n.isSecret || n.revealedByScanner) continue;
+            int dy = Mathf.Abs(n.y - currentNode.y);
+            int dx = Mathf.Abs(n.x - currentNode.x);
+            if (dy <= scannerRowRange && dx <= 3)
+            {
+                n.revealedByScanner = true;
+            }
         }
     }
 

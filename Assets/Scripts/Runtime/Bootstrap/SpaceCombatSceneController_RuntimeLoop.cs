@@ -130,6 +130,7 @@ public partial class SpaceCombatSceneController
 
         if (IsSectorWarpInProgress())
         {
+            combatCameraController?.Tick(deltaTime);
             backgroundController?.Tick();
             UpdateVisuals();
             UpdateHud();
@@ -145,6 +146,7 @@ public partial class SpaceCombatSceneController
         }
         UpdateSurvivalMode(deltaTime);
         sectorObjectiveController?.Tick(deltaTime);
+        convoyEscortController?.Tick(deltaTime, player != null ? player.Transform : null, enemies);
         TryCompleteEncounter();
         backgroundController?.Tick();
         UpdateVisuals();
@@ -826,7 +828,12 @@ private void BeginCurrentEncounterObjective()
         UpdateVirtualJoystick();
         if (combatCameraController != null)
         {
-            combatCameraController.Tick(deltaTime);
+            bool pointerOverOverview = false;
+            if (Mouse.current != null && combatHudPresenter != null)
+            {
+                pointerOverOverview = combatHudPresenter.IsOverviewBlocked(Mouse.current.position.ReadValue());
+            }
+            combatCameraController.Tick(deltaTime, !pointerOverOverview);
             mainCamera = combatCameraController.CurrentCamera;
         }
 
@@ -2269,9 +2276,14 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         {
             scrapAmount = encounterFlowController.RunManager.Resources.Scrap;
         }
-        bool hasObjective = sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective;
-        string objectiveProgressText = hasObjective ? sectorObjectiveController.ProgressText : string.Empty;
-        float objectiveProgress01 = hasObjective ? sectorObjectiveController.Progress01 : 0f;
+        bool hasConvoyEvent = convoyEscortController != null && (convoyEscortController.IsActive || convoyEscortController.IsCompleted);
+        bool hasObjective = (sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective) || hasConvoyEvent;
+        string objectiveProgressText = hasConvoyEvent
+            ? convoyEscortController.StatusText
+            : (hasObjective ? sectorObjectiveController.ProgressText : string.Empty);
+        float objectiveProgress01 = hasConvoyEvent
+            ? convoyEscortController.Progress01
+            : (hasObjective ? sectorObjectiveController.Progress01 : 0f);
         combatHudPresenter?.Tick(new CombatHudContext
         {
             Player = player,

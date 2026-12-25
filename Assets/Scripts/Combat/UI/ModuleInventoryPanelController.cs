@@ -2612,6 +2612,10 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
         {
             string rawWeaponName = string.IsNullOrWhiteSpace(weapon.name) ? "Weapon" : weapon.name;
             if (rawWeaponName == "Weapon_HeavyTorpedo") rawWeaponName = "Тяжёлая торпеда";
+            else if (rawWeaponName == "Weapon_LaserBlue") rawWeaponName = "Синий лазер";
+            else if (rawWeaponName == "Weapon_LaserRed") rawWeaponName = "Красный лазер";
+            else if (rawWeaponName == "Weapon_LaserGreen") rawWeaponName = "Зелёный лазер";
+            else if (rawWeaponName == "Weapon_EmpBlaster") rawWeaponName = "ЭМИ-бластер";
             tooltipTitleText.text = SpaceCombatLocalizationService.TranslateDisplayName(rawWeaponName, GameSettingsService.IsRussian);
             tooltipTitleText.color = weaponColor;
         }

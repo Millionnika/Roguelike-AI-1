@@ -290,11 +290,9 @@ public partial class SpaceCombatSceneController
         private Vector2 finalFaceDir;
         private Vector3 baseScale;
         private float elapsed;
-        private bool moved;
         private System.Action onStart;
         private System.Action onArrive;
-        private const float OutDuration = 0.16f;
-        private const float InDuration = 0.20f;
+        private const float GlideDuration = 0.28f;
 
         public void Play(PlayerShip targetShip, Vector3 from, Vector3 to, Vector2 faceDir, System.Action startCb, System.Action arriveCb)
         {
@@ -304,52 +302,47 @@ public partial class SpaceCombatSceneController
             finalFaceDir = faceDir;
             baseScale = transform.localScale;
             elapsed = 0f;
-            moved = false;
             onStart = startCb;
             onArrive = arriveCb;
-            if (ship != null) ship.SuppressMovementRotation = true;
+            if (ship != null)
+            {
+                ship.SuppressMovementRotation = true;
+                ship.ThrusterPulse = Mathf.Max(ship.ThrusterPulse, 1.4f);
+            }
+            if (finalFaceDir.sqrMagnitude > 0.001f)
+            {
+                float angle = Mathf.Atan2(finalFaceDir.y, finalFaceDir.x) * Mathf.Rad2Deg - 90f;
+                transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            }
             onStart?.Invoke();
         }
 
         private void Update()
         {
             elapsed += Time.deltaTime;
-            if (!moved)
+            float t = Mathf.Clamp01(elapsed / GlideDuration);
+            // Smooth cubic ease-in-out glide so the camera tracks the warp cleanly with zero whiplash
+            float ease = t < 0.5f ? 4f * t * t * t : 1f - Mathf.Pow(-2f * t + 2f, 3f) * 0.5f;
+            transform.position = Vector3.Lerp(startPos, endPos, ease);
+
+            float stretch = Mathf.Sin(t * Mathf.PI); // 0 -> 1 -> 0 mid-warp
+            transform.localScale = new Vector3(
+                baseScale.x * Mathf.Lerp(1f, 0.42f, stretch),
+                baseScale.y * Mathf.Lerp(1f, 1.95f, stretch),
+                baseScale.z);
+
+            if (ship != null)
             {
-                float t = Mathf.Clamp01(elapsed / OutDuration);
-                float ease = t * t;
-                // Phase-out: stretch along warp axis & shrink away cleanly
-                transform.localScale = new Vector3(
-                    baseScale.x * Mathf.Lerp(1f, 0.08f, ease),
-                    baseScale.y * Mathf.Lerp(1f, 1.65f, ease),
-                    baseScale.z);
-                if (t >= 1f)
-                {
-                    moved = true;
-                    elapsed = 0f;
-                    transform.position = endPos;
-                    if (finalFaceDir.sqrMagnitude > 0.001f)
-                    {
-                        float angle = Mathf.Atan2(finalFaceDir.y, finalFaceDir.x) * Mathf.Rad2Deg - 90f;
-                        transform.rotation = Quaternion.Euler(0f, 0f, angle);
-                    }
-                    onArrive?.Invoke();
-                }
+                ship.ThrusterPulse = Mathf.Max(ship.ThrusterPulse, 1.3f * (1f - t));
             }
-            else
+
+            if (t >= 1f)
             {
-                float t = Mathf.Clamp01(elapsed / InDuration);
-                float ease = 1f - (1f - t) * (1f - t);
-                transform.localScale = new Vector3(
-                    baseScale.x * Mathf.Lerp(0.08f, 1f, ease),
-                    baseScale.y * Mathf.Lerp(1.65f, 1f, ease),
-                    baseScale.z);
-                if (t >= 1f)
-                {
-                    transform.localScale = baseScale;
-                    if (ship != null) ship.SuppressMovementRotation = false;
-                    Destroy(this);
-                }
+                transform.position = endPos;
+                transform.localScale = baseScale;
+                if (ship != null) ship.SuppressMovementRotation = false;
+                onArrive?.Invoke();
+                Destroy(this);
             }
         }
 
@@ -492,10 +485,12 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
+        float skillRadiusMul = activePlayer.Stats != null ? Mathf.Max(0.5f, activePlayer.Stats.BonusSkillRadiusMultiplier) : 1f;
+        float skillPowerMul = activePlayer.Stats != null ? Mathf.Max(0.5f, activePlayer.Stats.BonusSkillPowerMultiplier) : 1f;
         Vector3 center = activePlayer.Transform.position;
-        float radius = 19.0f;
-        float stunDuration = 2.6f;
-        float shieldDamage = 75f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
+        float radius = 19.0f * skillRadiusMul;
+        float stunDuration = 2.6f * Mathf.Lerp(1f, skillPowerMul, 0.45f);
+        float shieldDamage = 75f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f)) * skillPowerMul;
         int affectedCount = 0;
 
         for (int i = 0; i < enemies.Count; i++)
@@ -544,19 +539,22 @@ public partial class SpaceCombatSceneController
             return false;
         }
 
+        float skillRadiusMul = activePlayer.Stats != null ? Mathf.Max(0.5f, activePlayer.Stats.BonusSkillRadiusMultiplier) : 1f;
+        float skillPowerMul = activePlayer.Stats != null ? Mathf.Max(0.5f, activePlayer.Stats.BonusSkillPowerMultiplier) : 1f;
         Vector3 center = activePlayer.Transform.position;
+        float activateRange = 26f * skillRadiusMul;
         if (TryResolveShipAbilityTarget(out Transform targetTransform) && targetTransform != null)
         {
             float distToTarget = Vector2.Distance(center, targetTransform.position);
-            if (distToTarget <= 14f)
+            if (distToTarget <= activateRange)
             {
                 center = targetTransform.position;
             }
         }
 
-        float radius = 8.5f;
-        float slowDuration = 4.5f;
-        float crushDamage = 55f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
+        float radius = 11.5f * skillRadiusMul;
+        float slowDuration = 5.0f * Mathf.Lerp(1f, skillPowerMul, 0.4f);
+        float crushDamage = 65f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f)) * skillPowerMul;
         int affectedCount = 0;
 
         for (int i = 0; i < enemies.Count; i++)
@@ -626,8 +624,10 @@ public partial class SpaceCombatSceneController
         if (ramAnim == null) ramAnim = activePlayer.Transform.gameObject.AddComponent<HeavyRamAnimator>();
         ramAnim.Play(activePlayer, startPos, new Vector3(endPos.x, endPos.y, activePlayer.Transform.position.z), dashRot, dashDir, () =>
         {
-            float impactRadius = 5.4f;
-            float ramDamage = 135f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
+            float skillRadiusMul = activePlayer.Stats != null ? Mathf.Max(0.5f, activePlayer.Stats.BonusSkillRadiusMultiplier) : 1f;
+            float skillPowerMul = activePlayer.Stats != null ? Mathf.Max(0.5f, activePlayer.Stats.BonusSkillPowerMultiplier) : 1f;
+            float impactRadius = 5.4f * skillRadiusMul;
+            float ramDamage = 135f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f)) * skillPowerMul;
             int hitCount = 0;
 
             for (int i = 0; i < enemies.Count; i++)

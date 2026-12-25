@@ -278,6 +278,82 @@ public partial class SpaceCombatSceneController
         return enemy;
     }
 
+    private ConvoyEscortEventController convoyEscortController;
+
+    private ConvoyEscortEventController EnsureConvoyEscortController()
+    {
+        if (convoyEscortController == null)
+        {
+            convoyEscortController = GetComponent<ConvoyEscortEventController>();
+            if (convoyEscortController == null)
+            {
+                convoyEscortController = gameObject.AddComponent<ConvoyEscortEventController>();
+            }
+        }
+        return convoyEscortController;
+    }
+
+    private void SpawnConvoyEscortIfNeeded()
+    {
+        if (encounterFlowController == null || encounterFlowController.CurrentSectorEffect != SectorEffectType.ConvoyEscort)
+        {
+            return;
+        }
+        if (player == null || player.Transform == null || worldRoot == null)
+        {
+            return;
+        }
+
+        Sprite convoySprite = alliedRepairBasePrefab != null
+            ? alliedRepairBasePrefab.GetComponentInChildren<SpriteRenderer>(true)?.sprite
+            : null;
+        if (convoySprite == null && availableShips != null && availableShips.Count > 0 && availableShips[0] != null)
+        {
+            convoySprite = availableShips[0].shipPrefab != null
+                ? availableShips[0].shipPrefab.GetComponentInChildren<SpriteRenderer>(true)?.sprite
+                : null;
+        }
+
+        EnsureConvoyEscortController().Begin(
+            worldRoot,
+            player.Transform.position,
+            convoySprite,
+            convoyPos => SpawnConvoyWarpRaiders(convoyPos),
+            () =>
+            {
+                int bonusScrap = 95;
+                if (encounterFlowController != null && encounterFlowController.RunManager != null && encounterFlowController.RunManager.Resources != null)
+                {
+                    encounterFlowController.RunManager.Resources.AddScrap(bonusScrap);
+                }
+                AddExternalExperience(160);
+                LogMessage(GameSettingsService.IsRussian
+                    ? $"Конвой доставлен к точке прыжка! +{bonusScrap} лома, +опыт."
+                    : $"Convoy reached jump beacon! +{bonusScrap} scrap, +XP.", "warning");
+            });
+        LogMessage(GameSettingsService.IsRussian
+            ? "Событие сектора: Сопровождение конвоя! Держитесь в кольце и отбивайте варп-налёты."
+            : "Sector event: Convoy Escort! Stay inside the ring and repel warp raiders.", "info");
+    }
+
+    private void SpawnConvoyWarpRaiders(Vector3 convoyPos)
+    {
+        int count = UnityEngine.Random.Range(2, 4);
+        float scale = 1f + Mathf.Max(0, wave - 1) * 0.08f;
+        for (int i = 0; i < count; i++)
+        {
+            float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            Vector3 spawnPos = convoyPos + new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * UnityEngine.Random.Range(15f, 20f);
+            spawnPos.z = 0f;
+            EnemyShip raider = SpawnSurvivalPackEnemy(spawnPos, scale, i == 0, false);
+            if (raider != null)
+            {
+                ShipDeathExplosionVfx.Spawn(spawnPos, 0.55f);
+            }
+        }
+        LogMessage(GameSettingsService.IsRussian ? "Внимание! Варп-сигнатура: рейдеры атакуют конвой!" : "Alert! Warp signature: raiders incoming on convoy!", "warning");
+    }
+
     private void SpawnSectorBases()
     {
         ClearBases();
@@ -381,6 +457,8 @@ public partial class SpaceCombatSceneController
         {
             SpawnAlliedRepairBase(player.Transform.position, false);
         }
+
+        SpawnConvoyEscortIfNeeded();
     }
 
     private void SpawnInitialSectorPatrols()
@@ -912,6 +990,7 @@ public partial class SpaceCombatSceneController
     {
         CombatSceneCleanupService.ClearBases(activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
         activeAlliedBases.Clear();
+        convoyEscortController?.Cleanup();
         sectorUsesBaseObjective = false;
         homePortalCountdownTimer = -1f;
         homePortalTransitionTriggered = false;

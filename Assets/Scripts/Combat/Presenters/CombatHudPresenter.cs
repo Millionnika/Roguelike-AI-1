@@ -64,6 +64,10 @@ public sealed class CombatHudPresenter : MonoBehaviour
     private TMP_Text capacitorValueText;
     private RectTransform overviewPanelRect;
     private RectTransform overviewRowsRoot;
+    private RectTransform overviewEventsBox;
+    private TMP_Text overviewEventsHeaderText;
+    private TMP_Text overviewEventsBodyText;
+    private bool? lastOverviewEventActive;
     private ScrollRect overviewScrollRect;
     private GameObject droneIconRoot;
     private TMP_Text droneIconText;
@@ -236,10 +240,40 @@ public sealed class CombatHudPresenter : MonoBehaviour
         if (objectiveText != null)
         {
             bool showObjective = context.HasObjective && !string.IsNullOrWhiteSpace(context.ObjectiveProgressText);
-            objectiveText.gameObject.SetActive(showObjective);
-            if (showObjective)
+            objectiveText.gameObject.SetActive(false); // Rendered inside dedicated highlighted EventsSection at top of Overview
+            if (overviewEventsBox != null)
             {
-                objectiveText.text = context.ObjectiveProgressText;
+                overviewEventsBox.gameObject.SetActive(true);
+                if (overviewEventsHeaderText != null)
+                {
+                    overviewEventsHeaderText.text = GameSettingsService.IsRussian
+                        ? (showObjective ? "★ АКТИВНОЕ СОБЫТИЕ" : "СОБЫТИЯ СЕКТОРА")
+                        : (showObjective ? "★ ACTIVE EVENT" : "SECTOR EVENTS");
+                }
+                if (overviewEventsBodyText != null)
+                {
+                    overviewEventsBodyText.text = showObjective
+                        ? context.ObjectiveProgressText
+                        : (GameSettingsService.IsRussian ? "Особых активных задач сейчас нет." : "No active sector event right now.");
+                    overviewEventsBodyText.color = showObjective
+                        ? new Color(1f, 0.90f, 0.48f, 1f)
+                        : new Color(0.60f, 0.72f, 0.82f, 0.85f);
+                }
+                if (lastOverviewEventActive != showObjective)
+                {
+                    lastOverviewEventActive = showObjective;
+                    Image evBg = overviewEventsBox.GetComponent<Image>();
+                    if (evBg != null)
+                    {
+                        evBg.color = showObjective
+                            ? new Color(0.18f, 0.12f, 0.03f, 0.96f)
+                            : new Color(0.05f, 0.09f, 0.13f, 0.90f);
+                    }
+                    MenuTheme.EnsureBorder(
+                        overviewEventsBox.gameObject,
+                        showObjective ? new Color(1f, 0.74f, 0.18f, 0.95f) : new Color(0.16f, 0.30f, 0.40f, 0.75f),
+                        showObjective ? 1.6f : 1.0f);
+                }
             }
         }
         if (levelText != null) levelText.text = Localize("level_label") + context.Player.Level;
@@ -1381,7 +1415,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
             overviewScrollRect.movementType = ScrollRect.MovementType.Clamped;
             overviewScrollRect.inertia = true;
             overviewScrollRect.decelerationRate = 0.135f;
-            overviewScrollRect.scrollSensitivity = 28f;
+            overviewScrollRect.scrollSensitivity = 34f;
+        EnsureOverviewEventsSection(panel.transform, viewport);
         }
 
         Image viewportImage = viewport.GetComponent<Image>();
@@ -1391,6 +1426,88 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
 
         EnsureOverviewRowsContentLayout(rowsRect);
+        EnsureOverviewEventsSection(panel, viewport);
+    }
+
+    private void EnsureOverviewEventsSection(Transform panel, RectTransform viewport)
+    {
+        if (panel == null) return;
+
+        Transform existing = panel.Find("OverviewEventsBox");
+        if (existing == null)
+        {
+            RectTransform evRect = MenuTheme.CreateFrame(
+                panel,
+                "OverviewEventsBox",
+                new Color(0.12f, 0.09f, 0.03f, 0.94f),
+                new Color(1f, 0.74f, 0.18f, 0.9f),
+                null);
+            evRect.anchorMin = new Vector2(0f, 1f);
+            evRect.anchorMax = new Vector2(1f, 1f);
+            evRect.pivot = new Vector2(0.5f, 1f);
+            evRect.sizeDelta = new Vector2(-18f, 64f);
+            evRect.anchoredPosition = new Vector2(0f, -174f);
+            overviewEventsBox = evRect;
+
+            overviewEventsHeaderText = MenuTheme.CreateText(
+                "Header",
+                evRect,
+                GameSettingsService.IsRussian ? "СОБЫТИЯ СЕКТОРА" : "SECTOR EVENTS",
+                11,
+                FontStyles.Bold,
+                new Color(1f, 0.78f, 0.24f, 1f));
+            MenuTheme.SetAnchoredRect(overviewEventsHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -20f), new Vector2(-8f, -3f));
+
+            overviewEventsBodyText = MenuTheme.CreateText(
+                "Body",
+                evRect,
+                GameSettingsService.IsRussian ? "Особых активных задач сейчас нет." : "No active sector event right now.",
+                11,
+                FontStyles.Normal,
+                new Color(0.95f, 0.90f, 0.74f, 0.96f));
+            overviewEventsBodyText.textWrappingMode = TextWrappingModes.Normal;
+            overviewEventsBodyText.overflowMode = TextOverflowModes.Ellipsis;
+            MenuTheme.SetAnchoredRect(overviewEventsBodyText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(8f, 4f), new Vector2(-8f, -21f));
+        }
+        else
+        {
+            overviewEventsBox = existing as RectTransform;
+            overviewEventsHeaderText = FindText(existing, "Header");
+            overviewEventsBodyText = FindText(existing, "Body");
+        }
+
+        // Shift EnemyHeader + EnemyViewport down cleanly below the highlighted Events block and stretch down to ScrapBadge
+        if (enemyHeaderText != null)
+        {
+            RectTransform hRt = enemyHeaderText.rectTransform;
+            hRt.anchorMin = new Vector2(0f, 1f);
+            hRt.anchorMax = new Vector2(1f, 1f);
+            hRt.pivot = new Vector2(0.5f, 1f);
+            hRt.sizeDelta = new Vector2(-20f, 20f);
+            hRt.anchoredPosition = new Vector2(0f, -246f);
+        }
+
+        if (viewport != null)
+        {
+            viewport.anchorMin = new Vector2(0f, 0f);
+            viewport.anchorMax = new Vector2(1f, 1f);
+            viewport.pivot = new Vector2(0.5f, 0.5f);
+            viewport.offsetMin = new Vector2(9f, 44f);
+            viewport.offsetMax = new Vector2(-9f, -268f);
+
+            Mask oldMask = viewport.GetComponent<Mask>();
+            if (oldMask != null) oldMask.enabled = false;
+            if (viewport.GetComponent<RectMask2D>() == null)
+            {
+                viewport.gameObject.AddComponent<RectMask2D>();
+            }
+            Image vpImg = viewport.GetComponent<Image>();
+            if (vpImg != null)
+            {
+                vpImg.color = new Color(0f, 0f, 0f, 0.01f);
+                vpImg.raycastTarget = true;
+            }
+        }
     }
 
     private void EnsureOverviewRowsContentLayout(RectTransform rowsRect)
@@ -2180,7 +2297,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         overviewScrollRect.movementType = ScrollRect.MovementType.Clamped;
         overviewScrollRect.inertia = true;
         overviewScrollRect.decelerationRate = 0.135f;
-        overviewScrollRect.scrollSensitivity = 0f;
+        overviewScrollRect.scrollSensitivity = 34f;
+        EnsureOverviewEventsSection(panel.transform, viewport);
 
         overviewRows.Clear();
 

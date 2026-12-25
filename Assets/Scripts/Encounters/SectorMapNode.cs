@@ -30,11 +30,20 @@ public sealed class SectorMapNode
     public bool isHome;
     [Tooltip("Модификатор текущего сектора. Назначается картой и доступен для ручной настройки.")]
     public SectorEffectType sectorEffect = SectorEffectType.None;
+    [Tooltip("Редкая кротовая дыра: позволяет перепрыгнуть дальше по карте или сменить ветку.")]
+    public bool isWormhole;
+    [Tooltip("Координаты целевого узла кротовой дыры.")]
+    public Vector2Int wormholeTarget;
+    [Tooltip("Тайный сектор: его содержимое скрыто до попадания в радиус сканера корабля.")]
+    public bool isSecret;
+    [Tooltip("Раскрыт ли тайный сектор сканером игрока.")]
+    public bool revealedByScanner;
     [Tooltip("Координаты узлов, в которые разрешен переход из текущего узла.")]
     public List<Vector2Int> nextCoordinates = new List<Vector2Int>();
 
     public Vector2Int Coordinates => new Vector2Int(x, y);
     public Vector3 WorldPosition => worldPosition;
+    public bool IsRevealed => isHome || isFinish || visited || current || reachable || !isSecret || revealedByScanner;
 
     public bool IsConnectedTo(SectorMapNode other)
     {

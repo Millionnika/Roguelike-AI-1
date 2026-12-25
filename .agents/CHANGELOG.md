@@ -1,3 +1,34 @@
+## Кротовые норы, сканер секторов, событие «Конвой», скроллы UI, перки навыков и яркие взрывы
+- Версия: v0.6.276-wormholes-scanner-convoy-scrolls-skill-perks-bright-explosions
+- Что сделано:
+  - **Карта секторов (`SectorMapController.cs`, `SectorMapNode.cs`, `SectorEffectType.cs`, `SectorMapPresenter.cs`)**:
+    - Добавлены редкие **кротовые норы** (`isWormhole`, `НОРА`, переход на +2..3 ряда вперёд и смену ветки, фиолетовый узел и подсказка).
+    - **Событие в каждом промежуточном секторе**: убраны пустые сектора (`ConvoyEscort`, `AlliedDefense`, `MeteorStorm`, `GravityWell`, `BlackHole`).
+    - **Подсказки и тайные сектора (`?`) + сканер корабля**: ~32% дальних узлов скрыты до приближения в радиус сканера (`2` ряда / `3` колонки). На раскрытых узлах показаны короткие бейджи (`КОНВОЙ`, `ЗАЩИТА`, `МЕТЕОР`, `ГРАВ.`, `Ч.ДЫРА`, `НОРА`, `БОСС`).
+  - **Новое событие «Сопровождение конвоя» (`ConvoyEscortEventController.cs`, `SpaceCombatSceneController_SectorSpawning.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - Союзный транспорт движется к маяку прыжка, в кольце эскорта ускоряется и восстанавливается, периодически прилетают варп-рейдеры; награда `+95` лома и `+опыт`.
+  - **Прокрутка кораблей (`StartMenuPresenter.cs`)**:
+    - Сетка корпусов флота обёрнута в `ScrollRect` + `RectMask2D` + `ContentSizeFitter` + тонкий вертикальный скроллбар; карточки сохраняют комфортную высоту при любом количестве кораблей.
+  - **Панель Обзора (`CombatHudPresenter.cs`, `CombatCameraController.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - Исправлен баг `overviewScrollRect.scrollSensitivity = 0f` → `34f`, добавлен `RectMask2D`, скролл не зумит камеру при наведении на панель Обзора.
+    - Добавлен выделенный блок **СОБЫТИЯ СЕКТОРА** в самом верху панели Обзора (над списком врагов/станций) с янтарной рамкой при активном событии (без спама `EnsureBorder` каждый кадр).
+  - **Дроны в ангаре (`CompanionDrone.cs`)**:
+    - `SetCombatVisualActive(false)` теперь выключает `Thruster`, `ShipThrusterEffect`, все дочерние `SpriteRenderer` (кроме HP-бара) и `ParticleSystem` — пламя больше не светится внутри корабля игрока.
+  - **Зум во время варпа (`SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - В ветке `IsSectorWarpInProgress()` добавлен `combatCameraController?.Tick(deltaTime)`.
+  - **Плавный варп-прыжок, Стазис-поле и перки на все навыки (`SpaceCombatSceneController_ShipAbilities.cs`, `ShipSkillLoadoutService.cs`, `PlayerStats.cs`, `PlayerModuleController.cs`, `PlayerProgressionController.cs`)**:
+    - `ShipTeleportAnimator` заменён на плавный кубический `glide` (`0.28s`) с растяжением по курсу, чтобы камера не дёргалась резко.
+    - `StasisField`: дальность активации `14f → 26f`, радиус `8.5f → 11.5f`, перезарядка `9.5с → 6.5с`.
+    - Добавлены статы `BonusSkillCooldownReduction`, `BonusSkillPowerMultiplier`, `BonusSkillRadiusMultiplier` и 3 новые карточки улучшения при повышении уровня («Ускорение навыков», «Мощь навыков», «Радиус навыков»), влияющие на все навыки корабля.
+  - **Яркие взрывы (`ShipDeathExplosionVfx.cs`)**:
+    - Усилено золотисто-белое аддитивное ядро, огненный ореол, добавлено расширяющееся кольцо ударной волны `LineRenderer` (`ShockwaveRing`) и более мощный локальный свет взрыва.
+  - **Новое оружие (`Assets/DataSO/Weapons/...`, `ModuleInventoryPanelController.cs`, `SpaceCombatTextCatalog.cs`)**:
+    - Созданы 4 новых `WeaponDataSO`: `Weapon_LaserBlue` («Синий лазер»), `Weapon_LaserRed` («Красный лазер»), `Weapon_LaserGreen` («Зелёный лазер»), `Weapon_EmpBlaster` («ЭМИ-бластер»).
+- Проверка:
+  - `CreateNewWeaponsPack.Run`: созданы все 4 ассета оружия.
+  - Финальный `unity recompile` выполняется перед коммитом (см. ответ).
+  - Визуальную проверку в Play Mode нужно подтвердить в редакторе.
+
 ## Портал под кораблём, мини-дуги тесла-пушки, анимации телепорта и тарана, ЭМИ ×2, редкие станции и трастеры дронов
 - Версия: v0.6.275-portal-layer-tesla-arcs-teleport-ram-and-drone-thrusters
 - Что сделано:
