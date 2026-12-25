@@ -1,3 +1,18 @@
+## 3D-анимация тайника + маркер на миникарте, чистый звук, профили урона (щит/броня/корпус) и усиление станций
+- Версия: v0.6.288-vault-3d-anim-minimap-event-marker-crisp-audio-damage-profiles-stations
+- Что сделано:
+  - **Тайник (`SectorSpecialEventController.cs`)**: вместо белого круга — вращающийся золотой объёмный 3D-контейнер (`PlasmaSphere3D`) + вращающееся внешнее кольцо + дуга прогресса взлома (`CacheHackArc`).
+  - **Миникарта (`MinimapController.cs`)**: добавлен пульсирующий золотой маркер `EventMarker` для активных событий (Тайник / Конвой / Золотой курьер).
+  - **Возвращена яркость и объём звука (`CombatAudioController.cs`, `CombatJuiceAudio.cs`)**: фильтр высоких частот поднят `4600/5200 → 11500/12500 Hz`, громкость оружия `0.78× → 0.88×`.
+  - **Профили урона по слоям + оружие станций (`Assets/DataSO/Combat/*`, все `WeaponDataSO`, `Assets/DataSO/Bases/Weapons/*`)**:
+    - `RailgunProfile` (анти-броня): `20/70/10 → 25/50/25` (броня перестаёт испаряться мгновенно).
+    - `MissileProfile` (универсальный): `40/40/20 → 35/35/30`.
+    - Создан `AntiShieldProfile` (`65/20/15`) — назначен на лазеры, теслу и ЭМИ.
+    - Создан `AntiHullProfile` (`20/30/50`) — назначен на плазму и тяжёлые торпеды.
+    - Усилено оружие станций (`Base_Allied_Railgun_360`, `Base_Pirate_Missile_360`, `Base_Raider_Railgun_360`).
+- Проверка:
+  - `unity recompile` + `TuneProfilesAndStations.Run`: `errors: []`.
+
 ## Дрон-сборщик, связи модулей/Merge, 3-точечный маршрут конвоя, реальный прыжок норы, редкие полосы варпа и баланс энергии
 - Версия: v0.6.287-wormhole-jump-loot-drone-synergies-convoy-waypoints-warp-energy
 - Что сделано:

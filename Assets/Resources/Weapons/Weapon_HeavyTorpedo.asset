@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDataSO
   fireMode: 3
   rarity: 2
-  damageProfile: {fileID: 11400000, guid: 23f95f92bd4e4f4482a5d98bb2e0f002, type: 2}
+  damageProfile: {fileID: 11400000, guid: 66fcd95cc900a634bbe9a5c3b4096abc, type: 2}
   damage: 145
   cooldown: 2.4
   maxRange: 22

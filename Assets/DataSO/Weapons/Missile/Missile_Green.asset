@@ -43,6 +43,9 @@ MonoBehaviour:
   fireRate: 2.3
   capacitorPerShot: 13
   requiredClass: 0
+  slotSize: 1
+  slotWidth: 1
+  slotHeight: 1
   icon: {fileID: -3087264978319007404, guid: c4d375201ad035d418c8b02e2444571a, type: 3}
   visualPrefab: {fileID: 2610444728062856946, guid: 3b755526923535040bcc79ab2ab09b21, type: 3}
   enemyProjectileVisualPrefab: {fileID: 0}

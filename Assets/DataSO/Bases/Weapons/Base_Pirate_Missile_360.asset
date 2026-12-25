@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDataSO
   fireMode: 3
   rarity: 0
-  damageProfile: {fileID: 0}
-  damage: 22
-  cooldown: 2.8
-  maxRange: 18
+  damageProfile: {fileID: 11400000, guid: 23f95f92bd4e4f4482a5d98bb2e0f002, type: 2}
+  damage: 38
+  cooldown: 2.1
+  maxRange: 22
   firingAngle: 360
   spreadAngle: 0
   aimTurnSpeed: 360
   projectileRotationOffset: 90
   projectilePrefab: {fileID: 5364176229209357493, guid: ba8b9f7b53d2bfe46bab6bbe3c40c308, type: 3}
-  projectileSpeed: 15
-  projectileMaxDistance: 20
+  projectileSpeed: 18
+  projectileMaxDistance: 24
   projectileLifetime: 2
   projectileVisualScale: 0.16
   missileTurnSpeed: 240
@@ -40,9 +40,12 @@ MonoBehaviour:
   missileAimPauseSpeedMultiplier: 0.05
   missileBoostSpeedMultiplier: 2.8
   missileBoostAcceleration: 42
-  fireRate: 2.8
+  fireRate: 2.1
   capacitorPerShot: 10
   requiredClass: 0
+  slotSize: 1
+  slotWidth: 1
+  slotHeight: 1
   icon: {fileID: -761887118410055393, guid: c4d375201ad035d418c8b02e2444571a, type: 3}
   visualPrefab: {fileID: 3957388841761390142, guid: d1478ad905f907044942ba413bacb94a, type: 3}
   enemyProjectileVisualPrefab: {fileID: 0}

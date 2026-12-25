@@ -51,6 +51,7 @@ public sealed class MinimapController : MonoBehaviour
     private readonly List<Image> baseMarkers = new List<Image>(8);
     private readonly List<Image> alliedBaseMarkers = new List<Image>(4);
     private Image portalMarker;
+    private Image eventMarker;
     private Image playerMarker;
 
     private Sprite playerMarkerSprite;
@@ -480,6 +481,22 @@ private void UpdateMarkers(Vector3 playerPosition)
         else if (portalMarker != null)
         {
             portalMarker.gameObject.SetActive(false);
+        }
+
+        // Bright pulsing golden marker for active sector events (DerelictCache / GoldenCourier / ConvoyEscort)!
+        Transform activeEvTf = sceneController != null ? sceneController.ActiveEventTargetTransform : null;
+        if (activeEvTf != null)
+        {
+            eventMarker ??= EnsureSingleMarker("EventMarker");
+            eventMarker.sprite = markerSprite;
+            float pulse = 0.85f + 0.30f * Mathf.Sin(Time.time * 6f);
+            eventMarker.color = new Color(1f, 0.84f, 0.16f, 1f);
+            eventMarker.gameObject.SetActive(true);
+            SetMarker(eventMarker.rectTransform, (Vector2)(activeEvTf.position - playerPosition), 10f * pulse);
+        }
+        else if (eventMarker != null)
+        {
+            eventMarker.gameObject.SetActive(false);
         }
     }
 

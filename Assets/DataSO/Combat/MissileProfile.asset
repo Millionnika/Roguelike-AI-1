@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DamageDistributionProfileSO
   shares:
   - layer: 0
-    percent: 40
+    percent: 35
   - layer: 1
-    percent: 40
+    percent: 35
   - layer: 2
-    percent: 20
+    percent: 30

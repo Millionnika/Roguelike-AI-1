@@ -87,7 +87,7 @@ public sealed class CombatAudioController : MonoBehaviour
         float pitchSpread = Mathf.Max(0.12f, shotPitchRandomRange);
         float randomPitch = 1f + Random.Range(-pitchSpread, pitchSpread);
         float randomVolume = 1f + Random.Range(-Mathf.Max(0.14f, shotVolumeRandomRange), 0.08f);
-        float volumeScale = Mathf.Clamp01(shotBaseVolume * 0.78f * randomVolume);
+        float volumeScale = Mathf.Clamp01(shotBaseVolume * 0.88f * randomVolume);
 
         source.spatialBlend = 0f;
         source.panStereo = 0f;
@@ -165,7 +165,7 @@ public sealed class CombatAudioController : MonoBehaviour
             source.volume = 1f;
             AudioLowPassFilter lpf = sourceTransform.GetComponent<AudioLowPassFilter>();
             if (lpf == null) lpf = sourceTransform.gameObject.AddComponent<AudioLowPassFilter>();
-            lpf.cutoffFrequency = 4600f; // Soften piercing highs for comfortable long play sessions
+            lpf.cutoffFrequency = 11500f; // Gentle rolloff keeping full crisp volume & stereo space!
             lpf.lowpassResonanceQ = 1f;
             shotAudioSources[i] = source;
         }

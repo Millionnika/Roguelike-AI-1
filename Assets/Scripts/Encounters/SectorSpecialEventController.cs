@@ -45,7 +45,9 @@ public sealed class SectorSpecialEventController : MonoBehaviour
     }
 
     private GameObject eventGo;
+    private GameObject cacheCoreGo;
     private LineRenderer zoneRing;
+    private LineRenderer innerHackRing;
     private Transform courierTarget;
     private Vector3 cachePos;
     private Vector3 courierStart;
@@ -78,7 +80,26 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         eventGo = new GameObject("DerelictCacheVault");
         if (worldRoot != null) eventGo.transform.SetParent(worldRoot, true);
         eventGo.transform.position = cachePos;
-        CombatGlowUtility.AddGlow(eventGo.transform, "CacheGlow", Vector3.zero, new Color(1f, 0.78f, 0.16f, 0.78f), 3.4f, 8, 0f, 0f);
+
+        // Animated rotating golden crystalline vault (NOT a flat white circle!)
+        cacheCoreGo = new GameObject("CacheVaultCore", typeof(SpriteRenderer));
+        cacheCoreGo.transform.SetParent(eventGo.transform, false);
+        cacheCoreGo.transform.localScale = Vector3.one * 1.45f;
+        SpriteRenderer coreSr = cacheCoreGo.GetComponent<SpriteRenderer>();
+        coreSr.sprite = GetVaultSprite();
+        coreSr.color = new Color(1f, 0.86f, 0.24f, 1f);
+        coreSr.sortingOrder = 14;
+        Shader plasmaSh = Shader.Find("SpaceFrontier/PlasmaSphere3D");
+        if (plasmaSh != null)
+        {
+            Material vaultMat = new Material(plasmaSh) { hideFlags = HideFlags.HideAndDontSave };
+            vaultMat.SetColor("_CoreColor", new Color(1f, 0.96f, 0.72f, 1f));
+            vaultMat.SetColor("_MidColor", new Color(1f, 0.70f, 0.12f, 1f));
+            vaultMat.SetColor("_RimColor", new Color(0.95f, 0.42f, 0.06f, 1f));
+            vaultMat.SetFloat("_SpinSpeed", 1.8f);
+            vaultMat.SetFloat("_Intensity", 1.55f);
+            coreSr.sharedMaterial = vaultMat;
+        }
 
         GameObject ringGo = new GameObject("CacheRing");
         ringGo.transform.SetParent(eventGo.transform, false);
@@ -96,6 +117,23 @@ public sealed class SectorSpecialEventController : MonoBehaviour
             mat.SetColor("_Color", new Color(1f, 0.80f, 0.22f, 0.85f));
             mat.SetFloat("_Intensity", 1.25f);
             zoneRing.sharedMaterial = mat;
+        }
+
+        GameObject innerGo = new GameObject("CacheHackArc");
+        innerGo.transform.SetParent(eventGo.transform, false);
+        innerHackRing = innerGo.AddComponent<LineRenderer>();
+        innerHackRing.useWorldSpace = true;
+        innerHackRing.loop = false;
+        innerHackRing.positionCount = 24;
+        innerHackRing.startWidth = 0.14f;
+        innerHackRing.endWidth = 0.14f;
+        innerHackRing.sortingOrder = 3;
+        if (addSh != null)
+        {
+            Material mat2 = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
+            mat2.SetColor("_Color", new Color(0.28f, 1f, 0.56f, 0.95f));
+            mat2.SetFloat("_Intensity", 1.45f);
+            innerHackRing.sharedMaterial = mat2;
         }
     }
 
@@ -172,17 +210,39 @@ public sealed class SectorSpecialEventController : MonoBehaviour
                 Progress01 = Mathf.Clamp01(cacheTimer / cacheDuration);
             }
 
+            if (cacheCoreGo != null)
+            {
+                cacheCoreGo.transform.Rotate(0f, 0f, (inside ? 120f : 38f) * dt);
+                float bob = 1.42f + Mathf.Sin(Time.time * (inside ? 7f : 3.2f)) * 0.16f;
+                cacheCoreGo.transform.localScale = Vector3.one * bob;
+            }
             if (zoneRing != null)
             {
-                float r = cacheRadius * (1f - Progress01 * 0.15f + Mathf.Sin(Time.time * 4f) * 0.03f);
+                float r = cacheRadius * (1f - Progress01 * 0.12f + Mathf.Sin(Time.time * 4f) * 0.025f);
                 for (int i = 0; i < zoneRing.positionCount; i++)
                 {
-                    float a = i * Mathf.PI * 2f / zoneRing.positionCount;
+                    float a = i * Mathf.PI * 2f / zoneRing.positionCount + Time.time * 0.35f;
                     zoneRing.SetPosition(i, new Vector3(cachePos.x + Mathf.Cos(a) * r, cachePos.y + Mathf.Sin(a) * r, 0f));
                 }
-                Color c = inside ? new Color(0.28f, 1f, 0.56f, 0.92f) : new Color(1f, 0.80f, 0.22f, 0.82f);
+                Color c = inside ? new Color(0.28f, 1f, 0.56f, 0.85f) : new Color(1f, 0.78f, 0.20f, 0.78f);
                 zoneRing.startColor = c;
                 zoneRing.endColor = c;
+            }
+            if (innerHackRing != null)
+            {
+                innerHackRing.enabled = Progress01 > 0.01f;
+                if (innerHackRing.enabled)
+                {
+                    float ir = 2.0f;
+                    int segs = innerHackRing.positionCount;
+                    float arcMax = Mathf.PI * 2f * Progress01;
+                    for (int i = 0; i < segs; i++)
+                    {
+                        float frac = i / (float)(segs - 1);
+                        float a = Mathf.PI * 0.5f - frac * arcMax;
+                        innerHackRing.SetPosition(i, new Vector3(cachePos.x + Mathf.Cos(a) * ir, cachePos.y + Mathf.Sin(a) * ir, 0f));
+                    }
+                }
             }
 
             if (cacheTimer >= cacheDuration)
@@ -217,8 +277,25 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         Progress01 = 0f;
         if (eventGo != null) Destroy(eventGo);
         eventGo = null;
+        cacheCoreGo = null;
         zoneRing = null;
+        innerHackRing = null;
         courierTarget = null;
         courierReceiver = null;
+    }
+
+    private static Sprite cachedVaultSprite;
+    private static Sprite GetVaultSprite()
+    {
+        if (cachedVaultSprite != null) return cachedVaultSprite;
+        const int sz = 32;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        Color32[] px = new Color32[sz * sz];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        cachedVaultSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
+        cachedVaultSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedVaultSprite;
     }
 }
