@@ -28,6 +28,8 @@ public sealed class SectorWarpController : MonoBehaviour
     private Action onArrived;
     private GameObject runtimeWarpVfx;
     private ParticleSystem runtimeWarpStreaks;
+    private SpacePointLight2D runtimeWarpLight;
+    private WarpStreakOverlay tunnelOverlay;
     private Vector3 warpStartPosition;
     private bool hasStartPosition;
 
@@ -55,6 +57,20 @@ public sealed class SectorWarpController : MonoBehaviour
         }
 
         SpawnWarpVfxIfNeeded();
+        if (tunnelOverlay == null)
+        {
+            tunnelOverlay = GetComponent<WarpStreakOverlay>();
+            if (tunnelOverlay == null) tunnelOverlay = gameObject.AddComponent<WarpStreakOverlay>();
+        }
+        Vector2 initDir = ((Vector2)(targetPosition - player.Transform.position)).normalized;
+        tunnelOverlay.SetVisible(true, initDir);
+        runtimeWarpLight = SpacePointLight2D.CreateChild(
+            activePlayer.Transform,
+            "WarpTunnelHullLight",
+            Vector3.zero,
+            new Color(0.32f, 0.88f, 1f, 1f),
+            1.35f,
+            28f);
         RecallAllDrones(true);
         return true;
     }
@@ -97,6 +113,10 @@ public sealed class SectorWarpController : MonoBehaviour
         {
             runtimeWarpVfx.transform.position = nextPosition;
             FitStreaksToCamera();
+        }
+        if (tunnelOverlay != null)
+        {
+            tunnelOverlay.SetVisible(true, dir);
         }
     }
 
@@ -276,6 +296,12 @@ public sealed class SectorWarpController : MonoBehaviour
             return;
         }
 
+        // Default warp uses the 2D radial hyperspace tunnel shader (WarpStreakOverlay) instead of flat parallel particles.
+        if (Shader.Find("SpaceFrontier/WarpTunnel2D") != null)
+        {
+            return;
+        }
+
         // Процедурные варп-полосы (star streaks) вокруг корабля, если префаб не задан.
         GameObject vfxRoot = new GameObject("RuntimeWarpStreaksVFX");
         vfxRoot.transform.position = activePlayer.Transform.position;
@@ -342,6 +368,15 @@ public sealed class SectorWarpController : MonoBehaviour
         {
             Destroy(runtimeWarpVfx);
             runtimeWarpVfx = null;
+        }
+        if (tunnelOverlay != null)
+        {
+            tunnelOverlay.SetVisible(false, Vector2.up);
+        }
+        if (runtimeWarpLight != null)
+        {
+            Destroy(runtimeWarpLight.gameObject);
+            runtimeWarpLight = null;
         }
 
         runtimeWarpStreaks = null;

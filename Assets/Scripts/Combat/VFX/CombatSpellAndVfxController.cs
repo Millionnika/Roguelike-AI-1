@@ -42,6 +42,7 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
     private readonly List<SpriteRenderer> orbitBladeRenderers = new List<SpriteRenderer>();
 
     private static Material sharedLineMaterial;
+    private static Material sharedExplosionAdditiveMat;
     private static Sprite softRingSprite;
     private static Sprite softSparkSprite;
     private static Sprite debrisShardSprite;
@@ -728,9 +729,45 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
 
     public void SpawnExplosion(Vector3 worldPos, Color color, float scale = 1f, int sparkCount = 10)
     {
+        // Bright additive fireball core so explosions read as fiery blasts, not just thin rings
+        if (activeSparks.Count < 65)
+        {
+            GameObject flashGo = new GameObject("VfxBlastFlash");
+            flashGo.transform.position = worldPos;
+            float fsz = Mathf.Max(0.9f, 2.2f * scale);
+            flashGo.transform.localScale = new Vector3(fsz, fsz, 1f);
+            SpriteRenderer fsr = flashGo.AddComponent<SpriteRenderer>();
+            fsr.sprite = GetSoftSparkSprite();
+            Color warmCore = Color.Lerp(color, new Color(1f, 0.85f, 0.42f, 1f), 0.55f);
+            fsr.color = warmCore;
+            fsr.sortingOrder = 19;
+            if (sharedExplosionAdditiveMat == null)
+            {
+                Shader addSh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+                if (addSh != null)
+                {
+                    sharedExplosionAdditiveMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
+                    sharedExplosionAdditiveMat.SetFloat("_Intensity", 1.55f);
+                }
+            }
+            if (sharedExplosionAdditiveMat != null)
+            {
+                fsr.sharedMaterial = sharedExplosionAdditiveMat;
+            }
+            activeSparks.Add(new TransientSpark
+            {
+                Renderer = fsr,
+                Velocity = Vector3.zero,
+                Timer = 0f,
+                Duration = 0.28f,
+                BaseColor = warmCore
+            });
+            SpacePointLight2D.CreateChild(flashGo.transform, "BlastLight", Vector3.zero, warmCore, 1.1f, Mathf.Max(14f, 12f * scale));
+        }
+
         if (activeRings.Count < 24)
         {
-            SpawnRing(worldPos, 0.2f * scale, 2.4f * scale, 0.32f, color);
+            SpawnRing(worldPos, 0.2f * scale, 2.6f * scale, 0.34f, color);
         }
 
         if (activeSparks.Count >= 55)

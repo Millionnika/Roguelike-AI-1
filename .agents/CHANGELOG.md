@@ -1,3 +1,30 @@
+## Голограмма порта, волна лечения, 2D варп-туннель (NMS), яркие взрывы, дальнобойный свет и карта секторов
+- Версия: v0.6.272-dock-holo-bay-heal-wave-warp-tunnel-and-map-polish
+- Что сделано:
+  - **Порт (`ShipDock.cs` + `Assets/Shaders/DockHoloField2D.shader`)**:
+    - Убран «белый крестик» из центра отсека (`DockCoreLight` + `DockBeacon_BayL/R/T/B` + `DockBayGlow_*`).
+    - Вместо него добавлено единое прозрачное анимированное бирюзовое голографическое поле `DockHoloBayField` на весь синий проём порта (`scanlines`, мягкая сетка, светящаяся кромка).
+    - Угловые янтарные маячки уменьшены и приглушены (`core 0.14`, `halo 0.48`, `NavigationBeacon2D`: `_Intensity = 0.82`, примесь белого `0.06`), чтобы не уходили в белый.
+  - **Яркие взрывы (`ShipDeathExplosionVfx.cs`, `CombatSpellAndVfxController.cs`)**:
+    - Взрыв корабля переведён на аддитивный `SpaceFrontier/AdditiveGlow2D` (`_Intensity = 1.65`) с двойной вспышкой (`Flash` + `OuterFlare`), яркими оранжево-жёлтыми осколками и дальнобойным `SpacePointLight2D`.
+    - В `CombatSpellAndVfxController.SpawnExplosion` добавлена аддитивная огненная вспышка (кэшированный материал) + свет, вместо одних колец.
+  - **Навык лечения и лишние двойные круги (`SpaceCombatSceneController_ShipAbilities.cs`, `Assets/Shaders/HealWave2D.shader`, `CompanionDrone.cs`, `AlliedRepairBase.cs`)**:
+    - Волна ремонта переделана в плоскую расширяющуюся гекс-волну в стиле щитов (`HealWave2D`, прозрачный центр, светящийся край).
+    - Волна теперь **реально лечит** союзных дронов (`CompanionDrone.HealFraction`) и союзные станции (`AlliedRepairBase.HealFraction`) в радиусе действия.
+    - Убраны дублирующиеся вторые круги (`SpawnSkillPulse`) у ЭМИ и Стазис-поля.
+  - **Эффект варпа 2D в стиле No Man's Sky / SpaceCraft (`Assets/Shaders/WarpTunnel2D.shader`, `WarpStreakOverlay.cs`, `SectorWarpController.cs`)**:
+    - Создан радиальный перспективный гиперпространственный туннель (синий/бирюзовый/белый/золотой/фиолетовый), расходящийся из точки схода впереди корабля, с плавным fade-in/out и дальнобойным `WarpTunnelHullLight` (`radius = 28`).
+  - **Карта секторов (`SectorMapPresenter.cs`)**:
+    - Движущиеся фоновые пунктиры (`NextHopGuideLines`) автоматически скрываются при наведении на доступный сектор и возвращаются при уводе курсора — линии не наслаиваются.
+    - Маркер игрока («ВЫ» + стрелка) вынесен в отдельный верхний слой `PlayerHereOverlay` поверх всех узлов, увеличен (`28x22`, шрифт `13` в рамке), анимирован (покачивание + пульсация масштаба) и автоматически переворачивается вниз, если над текущей точкой есть другой сектор.
+  - **Увеличенная дистанция освещения (`SpaceVolumetricSprite2D.shader`, `ShipDock.cs`, `AlliedRepairBase.cs`, `SpaceCombatSceneController_WorldSetup.cs`, `CombatService.cs`)**:
+    - Более плавное дальнобойное затухание (`pow(1 - d/R, 1.35)`) с мягкой компрессией без пересвета.
+    - Увеличены радиусы света: док (`22` / углы `16`), станция (`26`), портал (`28`), взрывы (`16+`), добавлен дальнобойный свет на лазеры и молнии (`18` / `22`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: []`, `failed: false`.
+  - `VerifyPolishShaders.Run`: `DockHoloField2D: ok=True msgs=0`, `HealWave2D: ok=True msgs=0`, `WarpTunnel2D: ok=True msgs=0`, `VolumetricSprite2D: ok=True msgs=0`, `AdditiveGlow2D: ok=True msgs=0`.
+  - Визуальную проверку в Play Mode нужно подтвердить в редакторе.
+
 ## Цветные огни порта (фикс белого шейдера), точные координаты и динамический свет в `VolumetricSprite2D`
 - Версия: v0.6.271-colored-additive-glow-and-shader-point-lights
 - Что сделано:

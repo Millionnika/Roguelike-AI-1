@@ -216,18 +216,18 @@ Shader "SpaceFrontier/VolumetricSprite2D"
             float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
             float dist = length(dxy);
             float radius = max(0.1, _SpaceLightPos[li].w);
-            float att = saturate(1.0 - dist / radius);
-            att = att * att * (3.0 - 2.0 * att);
+            // Longer, smoother reach so portals, lasers, and dock lamps illuminate ships from a distance
+            float att = pow(saturate(1.0 - dist / radius), 1.35);
             if (att > 0.001)
             {
-                float3 toLight = float3(dxy, max(1.0, radius * 0.24));
+                float3 toLight = float3(dxy, max(1.8, radius * 0.22));
                 half3 lDir = normalize(half3(toLight));
-                half lNdotL = saturate(dot(worldNormal, lDir) * 0.78h + 0.22h);
+                half lNdotL = saturate(dot(worldNormal, lDir) * 0.72h + 0.28h);
                 half3 lHalf = normalize(lDir + viewDir);
-                half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(8.0h, _SpecularPower * 0.75h));
+                half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(8.0h, _SpecularPower * 0.72h));
                 half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
                 dynDiffuse += lCol * lNdotL;
-                dynSpec += lCol * (lSpec * 0.90h);
+                dynSpec += lCol * (lSpec * 0.88h);
             }
         }
         // Soft Reinhard compression so overlapping colored lamps NEVER clip ships to pure white

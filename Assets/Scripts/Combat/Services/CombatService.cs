@@ -1587,6 +1587,10 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         Shader shader = Shader.Find("Sprites/Default");
         if (shader != null) lr.material = new Material(shader);
 
+        Vector2 midPoint = (start + end) * 0.5f;
+        Color beamLightCol = isLightning ? new Color(0.50f, 0.90f, 1f, 1f) : new Color(0.32f, 0.88f, 1f, 1f);
+        SpacePointLight2D.CreateChild(go.transform, "BeamPointLight", new Vector3(midPoint.x, midPoint.y, 0f), beamLightCol, isLightning ? 1.1f : 0.85f, isLightning ? 22f : 18f);
+        go.transform.position = Vector3.zero;
         if (isLightning)
         {
             const int segs = 10;

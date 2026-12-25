@@ -169,7 +169,10 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
     private readonly List<AnimatedHopDash> animatedHopDashes = new List<AnimatedHopDash>();
     private readonly List<ReachableNodeAnimVisual> reachableAnimVisuals = new List<ReachableNodeAnimVisual>();
+    private GameObject nextHopGuideRoot;
     private RectTransform currentPlayerArrowRect;
+    private float currentPlayerArrowBaseY = 8f;
+    private float currentPlayerArrowDir = 1f;
     private static Sprite runtimeTargetTicksSprite;
     private Sprite runtimeLineSprite;
 
@@ -447,7 +450,8 @@ public sealed class SectorMapPresenter : MonoBehaviour
         RectTransform lineRoot = new GameObject("NextHopGuideLines", typeof(RectTransform)).GetComponent<RectTransform>();
         lineRoot.SetParent(mapRoot, false);
         Stretch(lineRoot);
-        runtimeObjects.Add(lineRoot.gameObject);
+        nextHopGuideRoot = lineRoot.gameObject;
+        runtimeObjects.Add(nextHopGuideRoot);
 
         const float guideWidth = 2f;
         const float dashLen = 10f;
@@ -640,27 +644,57 @@ public sealed class SectorMapPresenter : MonoBehaviour
                 outlineRect.sizeDelta = Vector2.one * Mathf.Max(nodeSize + 8f, selectedNodeOutlineSize);
                 outline.transform.SetAsFirstSibling();
 
-                // Стрелочка-указатель текущего положения игрока
+                // Проверяем, нет ли другого сектора прямо над словом "ВЫ", чтобы ничего не наслаивалось
+                bool blockedAbove = false;
+                for (int j = 0; j < currentNodes.Count; j++)
+                {
+                    SectorMapNode other = currentNodes[j];
+                    if (other == null || other == node || !nodeAnchors.TryGetValue(other, out Vector2 otherPos)) continue;
+                    if (Mathf.Abs(otherPos.x - pos.x) < nodeSize * 1.4f && otherPos.y > pos.y && otherPos.y - pos.y < nodeSize * 2.5f)
+                    {
+                        blockedAbove = true;
+                        break;
+                    }
+                }
+
+                // Отдельный верхний слой поверх всех узлов, чтобы точка сектора никогда не перекрывала стрелку и "ВЫ"
+                RectTransform hereOverlay = new GameObject("PlayerHereOverlay", typeof(RectTransform)).GetComponent<RectTransform>();
+                hereOverlay.SetParent(mapRoot, false);
+                hereOverlay.anchorMin = hereOverlay.anchorMax = hereOverlay.pivot = new Vector2(0.5f, 0.5f);
+                hereOverlay.anchoredPosition = pos;
+                hereOverlay.sizeDelta = new Vector2(nodeSize, nodeSize);
+                hereOverlay.SetAsLastSibling();
+                runtimeObjects.Add(hereOverlay.gameObject);
+
                 GameObject arrowGo = new GameObject("PlayerArrowMarker", typeof(RectTransform), typeof(Image));
-                arrowGo.transform.SetParent(buttonObject.transform, false);
+                arrowGo.transform.SetParent(hereOverlay, false);
                 RectTransform arrowRt = arrowGo.GetComponent<RectTransform>();
-                arrowRt.anchorMin = arrowRt.anchorMax = new Vector2(0.5f, 1f);
-                arrowRt.pivot = new Vector2(0.5f, 0f);
-                arrowRt.anchoredPosition = new Vector2(0f, 6f);
-                arrowRt.sizeDelta = new Vector2(18f, 16f);
+                currentPlayerArrowDir = blockedAbove ? -1f : 1f;
+                arrowRt.anchorMin = arrowRt.anchorMax = new Vector2(0.5f, blockedAbove ? 0f : 1f);
+                arrowRt.pivot = new Vector2(0.5f, blockedAbove ? 1f : 0f);
+                currentPlayerArrowBaseY = blockedAbove ? -10f : 10f;
+                arrowRt.anchoredPosition = new Vector2(0f, currentPlayerArrowBaseY);
+                arrowRt.sizeDelta = new Vector2(28f, 22f);
+                arrowRt.localRotation = blockedAbove ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity;
                 Image arrowImg = arrowGo.GetComponent<Image>();
                 arrowImg.sprite = GetPlayerArrowSprite();
                 arrowImg.color = new Color(0.28f, 1f, 0.55f, 1f);
                 arrowImg.raycastTarget = false;
                 currentPlayerArrowRect = arrowRt;
 
-                TMP_Text hereTxt = CreateText("HereLabel", arrowGo.transform, "ВЫ", 11, FontStyle.Bold, new Color(0.28f, 1f, 0.55f, 1f));
+                // Подпись "ВЫ" в отдельном неперевёрнутом контейнере с чёткой подложкой
+                Image pill = CreateImage("HerePill", hereOverlay, new Color(0.02f, 0.08f, 0.06f, 0.86f));
+                pill.raycastTarget = false;
+                RectTransform pillRt = pill.rectTransform;
+                pillRt.anchorMin = pillRt.anchorMax = new Vector2(0.5f, blockedAbove ? 0f : 1f);
+                pillRt.pivot = new Vector2(0.5f, blockedAbove ? 1f : 0f);
+                pillRt.anchoredPosition = new Vector2(0f, blockedAbove ? -34f : 34f);
+                pillRt.sizeDelta = new Vector2(46f, 20f);
+                MenuTheme.EnsureBorder(pill.gameObject, new Color(0.28f, 1f, 0.55f, 0.9f), 1.2f);
+
+                TMP_Text hereTxt = CreateText("HereLabel", pill.transform, GameSettingsService.IsRussian ? "ВЫ" : "YOU", 13, FontStyle.Bold, new Color(0.38f, 1f, 0.62f, 1f));
                 hereTxt.alignment = TextAlignmentOptions.Center;
-                hereTxt.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-                hereTxt.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-                hereTxt.rectTransform.pivot = new Vector2(0.5f, 0f);
-                hereTxt.rectTransform.anchoredPosition = new Vector2(0f, 2f);
-                hereTxt.rectTransform.sizeDelta = new Vector2(46f, 16f);
+                Stretch(hereTxt.rectTransform);
             }
 
             Button button = buttonObject.GetComponent<Button>();
@@ -1014,6 +1048,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
         ClearHoverPreview();
         reachableAnimVisuals.Clear();
         animatedHopDashes.Clear();
+        nextHopGuideRoot = null;
         currentPlayerArrowRect = null;
         for (int i = runtimeObjects.Count - 1; i >= 0; i--)
         {
@@ -1079,6 +1114,12 @@ public sealed class SectorMapPresenter : MonoBehaviour
         if (!showRoutePreview)
         {
             return;
+        }
+
+        // Скрываем фоновые движущиеся пунктиры при наведении на доступный сектор, чтобы линии не наслаивались
+        if (nextHopGuideRoot != null)
+        {
+            nextHopGuideRoot.SetActive(false);
         }
 
         hoverPreviewObjects.Add(hoverRoot.gameObject);
@@ -1213,6 +1254,10 @@ public sealed class SectorMapPresenter : MonoBehaviour
         }
 
         hoverPreviewObjects.Clear();
+        if (nextHopGuideRoot != null)
+        {
+            nextHopGuideRoot.SetActive(true);
+        }
         if (hintText != null && panelObject != null && panelObject.activeSelf)
         {
             hintText.text = "Выберите следующий сектор";
@@ -1518,8 +1563,10 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
         if (currentPlayerArrowRect != null)
         {
-            float bob = Mathf.Sin(t * 3.8f) * 3.5f;
-            currentPlayerArrowRect.anchoredPosition = new Vector2(0f, 6f + bob);
+            float bob = Mathf.Sin(t * 4.4f) * 5.0f * currentPlayerArrowDir;
+            float pulse = 1f + 0.14f * Mathf.Sin(t * 4.4f);
+            currentPlayerArrowRect.anchoredPosition = new Vector2(0f, currentPlayerArrowBaseY + bob);
+            currentPlayerArrowRect.localScale = new Vector3(pulse, pulse, 1f);
         }
     }
 

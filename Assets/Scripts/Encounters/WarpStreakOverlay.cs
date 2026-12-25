@@ -1,19 +1,26 @@
 using UnityEngine;
 
 /// <summary>
-/// Camera-locked warp streak overlay: fullscreen star streaks that follow the
-/// camera viewport, so the effect always covers the whole screen at any zoom.
-/// Attach to the SectorWarpController GameObject (auto-added by SectorWarpController).
+/// Camera-locked 2D radial hyperspace warp tunnel (No Man's Sky / SpaceCraft style).
+/// Renders multi-layered perspective streaks bursting outward from a bright vanishing point
+/// so the warp jump feels deep and immersive at any zoom level.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class WarpStreakOverlay : MonoBehaviour
 {
     private static WarpStreakOverlay instance;
-
     public static WarpStreakOverlay Instance => instance;
 
-    private ParticleSystem streaks;
-    private bool applied;
+    private GameObject tunnelObject;
+    private SpriteRenderer tunnelRenderer;
+    private Material tunnelMaterial;
+    private float targetFade;
+    private float currentFade;
+
+    private static Sprite cachedQuadSprite;
+    private static readonly int FadeProp = Shader.PropertyToID("_Fade");
+    private static readonly int AspectProp = Shader.PropertyToID("_Aspect");
+    private static readonly int VanishOffsetProp = Shader.PropertyToID("_VanishOffset");
 
     private void Awake()
     {
@@ -23,132 +30,97 @@ public sealed class WarpStreakOverlay : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (instance == this)
-        {
-            instance = null;
-        }
+        if (instance == this) instance = null;
+        if (tunnelMaterial != null) Destroy(tunnelMaterial);
     }
 
     private void Build()
     {
-        if (streaks != null)
+        if (tunnelObject != null) return;
+
+        tunnelObject = new GameObject("WarpTunnelOverlay", typeof(SpriteRenderer));
+        tunnelObject.transform.SetParent(transform, false);
+        tunnelRenderer = tunnelObject.GetComponent<SpriteRenderer>();
+        tunnelRenderer.sprite = GetQuadSprite();
+        tunnelRenderer.color = Color.white;
+        tunnelRenderer.sortingOrder = 14;
+
+        Shader sh = Shader.Find("SpaceFrontier/WarpTunnel2D");
+        if (sh != null)
         {
-            return;
+            tunnelMaterial = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+            tunnelMaterial.SetFloat(FadeProp, 0f);
+            tunnelRenderer.sharedMaterial = tunnelMaterial;
         }
-
-        GameObject go = new GameObject("WarpStreakOverlay");
-        go.transform.SetParent(transform, false);
-        go.transform.localPosition = Vector3.zero;
-
-        streaks = go.AddComponent<ParticleSystem>();
-        var main = streaks.main;
-        main.playOnAwake = false;
-        main.duration = 2f;
-        main.loop = true;
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles = 4000;
-        main.startColor = new ParticleSystem.MinMaxGradient(
-            new Color(0.55f, 0.85f, 1f, 0.9f),
-            new Color(0.85f, 0.95f, 1f, 0.95f));
-
-        var emission = streaks.emission;
-        emission.rateOverTime = 220f;
-
-        // Emission box in local space; camera-locked root keeps it centered on screen.
-        var shape = streaks.shape;
-        shape.shapeType = ParticleSystemShapeType.Box;
-        shape.scale = new Vector3(70f, 45f, 1f);
-
-        var psr = go.GetComponent<ParticleSystemRenderer>();
-        psr.renderMode = ParticleSystemRenderMode.Stretch;
-        psr.lengthScale = 6f;
-        psr.velocityScale = 0.25f;
-        psr.sortingOrder = 15;
-
-        Shader spriteShader = Shader.Find("Sprites/Default");
-        if (spriteShader != null)
-        {
-            Material mat = new Material(spriteShader);
-            Texture2D tex = new Texture2D(16, 16, TextureFormat.RGBA32, false);
-            for (int y = 0; y < 16; y++)
-            {
-                for (int x = 0; x < 16; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(8f, 8f)) / 7.5f;
-                    float a = d >= 1f ? 0f : Mathf.Clamp01(1f - d * d);
-                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
-                }
-            }
-
-            tex.Apply();
-            mat.mainTexture = tex;
-            // Additive blend so the streaks read as glowing light, not flat white dashes.
-            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
-            psr.material = mat;
-        }
-
-        streaks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        tunnelObject.SetActive(false);
     }
 
-    /// <summary>
-    /// Start/stop the overlay. Returns false when no camera is available.
-    /// </summary>
     public bool SetVisible(bool visible, Vector2 direction)
     {
         Build();
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+
+        targetFade = visible ? 1f : 0f;
+        if (visible)
+        {
+            tunnelObject.SetActive(true);
+            FitToCamera(cam, direction);
+        }
+        return true;
+    }
+
+    private void LateUpdate()
+    {
+        if (tunnelObject == null || tunnelMaterial == null) return;
+        if (currentFade <= 0.001f && targetFade <= 0.001f)
+        {
+            if (tunnelObject.activeSelf) tunnelObject.SetActive(false);
+            return;
+        }
+
+        currentFade = Mathf.MoveTowards(currentFade, targetFade, Time.deltaTime * (targetFade > currentFade ? 3.2f : 2.6f));
+        tunnelMaterial.SetFloat(FadeProp, currentFade);
 
         Camera cam = Camera.main;
-        if (cam == null)
+        if (cam != null && tunnelObject.activeSelf)
         {
-            return false;
+            float ortho = Mathf.Max(0.1f, cam.orthographicSize);
+            float h = ortho * 2.15f;
+            float w = h * cam.aspect;
+            tunnelObject.transform.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
+            tunnelObject.transform.rotation = Quaternion.identity;
+            tunnelObject.transform.localScale = new Vector3(w, h, 1f);
+            tunnelMaterial.SetFloat(AspectProp, cam.aspect);
         }
+    }
 
-        if (!visible)
-        {
-            if (streaks != null && streaks.isPlaying)
-            {
-                streaks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            }
-
-            applied = false;
-            return true;
-        }
-
-        // Camera-locked root: local space is screen space, no borders at any zoom.
-        Transform root = streaks.transform.parent;
-        root.position = cam.transform.position + cam.transform.forward * 8f;
-        root.rotation = cam.transform.rotation;
-
-        // Rotate streak direction in local space (camera's own axes).
-        Vector2 localDir = cam.transform.InverseTransformDirection(new Vector3(direction.x, direction.y, 0f));
-        if (localDir.sqrMagnitude > 0.0001f)
-        {
-            float angle = Mathf.Atan2(-localDir.y, -localDir.x) * Mathf.Rad2Deg;
-            streaks.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }
-
-        // Scale everything with the view: box covers the viewport, sizes grow with zoom.
+    private void FitToCamera(Camera cam, Vector2 direction)
+    {
         float ortho = Mathf.Max(0.1f, cam.orthographicSize);
-        float zoomRatio = Mathf.Max(0.3f, ortho / 13f); // authored for default ortho 13
-
-        float viewHalfWidth = ortho * cam.aspect;
-        float viewHalfHeight = ortho;
-        float coverRadius = Mathf.Sqrt(viewHalfWidth * viewHalfWidth + viewHalfHeight * viewHalfHeight) * 1.2f;
-        var shape = streaks.shape;
-        shape.scale = new Vector3(coverRadius * 2f, coverRadius * 2f, 1f);
-
-        var main = streaks.main;
-        main.startSize = new ParticleSystem.MinMaxCurve(0.10f * zoomRatio, 0.22f * zoomRatio);
-        main.startLifetime = new ParticleSystem.MinMaxCurve(1.0f, 1.5f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(70f * zoomRatio, 110f * zoomRatio);
-
-        if (!applied)
+        float h = ortho * 2.15f;
+        float w = h * cam.aspect;
+        tunnelObject.transform.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
+        tunnelObject.transform.rotation = Quaternion.identity;
+        tunnelObject.transform.localScale = new Vector3(w, h, 1f);
+        if (tunnelMaterial != null)
         {
-            applied = true;
-            streaks.Play();
+            tunnelMaterial.SetFloat(AspectProp, cam.aspect);
+            Vector2 d = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.up;
+            tunnelMaterial.SetVector(VanishOffsetProp, new Vector4(d.x * 0.24f, d.y * 0.24f, 0f, 0f));
         }
+    }
 
-        return true;
+    private static Sprite GetQuadSprite()
+    {
+        if (cachedQuadSprite != null) return cachedQuadSprite;
+        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        Color32[] px = new Color32[16];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        cachedQuadSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+        cachedQuadSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedQuadSprite;
     }
 }

@@ -61,7 +61,29 @@ public partial class SpaceCombatSceneController
         activePlayer.Capacitor = Mathf.Min(activePlayer.MaxCapacitor, activePlayer.Capacitor + capacitorAmount);
         activePlayer.HitFlashTimer = Mathf.Max(activePlayer.HitFlashTimer, 0.12f);
 
-        SpawnRepairAuraPulse(activePlayer.Transform.position, radius, shipData, activePlayer.Transform);
+        // Heal allied companion drones and allied stations inside the flat healing wave radius
+        Vector3 waveCenter = activePlayer.Transform.position;
+        float radiusSq = radius * radius;
+        CompanionDrone[] drones = FindObjectsByType<CompanionDrone>(FindObjectsSortMode.None);
+        for (int i = 0; i < drones.Length; i++)
+        {
+            if (drones[i] == null) continue;
+            if ((drones[i].transform.position - waveCenter).sqrMagnitude <= radiusSq)
+            {
+                drones[i].HealFraction(shieldFraction * 1.4f, armorFraction * 1.4f, hullFraction * 1.4f);
+            }
+        }
+        AlliedRepairBase[] bases = FindObjectsByType<AlliedRepairBase>(FindObjectsSortMode.None);
+        for (int i = 0; i < bases.Length; i++)
+        {
+            if (bases[i] == null) continue;
+            if ((bases[i].transform.position - waveCenter).sqrMagnitude <= radiusSq)
+            {
+                bases[i].HealFraction(shieldFraction, armorFraction, hullFraction);
+            }
+        }
+
+        SpawnRepairAuraPulse(waveCenter, radius, shipData, activePlayer.Transform);
         return true;
     }
 
@@ -94,6 +116,20 @@ public partial class SpaceCombatSceneController
         return Mathf.Max(2f, weaponRange > 0f ? weaponRange : 6f);
     }
 
+    private static Sprite cachedHealQuadSprite;
+    private static Sprite GetHealQuadSprite()
+    {
+        if (cachedHealQuadSprite != null) return cachedHealQuadSprite;
+        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        Color32[] px = new Color32[16];
+        for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        cachedHealQuadSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
+        cachedHealQuadSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedHealQuadSprite;
+    }
+
     private void SpawnRepairAuraPulse(Vector3 position, float radius, ShipDataSO shipData, Transform followTransform)
     {
         if (worldRoot == null)
@@ -101,22 +137,68 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        GameObject pulseObject = new GameObject("RepairAuraPulseVfx");
-        pulseObject.transform.SetParent(worldRoot, true);
-        SectorScanPulseVfx pulse = pulseObject.AddComponent<SectorScanPulseVfx>();
-        Sprite pulseSprite = shipData != null && shipData.repairAuraPulseSprite != null
-            ? shipData.repairAuraPulseSprite
-            : scanPulseSprite;
-        Color pulseColor = shipData != null ? shipData.repairAuraPulseColor : new Color(0.18f, 1f, 0.42f, 0.72f);
-        pulse.Initialize(
-            position,
-            pulseColor,
-            0.72f,
-            Mathf.Max(2f, radius),
-            0.08f,
-            44,
-            pulseSprite,
-            shipData != null && shipData.repairAuraFollowOwner ? followTransform : null);
+        Color pulseColor = shipData != null ? shipData.repairAuraPulseColor : new Color(0.18f, 1f, 0.56f, 0.92f);
+        // Flat shield-style expanding hexagonal healing wave (no solid blue double-disc!)
+        GameObject waveGo = new GameObject("HealWaveVfx", typeof(SpriteRenderer));
+        waveGo.transform.SetParent(worldRoot, true);
+        waveGo.transform.position = new Vector3(position.x, position.y, 0f);
+        waveGo.transform.localScale = Vector3.one * Mathf.Max(2f, radius) * 2f;
+
+        SpriteRenderer sr = waveGo.GetComponent<SpriteRenderer>();
+        sr.sprite = GetHealQuadSprite();
+        sr.color = Color.white;
+        sr.sortingOrder = 16;
+
+        Shader waveShader = Shader.Find("SpaceFrontier/HealWave2D");
+        if (waveShader != null)
+        {
+            Material mat = new Material(waveShader) { hideFlags = HideFlags.HideAndDontSave };
+            mat.SetColor("_Color", new Color(pulseColor.r, pulseColor.g, pulseColor.b, 0.95f));
+            mat.SetFloat("_Progress", 0f);
+            sr.sharedMaterial = mat;
+            HealWaveAnimator anim = waveGo.AddComponent<HealWaveAnimator>();
+            anim.Init(mat, 0.85f, shipData != null && shipData.repairAuraFollowOwner ? followTransform : null);
+        }
+        else
+        {
+            Destroy(waveGo);
+        }
+        SpacePointLight2D.CreateChild(waveGo.transform, "HealWaveLight", Vector3.zero, pulseColor, 0.85f, Mathf.Max(14f, radius * 1.15f));
+    }
+
+    private sealed class HealWaveAnimator : MonoBehaviour
+    {
+        private Material mat;
+        private float duration;
+        private float elapsed;
+        private Transform follow;
+        private static readonly int ProgressProp = Shader.PropertyToID("_Progress");
+
+        public void Init(Material material, float dur, Transform followTarget)
+        {
+            mat = material;
+            duration = Mathf.Max(0.1f, dur);
+            follow = followTarget;
+        }
+
+        private void Update()
+        {
+            if (follow != null)
+            {
+                transform.position = new Vector3(follow.position.x, follow.position.y, 0f);
+            }
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            if (mat != null)
+            {
+                mat.SetFloat(ProgressProp, 1f - (1f - t) * (1f - t));
+            }
+            if (t >= 1f)
+            {
+                if (mat != null) Destroy(mat);
+                Destroy(gameObject);
+            }
+        }
     }
 
     private bool TryActivateTeleportBehindTarget(ModuleState module)
@@ -346,7 +428,6 @@ public partial class SpaceCombatSceneController
             affectedCount++;
         }
 
-        SpawnSkillPulse(center, radius, new Color(0.24f, 0.88f, 1f, 0.88f), 0.52f, activePlayer.Transform);
         SpawnExpandingRingVfx(center, radius, new Color(0.18f, 0.92f, 1f, 0.95f), 0.55f, 0.24f);
         GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(center, new Color(0.28f, 0.92f, 1f, 0.9f), 1.35f, 12);
         combatCameraController?.AddExplosionShake(Vector2.up, 0.45f);
@@ -407,7 +488,6 @@ public partial class SpaceCombatSceneController
             affectedCount++;
         }
 
-        SpawnSkillPulse(center, radius, new Color(0.55f, 0.42f, 1f, 0.85f), 0.72f, null);
         SpawnStasisFieldZoneVfx(center, radius, new Color(0.58f, 0.36f, 1f, 0.75f), slowDuration);
         GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(center, new Color(0.58f, 0.46f, 1f, 0.85f), 1.2f, 10);
         LogMessage($"Стазис-поле: замедлено целей {affectedCount}", "info");

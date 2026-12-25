@@ -150,7 +150,7 @@ public partial class SpaceCombatSceneController
             sortingOrder: 2,
             lightIntensity: 0f,
             lightRange: 0f);
-        SpacePointLight2D.CreateChild(gateTransform, "PortalCorePointLight", Vector3.zero, new Color(0.28f, 0.86f, 1f, 1f), 1.2f, 13f);
+        SpacePointLight2D.CreateChild(gateTransform, "PortalCorePointLight", Vector3.zero, new Color(0.28f, 0.86f, 1f, 1f), 1.35f, 28f);
 
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);

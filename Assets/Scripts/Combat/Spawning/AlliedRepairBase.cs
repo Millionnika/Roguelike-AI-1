@@ -53,6 +53,14 @@ public sealed class AlliedRepairBase : MonoBehaviour
         crewRescued = true;
     }
 
+    public void HealFraction(float shieldFrac, float armorFrac, float hullFrac)
+    {
+        if (!IsAlive) return;
+        durabilityState.Shield = Mathf.Min(durabilityState.MaxShield, durabilityState.Shield + durabilityState.MaxShield * Mathf.Max(0f, shieldFrac));
+        durabilityState.Armor = Mathf.Min(durabilityState.MaxArmor, durabilityState.Armor + durabilityState.MaxArmor * Mathf.Max(0f, armorFrac));
+        durabilityState.Hull = Mathf.Min(durabilityState.MaxHull, durabilityState.Hull + durabilityState.MaxHull * Mathf.Max(0f, hullFrac));
+    }
+
 
     private void Awake()
     {
@@ -90,7 +98,7 @@ public sealed class AlliedRepairBase : MonoBehaviour
             sortingOrder: -1,
             lightIntensity: 0f,
             lightRange: 0f);
-        SpacePointLight2D.CreateChild(transform, "StationCorePointLight", Vector3.zero, new Color(0.20f, 0.98f, 0.58f, 1f), 0.95f, 13f);
+        SpacePointLight2D.CreateChild(transform, "StationCorePointLight", Vector3.zero, new Color(0.20f, 0.98f, 0.58f, 1f), 1.05f, 26f);
     }
 
     private void EnsureStationBeacons()

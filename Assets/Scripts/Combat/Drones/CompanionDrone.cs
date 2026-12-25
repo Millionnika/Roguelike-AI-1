@@ -89,6 +89,15 @@ public sealed class CompanionDrone : MonoBehaviour
         orbitPhase = (Mathf.PI * 2f * orbitIndex) / orbitTotalCount;
     }
 
+    public void HealFraction(float shieldFrac, float armorFrac, float hullFrac)
+    {
+        if (isDead) return;
+        durability.Shield = Mathf.Min(durability.MaxShield, durability.Shield + durability.MaxShield * Mathf.Max(0f, shieldFrac));
+        durability.Armor = Mathf.Min(durability.MaxArmor, durability.Armor + durability.MaxArmor * Mathf.Max(0f, armorFrac));
+        durability.Hull = Mathf.Min(durability.MaxHull, durability.Hull + durability.MaxHull * Mathf.Max(0f, hullFrac));
+        UpdateHpBar();
+    }
+
     public bool IsDead => isDead;
     public float RespawnRemaining => isDead ? Mathf.Max(0f, respawnTimer) : 0f;
 

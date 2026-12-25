@@ -20,8 +20,10 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
     private readonly float[] smokeScales = new float[SmokePuffCount];
 
     private SpriteRenderer flashRenderer;
+    private SpriteRenderer outerFlareRenderer;
     private SpacePointLight2D flashLight;
     private float flashLightBaseIntensity;
+    private static Material sharedAdditiveExplosionMat;
     private float elapsed;
     private float radius;
     private float lifetime;
@@ -64,22 +66,33 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             : Mathf.Clamp(visualRadius, 0.45f, 2.4f);
         Sprite sprite = GetParticleSprite();
 
+        Material addMat = GetAdditiveMaterial();
         GameObject flashObject = new GameObject("Flash");
         flashObject.transform.SetParent(transform, false);
         flashRenderer = flashObject.AddComponent<SpriteRenderer>();
         flashRenderer.sprite = sprite;
-        flashRenderer.color = new Color(1f, 0.74f, 0.28f, 0.82f);
-        flashRenderer.sortingOrder = 5200;
-        flashObject.transform.localScale = Vector3.one * radius * 1.8f;
+        if (addMat != null) flashRenderer.sharedMaterial = addMat;
+        flashRenderer.color = new Color(1f, 0.82f, 0.36f, 0.98f);
+        flashRenderer.sortingOrder = 5201;
+        flashObject.transform.localScale = Vector3.one * radius * 2.75f;
 
-        flashLightBaseIntensity = epicExplosion ? 1.45f : 0.95f;
+        GameObject flareObject = new GameObject("OuterFlare");
+        flareObject.transform.SetParent(transform, false);
+        outerFlareRenderer = flareObject.AddComponent<SpriteRenderer>();
+        outerFlareRenderer.sprite = sprite;
+        if (addMat != null) outerFlareRenderer.sharedMaterial = addMat;
+        outerFlareRenderer.color = new Color(1f, 0.44f, 0.10f, 0.88f);
+        outerFlareRenderer.sortingOrder = 5200;
+        flareObject.transform.localScale = Vector3.one * radius * 4.2f;
+
+        flashLightBaseIntensity = epicExplosion ? 1.85f : 1.35f;
         flashLight = SpacePointLight2D.CreateChild(
             transform,
             "ExplosionPointLight",
             Vector3.zero,
             new Color(1f, 0.62f, 0.18f, 1f),
             flashLightBaseIntensity,
-            radius * (epicExplosion ? 8f : 6f));
+            Mathf.Max(16f, radius * (epicExplosion ? 14f : 11f)));
 
         CreateShipPartFragments(sourceTransform);
         SpawnPhysicalSmoke();
@@ -96,11 +109,12 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
 
             SpriteRenderer fragment = fragmentObject.AddComponent<SpriteRenderer>();
             fragment.sprite = sprite;
+            if (addMat != null) fragment.sharedMaterial = addMat;
             fragment.color = Color.Lerp(
-                new Color(1f, 0.42f, 0.16f, 0.92f),
-                new Color(0.64f, 0.9f, 1f, 0.72f),
-                Random.value * 0.35f);
-            fragment.sortingOrder = 5201;
+                new Color(1f, 0.56f, 0.14f, 0.98f),
+                new Color(1f, 0.90f, 0.45f, 0.92f),
+                Random.value * 0.45f);
+            fragment.sortingOrder = 5202;
 
             fragments[i] = fragment;
             velocities[i] = direction * (epicExplosion
@@ -248,15 +262,32 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             if (epicExplosion)
             {
                 float pulse = GetEpicFlashPulse(elapsed);
-                flashRenderer.transform.localScale = Vector3.one * radius * (1.8f + Mathf.Min(elapsed, 3.2f) * 0.48f);
-                color.a = pulse * 0.88f;
+                flashRenderer.transform.localScale = Vector3.one * radius * (2.6f + Mathf.Min(elapsed, 3.2f) * 0.65f);
+                color.a = pulse * 0.98f;
             }
             else
             {
-                flashRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 1.8f, radius * 3.1f, t);
-                color.a = Mathf.Lerp(0.82f, 0f, t);
+                flashRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 2.75f, radius * 4.4f, t);
+                color.a = Mathf.Lerp(0.98f, 0f, Mathf.Pow(t, 0.75f));
             }
             flashRenderer.color = color;
+        }
+
+        if (outerFlareRenderer != null)
+        {
+            Color flareCol = outerFlareRenderer.color;
+            if (epicExplosion)
+            {
+                float pulse = GetEpicFlashPulse(elapsed);
+                outerFlareRenderer.transform.localScale = Vector3.one * radius * (4.1f + Mathf.Min(elapsed, 3.2f) * 0.9f);
+                flareCol.a = pulse * 0.85f;
+            }
+            else
+            {
+                outerFlareRenderer.transform.localScale = Vector3.one * Mathf.Lerp(radius * 4.2f, radius * 6.5f, t);
+                flareCol.a = Mathf.Lerp(0.85f, 0f, Mathf.Pow(t, 0.65f));
+            }
+            outerFlareRenderer.color = flareCol;
         }
 
         if (flashLight != null)
@@ -371,6 +402,24 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         return cachedParticleSprite;
     }
 
+
+    private static Material GetAdditiveMaterial()
+    {
+        if (sharedAdditiveExplosionMat == null)
+        {
+            Shader shader = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader != null)
+            {
+                sharedAdditiveExplosionMat = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+                if (sharedAdditiveExplosionMat.HasProperty("_Intensity"))
+                {
+                    sharedAdditiveExplosionMat.SetFloat("_Intensity", 1.65f);
+                }
+            }
+        }
+        return sharedAdditiveExplosionMat;
+    }
 
     private void SpawnPhysicalSmoke()
     {
