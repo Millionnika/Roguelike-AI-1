@@ -77,8 +77,32 @@ public sealed class CombatJuiceAudio : MonoBehaviour
 
     public static void PlaySkillActivate()
     {
+        PlaySkill(ShipAbilityType.None);
+    }
+
+    public static void PlaySkill(ShipAbilityType ability)
+    {
         AudioSource src = EnsureSource();
         if (src == null) return;
+        string resPath = ability switch
+        {
+            ShipAbilityType.EmpPulse => "Audio/SFX/sfx_skill_emp",
+            ShipAbilityType.StasisField => "Audio/SFX/sfx_skill_stasis",
+            ShipAbilityType.TeleportBehindTarget => "Audio/SFX/sfx_skill_teleport",
+            ShipAbilityType.HeavyRam => "Audio/SFX/sfx_skill_ram",
+            ShipAbilityType.RepairAura => "Audio/SFX/sfx_skill_repair",
+            _ => null
+        };
+        if (resPath != null)
+        {
+            AudioClip clip = Resources.Load<AudioClip>(resPath);
+            if (clip != null)
+            {
+                src.pitch = Random.Range(0.97f, 1.03f);
+                src.PlayOneShot(clip, 0.55f);
+                return;
+            }
+        }
         if (skillClip == null) skillClip = BuildSkillClip();
         src.pitch = Random.Range(0.96f, 1.04f);
         src.PlayOneShot(skillClip, 0.28f);

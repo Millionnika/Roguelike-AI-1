@@ -1,3 +1,14 @@
+## Многослойные WAV-звуки (тесла и все 5 навыков) + 3D-плазменный снаряд со шлейфом
+- Версия: v0.6.283-layered-wav-sfx-tesla-skills-and-3d-plasma-sphere
+- Что сделано:
+  - Сгенерированы 6 многослойных `.wav` (44.1 kHz, 16-bit PCM, biquad-фильтры, FM, импульсный треск дуги, мягкая сатурация и реверберация) в `Assets/Resources/Audio/SFX/`:
+    - `sfx_tesla_arc.wav` (назначен на `Weapon_ChainLightning.asset` → `fireSound`)
+    - `sfx_skill_emp.wav`, `sfx_skill_stasis.wav`, `sfx_skill_teleport.wav`, `sfx_skill_ram.wav`, `sfx_skill_repair.wav` (подключены через `CombatJuiceAudio.PlaySkill(...)` в `PlayerModuleController.cs`).
+  - Создан объёмный 3D-шейдер `Assets/Shaders/PlasmaSphere3D.shader` (сферические нормали, вращающийся 3D-шум турбулентности, Френель-корона и блик), материалы `PlasmaSphere3D_Mat.mat` и `PlasmaTrail_Additive.mat`.
+  - Обновлён `Assets/Prefabs/Weapons/PlazmaV1/Plasma_Projectile.prefab` (3D-сфера + аддитивный шлейф `TrailRenderer`) и масштаб `PlazmaV1_WeaponData`, `Weapon_PlasmaCutter`, `Weapon_EmpBlaster` (`0.65`).
+- Проверка:
+  - `WireSfxAndPlasma3D.Run` + `unity recompile`: `errors: []`.
+
 ## Этап 4: Пассивки корпусов + фикс элитного Осадного Крейсера, портал конвоя, замок задания и углы пушек (Тесла 140°)
 - Версия: v0.6.282-phase4-hull-passives-siege-fix-convoy-portal-event-lock-arcs
 - Что сделано:

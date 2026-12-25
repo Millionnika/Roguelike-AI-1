@@ -274,7 +274,7 @@ private bool TryActivateShipAbility(ModuleState module)
         }
 
         module.EffectRemaining = Mathf.Max(0.05f, module.EffectDuration > 0f ? module.EffectDuration : 0.2f);
-        CombatJuiceAudio.PlaySkillActivate();
+        CombatJuiceAudio.PlaySkill(module.ShipAbility);
         float cdReduction = player != null && player.Stats != null
             ? Mathf.Clamp(player.Stats.BonusSkillCooldownReduction, 0f, 0.6f)
             : 0f;

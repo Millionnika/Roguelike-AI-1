@@ -18,23 +18,31 @@ PrefabInstance:
       objectReference: {fileID: 2238992600261833710, guid: 76563c770cb0a3448b352a1faff962f3, type: 3}
     - target: {fileID: 3753482613170195531, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_Color.g
-      value: 0.96
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3753482613170195531, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_Color.r
-      value: 0.75
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3753482613170195531, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_SortingOrder
-      value: 14
+      value: 25
       objectReference: {fileID: 0}
+    - target: {fileID: 3753482613170195531, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 25be5a1a35ce7264dad9fe226ac46b83, type: 2}
     - target: {fileID: 7732771728885168592, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.75
+      value: 1.45
       objectReference: {fileID: 0}
     - target: {fileID: 7732771728885168592, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.85
+      value: 1.45
+      objectReference: {fileID: 0}
+    - target: {fileID: 7732771728885168592, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.45
       objectReference: {fileID: 0}
     - target: {fileID: 7732771728885168592, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_LocalPosition.x
@@ -115,7 +123,7 @@ TrailRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 4c832398313e20842b6740742bca8d93, type: 2}
+  - {fileID: 2100000, guid: 3351ec2488587e24dac3a02350254e55, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -136,9 +144,9 @@ TrailRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 24
   m_MaskInteraction: 0
-  m_Time: 0.16
+  m_Time: 0.22
   m_PreviewTimeScale: 1
   m_Parameters:
     serializedVersion: 3
@@ -148,7 +156,7 @@ TrailRenderer:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: 0.22
+        value: 0.34
         inSlope: 0
         outSlope: 0
         tangentMode: 0
@@ -169,8 +177,8 @@ TrailRenderer:
       m_RotationOrder: 4
     colorGradient:
       serializedVersion: 2
-      key0: {r: 0.2509804, g: 0.8784314, b: 1, a: 0.9019608}
-      key1: {r: 0.101960786, g: 0.5019608, b: 1, a: 0}
+      key0: {r: 0.45, g: 0.96, b: 1, a: 0.88}
+      key1: {r: 0.32, g: 0.22, b: 1, a: 0}
       key2: {r: 0, g: 0, b: 0, a: 0}
       key3: {r: 0, g: 0, b: 0, a: 0}
       key4: {r: 0, g: 0, b: 0, a: 0}
@@ -204,7 +212,7 @@ TrailRenderer:
     textureScale: {x: 1, y: 1}
     shadowBias: 0.5
     generateLightingData: 0
-  m_MinVertexDistance: 0.1
+  m_MinVertexDistance: 0.08
   m_Autodestruct: 0
   m_Emitting: 1
   m_ApplyActiveColorSpace: 1

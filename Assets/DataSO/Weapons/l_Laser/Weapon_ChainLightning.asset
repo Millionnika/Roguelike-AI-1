@@ -74,4 +74,4 @@ MonoBehaviour:
   muzzleVfxPrefab: {fileID: 914153613977497305, guid: 972c6b5b1297f3a43a9561c556a52ade, type: 3}
   muzzleVfxLifetime: 0.22
   muzzleVfxScale: 1
-  fireSound: {fileID: 8300000, guid: b31b84be5609e93408921bed54b65bc3, type: 3}
+  fireSound: {fileID: 8300000, guid: 0fe34793e1e706243b682906f1f260f0, type: 3}
