@@ -14,6 +14,9 @@ public sealed class WarpStreakOverlay : MonoBehaviour
     private GameObject tunnelObject;
     private SpriteRenderer tunnelRenderer;
     private Material tunnelMaterial;
+    private GameObject foregroundObject;
+    private SpriteRenderer foregroundRenderer;
+    private Material foregroundMaterial;
     private float targetFade;
     private float currentFade;
 
@@ -32,6 +35,7 @@ public sealed class WarpStreakOverlay : MonoBehaviour
     {
         if (instance == this) instance = null;
         if (tunnelMaterial != null) Destroy(tunnelMaterial);
+        if (foregroundMaterial != null) Destroy(foregroundMaterial);
     }
 
     private void Build()
@@ -51,6 +55,19 @@ public sealed class WarpStreakOverlay : MonoBehaviour
             tunnelMaterial = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
             tunnelMaterial.SetFloat(FadeProp, 0f);
             tunnelRenderer.sharedMaterial = tunnelMaterial;
+
+            // Sparse foreground layer passing occasionally right over the ship for deep 3D parallax!
+            foregroundObject = new GameObject("WarpForegroundStreaks", typeof(SpriteRenderer));
+            foregroundObject.transform.SetParent(transform, false);
+            foregroundRenderer = foregroundObject.GetComponent<SpriteRenderer>();
+            foregroundRenderer.sprite = GetQuadSprite();
+            foregroundRenderer.color = new Color(1f, 1f, 1f, 0.42f);
+            foregroundRenderer.sortingOrder = 22;
+            foregroundMaterial = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+            foregroundMaterial.SetFloat(FadeProp, 0f);
+            foregroundMaterial.SetFloat("_Speed", 4.4f);
+            foregroundRenderer.sharedMaterial = foregroundMaterial;
+            foregroundObject.SetActive(false);
         }
         tunnelObject.SetActive(false);
     }
@@ -65,6 +82,7 @@ public sealed class WarpStreakOverlay : MonoBehaviour
         if (visible)
         {
             tunnelObject.SetActive(true);
+            if (foregroundObject != null) foregroundObject.SetActive(true);
             FitToCamera(cam, direction);
         }
         return true;
@@ -76,11 +94,13 @@ public sealed class WarpStreakOverlay : MonoBehaviour
         if (currentFade <= 0.001f && targetFade <= 0.001f)
         {
             if (tunnelObject.activeSelf) tunnelObject.SetActive(false);
+            if (foregroundObject != null && foregroundObject.activeSelf) foregroundObject.SetActive(false);
             return;
         }
 
         currentFade = Mathf.MoveTowards(currentFade, targetFade, Time.deltaTime * (targetFade > currentFade ? 3.2f : 2.6f));
         tunnelMaterial.SetFloat(FadeProp, currentFade);
+        if (foregroundMaterial != null) foregroundMaterial.SetFloat(FadeProp, currentFade * 0.52f);
 
         Camera cam = Camera.main;
         if (cam != null && tunnelObject.activeSelf)
@@ -88,10 +108,18 @@ public sealed class WarpStreakOverlay : MonoBehaviour
             float ortho = Mathf.Max(0.1f, cam.orthographicSize);
             float h = ortho * 2.15f;
             float w = h * cam.aspect;
-            tunnelObject.transform.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
+            Vector3 cp = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
+            tunnelObject.transform.position = cp;
             tunnelObject.transform.rotation = Quaternion.identity;
             tunnelObject.transform.localScale = new Vector3(w, h, 1f);
             tunnelMaterial.SetFloat(AspectProp, cam.aspect);
+            if (foregroundObject != null)
+            {
+                foregroundObject.transform.position = cp;
+                foregroundObject.transform.rotation = Quaternion.identity;
+                foregroundObject.transform.localScale = new Vector3(w * 1.15f, h * 1.15f, 1f);
+                if (foregroundMaterial != null) foregroundMaterial.SetFloat(AspectProp, cam.aspect);
+            }
         }
     }
 
@@ -108,6 +136,16 @@ public sealed class WarpStreakOverlay : MonoBehaviour
             tunnelMaterial.SetFloat(AspectProp, cam.aspect);
             Vector2 d = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.right;
             tunnelMaterial.SetVector(HeadingProp, new Vector4(d.x, d.y, 0f, 0f));
+            if (foregroundMaterial != null)
+            {
+                foregroundMaterial.SetFloat(AspectProp, cam.aspect);
+                foregroundMaterial.SetVector(HeadingProp, new Vector4(d.x, d.y, 0f, 0f));
+            }
+        }
+        if (foregroundObject != null)
+        {
+            foregroundObject.transform.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
+            foregroundObject.transform.localScale = new Vector3(w * 1.15f, h * 1.15f, 1f);
         }
     }
 

@@ -57,11 +57,12 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         Vector3 dir = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
         startPos = playerPos + dir * 7f;
         startPos.z = 0f;
-        endPos = startPos + dir * 34f;
+        endPos = startPos + dir * 52f;
         endPos.z = 0f;
 
         maxHp = 650f;
         currentHp = maxHp;
+        speed = 1.45f;
         Progress01 = 0f;
         IsActive = true;
         IsCompleted = false;
@@ -90,6 +91,24 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         }
         baseShipScale = convoyGo.transform.localScale;
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(convoyGo, VolumetricSpritePreset.Ship);
+
+        // Attach glowing engine booster behind the convoy ship tail!
+        GameObject flameGo = new GameObject("ConvoyThrusterFlame", typeof(SpriteRenderer));
+        flameGo.transform.SetParent(convoyGo.transform, false);
+        flameGo.transform.localPosition = new Vector3(0f, -0.95f, 0f);
+        flameGo.transform.localRotation = Quaternion.identity;
+        flameGo.transform.localScale = new Vector3(0.75f, 1.35f, 1f);
+        SpriteRenderer fSr = flameGo.GetComponent<SpriteRenderer>();
+        fSr.sprite = CreateFallbackSprite();
+        fSr.color = new Color(0.24f, 0.90f, 1f, 0.92f);
+        fSr.sortingOrder = 5;
+        Shader addFlame = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+        if (addFlame != null)
+        {
+            Material fm = new Material(addFlame) { hideFlags = HideFlags.HideAndDontSave };
+            fm.SetFloat("_Intensity", 1.55f);
+            fSr.sharedMaterial = fm;
+        }
 
         // Translucent cyan escort zone ring
         GameObject ringGo = new GameObject("EscortRing");

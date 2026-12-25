@@ -982,6 +982,20 @@ private void BeginCurrentEncounterObjective()
 
         if (autoPilotEnabled)
         {
+            // Priority-locked sector event (Convoy / Cache / Courier): fly straight to it BEFORE fighting stray enemies!
+            if (EventPriorityLocked && ActiveEventTargetTransform != null)
+            {
+                Transform evTf = ActiveEventTargetTransform;
+                float evDist = Vector2.Distance(activePlayer.Transform.position, evTf.position);
+                if (evDist > 5.0f)
+                {
+                    activePlayer.MoveCommandActive = true;
+                    activePlayer.MoveCommandTarget = DeflectAroundStations(activePlayer.Transform.position, evTf.position, evTf);
+                    autoApproachCommandActive = true;
+                    autoApproachNavigationTargetActive = true;
+                    return;
+                }
+            }
             UpdateAutoPilotTarget(activePlayer);
         }
 
@@ -1370,6 +1384,8 @@ private void BeginCurrentEncounterObjective()
 
         if (bossFinishPortal)
         {
+            // Disable autopilot when returning home after boss kill so ship doesn't fly right back into the portal!
+            autoPilotController?.SetEnabled(false);
             encounterFlowController.TryCompleteCombatEncounter(context);
             if (!encounterFlowController.ReturnHomeFromFinalSector())
             {

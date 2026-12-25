@@ -1362,7 +1362,13 @@ public sealed class StartMenuPresenter : MonoBehaviour
             if (hangarShipRoleText != null) hangarShipRoleText.text = role;
             if (hangarShipMetaText != null) hangarShipMetaText.text = compactLoadout;
             if (hangarDescriptionText != null) hangarDescriptionText.text = description;
-            if (hangarStatsText != null) hangarStatsText.text = formattedStats;
+            if (hangarStatsText != null)
+            {
+                string passiveLine = HullPassiveService.GetPassiveSummary(ship, GameSettingsService.IsRussian);
+                hangarStatsText.text = string.IsNullOrEmpty(passiveLine)
+                    ? formattedStats
+                    : formattedStats + "\n<color=#5CE6FF>" + passiveLine + "</color>";
+            }
             UpdateHangarSkillSelector(ship);
             ShipLoadoutSummaryView.PopulateLoadoutChips(hangarLoadoutGrid, ship, Localize, squareSprite, 8);
 

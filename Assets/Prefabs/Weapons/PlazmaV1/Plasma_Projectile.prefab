@@ -34,15 +34,15 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 25be5a1a35ce7264dad9fe226ac46b83, type: 2}
     - target: {fileID: 7732771728885168592, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.45
+      value: 2.6562502
       objectReference: {fileID: 0}
     - target: {fileID: 7732771728885168592, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.45
+      value: 1.3281251
       objectReference: {fileID: 0}
     - target: {fileID: 7732771728885168592, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.45
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7732771728885168592, guid: bdfb4136817d7e641a11cc5b6acdd849, type: 3}
       propertyPath: m_LocalPosition.x
@@ -146,7 +146,7 @@ TrailRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 24
   m_MaskInteraction: 0
-  m_Time: 0.22
+  m_Time: 0.13
   m_PreviewTimeScale: 1
   m_Parameters:
     serializedVersion: 3
@@ -156,7 +156,7 @@ TrailRenderer:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: 0.34
+        value: 0.36
         inSlope: 0
         outSlope: 0
         tangentMode: 0

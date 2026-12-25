@@ -1,3 +1,17 @@
+## Фикс конвоя/курьера, приоритет замка, слои варпа, круглая 3D-плазма, баланс и возврат после босса
+- Версия: v0.6.285-convoy-facing-lock-priority-warp-layers-plasma-square-balance
+- Что сделано:
+  - **Конвой и курьер (`ConvoyEscortEventController.cs`, `SectorSpecialEventController.cs`, `SpaceCombatSceneController_SectorSpawning.cs`)**: исправлен разворот носом вперёд (`+90°`), добавлено свечение двигателя конвоя, увеличен маршрут (`34 → 52`, скорость `1.45`).
+  - **Замок приоритета задания (`SpaceCombatSceneController_RuntimeLoop.cs`)**: при включённом замке на событии автопилот летит напрямую к цели и не перебивается боем с ближайшими врагами.
+  - **Старый круглый лом (`ScrapPickupBehaviour.cs`)**: вызов `ApplyScrapSpriteAndGlow()` в `Initialize()` — никаких плоских жёлтых кружков.
+  - **Варп между секторами (`WarpTunnel2D.shader`, `WarpStreakOverlay.cs`)**: утолщены полосы и добавлен редкий ближний слой перед кораблём (`sortingOrder = 22`) для ощущения 3D-глубины.
+  - **3D-плазма / ЭМИ (`Plasma_Projectile.prefab`)**: исправлен вытянутый спрайт (`0.32×0.64`) компенсацией масштаба под идеальный круг + компактный шлейф (`0.13с`).
+  - **Баланс оружия и Стеклянной пушки (`PlayerProgressionController.cs` + 4 `WeaponDataSO`)**: снижена скорострельность и расход энергии у `LaserGreen` (`dmg 44, cd 0.56, cap 5`), `LaserBlue` (`dmg 52, cd 0.62, cap 6.5`), `LaserRed` (`dmg 68, cd 0.78, cap 8`), `EmpBlaster` (`dmg 54, cd 0.78, cap 7.5`); «Стеклянная пушка» ослаблена (`+40% → +25%`, щит `-18% → -22%`).
+  - **Возврат домой после босса (`EncounterFlowController.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**: мгновенный возврат без затянутого варпа + автоотключение автопилота.
+  - **Пассивка корпуса в ангаре (`StartMenuPresenter.cs`)**: выводится прямо в левом окне характеристик корабля.
+- Проверка:
+  - `unity recompile` + `FixPlasmaAndBalance.Run` + `FixPlasmaSphereSquare.Run`: `errors: []`.
+
 ## Фикс дублей оружия в Resources/Weapons (Валькирия 140° + все звуки SFX) + 3D-взрыв и 3D-дым
 - Версия: v0.6.284-all-weapon-copies-sfx-arcs-and-3d-explosion-smoke
 - Что сделано:

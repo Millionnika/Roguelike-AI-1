@@ -913,24 +913,8 @@ public sealed class EncounterFlowController : MonoBehaviour
         EnsureRunManagerReference();
         runManager?.SelectEncounter(homeNode.encounter);
         onSectorTravelStarted?.Invoke();
-
-        PlayerShip playerShip = getPlayerShip != null ? getPlayerShip() : null;
-        EnsureSectorWarpControllerReference();
-        if (sectorWarpController == null || playerShip == null)
-        {
-            SelectEncounter(homeNode.encounter);
-            return true;
-        }
-
-        bool started = sectorWarpController.StartWarp(
-            playerShip,
-            homeNode.WorldPosition,
-            () => SelectEncounter(homeNode.encounter));
-        if (!started)
-        {
-            SelectEncounter(homeNode.encounter);
-        }
-
+        // Fast instant return home after defeating the final boss (no tedious warp wait!)
+        SelectEncounter(homeNode.encounter);
         return true;
     }
 

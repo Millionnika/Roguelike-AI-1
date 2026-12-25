@@ -121,7 +121,7 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         eventGo = new GameObject("GoldenCourierShip");
         if (worldRoot != null) eventGo.transform.SetParent(worldRoot, true);
         eventGo.transform.position = courierStart;
-        eventGo.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+        eventGo.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f);
         courierTarget = eventGo.transform;
 
         SpriteRenderer sr = eventGo.AddComponent<SpriteRenderer>();

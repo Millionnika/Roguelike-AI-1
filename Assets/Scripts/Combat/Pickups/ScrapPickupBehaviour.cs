@@ -36,6 +36,7 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
         magnetDelayTimer = Mathf.Max(0f, magnetDelay);
         activeMagnetRadius = Mathf.Max(0f, magnetRadius + Mathf.Max(0f, pickupRangeBonus));
         collected = false;
+        ApplyScrapSpriteAndGlow();
     }
 
     private void Reset()

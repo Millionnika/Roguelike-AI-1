@@ -1,1 +1,1 @@
-v0.6.284-all-weapon-copies-sfx-arcs-and-3d-explosion-smoke
+v0.6.285-convoy-facing-lock-priority-warp-layers-plasma-square-balance

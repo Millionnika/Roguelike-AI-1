@@ -556,14 +556,14 @@ public sealed class PlayerProgressionController : MonoBehaviour
         {
             Label = ru ? "СТЕКЛЯННАЯ ПУШКА" : "GLASS CANNON",
             Description = ru
-                ? "КОМПРОМИСС: +40% ко всему урону, но -18% макс. щитов."
-                : "TRADE-OFF: +40% total damage, -18% max shield.",
+                ? "КОМПРОМИСС: +25% ко всему урону, но -22% макс. щитов."
+                : "TRADE-OFF: +25% total damage, -22% max shield.",
             Category = PerkCategory.Offense,
             Apply = () =>
             {
                 if (player == null) return;
-                player.DamageMultiplier *= 1.40f;
-                player.MaxShield = Mathf.Max(50f, Mathf.Round(player.MaxShield * 0.82f));
+                player.DamageMultiplier *= 1.25f;
+                player.MaxShield = Mathf.Max(50f, Mathf.Round(player.MaxShield * 0.78f));
                 player.Shield = Mathf.Min(player.Shield, player.MaxShield);
             }
         };

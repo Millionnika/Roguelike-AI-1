@@ -374,9 +374,9 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        // Use a dedicated crisp hull sprite pointing forward along +Y (or ship_4 / fallback)
+        // Pick a forward-facing hull sprite (Centurion faces +Y cleanly!)
         Sprite convoySprite = ResolveFriendlyHullSprite();
-        float forwardOffsetDeg = -90f; // ship Body sprites face +Y
+        float forwardOffsetDeg = 90f; // Match raw texture nose orientation so ship flies nose-first!
         if (convoySprite == null && alliedRepairBasePrefab != null)
         {
             Transform stBody = alliedRepairBasePrefab.transform.Find("Body");

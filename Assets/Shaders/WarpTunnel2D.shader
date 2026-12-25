@@ -84,11 +84,11 @@ Shader "SpaceFrontier/WarpTunnel2D"
 
         float t = _Time.y * _Speed;
 
-        // 3 clean, sparse 2D parallax speed layers
+        // 3 richer, thicker 2D parallax speed layers
         float seed0, seed1, seed2;
-        float s0 = EvalStreamLayer(lp, 16.0, 1.35, 0.032, 0.72, t, seed0);
-        float s1 = EvalStreamLayer(lp + float2(0.0, 0.03), 26.0, 2.15, 0.022, 0.78, t, seed1);
-        float s2 = EvalStreamLayer(lp - float2(0.0, 0.02), 38.0, 3.10, 0.014, 0.85, t, seed2);
+        float s0 = EvalStreamLayer(lp, 13.0, 1.35, 0.056, 0.68, t, seed0);
+        float s1 = EvalStreamLayer(lp + float2(0.0, 0.03), 21.0, 2.25, 0.040, 0.74, t, seed1);
+        float s2 = EvalStreamLayer(lp - float2(0.0, 0.02), 30.0, 3.30, 0.028, 0.82, t, seed2);
 
         half3 colBlue   = half3(0.18h, 0.56h, 1.00h);
         half3 colCyan   = half3(0.24h, 0.94h, 1.00h);
