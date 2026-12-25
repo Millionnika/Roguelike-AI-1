@@ -1,21 +1,22 @@
 using UnityEngine;
 
 /// <summary>
-/// Tiny animated electric sparks and soft cyan shimmer for Tesla / Chain Lightning weapon barrels.
-/// Auto-attached to matching weapon visuals on player ships.
+/// Crackling miniature electric arcs dancing along Tesla / Chain Lightning weapon coils.
+/// Uses additive LineRenderers so the bolts visibly buzz around the barrels instead of tiny glints.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class TeslaCoilSparkVfx : MonoBehaviour
 {
-    [SerializeField] private Color sparkColor = new Color(0.28f, 0.94f, 1f, 1f);
-    [SerializeField] private int sparkCount = 4;
-    [SerializeField] private float spreadX = 0.16f;
-    [SerializeField] private float spreadY = 0.42f;
+    [SerializeField] private Color arcColor = new Color(0.26f, 0.94f, 1f, 1f);
+    [SerializeField] private int arcCount = 3;
+    [SerializeField] private float spreadX = 0.24f;
+    [SerializeField] private float spreadY = 0.52f;
 
-    private SpriteRenderer[] sparks;
+    private LineRenderer[] arcs;
     private float[] timers;
     private float[] durations;
-    private static Sprite cachedSparkSprite;
+    private Vector3[] arcStarts;
+    private Vector3[] arcEnds;
     private static Material cachedAdditiveMat;
 
     private void Awake()
@@ -25,54 +26,74 @@ public sealed class TeslaCoilSparkVfx : MonoBehaviour
 
     private void Build()
     {
-        if (sparks != null) return;
-        Sprite spr = GetSparkSprite();
+        if (arcs != null) return;
         Material mat = GetAdditiveMaterial();
-        sparks = new SpriteRenderer[sparkCount];
-        timers = new float[sparkCount];
-        durations = new float[sparkCount];
+        arcs = new LineRenderer[arcCount];
+        timers = new float[arcCount];
+        durations = new float[arcCount];
+        arcStarts = new Vector3[arcCount];
+        arcEnds = new Vector3[arcCount];
 
-        for (int i = 0; i < sparkCount; i++)
+        for (int i = 0; i < arcCount; i++)
         {
-            GameObject go = new GameObject($"TeslaSpark_{i}", typeof(SpriteRenderer));
+            GameObject go = new GameObject($"TeslaMiniArc_{i}", typeof(LineRenderer));
             go.transform.SetParent(transform, false);
-            SpriteRenderer sr = go.GetComponent<SpriteRenderer>();
-            sr.sprite = spr;
-            if (mat != null) sr.sharedMaterial = mat;
-            sr.sortingOrder = 13;
-            sr.color = new Color(sparkColor.r, sparkColor.g, sparkColor.b, 0f);
-            go.transform.localScale = Vector3.one * 0.14f;
-            sparks[i] = sr;
-            timers[i] = Random.Range(0f, 0.35f);
-            durations[i] = Random.Range(0.10f, 0.24f);
+            LineRenderer lr = go.GetComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.positionCount = 5;
+            lr.startWidth = 0.065f;
+            lr.endWidth = 0.035f;
+            lr.sortingOrder = 14;
+            if (mat != null) lr.sharedMaterial = mat;
+            lr.startColor = Color.clear;
+            lr.endColor = Color.clear;
+            arcs[i] = lr;
+            timers[i] = Random.Range(0f, 0.25f);
+            durations[i] = 0.14f;
         }
     }
 
     private void Update()
     {
-        if (sparks == null) return;
+        if (arcs == null) return;
         float dt = Time.deltaTime;
-        for (int i = 0; i < sparks.Length; i++)
+        for (int i = 0; i < arcs.Length; i++)
         {
-            SpriteRenderer sr = sparks[i];
-            if (sr == null) continue;
+            LineRenderer lr = arcs[i];
+            if (lr == null) continue;
             timers[i] -= dt;
             if (timers[i] <= 0f)
             {
-                durations[i] = Random.Range(0.08f, 0.22f);
-                timers[i] = durations[i] + Random.Range(0.06f, 0.36f);
-                sr.transform.localPosition = new Vector3(
-                    Random.Range(-spreadX, spreadX),
-                    Random.Range(-spreadY, spreadY),
-                    0f);
-                float sc = Random.Range(0.09f, 0.19f);
-                sr.transform.localScale = new Vector3(sc, sc * Random.Range(0.7f, 1.8f), 1f);
-                sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                durations[i] = Random.Range(0.08f, 0.18f);
+                timers[i] = durations[i] + Random.Range(0.04f, 0.22f);
+
+                // Arc jumps across/along the twin coil barrels
+                float sx = Random.Range(-spreadX, spreadX);
+                float sy = Random.Range(-spreadY, spreadY * 0.4f);
+                float ex = Random.Range(-spreadX, spreadX);
+                float ey = sy + Random.Range(0.28f, spreadY * 0.9f);
+                arcStarts[i] = new Vector3(sx, sy, 0f);
+                arcEnds[i] = new Vector3(ex, ey, 0f);
+
+                for (int s = 0; s < lr.positionCount; s++)
+                {
+                    float t = s / (float)(lr.positionCount - 1);
+                    Vector3 pt = Vector3.Lerp(arcStarts[i], arcEnds[i], t);
+                    if (s > 0 && s < lr.positionCount - 1)
+                    {
+                        pt.x += Random.Range(-0.14f, 0.14f);
+                        pt.y += Random.Range(-0.08f, 0.08f);
+                    }
+                    lr.SetPosition(s, pt);
+                }
             }
 
             float life = timers[i] / Mathf.Max(0.01f, durations[i]);
-            float a = life > 0f && life <= 1f ? Mathf.Sin(life * Mathf.PI) * 0.92f : 0f;
-            sr.color = new Color(sparkColor.r, sparkColor.g, sparkColor.b, a);
+            float a = life > 0f && life <= 1f ? Mathf.Sin(life * Mathf.PI) : 0f;
+            Color cCore = new Color(0.75f, 0.98f, 1f, a * 0.95f);
+            Color cEdge = new Color(arcColor.r, arcColor.g, arcColor.b, a * 0.85f);
+            lr.startColor = cCore;
+            lr.endColor = cEdge;
         }
     }
 
@@ -87,34 +108,10 @@ public sealed class TeslaCoilSparkVfx : MonoBehaviour
                 cachedAdditiveMat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
                 if (cachedAdditiveMat.HasProperty("_Intensity"))
                 {
-                    cachedAdditiveMat.SetFloat("_Intensity", 1.35f);
+                    cachedAdditiveMat.SetFloat("_Intensity", 1.55f);
                 }
             }
         }
         return cachedAdditiveMat;
-    }
-
-    private static Sprite GetSparkSprite()
-    {
-        if (cachedSparkSprite != null) return cachedSparkSprite;
-        const int sz = 16;
-        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-        float half = (sz - 1) * 0.5f;
-        for (int y = 0; y < sz; y++)
-        {
-            for (int x = 0; x < sz; x++)
-            {
-                float dx = Mathf.Abs(x - half) / half;
-                float dy = Mathf.Abs(y - half) / half;
-                float cross = Mathf.Max(
-                    Mathf.Clamp01(1f - dx * 2.4f) * Mathf.Clamp01(1f - dy * 1.1f),
-                    Mathf.Clamp01(1f - dy * 2.4f) * Mathf.Clamp01(1f - dx * 1.1f));
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, cross));
-            }
-        }
-        tex.Apply(false, true);
-        cachedSparkSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
-        cachedSparkSprite.hideFlags = HideFlags.HideAndDontSave;
-        return cachedSparkSprite;
     }
 }

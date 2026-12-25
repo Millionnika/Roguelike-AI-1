@@ -615,9 +615,23 @@ private void BeginCurrentEncounterObjective()
             return;
         }
 
-        if (postCombatPortalOpen || homePortalTransitionTriggered ||
-            (encounterFlowController != null && encounterFlowController.HasPendingPortalUi))
+        bool hasPendingPortalUi = encounterFlowController != null && encounterFlowController.HasPendingPortalUi;
+        if (homePortalTransitionTriggered && !postCombatPortalOpen && !hasPendingPortalUi && !IsHomeSectorActive())
         {
+            homePortalTransitionTriggered = false;
+        }
+
+        if (postCombatPortalOpen || homePortalTransitionTriggered || hasPendingPortalUi)
+        {
+            // Safety: if portal was marked open but deactivated (or stuck), bring it right back near player!
+            if (postCombatPortalOpen && gateTransform != null && !gateTransform.gameObject.activeSelf)
+            {
+                if (player != null && player.Transform != null)
+                {
+                    gateTransform.position = new Vector3(player.Transform.position.x, player.Transform.position.y + 8f, 0f);
+                }
+                gateTransform.gameObject.SetActive(true);
+            }
             if (postCombatPortalOpen && gateHintText != null && gateHintText.transform.parent != null && gateTransform != null && gateTransform.gameObject.activeSelf)
             {
                 gateHintText.transform.parent.gameObject.SetActive(true);

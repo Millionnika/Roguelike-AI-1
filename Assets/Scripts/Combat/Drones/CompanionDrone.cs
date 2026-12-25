@@ -80,6 +80,9 @@ public sealed class CompanionDrone : MonoBehaviour
     private int orbitTotalCount = 1;
     private Transform hpBarRoot;
     private SpriteRenderer hpBarFill;
+    private ShipThrusterEffect thrusterEffect;
+    private Vector3 lastFramePosition;
+    private bool hasLastFramePosition;
     private static Sprite whitePixelSprite;
 
     internal void SetOrbitSlot(int index, int totalCount)
@@ -122,6 +125,9 @@ public sealed class CompanionDrone : MonoBehaviour
         followVelocity = Vector3.zero;
         hasPlayerLastPosition = false;
         playerSmoothSpeed = 0f;
+        lastFramePosition = transform.position;
+        hasLastFramePosition = true;
+        thrusterEffect = GetComponent<ShipThrusterEffect>();
 
         EnsureTeamAndLayer();
         EnsureMuzzle();
@@ -195,6 +201,23 @@ public sealed class CompanionDrone : MonoBehaviour
 
         SyncLevelScalingIfNeeded();
         MoveCompanion();
+
+        if (thrusterEffect == null)
+        {
+            thrusterEffect = GetComponent<ShipThrusterEffect>();
+        }
+        if (thrusterEffect != null)
+        {
+            float movedSpeed = 0f;
+            if (hasLastFramePosition && Time.deltaTime > 0.0001f)
+            {
+                movedSpeed = (transform.position - lastFramePosition).magnitude / Time.deltaTime;
+            }
+            lastFramePosition = transform.position;
+            hasLastFramePosition = true;
+            float thrust = Mathf.Clamp(Mathf.Max(movedSpeed / 7f, followVelocity.magnitude / 8f), 0f, 1.35f);
+            thrusterEffect.SetIntensity(thrust);
+        }
 
         // В спокойном полёте дрон смотрит в сторону движения (как реальный корабль),
         // а не всегда вверх. В бою поворот к цели делает UpdateCombat.

@@ -371,13 +371,13 @@ public partial class SpaceCombatSceneController
             LogMessage("Портал: " + (ActivePortalTransform != null ? ActivePortalTransform.name : "нет"));
         }
 
-        // Allied stations are rare in combat sectors (always present only in Repair/AlliedDefense encounters or ~22% random chance)
+        // Allied stations are rare in combat sectors (~10% random chance; always present in Home/Repair/AlliedDefense)
         EncounterSO activeEncounter = encounterFlowController != null && encounterFlowController.RunManager != null
             ? encounterFlowController.RunManager.CurrentEncounter
             : null;
         bool isStationEncounter = (activeEncounter != null && activeEncounter.nodeType == LocationNodeType.Repair) ||
                                   (encounterFlowController != null && encounterFlowController.CurrentSectorEffect == SectorEffectType.AlliedDefense);
-        if (spawnAlliedRepairBase && (isStationEncounter || UnityEngine.Random.value < 0.22f))
+        if (spawnAlliedRepairBase && (isStationEncounter || UnityEngine.Random.value < 0.10f))
         {
             SpawnAlliedRepairBase(player.Transform.position, false);
         }

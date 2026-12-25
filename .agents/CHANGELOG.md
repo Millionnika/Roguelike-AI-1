@@ -1,3 +1,29 @@
+## Портал под кораблём, мини-дуги тесла-пушки, анимации телепорта и тарана, ЭМИ ×2, редкие станции и трастеры дронов
+- Версия: v0.6.275-portal-layer-tesla-arcs-teleport-ram-and-drone-thrusters
+- Что сделано:
+  - **Портал больше не просвечивает сквозь корабль (`SpaceCombatSceneController_WorldSetup.cs`)**:
+    - Понижены `sortingOrder`: `PortalVortex` и fallback-кольцо `3 → 1`, `PortalCoreGlow` `2 → 0`, `GateVortexParticles` `5 → 2`.
+    - Снижена засветка центрального света портала `PortalCorePointLight` (`intensity 0.85 → 0.45`, `radius 14 → 9`).
+  - **Портал после зачистки и защита от залипания флага (`SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - При `postCombatPortalOpen == true` неактивный `gateTransform` принудительно активируется рядом с кораблём игрока (`+8` по Y).
+    - Добавлен сброс зависшего `homePortalTransitionTriggered`, если `!postCombatPortalOpen && !hasPendingPortalUi && !IsHomeSectorActive()`.
+  - **Тесла-пушка (`TeslaCoilSparkVfx.cs`)**:
+    - Крохотные крестообразные блики заменены на 3 ломаные аддитивные мини-дуги `LineRenderer` (`TeslaMiniArc_0..2`, `sortingOrder = 14`, `_Intensity = 1.55`).
+  - **ЭМИ, Телепорт и Таран (`SpaceCombatSceneController_ShipAbilities.cs`)**:
+    - Радиус ЭМИ увеличен вдвое (`9.5f → 19.0f`).
+    - Телепорт анимирован через `ShipTeleportAnimator` (`0.16s` сжатие/вытяжение при исчезновении → перенос и поворот → `0.20s` появление).
+    - Тяжёлый таран переведён на `HeavyRamAnimator`: плавный рывок носом вперёд (`0.22s`, `SuppressMovementRotation = true`, форсаж `1.5f`, взрыв/отбрасывание/стан при контакте).
+  - **Редкость станций (`SpaceCombatSceneController_SectorSpawning.cs`)**:
+    - Случайный шанс появления союзной станции в обычных секторах снижен `0.22f → 0.10f`.
+  - **Трастеры дронов (`CompanionDrone_Default.prefab`, `CompanionDrone.cs`)**:
+    - Убран старый ракетный префаб (`engineVfxPrefab = null`, `enableParticleVfx = false`, `useFallbackWhenPrefabMissing = false`).
+    - На якоря `Engine_Fire_L` и `Engine_Fire_R` установлены современные шейдерные сопла `BoosterFlame_DockTeal` (`SpaceFrontier/SpaceBoosterFlame2D`, материал `SpaceThruster_DockTeal_Ion`, `sortingOrder = 44` при корпусе `45`, масштаб `(0.39, 1.00, 1.00)`).
+    - В `CompanionDrone.cs` подключён `ShipThrusterEffect.SetIntensity(...)` от реальной скорости движения дрона.
+- Проверка:
+  - `unity command script run UpgradeCompanionDroneThrusters.Run`: `OK: attached=2, bodySpriteSize=(1.41, 1.93, 0.20), bodySort=45, flameSort=44, flameScale=(0.39, 1.00, 1.00)`.
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Визуальную проверку в Play Mode нужно подтвердить в редакторе.
+
 ## 2D варп по курсу корабля, точный центр дока, мягкий свет станций, фикс выживания и искры тесла-пушки
 - Версия: v0.6.274-2d-heading-warp-dock-bay-exact-survival-fixes-and-tesla-sparks
 - Что сделано:

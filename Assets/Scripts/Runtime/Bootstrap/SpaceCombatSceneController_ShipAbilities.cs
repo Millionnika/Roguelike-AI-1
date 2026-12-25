@@ -251,23 +251,113 @@ public partial class SpaceCombatSceneController
         Vector2 destination = targetPosition + backward * desiredDistance;
 
         Vector3 originPosition = activePlayer.Transform.position;
-        SpawnTeleportPulse(originPosition, 0.55f, 4.2f);
-        activePlayer.Transform.position = new Vector3(destination.x, destination.y, activePlayer.Transform.position.z);
-        SpawnTeleportTrail(originPosition, activePlayer.Transform.position);
-        SpawnTeleportPulse(activePlayer.Transform.position, 0.72f, 4.8f);
+        Vector3 destination3 = new Vector3(destination.x, destination.y, activePlayer.Transform.position.z);
         Vector2 toTarget = targetPosition - destination;
-        if (toTarget.sqrMagnitude > 0.0001f)
-        {
-            activePlayer.Transform.up = toTarget.normalized;
-        }
+        Vector2 faceDir = toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : (Vector2)activePlayer.Transform.up;
+
+        // Animated phase-out -> warp -> phase-in instead of abrupt instant snap
+        ShipTeleportAnimator teleAnim = activePlayer.Transform.GetComponent<ShipTeleportAnimator>();
+        if (teleAnim == null) teleAnim = activePlayer.Transform.gameObject.AddComponent<ShipTeleportAnimator>();
+        teleAnim.Play(
+            activePlayer,
+            originPosition,
+            destination3,
+            faceDir,
+            () =>
+            {
+                SpawnTeleportPulse(originPosition, 0.55f, 4.4f);
+                SpawnTeleportTrail(originPosition, destination3);
+            },
+            () =>
+            {
+                SpawnTeleportPulse(destination3, 0.65f, 4.8f);
+                PulseTeleportVisual(activePlayer);
+            });
 
         activePlayer.Velocity = Vector2.zero;
         activePlayer.MoveCommandActive = false;
         autoApproachCommandActive = false;
         targetingController?.ClearManualAutoApproachRequest();
-        PulseTeleportVisual(activePlayer);
-        LogMessage("AeXia: телепорт за цель", "info");
+        LogMessage("Телепорт за цель", "info");
         return true;
+    }
+
+    private sealed class ShipTeleportAnimator : MonoBehaviour
+    {
+        private PlayerShip ship;
+        private Vector3 startPos;
+        private Vector3 endPos;
+        private Vector2 finalFaceDir;
+        private Vector3 baseScale;
+        private float elapsed;
+        private bool moved;
+        private System.Action onStart;
+        private System.Action onArrive;
+        private const float OutDuration = 0.16f;
+        private const float InDuration = 0.20f;
+
+        public void Play(PlayerShip targetShip, Vector3 from, Vector3 to, Vector2 faceDir, System.Action startCb, System.Action arriveCb)
+        {
+            ship = targetShip;
+            startPos = from;
+            endPos = to;
+            finalFaceDir = faceDir;
+            baseScale = transform.localScale;
+            elapsed = 0f;
+            moved = false;
+            onStart = startCb;
+            onArrive = arriveCb;
+            if (ship != null) ship.SuppressMovementRotation = true;
+            onStart?.Invoke();
+        }
+
+        private void Update()
+        {
+            elapsed += Time.deltaTime;
+            if (!moved)
+            {
+                float t = Mathf.Clamp01(elapsed / OutDuration);
+                float ease = t * t;
+                // Phase-out: stretch along warp axis & shrink away cleanly
+                transform.localScale = new Vector3(
+                    baseScale.x * Mathf.Lerp(1f, 0.08f, ease),
+                    baseScale.y * Mathf.Lerp(1f, 1.65f, ease),
+                    baseScale.z);
+                if (t >= 1f)
+                {
+                    moved = true;
+                    elapsed = 0f;
+                    transform.position = endPos;
+                    if (finalFaceDir.sqrMagnitude > 0.001f)
+                    {
+                        float angle = Mathf.Atan2(finalFaceDir.y, finalFaceDir.x) * Mathf.Rad2Deg - 90f;
+                        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                    }
+                    onArrive?.Invoke();
+                }
+            }
+            else
+            {
+                float t = Mathf.Clamp01(elapsed / InDuration);
+                float ease = 1f - (1f - t) * (1f - t);
+                transform.localScale = new Vector3(
+                    baseScale.x * Mathf.Lerp(0.08f, 1f, ease),
+                    baseScale.y * Mathf.Lerp(1.65f, 1f, ease),
+                    baseScale.z);
+                if (t >= 1f)
+                {
+                    transform.localScale = baseScale;
+                    if (ship != null) ship.SuppressMovementRotation = false;
+                    Destroy(this);
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (ship != null) ship.SuppressMovementRotation = false;
+            if (baseScale.sqrMagnitude > 0.001f) transform.localScale = baseScale;
+        }
     }
 
     private void SpawnTeleportPulse(Vector3 position, float startScale, float endScale)
@@ -403,7 +493,7 @@ public partial class SpaceCombatSceneController
         }
 
         Vector3 center = activePlayer.Transform.position;
-        float radius = 9.5f;
+        float radius = 19.0f;
         float stunDuration = 2.6f;
         float shieldDamage = 75f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
         int affectedCount = 0;
@@ -526,46 +616,99 @@ public partial class SpaceCombatSceneController
         }
 
         Vector2 endPos = startPos + dashDir * dashDistance;
-        activePlayer.Transform.position = new Vector3(endPos.x, endPos.y, activePlayer.Transform.position.z);
-        activePlayer.Transform.up = dashDir;
-        activePlayer.Velocity = dashDir * (activePlayer.Speed * 1.45f);
+        float dashAngle = Mathf.Atan2(dashDir.y, dashDir.x) * Mathf.Rad2Deg - 90f;
+        Quaternion dashRot = Quaternion.Euler(0f, 0f, dashAngle);
         activePlayer.Shield = Mathf.Min(activePlayer.MaxShield, activePlayer.Shield + activePlayer.MaxShield * 0.12f);
-        PulseTeleportVisual(activePlayer);
+        activePlayer.MoveCommandActive = false;
 
-        float impactRadius = 5.4f;
-        float ramDamage = 135f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
-        int hitCount = 0;
-
-        for (int i = 0; i < enemies.Count; i++)
+        // Animated forward ram dash (locks rotation cleanly nose-first so the ship NEVER flips backwards!)
+        HeavyRamAnimator ramAnim = activePlayer.Transform.GetComponent<HeavyRamAnimator>();
+        if (ramAnim == null) ramAnim = activePlayer.Transform.gameObject.AddComponent<HeavyRamAnimator>();
+        ramAnim.Play(activePlayer, startPos, new Vector3(endPos.x, endPos.y, activePlayer.Transform.position.z), dashRot, dashDir, () =>
         {
-            EnemyShip enemy = enemies[i];
-            if (enemy == null || !enemy.IsAlive() || enemy.Transform == null)
+            float impactRadius = 5.4f;
+            float ramDamage = 135f * Mathf.Max(1f, (activePlayer.DamageMultiplier + activePlayer.Level * 0.14f));
+            int hitCount = 0;
+
+            for (int i = 0; i < enemies.Count; i++)
             {
-                continue;
+                EnemyShip enemy = enemies[i];
+                if (enemy == null || !enemy.IsAlive() || enemy.Transform == null) continue;
+                Vector2 enemyPos = enemy.Transform.position;
+                float segDist = DistancePointToSegment(enemyPos, startPos, endPos);
+                float endDist = Vector2.Distance(enemyPos, endPos);
+                if (segDist > 2.6f && endDist > impactRadius) continue;
+
+                Vector2 knockDir = (enemyPos - endPos).sqrMagnitude > 0.04f ? (enemyPos - endPos).normalized : dashDir;
+                enemy.Velocity += knockDir * (enemy.IsBoss ? 4.5f : 11.5f);
+                enemy.StunTimer = Mathf.Max(enemy.StunTimer, enemy.IsBoss ? 0.8f : 1.75f);
+                enemy.HitFlashTimer = Mathf.Max(enemy.HitFlashTimer, 0.25f);
+                ApplyAbilityDamageToEnemy(enemy, activePlayer.Transform.gameObject, ramDamage, knockDir);
+                hitCount++;
             }
 
-            Vector2 enemyPos = enemy.Transform.position;
-            float segDist = DistancePointToSegment(enemyPos, startPos, endPos);
-            float endDist = Vector2.Distance(enemyPos, endPos);
-            if (segDist > 2.4f && endDist > impactRadius)
-            {
-                continue;
-            }
+            SpawnTeleportTrail(startPos, endPos);
+            SpawnSkillPulse(endPos, impactRadius, new Color(1f, 0.56f, 0.18f, 0.9f), 0.48f, null);
+            GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(endPos, new Color(1f, 0.58f, 0.2f, 0.95f), 1.45f, 14);
+            combatCameraController?.AddExplosionShake(dashDir, 0.65f);
+            LogMessage($"Форсаж-таран: протаранено целей {hitCount}", "info");
+        });
 
-            Vector2 knockDir = (enemyPos - endPos).sqrMagnitude > 0.04f ? (enemyPos - endPos).normalized : dashDir;
-            enemy.Velocity += knockDir * (enemy.IsBoss ? 4.5f : 11.5f);
-            enemy.StunTimer = Mathf.Max(enemy.StunTimer, enemy.IsBoss ? 0.8f : 1.75f);
-            enemy.HitFlashTimer = Mathf.Max(enemy.HitFlashTimer, 0.25f);
-            ApplyAbilityDamageToEnemy(enemy, activePlayer.Transform.gameObject, ramDamage, knockDir);
-            hitCount++;
+        return true;
+    }
+
+    private sealed class HeavyRamAnimator : MonoBehaviour
+    {
+        private PlayerShip ship;
+        private Vector3 startPos;
+        private Vector3 endPos;
+        private Quaternion dashRot;
+        private Vector2 dashDir;
+        private float elapsed;
+        private System.Action onImpact;
+        private const float Duration = 0.22f;
+
+        public void Play(PlayerShip targetShip, Vector3 from, Vector3 to, Quaternion rot, Vector2 dir, System.Action impactCb)
+        {
+            ship = targetShip;
+            startPos = from;
+            endPos = to;
+            dashRot = rot;
+            dashDir = dir;
+            elapsed = 0f;
+            onImpact = impactCb;
+            if (ship != null)
+            {
+                ship.SuppressMovementRotation = true;
+                ship.ThrusterPulse = 1.5f;
+            }
+            transform.rotation = dashRot;
         }
 
-        SpawnTeleportTrail(startPos, endPos);
-        SpawnSkillPulse(endPos, impactRadius, new Color(1f, 0.56f, 0.18f, 0.9f), 0.48f, null);
-        GetComponent<CombatSpellAndVfxController>()?.SpawnExplosion(endPos, new Color(1f, 0.58f, 0.2f, 0.95f), 1.45f, 14);
-        combatCameraController?.AddExplosionShake(dashDir, 0.65f);
-        LogMessage($"Форсаж-таран: протаранено целей {hitCount}", "info");
-        return true;
+        private void Update()
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / Duration);
+            float ease = 1f - (1f - t) * (1f - t) * (1f - t);
+            transform.position = Vector3.Lerp(startPos, endPos, ease);
+            transform.rotation = dashRot;
+            if (ship != null)
+            {
+                ship.Velocity = dashDir * (ship.Speed * 1.4f);
+                ship.ThrusterPulse = 1.5f;
+            }
+            if (t >= 1f)
+            {
+                onImpact?.Invoke();
+                if (ship != null) ship.SuppressMovementRotation = false;
+                Destroy(this);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (ship != null) ship.SuppressMovementRotation = false;
+        }
     }
 
     private void SpawnSkillPulse(Vector3 position, float radius, Color color, float duration, Transform followTransform)

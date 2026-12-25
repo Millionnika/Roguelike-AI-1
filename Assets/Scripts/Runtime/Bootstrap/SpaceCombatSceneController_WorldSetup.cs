@@ -120,7 +120,7 @@ public partial class SpaceCombatSceneController
             SpriteRenderer vortexSr = portalVisual.AddComponent<SpriteRenderer>();
             vortexSr.sprite = GetPortalQuadSprite();
             vortexSr.color = Color.white;
-            vortexSr.sortingOrder = 3;
+            vortexSr.sortingOrder = 1;
 
             Material mat = new Material(portalShader)
             {
@@ -135,22 +135,22 @@ public partial class SpaceCombatSceneController
             SpriteRenderer ringRenderer = gateTransform.gameObject.AddComponent<SpriteRenderer>();
             ringRenderer.sprite = vortexSprite != null ? vortexSprite : ringSprite;
             ringRenderer.color = vortexSprite != null ? Color.white : new Color(0.47f, 0.86f, 1f, 0.9f);
-            ringRenderer.sortingOrder = 3;
+            ringRenderer.sortingOrder = 1;
             gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
         }
 
-        // Emissive additive core glow + zero-blowout shader point light for ships entering the portal.
-        Color gateGlowColor = new Color(0.22f, 0.84f, 1f, 0.55f);
+        // Soft subtle cyan rim light behind the ship (low intensity so portal never shines through hulls)
+        Color gateGlowColor = new Color(0.20f, 0.80f, 1f, 0.42f);
         CombatGlowUtility.AddGlow(
             gateTransform,
             "PortalCoreGlow",
             Vector3.zero,
             gateGlowColor,
-            diameter: 6.2f,
-            sortingOrder: 2,
+            diameter: 5.8f,
+            sortingOrder: 0,
             lightIntensity: 0f,
             lightRange: 0f);
-        SpacePointLight2D.CreateChild(gateTransform, "PortalCorePointLight", Vector3.zero, new Color(0.24f, 0.84f, 1f, 1f), 0.85f, 14f);
+        SpacePointLight2D.CreateChild(gateTransform, "PortalCorePointLight", Vector3.zero, new Color(0.22f, 0.82f, 1f, 1f), 0.45f, 9f);
 
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);
@@ -178,7 +178,7 @@ public partial class SpaceCombatSceneController
         vol.orbitalZ = 2.6f;
         vol.radial = -1.6f;
         ParticleSystemRenderer psr = vortexGo.GetComponent<ParticleSystemRenderer>();
-        psr.sortingOrder = 5;
+        psr.sortingOrder = 2;
         Shader sh = Shader.Find("Sprites/Default");
         if (sh != null)
         {
