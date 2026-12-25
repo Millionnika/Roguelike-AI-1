@@ -54,12 +54,22 @@ public sealed class CombatAudioController : MonoBehaviour
         playerTransform = newPlayerTransform;
     }
 
+    private readonly System.Collections.Generic.Dictionary<AudioClip, float> lastPlayedByClip = new System.Collections.Generic.Dictionary<AudioClip, float>();
+
     public void PlayWeaponShot(WeaponDataSO weaponData, Vector3 shotWorldPosition, CombatFaction sourceFaction)
     {
         if (weaponData == null || weaponData.fireSound == null)
         {
             return;
         }
+
+        // Prevent harsh stacking when multiple identical guns fire simultaneously
+        float now = Time.unscaledTime;
+        if (lastPlayedByClip.TryGetValue(weaponData.fireSound, out float lastT) && now - lastT < 0.085f)
+        {
+            return;
+        }
+        lastPlayedByClip[weaponData.fireSound] = now;
 
         EnsureWeaponAudioSources();
         if (shotAudioSources == null || shotAudioSources.Length == 0)
@@ -74,9 +84,10 @@ public sealed class CombatAudioController : MonoBehaviour
             return;
         }
 
-        float randomPitch = 1f + Random.Range(-shotPitchRandomRange, shotPitchRandomRange);
-        float randomVolume = 1f + Random.Range(-shotVolumeRandomRange, shotVolumeRandomRange);
-        float volumeScale = Mathf.Clamp01(shotBaseVolume * randomVolume);
+        float pitchSpread = Mathf.Max(0.12f, shotPitchRandomRange);
+        float randomPitch = 1f + Random.Range(-pitchSpread, pitchSpread);
+        float randomVolume = 1f + Random.Range(-Mathf.Max(0.14f, shotVolumeRandomRange), 0.08f);
+        float volumeScale = Mathf.Clamp01(shotBaseVolume * 0.78f * randomVolume);
 
         source.spatialBlend = 0f;
         source.panStereo = 0f;
@@ -152,6 +163,10 @@ public sealed class CombatAudioController : MonoBehaviour
             source.loop = false;
             source.spatialBlend = 0f;
             source.volume = 1f;
+            AudioLowPassFilter lpf = sourceTransform.GetComponent<AudioLowPassFilter>();
+            if (lpf == null) lpf = sourceTransform.gameObject.AddComponent<AudioLowPassFilter>();
+            lpf.cutoffFrequency = 4600f; // Soften piercing highs for comfortable long play sessions
+            lpf.lowpassResonanceQ = 1f;
             shotAudioSources[i] = source;
         }
     }

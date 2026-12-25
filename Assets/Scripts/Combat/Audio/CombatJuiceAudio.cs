@@ -142,6 +142,9 @@ public sealed class CombatJuiceAudio : MonoBehaviour
         sfxSource.playOnAwake = false;
         sfxSource.spatialBlend = 0f;
         sfxSource.ignoreListenerPause = true;
+        AudioLowPassFilter lpf = host.AddComponent<AudioLowPassFilter>();
+        lpf.cutoffFrequency = 5200f;
+        lpf.lowpassResonanceQ = 1f;
     }
 
     private static AudioSource EnsureSource()

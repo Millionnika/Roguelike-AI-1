@@ -1,3 +1,14 @@
+## Мягкое вариативное звучание и быстрое завершение сектора
+- Версия: v0.6.286-soft-varied-audio-and-fast-sector-completion
+- Что сделано:
+  - **Мягкий, не режущий уши звук (`CombatAudioController.cs`, `CombatJuiceAudio.cs`)**:
+    - Ограничитель одновременного наложения одинаковых выстрелов (`0.085с`), расширенный разброс тона (`±0.12`) и громкости (`0.78×` база).
+    - Добавлен `AudioLowPassFilter` (`4600 Hz` на оружии, `5200 Hz` на навыках/взрывах), чтобы убрать резкие высокие частоты.
+  - **Быстрое и надёжное завершение сектора (`SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - Задержка открытия портала после зачистки ограничена `0.5..1.5с`; снят потенциальный дедлок при `timelineSpawnController == null`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: []`.
+
 ## Фикс конвоя/курьера, приоритет замка, слои варпа, круглая 3D-плазма, баланс и возврат после босса
 - Версия: v0.6.285-convoy-facing-lock-priority-warp-layers-plasma-square-balance
 - Что сделано:

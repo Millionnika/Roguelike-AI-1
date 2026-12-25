@@ -643,9 +643,8 @@ private void BeginCurrentEncounterObjective()
         }
         else if (hasCombatTimeline)
         {
-            combatCompleted = timelineSpawnController != null &&
-                              timelineSpawnController.IsTimelineFinished &&
-                              aliveEnemyCount <= 0;
+            combatCompleted = timelineSpawnController == null ||
+                              (timelineSpawnController.IsTimelineFinished && aliveEnemyCount <= 0);
         }
 
         bool encounterHasObjective =
@@ -698,7 +697,8 @@ private void BeginCurrentEncounterObjective()
         if (!postCombatCompletionPending)
         {
             postCombatCompletionPending = true;
-            postCombatCompletionTimer = Mathf.Max(0.5f, postCombatCompletionDelay);
+            // Fast crisp sector finish (max 1.5s) instead of waiting sluggishly in an empty sector
+            postCombatCompletionTimer = Mathf.Clamp(postCombatCompletionDelay, 0.5f, 1.5f);
             if (gateHintText != null && gateHintText.transform.parent != null)
             {
                 gateHintText.transform.parent.gameObject.SetActive(true);
