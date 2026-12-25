@@ -121,6 +121,7 @@ public partial class SpaceCombatSceneController
         if (resetProgress && ship != null)
         {
             HullPassiveService.ApplyHullPassive(player, ship);
+            ItemRpgProgressionService.ApplyToPlayer(player, ship);
         }
     }
 

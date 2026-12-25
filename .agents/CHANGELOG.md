@@ -1,3 +1,12 @@
+## Постоянный RPG-ранг корабля, кнопка «ОБЪЕДИНИТЬ x2», сводка синергий и пауза перед порталом
+- Версия: v0.6.289-rpg-rank-merge-button-synergy-hud-sector-pause
+- Что сделано:
+  - **Постоянный RPG-ранг экипировки (`ItemRpgProgressionService.cs`)**: сохраняется в `PlayerPrefs` (`rpg_ship_xp_<ship>`) для каждого корпуса между всеми забегами (до Ур.10, `120 XP/ранг`, `+4%` к урону, щитам, броне и корпусу за ранг). Применяется на старте забега (`SpaceCombatSceneController_PlayerSetupPart.cs`).
+  - **Награда за зачистку сектора и пауза перед переходом (`SpaceCombatSceneController_RuntimeLoop.cs`)**: начисляется `+45` RPG XP текущему кораблю при открытии портала (с сообщением о повышении ранга), подсказка у портала напоминает про `[I] Снаряжение / Объединение модулей`.
+  - **Кнопка «ОБЪЕДИНИТЬ x2» и живая сводка (`ModuleInventoryPanelController.cs`)**: добавлена кнопка `InventoryFrame/MergeModulesButton` (`ОБЪЕДИНИТЬ x2` / `MERGE x2`) с вызовом `ModuleSynergyService.TryMergeDuplicateModules` и звуковым сигналом `CombatJuiceAudio.PlayLevelUp()`, а в нижней строке (`hintText`) выводятся активные соседние синергии модулей и текущий RPG-ранг корабля. Исправлены 2 ошибки компиляции (`bv.Rect.GetComponent<Button>()` вместо `bv.Button`, убран вызов несуществующего `RefreshEquipmentFromUi()`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## 3D-анимация тайника + маркер на миникарте, чистый звук, профили урона (щит/броня/корпус) и усиление станций
 - Версия: v0.6.288-vault-3d-anim-minimap-event-marker-crisp-audio-damage-profiles-stations
 - Что сделано:

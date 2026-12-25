@@ -739,6 +739,16 @@ private void BeginCurrentEncounterObjective()
         homePortalTransitionTriggered = false;
         homePortalCountdownTimer = -1f;
         VacuumAllPickupsToPlayer();
+        if (availableShips != null && selectedShipIndex >= 0 && selectedShipIndex < availableShips.Count)
+        {
+            ShipDataSO curShip = availableShips[selectedShipIndex];
+            if (ItemRpgProgressionService.AddShipXp(curShip, 45, out int newRpgRank))
+            {
+                LogMessage(GameSettingsService.IsRussian
+                    ? $"★ RPG-ранг корабля повышен до Ур.{newRpgRank}! Бонус сохранится навсегда."
+                    : $"★ Ship RPG Rank increased to Lv.{newRpgRank}! Permanent bonus.", "warning");
+            }
+        }
 
         if (gateTransform != null)
         {
@@ -761,8 +771,8 @@ private void BeginCurrentEncounterObjective()
         {
             gateHintText.transform.parent.gameObject.SetActive(true);
             gateHintText.text = encounterFlowController.IsCurrentSectorFinish()
-                ? "Босс уничтожен. Подлетите к порталу, чтобы вернуться домой."
-                : "Локация очищена. Подлетите к порталу для перехода.";
+                ? "Босс уничтожен. [I] Снаряжение перед возвратом или летите в портал."
+                : "Локация очищена! [I] Снаряжение / Объединение модулей или летите в портал.";
         }
     }
 

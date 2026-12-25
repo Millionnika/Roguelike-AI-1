@@ -48,6 +48,7 @@ private RectTransform modulesContainer;
     private TMP_Text shipClassText;
     private TMP_Text shipDescriptionText;
     private TMP_Text inventoryFrameLabel;
+    private Button mergeModulesButton;
     private Button backToStationButton;
     private Action onBackToStation;
     private int draggedWeaponSlotIndex = -1;
@@ -361,11 +362,32 @@ public void Bind(SpaceCombatSceneController controller)
             inventoryFrameLabel.text = shipSelectionMode ? "ВЫБОР КОРАБЛЯ" : "ИНВЕНТАРЬ";
         }
 
+        if (mergeModulesButton != null)
+        {
+            mergeModulesButton.gameObject.SetActive(!shipSelectionMode);
+        }
+
         if (hintText != null)
         {
-            hintText.text = shipSelectionMode
-                ? "Клик по иконке корабля - выбрать. Esc - закрыть."
-                : "I / Esc - закрыть. ЛКМ по модулю: установить или снять. Перетащите модуль в мусор, чтобы удалить.";
+            if (shipSelectionMode)
+            {
+                hintText.text = "Клик по иконке корабля - выбрать. Esc - закрыть.";
+            }
+            else
+            {
+                bool ru = GameSettingsService.IsRussian;
+                ModuleSynergyService.AdjacencySummary syn = state != null
+                    ? ModuleSynergyService.ComputeAdjacency(state.InstalledModules, state.InstalledWeapons != null ? state.InstalledWeapons.Count : 0)
+                    : default;
+                string synTxt = syn.BuildSummaryText(ru);
+                string rpgTxt = ItemRpgProgressionService.GetSummaryText(ship, ru);
+                string baseHint = ru
+                    ? "I / Esc — закрыть. ЛКМ — снять/надеть. ОБЪЕДИНИТЬ x2 — улучшить пару."
+                    : "I / Esc — close. LMB — swap. MERGE x2 — upgrade a pair.";
+                hintText.text = string.IsNullOrEmpty(synTxt)
+                    ? (string.IsNullOrEmpty(rpgTxt) ? baseHint : rpgTxt + "  |  " + baseHint)
+                    : rpgTxt + "  |  " + synTxt;
+            }
         }
 
         if (trashSlotRect != null)
@@ -1569,9 +1591,54 @@ public void Bind(SpaceCombatSceneController controller)
 
         EnsureTrashSlot(panel);
         EnsureTooltip(panel);
+        EnsureMergeButton(panel);
         EnsureBackToStationButton(panel);
         ApplyUnifiedEquipmentStyle(panel);
         return true;
+    }
+
+    private void EnsureMergeButton(Transform panel)
+    {
+        if (panel == null || mergeModulesButton != null) return;
+        Transform invFrame = panel.Find("InventoryFrame");
+        if (invFrame == null) return;
+        Transform existing = invFrame.Find("MergeModulesButton");
+        if (existing != null)
+        {
+            mergeModulesButton = existing.GetComponent<Button>();
+            return;
+        }
+        UiButtonView bv = MenuTheme.CreateButton(
+            invFrame,
+            "MergeModulesButton",
+            GameSettingsService.IsRussian ? "ОБЪЕДИНИТЬ x2" : "MERGE x2",
+            new Vector2(1f, 1f),
+            new Vector2(-88f, -18f),
+            new Vector2(150f, 26f),
+            null,
+            false,
+            11);
+        mergeModulesButton = bv != null && bv.Rect != null ? bv.Rect.GetComponent<Button>() : null;
+        if (mergeModulesButton != null)
+        {
+            mergeModulesButton.onClick.RemoveAllListeners();
+            mergeModulesButton.onClick.AddListener(() =>
+            {
+                ShipEquipmentState state = sceneController != null ? sceneController.CurrentEquipmentState : null;
+                if (state != null && ModuleSynergyService.TryMergeDuplicateModules(state.OwnedModules, out string merged))
+                {
+                    CombatJuiceAudio.PlayLevelUp();
+                    Refresh(state);
+                    if (hintText != null) hintText.text = (GameSettingsService.IsRussian ? "★ Объединено: " : "★ Merged: ") + merged;
+                }
+                else if (hintText != null)
+                {
+                    hintText.text = GameSettingsService.IsRussian
+                        ? "Нужно 2 одинаковых модуля одной редкости в инвентаре."
+                        : "Need 2 identical modules of the same rarity in inventory.";
+                }
+            });
+        }
     }
 
     private void EnsureBackToStationButton(Transform panel)
