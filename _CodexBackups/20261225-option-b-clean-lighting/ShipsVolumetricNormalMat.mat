@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ShipsVolumetricNormalMat
+  m_Shader: {fileID: 4800000, guid: 5ed4147ed24e3aa41abe72d8881402c1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 9778c2af321fb2044af858dfd3f0b35f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BrightnessBoost: 1.18
+    - _BumpStrength: 2.65
+    - _DetailSharpen: 0.24
+    - _DistanceHaze: 0
+    - _EdgeBevel: 0.85
+    - _RimStrength: 0.42
+    - _SelfIllumThreshold: 0.92
+    - _SpecularPower: 20
+    - _SpecularStrength: 0.42
+    - _SphereMode: 0
+    - _TexLodBias: 0
+    - _UseBumpMap: 1
+    m_Colors:
+    - _AmbientColor: {r: 0.48, g: 0.54, b: 0.64, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _DistanceHazeColor: {r: 0.049999982, g: 0.10999996, b: 0.21999997, a: 1}
+    - _FillColor: {r: 0.4, g: 0.6, b: 0.9, a: 1}
+    - _FillDir: {r: 0.5, g: -0.56, b: 0.66, a: 0}
+    - _KeyColor: {r: 1.06, g: 1.06, b: 1.05, a: 1}
+    - _LightDir: {r: -0.46, g: 0.56, b: 0.68, a: 0}
+    - _RimColor: {r: 0.62, g: 0.88, b: 1, a: 1}
+    - _TopLightColor: {r: 0.84, g: 0.92, b: 1.06, a: 1}
+    - _TopLightDir: {r: 0.46, g: 0.56, b: 0.68, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
