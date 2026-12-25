@@ -1,1 +1,1 @@
-v0.6.265-weapon-shadow-depth-and-light2d-plan
+v0.6.266-native-light2d-aegis-test

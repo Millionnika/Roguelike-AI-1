@@ -200,6 +200,11 @@ public static class SpaceVolumetricMaterialUtility
             return true;
         }
 
+        if (sr.sharedMaterial != null && sr.sharedMaterial.name.StartsWith("NativeLit", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
         string shaderName = sr.sharedMaterial != null && sr.sharedMaterial.shader != null
             ? sr.sharedMaterial.shader.name
             : string.Empty;
