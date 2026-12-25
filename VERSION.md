@@ -1,1 +1,1 @@
-v0.6.266-native-light2d-aegis-test
+v0.6.267-dock-core-light-unblocked-and-remove-flicker-shadow
