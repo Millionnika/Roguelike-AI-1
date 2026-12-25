@@ -1,1 +1,1 @@
-v0.6.286-soft-varied-audio-and-fast-sector-completion
+v0.6.287-wormhole-jump-loot-drone-synergies-convoy-waypoints-warp-energy

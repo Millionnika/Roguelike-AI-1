@@ -33,10 +33,14 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
     private GameObject beaconGo;
     private LineRenderer escortRing;
     private LineRenderer pathLine;
-    private Vector3 startPos;
-    private Vector3 endPos;
-    private Vector3 baseShipScale = Vector3.one;
+    private Vector3[] waypoints;
+    private int currentWpIndex;
+    private float segmentT;
+    private float totalRouteLength;
+    private float traveledDist;
     private float maxHp = 650f;
+    private Vector3 baseShipScale = Vector3.one;
+    private Vector3 endPos;
     private float currentHp = 650f;
     private float speed = 1.65f;
     private float escortRadius = 11f;
@@ -55,14 +59,22 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
 
         float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
         Vector3 dir = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-        startPos = playerPos + dir * 7f;
-        startPos.z = 0f;
-        endPos = startPos + dir * 52f;
-        endPos.z = 0f;
+        Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
+        Vector3 p0 = playerPos + dir * 7f;
+        Vector3 p1 = p0 + dir * 24f + perp * UnityEngine.Random.Range(-11f, 11f);
+        Vector3 p2 = p1 + dir * 26f + perp * UnityEngine.Random.Range(-11f, 11f);
+        Vector3 p3 = p2 + dir * 24f;
+        p0.z = p1.z = p2.z = p3.z = 0f;
+        waypoints = new[] { p0, p1, p2, p3 };
+        currentWpIndex = 0;
+        segmentT = 0f;
+        traveledDist = 0f;
+        totalRouteLength = Vector3.Distance(p0, p1) + Vector3.Distance(p1, p2) + Vector3.Distance(p2, p3);
+        endPos = p3;
 
         maxHp = 650f;
         currentHp = maxHp;
-        speed = 1.45f;
+        speed = 1.65f;
         Progress01 = 0f;
         IsActive = true;
         IsCompleted = false;
@@ -71,8 +83,9 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
 
         convoyGo = new GameObject("AlliedConvoyShip");
         if (worldRoot != null) convoyGo.transform.SetParent(worldRoot, true);
-        convoyGo.transform.position = startPos;
-        float rotZ = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + forwardAngleOffsetDeg;
+        convoyGo.transform.position = p0;
+        Vector3 initDir = (p1 - p0).normalized;
+        float rotZ = Mathf.Atan2(initDir.y, initDir.x) * Mathf.Rad2Deg + forwardAngleOffsetDeg;
         convoyGo.transform.rotation = Quaternion.Euler(0f, 0f, rotZ);
 
         SpriteRenderer sr = convoyGo.AddComponent<SpriteRenderer>();
@@ -92,23 +105,8 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         baseShipScale = convoyGo.transform.localScale;
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(convoyGo, VolumetricSpritePreset.Ship);
 
-        // Attach glowing engine booster behind the convoy ship tail!
-        GameObject flameGo = new GameObject("ConvoyThrusterFlame", typeof(SpriteRenderer));
-        flameGo.transform.SetParent(convoyGo.transform, false);
-        flameGo.transform.localPosition = new Vector3(0f, -0.95f, 0f);
-        flameGo.transform.localRotation = Quaternion.identity;
-        flameGo.transform.localScale = new Vector3(0.75f, 1.35f, 1f);
-        SpriteRenderer fSr = flameGo.GetComponent<SpriteRenderer>();
-        fSr.sprite = CreateFallbackSprite();
-        fSr.color = new Color(0.24f, 0.90f, 1f, 0.92f);
-        fSr.sortingOrder = 5;
-        Shader addFlame = Shader.Find("SpaceFrontier/AdditiveGlow2D");
-        if (addFlame != null)
-        {
-            Material fm = new Material(addFlame) { hideFlags = HideFlags.HideAndDontSave };
-            fm.SetFloat("_Intensity", 1.55f);
-            fSr.sharedMaterial = fm;
-        }
+        // Smooth radial cyan-blue engine thruster glow (zero white rectangles!)
+        CombatGlowUtility.AddGlow(convoyGo.transform, "ConvoyEngineGlow", new Vector3(0f, -1.1f, 0f), new Color(0.22f, 0.88f, 1f, 0.82f), 1.45f, 5, 0f, 0f);
 
         // Translucent cyan escort zone ring
         GameObject ringGo = new GameObject("EscortRing");
@@ -189,10 +187,33 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         float playerDist = playerTransform != null ? Vector2.Distance(playerTransform.position, convoyGo.transform.position) : 999f;
         PlayerInRange = playerDist <= escortRadius;
 
-        float moveMul = PlayerInRange ? 1.25f : 0.45f;
-        float totalDist = Mathf.Max(1f, Vector3.Distance(startPos, endPos));
-        Progress01 = Mathf.Clamp01(Progress01 + (speed * moveMul * dt) / totalDist);
-        convoyGo.transform.position = Vector3.Lerp(startPos, endPos, Progress01);
+        float moveMul = PlayerInRange ? 1.30f : 0.50f;
+        float stepDist = speed * moveMul * dt;
+        traveledDist = Mathf.Min(totalRouteLength, traveledDist + stepDist);
+        Progress01 = Mathf.Clamp01(traveledDist / Mathf.Max(1f, totalRouteLength));
+
+        if (waypoints != null && currentWpIndex < waypoints.Length - 1)
+        {
+            Vector3 a = waypoints[currentWpIndex];
+            Vector3 b = waypoints[currentWpIndex + 1];
+            float segLen = Mathf.Max(0.1f, Vector3.Distance(a, b));
+            segmentT += stepDist / segLen;
+            while (segmentT >= 1f && currentWpIndex < waypoints.Length - 2)
+            {
+                segmentT -= 1f;
+                currentWpIndex++;
+                a = waypoints[currentWpIndex];
+                b = waypoints[currentWpIndex + 1];
+                segLen = Mathf.Max(0.1f, Vector3.Distance(a, b));
+            }
+            convoyGo.transform.position = Vector3.Lerp(a, b, Mathf.Clamp01(segmentT));
+            Vector3 segDir = (b - a);
+            if (segDir.sqrMagnitude > 0.01f)
+            {
+                float targetAng = Mathf.Atan2(segDir.y, segDir.x) * Mathf.Rad2Deg - 90f;
+                convoyGo.transform.rotation = Quaternion.Slerp(convoyGo.transform.rotation, Quaternion.Euler(0f, 0f, targetAng), dt * 2.8f);
+            }
+        }
 
         if (PlayerInRange)
         {
@@ -247,10 +268,15 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
             escortRing.startColor = rc;
             escortRing.endColor = rc;
         }
-        if (pathLine != null && convoyGo != null)
+        if (pathLine != null && convoyGo != null && waypoints != null && currentWpIndex < waypoints.Length - 1)
         {
+            int rem = waypoints.Length - currentWpIndex;
+            pathLine.positionCount = rem;
             pathLine.SetPosition(0, convoyGo.transform.position);
-            pathLine.SetPosition(1, endPos);
+            for (int i = 1; i < rem; i++)
+            {
+                pathLine.SetPosition(i, waypoints[currentWpIndex + i]);
+            }
         }
     }
 

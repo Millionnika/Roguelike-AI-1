@@ -298,6 +298,19 @@ public partial class SpaceCombatSceneController
     {
         if (availableShips != null)
         {
+            // Prefer Centurion / Valkyrie whose Body sprite faces strictly forward along +Y
+            for (int i = 0; i < availableShips.Count; i++)
+            {
+                ShipDataSO s = availableShips[i];
+                if (s == null || s.shipPrefab == null) continue;
+                if (!s.name.Contains("Centurion") && !s.name.Contains("Summoner") && !s.name.Contains("Valkyrie")) continue;
+                Transform bodyTf = s.shipPrefab.transform.Find("Body");
+                if (bodyTf != null)
+                {
+                    SpriteRenderer bsr = bodyTf.GetComponent<SpriteRenderer>();
+                    if (bsr != null && bsr.sprite != null) return bsr.sprite;
+                }
+            }
             for (int i = 0; i < availableShips.Count; i++)
             {
                 ShipDataSO s = availableShips[i];
@@ -374,9 +387,9 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        // Pick a forward-facing hull sprite (Centurion faces +Y cleanly!)
+        // Pick forward-facing Centurion/friendly hull sprite (faces +Y cleanly!)
         Sprite convoySprite = ResolveFriendlyHullSprite();
-        float forwardOffsetDeg = 90f; // Match raw texture nose orientation so ship flies nose-first!
+        float forwardOffsetDeg = -90f; // +Y nose aligned cleanly onto flight direction!
         if (convoySprite == null && alliedRepairBasePrefab != null)
         {
             Transform stBody = alliedRepairBasePrefab.transform.Find("Body");

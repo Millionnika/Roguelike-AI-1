@@ -133,6 +133,20 @@ public sealed class SectorMapController : MonoBehaviour
             currentNode.reachable = false;
         }
 
+        // Entering a wormhole immediately shortcuts the player to its far-ahead destination closer to Boss!
+        if (node.isWormhole)
+        {
+            SectorMapNode jumpTarget = GetNode(node.wormholeTarget);
+            if (jumpTarget != null && !jumpTarget.visited && !jumpTarget.completed && !jumpTarget.locked && jumpTarget.encounter != null)
+            {
+                node.visited = true;
+                node.completed = true;
+                node.current = false;
+                node.reachable = false;
+                jumpTarget.revealedByScanner = true;
+                node = jumpTarget;
+            }
+        }
         SetCurrent(node);
         if (!node.isFinish)
         {

@@ -214,8 +214,19 @@ public partial class SpaceCombatSceneController
         EventPriorityLocked = !EventPriorityLocked;
     }
 
+    private LootCollectorDrone lootCollectorDrone;
+
+    private void EnsureLootCollectorDrone()
+    {
+        if (lootCollectorDrone == null && player != null && player.Transform != null && worldRoot != null)
+        {
+            lootCollectorDrone = LootCollectorDrone.Spawn(worldRoot, player.Transform);
+        }
+    }
+
     private void UpdateSurvivalMode(float deltaTime)
     {
+        EnsureLootCollectorDrone();
         Transform hudCanvas = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
             ? combatSceneReferences.HudCanvas.transform
             : null;
@@ -987,7 +998,7 @@ private void BeginCurrentEncounterObjective()
             {
                 Transform evTf = ActiveEventTargetTransform;
                 float evDist = Vector2.Distance(activePlayer.Transform.position, evTf.position);
-                if (evDist > 5.0f)
+                if (evDist > 3.8f)
                 {
                     activePlayer.MoveCommandActive = true;
                     activePlayer.MoveCommandTarget = DeflectAroundStations(activePlayer.Transform.position, evTf.position, evTf);

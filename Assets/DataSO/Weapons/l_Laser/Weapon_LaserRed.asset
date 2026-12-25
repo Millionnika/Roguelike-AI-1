@@ -15,7 +15,7 @@ MonoBehaviour:
   fireMode: 2
   rarity: 2
   damageProfile: {fileID: 0}
-  damage: 68
+  damage: 72
   cooldown: 0.78
   maxRange: 12
   firingAngle: 110
@@ -41,7 +41,7 @@ MonoBehaviour:
   missileBoostSpeedMultiplier: 2.8
   missileBoostAcceleration: 42
   fireRate: 0.78
-  capacitorPerShot: 8
+  capacitorPerShot: 4.2
   requiredClass: 0
   slotSize: 1
   slotWidth: 1
