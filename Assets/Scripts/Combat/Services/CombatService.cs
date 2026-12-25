@@ -1893,7 +1893,14 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
         }
         if (enemy.Transform != null)
         {
+            bool bigKill = enemy.IsElite || enemy.IsBoss;
             ShipDeathExplosionVfx.Spawn(enemy.Transform, ResolveEnemyVisualRadius(enemy));
+            CombatJuiceAudio.PlayExplosion(bigKill);
+            if (bigKill)
+            {
+                CombatJuiceAudio.TriggerHitStop(enemy.IsBoss ? 0.085f : 0.042f);
+                context.CameraShake?.Invoke(Vector2.up, enemy.IsBoss ? 1.45f : 0.78f);
+            }
             context.SpawnScrapPickup?.Invoke(enemy.Transform.position, enemy);
         }
         context.Enemies.Remove(enemy);

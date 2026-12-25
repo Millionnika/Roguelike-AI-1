@@ -1,3 +1,14 @@
+## Этап 1: Сочный бой (криты, процедурные звуки, hit-stop и вспышка уровня)
+- Версия: v0.6.279-phase1-game-feel-crits-audio-hitstop-levelup
+- Что сделано:
+  - Добавлен `CombatJuiceAudio.cs` (процедурные звуки попадания, крита, малого/большого взрыва, активации навыка и фанфар `LEVEL UP` + безопасный `TriggerHitStop`).
+  - В `ShipDamageReceiver.cs` добавлены криты игрока (`12% × 1.8`, крупные золотые цифры с `!` + звук крита) и звук обычного попадания.
+  - В `CombatService.cs` добавлены звук взрыва, hit-stop (`0.042с` элитка / `0.085с` босс) и отдача камеры на убийствах элиток/боссов.
+  - В `PlayerProgressionController.cs` добавлены звук и всплывающий `LEVEL UP!`.
+  - В `PlayerModuleController.cs` добавлен звук активации активного навыка корабля.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: []`.
+
 ## Фикс конвоя (корпус вместо пушки), яркие сферы XP со звуком, радиус ауры ремонта, углы пушек (Тесла 90°) и пул новых врагов
 - Версия: v0.6.278-convoy-hull-xp-orbs-audio-heal-radius-weapon-arcs-enemy-pool
 - Что сделано:

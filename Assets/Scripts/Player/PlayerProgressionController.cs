@@ -122,6 +122,11 @@ public sealed class PlayerProgressionController : MonoBehaviour
         levelUpPending = true;
         activePerks.Clear();
         AddRandomLevelUpChoices();
+        CombatJuiceAudio.PlayLevelUp();
+        if (player.Transform != null)
+        {
+            FloatingTextService.Spawn(player.Transform.position + Vector3.up * 1.2f, "LEVEL UP!", new Color(1f, 0.88f, 0.24f, 1f), 1.65f);
+        }
 
         perkSelectionPresenter?.Show(activePerks);
         logMessage?.Invoke(Localize("log_levelup"), "warning");

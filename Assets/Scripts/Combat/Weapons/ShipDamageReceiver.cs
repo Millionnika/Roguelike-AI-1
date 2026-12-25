@@ -87,9 +87,33 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
             return;
         }
 
+        // Phase 1 Game Feel: Critical hits (12% chance x 1.8) + crisp hit/crit audio & gold popup
+        bool isCrit = false;
+        if (info.SourceFaction == CombatFaction.Player && faction != CombatFaction.Player && info.Amount > 1f)
+        {
+            if (UnityEngine.Random.value < 0.12f)
+            {
+                isCrit = true;
+                info.Amount *= 1.8f;
+            }
+        }
+
         ShipDurabilityState current = readState();
         DamageResolutionResult result = DamageService.ResolveDamage(current, info);
         writeState(result.State);
+
+        if (info.SourceFaction == CombatFaction.Player && faction != CombatFaction.Player)
+        {
+            if (isCrit)
+            {
+                CombatJuiceAudio.PlayCrit();
+                FloatingTextService.Spawn(transform.position, Mathf.RoundToInt(info.Amount) + "!", new Color(1f, 0.86f, 0.16f, 1f), 1.48f);
+            }
+            else
+            {
+                CombatJuiceAudio.PlayHit();
+            }
+        }
         string weaponName = info.WeaponData != null ? info.WeaponData.name : "Fallback";
         if (EnableWeaponDebugLogs)
         {
