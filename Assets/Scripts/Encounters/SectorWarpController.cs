@@ -77,10 +77,12 @@ public sealed class SectorWarpController : MonoBehaviour
         lightGo.transform.SetParent(activePlayer.Transform, false);
         lightGo.transform.localPosition = Vector3.zero;
         warpLight = lightGo.AddComponent<Light2D>();
-        warpLight.lightType = Light2D.LightType.Point;
-        warpLight.color = new Color(0.6f, 0.88f, 1f, 1f);
-        warpLight.intensity = 2.6f;
-        warpLight.pointLightOuterRadius = 7f;
+        CombatGlowUtility.ConfigurePointLight(
+            warpLight,
+            new Color(0.55f, 0.88f, 1f, 1f),
+            3.4f,
+            9f,
+            3.0f);
     }
 
     private void Update()

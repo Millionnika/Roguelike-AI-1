@@ -45,14 +45,59 @@ public static class CombatGlowUtility
     {
         if (cachedAdditiveMaterial == null)
         {
-            Shader shader = Shader.Find("Sprites/Default");
-            if (shader == null) shader = Shader.Find("Sprites/Mask");
+            Shader shader = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
             cachedAdditiveMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
-            cachedAdditiveMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            cachedAdditiveMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
-            cachedAdditiveMaterial.EnableKeyword("_COLOR_OVERLAY_ON");
+            if (cachedAdditiveMaterial.HasProperty("_Intensity"))
+            {
+                cachedAdditiveMaterial.SetFloat("_Intensity", 1.55f);
+            }
         }
         return cachedAdditiveMaterial;
+    }
+
+    private static System.Reflection.FieldInfo normalQualityField;
+    private static System.Reflection.FieldInfo normalDistanceField;
+    private static bool normalFieldsCached;
+
+    private static void EnableNormalMapOnLight(Light2D light, float normalDistance)
+    {
+        if (!normalFieldsCached)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            normalQualityField = typeof(Light2D).GetField("m_NormalMapQuality", flags);
+            normalDistanceField = typeof(Light2D).GetField("m_NormalMapDistance", flags);
+            normalFieldsCached = true;
+        }
+
+        if (normalQualityField != null)
+        {
+            normalQualityField.SetValue(light, Light2D.NormalMapQuality.Accurate);
+        }
+        if (normalDistanceField != null)
+        {
+            normalDistanceField.SetValue(light, normalDistance);
+        }
+    }
+
+    /// <summary>
+    /// Configures a URP 2D Point Light so it actually adds light (blendStyleIndex = 1 Additive)
+    /// and illuminates sprite Normal Maps (Accurate quality), matching Laigter preview lighting.
+    /// </summary>
+    public static void ConfigurePointLight(Light2D light, Color color, float intensity, float range, float normalDistance = 2.8f)
+    {
+        if (light == null) return;
+        light.lightType = Light2D.LightType.Point;
+        light.blendStyleIndex = 1; // Renderer2D.asset: 0=Multiply, 1=Additive
+        light.overlapOperation = Light2D.OverlapOperation.Additive;
+        light.lightOrder = 0;
+        light.color = new Color(color.r, color.g, color.b, 1f);
+        light.intensity = intensity;
+        light.pointLightInnerRadius = Mathf.Max(0.1f, range * 0.14f);
+        light.pointLightOuterRadius = Mathf.Max(0.25f, range);
+        light.falloffIntensity = 0.55f;
+        light.shadowsEnabled = false;
+        EnableNormalMapOnLight(light, normalDistance);
     }
 
     /// <summary>
@@ -92,10 +137,7 @@ public static class CombatGlowUtility
         if (lightIntensity > 0.0001f)
         {
             Light2D light = glowGo.AddComponent<Light2D>();
-            light.lightType = Light2D.LightType.Point;
-            light.color = color;
-            light.intensity = lightIntensity;
-            light.pointLightOuterRadius = Mathf.Max(0.1f, lightRange);
+            ConfigurePointLight(light, color, lightIntensity, lightRange);
         }
     }
 }

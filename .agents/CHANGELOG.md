@@ -1,3 +1,16 @@
+## Настоящий URP 2D Additive Light2D + Normal Map Accurate + AdditiveGlow2D шейдер
+- Версия: v0.6.268-real-additive-light2d-and-normal-relief
+- Что сделано:
+  - Найдены и устранены 4 корневые причины отсутствия света и перелива нормалей:
+    1. **Сломанный аддитивный материал в `CombatGlowUtility.cs`**: `Sprites/Default` не имеет свойств `_SrcBlend`/`_DstBlend` (они игнорировались). Создан настоящий аддитивный URP-шейдер `Assets/Shaders/AdditiveGlow2D.shader` (`Blend SrcAlpha One`, HDR `_Intensity = 1.55`).
+    2. **Неверный режим смешивания и выключенные нормали у всех `Light2D`**: в `Renderer2D.asset` индекс `0 = Multiply`, `1 = Additive`, а `m_NormalMapQuality` по умолчанию `Disabled`. Добавлен `CombatGlowUtility.ConfigurePointLight(...)` (`blendStyleIndex = 1`, `overlapOperation = Additive`, `m_NormalMapQuality = Accurate`, `m_NormalMapDistance = 2.8`, `falloffIntensity = 0.55`). Применён на портале, доке, станции, взрывах (`ShipDeathExplosionVfx.cs`), варпе (`SectorWarpController.cs`) и двигателях (`ShipThrusterEffect.cs`).
+    3. **Погашенные огни двигателей**: в `ShipThrusterEffect.cs` `EnsureEngineLights` и `UpdateEngineLights` вынесены **до** раннего выхода при `hasShaderFlame == true`, чтобы двигатели с новым шейдерным пламенем снова светили на корпус.
+    4. **Почти выключенный Bloom**: в `SpaceCombatSceneController_WorldSetup.cs` Bloom обновлён (`threshold 1.18 → 0.85`, `intensity 0.14 → 0.38`, `scatter 0.48 → 0.62`, `postExposure 0.08 → 0.14`).
+  - В `SpaceVolumetricMaterialUtility.cs` пресеты `Ship`, `Station`, `Dock` выровнены к светлому чистому уровню (без провала яркости у порта и кораблей).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `failed: false`.
+  - `VerifyLight2DFields.Run`: `m_NormalMapQuality=Accurate, m_NormalMapDistance=2.8, blendStyleIndex=1, overlap=Additive, publicQuality=Accurate, publicDist=2.8, additiveShader=True`.
+
 ## Видимое свечение центра порта и тень под каждым новым орудием
 - Версия: v0.6.264-dock-glow-order-and-weapon-shadow-fix
 - Что сделано:

@@ -226,6 +226,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
 
     private void UpdateParticleThrusters(float activeIntensity)
     {
+        UpdateEngineLights(activeIntensity);
         if (!enableParticleVfx || engineParticles.Count == 0)
         {
             return;
@@ -339,8 +340,31 @@ public sealed class ShipThrusterEffect : MonoBehaviour
         }
     }
 
+    private void UpdateEngineLights(float activeIntensity)
+    {
+        if (engineLights.Count == 0)
+        {
+            return;
+        }
+
+        float lightIntensity = Mathf.Lerp(0.45f, 3.2f, Mathf.Clamp01(activeIntensity));
+        for (int i = 0; i < engineLights.Count; i++)
+        {
+            if (engineLights[i] != null)
+            {
+                engineLights[i].intensity = lightIntensity;
+            }
+        }
+    }
+
     private void RebuildParticleEffects()
     {
+        Transform[] initialAnchors = FindEngineAnchors();
+        if (initialAnchors.Length > 0)
+        {
+            EnsureEngineLights(initialAnchors);
+        }
+
         // Prevent duplicate engine effects when the ship/drone already uses SpaceBoosterFlame shader sprites
         bool hasShaderFlame = false;
         if (isSpaceBoosterShader != null)
@@ -420,10 +444,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
             if (anchors[i] == null) continue;
             Light2D existing = anchors[i].GetComponent<Light2D>();
             Light2D light = existing != null ? existing : anchors[i].gameObject.AddComponent<Light2D>();
-            light.lightType = Light2D.LightType.Point;
-            light.color = engineColor;
-            light.intensity = 0f;
-            light.pointLightOuterRadius = 2.4f;
+            CombatGlowUtility.ConfigurePointLight(light, engineColor, 0.45f, 3.4f, 2.2f);
             engineLights.Add(light);
         }
     }

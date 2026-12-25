@@ -76,10 +76,12 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         GameObject lightGo = new GameObject("ExplosionFlashLight");
         lightGo.transform.SetParent(transform, false);
         flashLight = lightGo.AddComponent<Light2D>();
-        flashLight.lightType = Light2D.LightType.Point;
-        flashLight.color = new Color(1f, 0.72f, 0.34f, 1f);
-        flashLight.intensity = epicExplosion ? 6f : 3.2f;
-        flashLight.pointLightOuterRadius = radius * (epicExplosion ? 9f : 5.5f);
+        CombatGlowUtility.ConfigurePointLight(
+            flashLight,
+            new Color(1f, 0.72f, 0.34f, 1f),
+            epicExplosion ? 8f : 4.5f,
+            radius * (epicExplosion ? 10f : 6.5f),
+            3.2f);
         flashLightBaseIntensity = flashLight.intensity;
         flashObject.transform.localScale = Vector3.one * radius * 1.8f;
 

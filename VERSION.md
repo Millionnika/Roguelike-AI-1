@@ -1,1 +1,1 @@
-v0.6.267-dock-core-light-unblocked-and-remove-flicker-shadow
+v0.6.268-real-additive-light2d-and-normal-relief
