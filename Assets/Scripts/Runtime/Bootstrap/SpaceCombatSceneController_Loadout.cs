@@ -36,7 +36,7 @@ public partial class SpaceCombatSceneController
         NotifyEquipmentStateChanged();
     }
 
-public bool TryEquipOwnedModule(int ownedIndex)
+    public bool TryEquipOwnedModule(int ownedIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null || ownedIndex < 0 || ownedIndex >= state.OwnedModules.Count)
@@ -51,7 +51,7 @@ public bool TryEquipOwnedModule(int ownedIndex)
         }
 
         int maxModuleSlots = state.ShipData != null ? Mathf.Max(1, state.ShipData.moduleSlotCount) : 4;
-        int targetSlot = FindFirstEmptyModuleSlot(state);
+        int targetSlot = WeaponGridLayout.FindFirstFreeModuleSlot(state.InstalledModules, maxModuleSlots, module);
         if (targetSlot < 0 || targetSlot >= maxModuleSlots)
         {
             return false;
@@ -69,32 +69,48 @@ public bool TryEquipOwnedModule(int ownedIndex)
         }
 
         int maxModuleSlots = state.ShipData != null ? Mathf.Max(1, state.ShipData.moduleSlotCount) : 4;
-        if (slotIndex >= maxModuleSlots)
-        {
-            return false;
-        }
-
         ModuleDataSO module = state.OwnedModules[ownedIndex];
         if (module == null)
         {
             return false;
         }
 
-        EnsureModuleSlotCapacity(state, slotIndex);
-
-        ModuleDataSO replacedModule = state.InstalledModules[slotIndex];
-        state.OwnedModules[ownedIndex] = null;
-        state.InstalledModules[slotIndex] = module;
-        if (replacedModule != null)
+        int normalizedSlot = WeaponGridLayout.NormalizeModuleDropRootIndex(slotIndex, module, maxModuleSlots);
+        if (normalizedSlot < 0 || normalizedSlot >= maxModuleSlots)
         {
-            PlaceOwnedModule(state.OwnedModules, replacedModule, ownedIndex);
+            return false;
         }
 
-        NotifyEquipmentStateChanged();
-        return true;
+        EnsureModuleSlotCapacity(state, maxModuleSlots - 1);
+
+        if (WeaponGridLayout.CanPlaceModuleAt(state.InstalledModules, maxModuleSlots, normalizedSlot, module))
+        {
+            state.OwnedModules[ownedIndex] = null;
+            state.InstalledModules[normalizedSlot] = module;
+            NotifyEquipmentStateChanged();
+            return true;
+        }
+
+        if (module.TotalSlotCount == 1 && normalizedSlot < state.InstalledModules.Count)
+        {
+            int[] owners = new int[maxModuleSlots];
+            WeaponGridLayout.BuildModuleSlotOccupancyMap(state.InstalledModules, maxModuleSlots, owners);
+            int owner = owners[normalizedSlot];
+            if (owner == normalizedSlot && state.InstalledModules[normalizedSlot] != null && state.InstalledModules[normalizedSlot].TotalSlotCount == 1)
+            {
+                ModuleDataSO replaced = state.InstalledModules[normalizedSlot];
+                state.OwnedModules[ownedIndex] = null;
+                state.InstalledModules[normalizedSlot] = module;
+                PlaceOwnedModule(state.OwnedModules, replaced, ownedIndex, state.OwnedWeapons);
+                NotifyEquipmentStateChanged();
+                return true;
+            }
+        }
+
+        return false;
     }
 
-public bool TryUnequipModule(int slotIndex)
+    public bool TryUnequipModule(int slotIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null || slotIndex < 0)
@@ -110,13 +126,22 @@ public bool TryUnequipModule(int slotIndex)
             return false;
         }
 
+        int freeIdx = WeaponGridLayout.FindFirstFreeModuleInventorySpot(
+            state.OwnedModules, state.OwnedWeapons, module,
+            ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows);
+        if (freeIdx < 0)
+        {
+            return false;
+        }
+
         state.InstalledModules[slotIndex] = null;
-        PlaceOwnedModule(state.OwnedModules, module, -1);
+        EnsureOwnedInventoryCapacity(state.OwnedModules, freeIdx);
+        state.OwnedModules[freeIdx] = module;
         NotifyEquipmentStateChanged();
         return true;
     }
 
-public bool TryUnequipModuleToInventory(int slotIndex, int ownedIndex)
+    public bool TryUnequipModuleToInventory(int slotIndex, int ownedIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null || slotIndex < 0)
@@ -132,13 +157,26 @@ public bool TryUnequipModuleToInventory(int slotIndex, int ownedIndex)
             return false;
         }
 
+        int normalizedInv = WeaponGridLayout.NormalizeModuleInventoryDropRootIndex(
+            ownedIndex, module, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows);
+        if (WeaponGridLayout.CanPlaceModuleInInventory(
+                state.OwnedModules, state.OwnedWeapons, normalizedInv, module,
+                ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows))
+        {
+            state.InstalledModules[slotIndex] = null;
+            EnsureOwnedInventoryCapacity(state.OwnedModules, normalizedInv);
+            state.OwnedModules[normalizedInv] = module;
+            NotifyEquipmentStateChanged();
+            return true;
+        }
+
         state.InstalledModules[slotIndex] = null;
-        PlaceOwnedModule(state.OwnedModules, module, ownedIndex);
+        PlaceOwnedModule(state.OwnedModules, module, -1, state.OwnedWeapons);
         NotifyEquipmentStateChanged();
         return true;
     }
 
-public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
+    public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
     {
         ShipEquipmentState state = CurrentEquipmentState;
         if (state == null ||
@@ -149,7 +187,8 @@ public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
             return false;
         }
 
-        EnsureModuleSlotCapacity(state, Mathf.Max(fromSlotIndex, toSlotIndex));
+        int maxModuleSlots = state.ShipData != null ? Mathf.Max(1, state.ShipData.moduleSlotCount) : Mathf.Max(fromSlotIndex, toSlotIndex) + 1;
+        EnsureModuleSlotCapacity(state, Mathf.Max(maxModuleSlots - 1, Mathf.Max(fromSlotIndex, toSlotIndex)));
 
         ModuleDataSO fromModule = state.InstalledModules[fromSlotIndex];
         ModuleDataSO toModule = state.InstalledModules[toSlotIndex];
@@ -158,10 +197,29 @@ public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
             return false;
         }
 
-        state.InstalledModules[fromSlotIndex] = toModule;
-        state.InstalledModules[toSlotIndex] = fromModule;
-        NotifyEquipmentStateChanged();
-        return true;
+        if (fromModule != null && toModule == null)
+        {
+            int normalizedTo = WeaponGridLayout.NormalizeModuleDropRootIndex(toSlotIndex, fromModule, maxModuleSlots);
+            if (normalizedTo == fromSlotIndex) return false;
+            if (WeaponGridLayout.CanPlaceModuleAt(state.InstalledModules, maxModuleSlots, normalizedTo, fromModule, fromSlotIndex))
+            {
+                state.InstalledModules[fromSlotIndex] = null;
+                state.InstalledModules[normalizedTo] = fromModule;
+                NotifyEquipmentStateChanged();
+                return true;
+            }
+            return false;
+        }
+
+        if (fromModule != null && toModule != null && fromModule.TotalSlotCount == 1 && toModule.TotalSlotCount == 1)
+        {
+            state.InstalledModules[fromSlotIndex] = toModule;
+            state.InstalledModules[toSlotIndex] = fromModule;
+            NotifyEquipmentStateChanged();
+            return true;
+        }
+
+        return false;
     }
 
     public bool TryMoveOwnedModule(int fromOwnedIndex, int toOwnedIndex)
@@ -180,26 +238,39 @@ public bool TrySwapInstalledModules(int fromSlotIndex, int toSlotIndex)
             return false;
         }
 
-        int targetIndex = Mathf.Max(0, toOwnedIndex);
-        if (fromOwnedIndex == targetIndex)
+        int targetIndex = WeaponGridLayout.NormalizeModuleInventoryDropRootIndex(
+            Mathf.Max(0, toOwnedIndex), fromModule,
+            ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows);
+        if (fromOwnedIndex == targetIndex || targetIndex >= ShipEquipmentState.InventoryCapacity)
         {
             return false;
         }
 
-        if (targetIndex >= ShipEquipmentState.InventoryCapacity) return false;
-        int[] owners = new int[ShipEquipmentState.InventoryCapacity];
-        bool[] isWep = new bool[ShipEquipmentState.InventoryCapacity];
-        WeaponGridLayout.BuildCombinedInventoryOccupancyMap(state.OwnedModules, state.OwnedWeapons, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows, owners, isWep);
-        if (owners[targetIndex] >= 0 && isWep[targetIndex]) return false;
+        if (WeaponGridLayout.CanPlaceModuleInInventory(
+                state.OwnedModules, state.OwnedWeapons, targetIndex, fromModule,
+                ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows, fromOwnedIndex))
+        {
+            EnsureOwnedInventoryCapacity(state.OwnedModules, targetIndex);
+            state.OwnedModules[fromOwnedIndex] = null;
+            state.OwnedModules[targetIndex] = fromModule;
+            NotifyEquipmentStateChanged();
+            return true;
+        }
 
-        EnsureOwnedInventoryCapacity(state.OwnedModules, targetIndex);
-        ModuleDataSO targetModule = state.OwnedModules[targetIndex];
-        state.OwnedModules[targetIndex] = fromModule;
-        state.OwnedModules[fromOwnedIndex] = targetModule;
-        NotifyEquipmentStateChanged();
-        return true;
+        if (fromModule.TotalSlotCount == 1 && targetIndex < state.OwnedModules.Count)
+        {
+            ModuleDataSO targetModule = state.OwnedModules[targetIndex];
+            if (targetModule != null && targetModule.TotalSlotCount == 1)
+            {
+                state.OwnedModules[targetIndex] = fromModule;
+                state.OwnedModules[fromOwnedIndex] = targetModule;
+                NotifyEquipmentStateChanged();
+                return true;
+            }
+        }
+
+        return false;
     }
-
 public bool TrySwapInstalledWeapons(int fromSlotIndex, int toSlotIndex)
     {
         if (playerShipController != null)
@@ -462,34 +533,32 @@ public bool TryDestroyInstalledModule(int slotIndex)
     }
 
 
-    private static void PlaceOwnedModule(System.Collections.Generic.List<ModuleDataSO> ownedModules, ModuleDataSO module, int preferredIndex)
+        private static void PlaceOwnedModule(System.Collections.Generic.List<ModuleDataSO> ownedModules, ModuleDataSO module, int preferredIndex, System.Collections.Generic.IReadOnlyList<WeaponDataSO> ownedWeapons = null)
     {
         if (ownedModules == null || module == null)
         {
             return;
         }
 
-        if (preferredIndex >= 0)
+        if (preferredIndex >= 0 &&
+            WeaponGridLayout.CanPlaceModuleInInventory(ownedModules, ownedWeapons, preferredIndex, module, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows))
         {
             EnsureOwnedInventoryCapacity(ownedModules, preferredIndex);
-            if (ownedModules[preferredIndex] == null)
-            {
-                ownedModules[preferredIndex] = module;
-                return;
-            }
+            ownedModules[preferredIndex] = module;
+            return;
         }
 
-        int emptyIndex = FindFirstEmptyOwnedSlot(ownedModules);
-        if (emptyIndex >= 0)
+        int freeIndex = WeaponGridLayout.FindFirstFreeModuleInventorySpot(ownedModules, ownedWeapons, module, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows);
+        if (freeIndex >= 0)
         {
-            ownedModules[emptyIndex] = module;
+            EnsureOwnedInventoryCapacity(ownedModules, freeIndex);
+            ownedModules[freeIndex] = module;
             return;
         }
 
         ownedModules.Add(module);
     }
-
-    private static int FindFirstEmptyOwnedSlot(System.Collections.Generic.List<ModuleDataSO> ownedModules)
+private static int FindFirstEmptyOwnedSlot(System.Collections.Generic.List<ModuleDataSO> ownedModules)
     {
         if (ownedModules == null)
         {

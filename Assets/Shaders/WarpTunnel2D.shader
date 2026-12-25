@@ -48,16 +48,15 @@ Shader "SpaceFrontier/WarpTunnel2D"
         float rnd = Hash12(float2(laneId, lanes * 1.17));
         colorSeed = Hash12(float2(laneId + 4.3, lanes * 2.71));
 
-        // Subtle perspective stretch slightly away from ship flight centerline
-        float parallax = 0.72 + abs(lp.y) * 0.48;
-        float scrollX = lp.x * (0.45 + rnd * 0.35) + t * speedMul * parallax * (0.85 + rnd * 0.65) + rnd * 9.0;
+        // Subtle speed variance per lane (single unified direction: -h, into ship nose)
+        float scrollX = lp.x * 0.52 + t * speedMul * (0.78 + rnd * 0.44) + rnd * 13.7;
         float cell = floor(scrollX);
         float f = frac(scrollX);
-        float active = step(threshold, Hash12(float2(laneId, cell)));
+        float active = step(threshold, Hash12(float2(laneId * 3.1 + 7.0, cell * 1.7 + 11.0)));
 
-        // Sleek tapered streak (sharp bright front tip, soft fading tail behind ship)
-        float lenMask = smoothstep(0.0, 0.18, f) * (1.0 - smoothstep(0.55, 0.96, f));
-        float lineMask = exp(-pow(laneF / max(0.008, width), 2.0));
+        // Sleek tapered streak (soft fading tail, crisp leading edge, zero flicker)
+        float lenMask = smoothstep(0.02, 0.22, f) * (1.0 - smoothstep(0.45, 0.94, f));
+        float lineMask = exp(-pow(laneF / max(0.012, width), 2.0));
         return active * lenMask * lineMask;
     }
 
@@ -72,47 +71,43 @@ Shader "SpaceFrontier/WarpTunnel2D"
 
     half4 Frag(Varyings IN) : SV_Target
     {
-        // Rotate UV coordinates into the ship's 2D flight plane so streaks rush straight INTO the pilot's face!
+        // Rotate UV coordinates into the ship's 2D flight plane so streaks rush straight INTO the pilot's face.
+        // Normalize screen radius so lane density stays equally sparse at EVERY flight heading (horizontal or vertical).
         float2 p = (IN.uv - 0.5) * 2.0;
         p.x *= _Aspect;
+        float normScale = 1.0 / max(1.0, _Aspect);
+        p *= normScale;
 
         float2 h = _Heading.xy;
         float hLen = length(h);
-        h = hLen > 0.001 ? h / hLen : float2(1.0, 0.0);
+        h = hLen > 0.001 ? h / hLen : float2(0.0, 1.0);
         float2 perp = float2(-h.y, h.x);
         float2 lp = float2(dot(p, h), dot(p, perp));
 
         float t = _Time.y * _Speed;
 
-        // 3 much cleaner, sparser, varied-width 2D parallax layers (zero flickering wallpaper!)
-        float seed0, seed1, seed2;
-        float s0 = EvalStreamLayer(lp, 7.0, 1.15, 0.095, 0.78, t, seed0);
-        float s1 = EvalStreamLayer(lp + float2(0.0, 0.04), 11.0, 1.85, 0.055, 0.84, t, seed1);
-        float s2 = EvalStreamLayer(lp - float2(0.0, 0.03), 16.0, 2.75, 0.030, 0.90, t, seed2);
+        // Only 2 ultra-clean, sparse, varied-width layers (~8-14 streaks total across the whole screen)
+        float seed0, seed1;
+        float s0 = EvalStreamLayer(lp, 4.5, 1.35, 0.045, 0.87, t, seed0);
+        float s1 = EvalStreamLayer(lp + float2(0.31, 0.09), 7.5, 2.05, 0.022, 0.92, t, seed1);
 
-        half3 colBlue   = half3(0.18h, 0.56h, 1.00h);
-        half3 colCyan   = half3(0.24h, 0.94h, 1.00h);
-        half3 colGold   = half3(1.00h, 0.80h, 0.42h);
-        half3 colViolet = half3(0.62h, 0.42h, 1.00h);
+        half3 colBlue   = half3(0.18h, 0.58h, 1.00h);
+        half3 colCyan   = half3(0.26h, 0.94h, 1.00h);
+        half3 colGold   = half3(1.00h, 0.82h, 0.44h);
         half3 colWhite  = half3(0.92h, 0.97h, 1.00h);
 
-        half3 c0 = lerp(colBlue, colCyan, step(0.40, seed0));
-        c0 = lerp(c0, colGold, step(0.86, seed0));
-        half3 c1 = lerp(colCyan, colWhite, step(0.50, seed1));
-        c1 = lerp(c1, colViolet, step(0.87, seed1));
-        half3 c2 = lerp(colWhite, colCyan, step(0.42, seed2));
+        half3 c0 = lerp(colBlue, colCyan, step(0.35, seed0));
+        c0 = lerp(c0, colGold, step(0.84, seed0));
+        half3 c1 = lerp(colCyan, colWhite, step(0.45, seed1));
 
-        // Subtle directional slipstream tint ahead/along wings (never blinding white!)
-        half edgeDepth = saturate((half)(abs(lp.y) * 0.45)) * 0.14h;
-        half bowGlow = (half)exp(-dot(lp - float2(0.18, 0.0), lp - float2(0.18, 0.0)) * 5.2) * 0.14h;
+        // Gentle slipstream tint around bow only
+        half bowGlow = (half)exp(-dot(lp - float2(0.12, 0.0), lp - float2(0.12, 0.0)) * 7.5) * 0.10h;
 
-        half3 rgb = c0 * (half)(s0 * 0.95)
-                  + c1 * (half)(s1 * 0.88)
-                  + c2 * (half)(s2 * 0.72)
-                  + lerp(colBlue, colViolet, (half)saturate(abs(lp.y) * 0.6)) * edgeDepth
+        half3 rgb = c0 * (half)(s0 * 0.92)
+                  + c1 * (half)(s1 * 0.68)
                   + colCyan * bowGlow;
 
-        half alpha = saturate((half)(s0 * 0.78 + s1 * 0.72 + s2 * 0.60) + edgeDepth * 0.55h + bowGlow * 0.55h) * _Fade * IN.color.a;
+        half alpha = saturate((half)(s0 * 0.72 + s1 * 0.55) + bowGlow * 0.45h) * _Fade * IN.color.a;
         return half4(rgb * _Fade, alpha);
     }
     ENDHLSL

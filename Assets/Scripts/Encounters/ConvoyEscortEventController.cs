@@ -51,7 +51,7 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
     private Action<Vector3> onSpawnWave;
     private Action<Vector3> onCompleted;
 
-    public void Begin(Transform worldRoot, Vector3 playerPos, Sprite convoySprite, float forwardAngleOffsetDeg, Action<Vector3> spawnWaveCb, Action<Vector3> completedCb)
+    public void Begin(Transform worldRoot, Vector3 playerPos, Sprite convoySprite, Quaternion bodyLocalRotation, Action<Vector3> spawnWaveCb, Action<Vector3> completedCb)
     {
         Cleanup();
         onSpawnWave = spawnWaveCb;
@@ -85,10 +85,15 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         if (worldRoot != null) convoyGo.transform.SetParent(worldRoot, true);
         convoyGo.transform.position = p0;
         Vector3 initDir = (p1 - p0).normalized;
-        float rotZ = Mathf.Atan2(initDir.y, initDir.x) * Mathf.Rad2Deg + forwardAngleOffsetDeg;
+        // Root +Y ALWAYS points along flight direction; child Body applies the prefab's own nose rotation!
+        float rotZ = Mathf.Atan2(initDir.y, initDir.x) * Mathf.Rad2Deg - 90f;
         convoyGo.transform.rotation = Quaternion.Euler(0f, 0f, rotZ);
 
-        SpriteRenderer sr = convoyGo.AddComponent<SpriteRenderer>();
+        GameObject bodyGo = new GameObject("Body", typeof(SpriteRenderer));
+        bodyGo.transform.SetParent(convoyGo.transform, false);
+        bodyGo.transform.localPosition = Vector3.zero;
+        bodyGo.transform.localRotation = bodyLocalRotation;
+        SpriteRenderer sr = bodyGo.GetComponent<SpriteRenderer>();
         sr.sprite = convoySprite != null ? convoySprite : CreateFallbackSprite();
         sr.color = Color.white;
         sr.sortingOrder = 6;
@@ -96,17 +101,17 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         {
             float maxDim = Mathf.Max(0.5f, Mathf.Max(convoySprite.bounds.size.x, convoySprite.bounds.size.y));
             float targetScale = 3.2f / maxDim;
-            convoyGo.transform.localScale = Vector3.one * targetScale;
+            bodyGo.transform.localScale = Vector3.one * targetScale;
         }
         else
         {
-            convoyGo.transform.localScale = new Vector3(1.6f, 2.4f, 1f);
+            bodyGo.transform.localScale = new Vector3(1.6f, 2.4f, 1f);
         }
         baseShipScale = convoyGo.transform.localScale;
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(convoyGo, VolumetricSpritePreset.Ship);
 
-        // Smooth radial cyan-blue engine thruster glow (zero white rectangles!)
-        CombatGlowUtility.AddGlow(convoyGo.transform, "ConvoyEngineGlow", new Vector3(0f, -1.1f, 0f), new Color(0.22f, 0.88f, 1f, 0.82f), 1.45f, 5, 0f, 0f);
+        // Smooth radial cyan-blue engine thruster glow strictly behind stern (-Y in root space)!
+        CombatGlowUtility.AddGlow(convoyGo.transform, "ConvoyEngineGlow", new Vector3(0f, -1.65f, 0f), new Color(0.22f, 0.88f, 1f, 0.86f), 1.55f, 5, 0f, 0f);
 
         // Translucent cyan escort zone ring
         GameObject ringGo = new GameObject("EscortRing");

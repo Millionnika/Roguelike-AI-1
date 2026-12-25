@@ -137,7 +137,7 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         }
     }
 
-    public void BeginGoldenCourier(Transform worldRoot, Vector3 playerPos, Sprite shipHullSprite, Action<Vector3> killedCb)
+    public void BeginGoldenCourier(Transform worldRoot, Vector3 playerPos, Sprite shipHullSprite, Quaternion bodyLocalRotation, Action<Vector3> killedCb)
     {
         Cleanup();
         ActiveMode = EventMode.GoldenCourier;
@@ -159,19 +159,25 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         eventGo = new GameObject("GoldenCourierShip");
         if (worldRoot != null) eventGo.transform.SetParent(worldRoot, true);
         eventGo.transform.position = courierStart;
+        // Root +Y strictly faces flight direction; child Body preserves prefab nose orientation!
         eventGo.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
         courierTarget = eventGo.transform;
 
-        SpriteRenderer sr = eventGo.AddComponent<SpriteRenderer>();
+        GameObject bodyGo = new GameObject("Body", typeof(SpriteRenderer));
+        bodyGo.transform.SetParent(eventGo.transform, false);
+        bodyGo.transform.localPosition = Vector3.zero;
+        bodyGo.transform.localRotation = bodyLocalRotation;
+        SpriteRenderer sr = bodyGo.GetComponent<SpriteRenderer>();
         sr.sprite = shipHullSprite;
         sr.color = new Color(1f, 0.86f, 0.24f, 1f);
         sr.sortingOrder = 10;
         if (shipHullSprite != null)
         {
             float maxDim = Mathf.Max(0.5f, Mathf.Max(shipHullSprite.bounds.size.x, shipHullSprite.bounds.size.y));
-            eventGo.transform.localScale = Vector3.one * (2.0f / maxDim);
+            bodyGo.transform.localScale = Vector3.one * (2.2f / maxDim);
         }
         CombatGlowUtility.AddGlow(eventGo.transform, "CourierGoldGlow", Vector3.zero, new Color(1f, 0.82f, 0.16f, 0.72f), 3.6f, 9, 0f, 0f);
+        CombatGlowUtility.AddGlow(eventGo.transform, "CourierEngineGlow", new Vector3(0f, -1.15f, 0f), new Color(1f, 0.88f, 0.34f, 0.85f), 1.35f, 9, 0f, 0f);
 
         CircleCollider2D col = eventGo.AddComponent<CircleCollider2D>();
         col.isTrigger = true;

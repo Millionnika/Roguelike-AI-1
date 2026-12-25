@@ -44,6 +44,11 @@ public sealed class SectorWarpController : MonoBehaviour
             return false;
         }
 
+        if (IsWarping)
+        {
+            CleanupVfx();
+        }
+
         activePlayer = player;
         targetPosition = new Vector3(target.x, target.y, player.Transform.position.z);
         onArrived = arrivedCallback;
@@ -59,7 +64,7 @@ public sealed class SectorWarpController : MonoBehaviour
         SpawnWarpVfxIfNeeded();
         if (tunnelOverlay == null)
         {
-            tunnelOverlay = GetComponent<WarpStreakOverlay>();
+            tunnelOverlay = WarpStreakOverlay.Instance != null ? WarpStreakOverlay.Instance : GetComponent<WarpStreakOverlay>();
             if (tunnelOverlay == null) tunnelOverlay = gameObject.AddComponent<WarpStreakOverlay>();
         }
         Vector2 initDir = ((Vector2)(targetPosition - player.Transform.position)).normalized;

@@ -12,13 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f54a7f6d635bb14ba4a519add3fca30, type: 3}
   m_Name: Module_ReactiveArmor
   m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
-  displayName: "\u0420\u0435\u0430\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u0431\u0440\u043E\u043D\u044F"
+  displayName: "\u0420\u0435\u0430\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u043F\u043B\u0438\u0442\u0430
+    1x2"
   icon: {fileID: 3300507662087526389, guid: af8fedabb74c12546a1dd9ef201a8ab6, type: 3}
   category: 1
   rarity: 2
   scrapCost: 45
   dropWeight: 1.4
   droppable: 1
+  slotWidth: 1
+  slotHeight: 2
   capacitorFlatBonus: 0
   capacitorRechargeRateBonus: 0
   shieldFlatBonus: 0

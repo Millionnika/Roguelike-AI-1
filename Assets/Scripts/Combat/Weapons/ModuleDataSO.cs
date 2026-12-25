@@ -23,6 +23,18 @@ public sealed class ModuleDataSO : ScriptableObject
 
     [Tooltip("Можно ли модуль подбирать и складывать в инвентарь.")]
     public bool droppable = true;
+
+    [Header("Grid Size")]
+    [Tooltip("Ширина модуля в ячейках сетки (колонки). Например, 2x1 или 2x2.")]
+    [Min(1)] public int slotWidth = 1;
+
+    [Tooltip("Высота модуля в ячейках сетки (строки, до 2). Например, 1x2 или 2x2.")]
+    [Min(1)] public int slotHeight = 1;
+
+    public int SlotWidth => Mathf.Clamp(slotWidth, 1, 3);
+    public int SlotHeight => Mathf.Clamp(slotHeight, 1, 2);
+    public int TotalSlotCount => SlotWidth * SlotHeight;
+
     [Header("Runtime Bonuses")]
     [Tooltip("Плоский бонус к максимальному объему энергии корабля.")]
     [Min(0f)] public float capacitorFlatBonus = 0f;
@@ -46,4 +58,10 @@ public sealed class ModuleDataSO : ScriptableObject
 
     [Tooltip("Дополнительное ускорение корабля.")]
     [Min(0f)] public float accelerationFlatBonus = 0f;
+
+    private void OnValidate()
+    {
+        slotWidth = Mathf.Clamp(slotWidth, 1, 3);
+        slotHeight = Mathf.Clamp(slotHeight, 1, 2);
+    }
 }

@@ -294,11 +294,12 @@ public partial class SpaceCombatSceneController
         return specialEventController;
     }
 
-    private Sprite ResolveFriendlyHullSprite()
+    private Sprite ResolveFriendlyHullVisual(out Quaternion bodyLocalRotation)
     {
+        bodyLocalRotation = Quaternion.identity;
         if (availableShips != null)
         {
-            // Prefer Centurion / Valkyrie whose Body sprite faces strictly forward along +Y
+            // Prefer Centurion / Valkyrie and preserve the prefab Body's own local rotation so nose ALWAYS faces +Y!
             for (int i = 0; i < availableShips.Count; i++)
             {
                 ShipDataSO s = availableShips[i];
@@ -308,7 +309,11 @@ public partial class SpaceCombatSceneController
                 if (bodyTf != null)
                 {
                     SpriteRenderer bsr = bodyTf.GetComponent<SpriteRenderer>();
-                    if (bsr != null && bsr.sprite != null) return bsr.sprite;
+                    if (bsr != null && bsr.sprite != null)
+                    {
+                        bodyLocalRotation = bodyTf.localRotation;
+                        return bsr.sprite;
+                    }
                 }
             }
             for (int i = 0; i < availableShips.Count; i++)
@@ -319,7 +324,11 @@ public partial class SpaceCombatSceneController
                 if (bodyTf != null)
                 {
                     SpriteRenderer bsr = bodyTf.GetComponent<SpriteRenderer>();
-                    if (bsr != null && bsr.sprite != null) return bsr.sprite;
+                    if (bsr != null && bsr.sprite != null)
+                    {
+                        bodyLocalRotation = bodyTf.localRotation;
+                        return bsr.sprite;
+                    }
                 }
             }
         }
@@ -351,7 +360,8 @@ public partial class SpaceCombatSceneController
         }
         else if (effect == SectorEffectType.GoldenCourier)
         {
-            EnsureSpecialEventController().BeginGoldenCourier(worldRoot, player.Transform.position, ResolveFriendlyHullSprite(), pos =>
+            Sprite courierSprite = ResolveFriendlyHullVisual(out Quaternion courierBodyRot);
+            EnsureSpecialEventController().BeginGoldenCourier(worldRoot, player.Transform.position, courierSprite, courierBodyRot, pos =>
             {
                 if (encounterFlowController != null && encounterFlowController.RunManager != null && encounterFlowController.RunManager.Resources != null)
                     encounterFlowController.RunManager.Resources.AddScrap(130);
@@ -387,20 +397,20 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        // Pick forward-facing Centurion/friendly hull sprite (faces +Y cleanly!)
-        Sprite convoySprite = ResolveFriendlyHullSprite();
-        float forwardOffsetDeg = -90f; // +Y nose aligned cleanly onto flight direction!
+        // Preserve prefab Body localRotation so convoy nose ALWAYS aligns strictly with flight direction (+Y)!
+        Sprite convoySprite = ResolveFriendlyHullVisual(out Quaternion convoyBodyRot);
         if (convoySprite == null && alliedRepairBasePrefab != null)
         {
             Transform stBody = alliedRepairBasePrefab.transform.Find("Body");
             convoySprite = stBody != null ? stBody.GetComponent<SpriteRenderer>()?.sprite : alliedRepairBasePrefab.GetComponent<SpriteRenderer>()?.sprite;
+            if (stBody != null) convoyBodyRot = stBody.localRotation;
         }
 
         EnsureConvoyEscortController().Begin(
             worldRoot,
             player.Transform.position,
             convoySprite,
-            forwardOffsetDeg,
+            convoyBodyRot,
             convoyPos => SpawnConvoyWarpRaiders(convoyPos),
             dropPos =>
             {

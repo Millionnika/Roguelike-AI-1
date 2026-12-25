@@ -472,6 +472,21 @@ public sealed class PlayerShipController : MonoBehaviour
             nextAccelerationBonus += Mathf.Max(0f, module.accelerationFlatBonus);
         }
 
+        // Apply live synergy bonus from installed modules & weapons (Shield<->Armor links scale final defense bonuses!)
+        int activeWeaponCount = 0;
+        if (equipmentState.InstalledWeapons != null)
+        {
+            for (int w = 0; w < equipmentState.InstalledWeapons.Count; w++)
+            {
+                if (equipmentState.InstalledWeapons[w] != null) activeWeaponCount++;
+            }
+        }
+        ModuleSynergyService.AdjacencySummary synergy = ModuleSynergyService.ComputeAdjacency(equipmentState.InstalledModules, activeWeaponCount);
+        float defMul = synergy.DefenseBonusMultiplier;
+        nextShieldBonus *= defMul;
+        nextArmorBonus *= defMul;
+        nextHullBonus *= defMul;
+
         ApplyMaxStatDelta(nextShieldBonus - appliedShieldBonus, value => player.MaxShield = value, () => player.MaxShield, value => player.Shield = value, () => player.Shield);
         ApplyMaxStatDelta(nextArmorBonus - appliedArmorBonus, value => player.MaxArmor = value, () => player.MaxArmor, value => player.Armor = value, () => player.Armor);
         ApplyMaxStatDelta(nextHullBonus - appliedHullBonus, value => player.MaxHull = value, () => player.MaxHull, value => player.Hull = value, () => player.Hull);

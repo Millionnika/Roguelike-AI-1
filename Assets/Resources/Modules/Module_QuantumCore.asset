@@ -12,13 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f54a7f6d635bb14ba4a519add3fca30, type: 3}
   m_Name: Module_QuantumCore
   m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
-  displayName: "\u041A\u0432\u0430\u043D\u0442\u043E\u0432\u044B\u0439 \u0440\u0435\u0430\u043A\u0442\u043E\u0440"
+  displayName: "\u041A\u0432\u0430\u043D\u0442\u043E\u0432\u043E\u0435 \u044F\u0434\u0440\u043E
+    2x2"
   icon: {fileID: -6357485868288610084, guid: af8fedabb74c12546a1dd9ef201a8ab6, type: 3}
   category: 3
   rarity: 3
   scrapCost: 70
   dropWeight: 1.4
   droppable: 1
+  slotWidth: 2
+  slotHeight: 2
   capacitorFlatBonus: 360
   capacitorRechargeRateBonus: 0.45
   shieldFlatBonus: 180

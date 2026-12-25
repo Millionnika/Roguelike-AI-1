@@ -384,12 +384,20 @@ public static class WeaponGridLayout
 
         if (modules != null)
         {
+            var mCells = new System.Collections.Generic.List<int>(6);
             for (int i = 0; i < modules.Count && i < len; i++)
             {
-                if (modules[i] != null)
+                ModuleDataSO m = modules[i];
+                if (m == null) continue;
+                CollectInventoryRectIndices(i, m.SlotWidth, m.SlotHeight, cols, rows, mCells);
+                for (int c = 0; c < mCells.Count; c++)
                 {
-                    outOwnerRoots[i] = i;
-                    outIsWeapon[i] = false;
+                    int idx = mCells[c];
+                    if (idx >= 0 && idx < len && outOwnerRoots[idx] < 0)
+                    {
+                        outOwnerRoots[idx] = i;
+                        outIsWeapon[idx] = false;
+                    }
                 }
             }
         }
@@ -466,6 +474,185 @@ public static class WeaponGridLayout
             {
                 return i;
             }
+        }
+        return -1;
+    }
+
+    // --- Unified 2D grid support for ModuleDataSO (same rules as WeaponDataSO) ---
+
+    public static void CollectModuleOccupiedIndices(int rootIndex, ModuleDataSO module, int capacity, System.Collections.Generic.List<int> output)
+    {
+        if (output == null) return;
+        output.Clear();
+        if (module == null || rootIndex < 0 || rootIndex >= capacity) return;
+
+        int w = module.SlotWidth;
+        int h = module.SlotHeight;
+        int startCol = rootIndex / GridRows;
+        int startRow = rootIndex % GridRows;
+
+        if (startRow + h > GridRows)
+        {
+            output.Add(rootIndex);
+            return;
+        }
+
+        for (int dc = 0; dc < w; dc++)
+        {
+            for (int dr = 0; dr < h; dr++)
+            {
+                int idx = (startCol + dc) * GridRows + (startRow + dr);
+                if (idx >= 0 && idx < capacity)
+                {
+                    output.Add(idx);
+                }
+            }
+        }
+    }
+
+    public static void BuildModuleSlotOccupancyMap(
+        System.Collections.Generic.IReadOnlyList<ModuleDataSO> installedModules,
+        int capacity,
+        int[] outOwnerRoots)
+    {
+        if (outOwnerRoots == null) return;
+        int len = outOwnerRoots.Length;
+        for (int i = 0; i < len; i++) outOwnerRoots[i] = -1;
+        if (installedModules == null) return;
+
+        int limit = Mathf.Min(capacity, Mathf.Min(installedModules.Count, len));
+        var cells = new System.Collections.Generic.List<int>(6);
+        for (int i = 0; i < limit; i++)
+        {
+            ModuleDataSO m = installedModules[i];
+            if (m == null) continue;
+            CollectModuleOccupiedIndices(i, m, limit, cells);
+            for (int c = 0; c < cells.Count; c++)
+            {
+                int idx = cells[c];
+                if (idx >= 0 && idx < len && outOwnerRoots[idx] < 0)
+                {
+                    outOwnerRoots[idx] = i;
+                }
+            }
+        }
+    }
+
+    public static int NormalizeModuleDropRootIndex(int hoveredIndex, ModuleDataSO module, int capacity)
+    {
+        if (hoveredIndex < 0 || module == null) return hoveredIndex;
+        int col = hoveredIndex / GridRows;
+        int row = hoveredIndex % GridRows;
+        if (module.SlotHeight >= GridRows) row = 0;
+        else if (row + module.SlotHeight > GridRows) row = Mathf.Max(0, GridRows - module.SlotHeight);
+
+        if (capacity > 0 && module.SlotWidth > 1)
+        {
+            int totalCols = Mathf.Max(1, Mathf.CeilToInt(capacity / (float)GridRows));
+            if (col + module.SlotWidth > totalCols) col = Mathf.Max(0, totalCols - module.SlotWidth);
+        }
+
+        int normalized = col * GridRows + row;
+        return capacity > 0 ? Mathf.Clamp(normalized, 0, capacity - 1) : normalized;
+    }
+
+    public static int NormalizeModuleInventoryDropRootIndex(int hoveredIndex, ModuleDataSO module, int cols, int rows)
+    {
+        if (hoveredIndex < 0 || module == null || cols <= 0 || rows <= 0) return hoveredIndex;
+        int row = Mathf.Clamp(hoveredIndex / cols, 0, Mathf.Max(0, rows - module.SlotHeight));
+        int col = Mathf.Clamp(hoveredIndex % cols, 0, Mathf.Max(0, cols - module.SlotWidth));
+        return row * cols + col;
+    }
+
+    public static bool CanPlaceModuleAt(
+        System.Collections.Generic.IReadOnlyList<ModuleDataSO> installedModules,
+        int capacity,
+        int rootIndex,
+        ModuleDataSO module,
+        int ignoreOwnerRoot = -1)
+    {
+        if (module == null || rootIndex < 0 || rootIndex >= capacity) return false;
+
+        int w = module.SlotWidth;
+        int h = module.SlotHeight;
+        int startCol = rootIndex / GridRows;
+        int startRow = rootIndex % GridRows;
+        if (startRow + h > GridRows) return false;
+
+        int[] ownerMap = new int[Mathf.Max(capacity, installedModules != null ? installedModules.Count : 0)];
+        BuildModuleSlotOccupancyMap(installedModules, capacity, ownerMap);
+
+        for (int dc = 0; dc < w; dc++)
+        {
+            for (int dr = 0; dr < h; dr++)
+            {
+                int idx = (startCol + dc) * GridRows + (startRow + dr);
+                if (idx < 0 || idx >= capacity) return false;
+                int owner = ownerMap[idx];
+                if (owner >= 0 && owner != ignoreOwnerRoot) return false;
+            }
+        }
+        return true;
+    }
+
+    public static int FindFirstFreeModuleSlot(
+        System.Collections.Generic.IReadOnlyList<ModuleDataSO> installedModules,
+        int capacity,
+        ModuleDataSO module)
+    {
+        if (module == null || capacity <= 0) return -1;
+        for (int i = 0; i < capacity; i++)
+        {
+            if (CanPlaceModuleAt(installedModules, capacity, i, module)) return i;
+        }
+        return -1;
+    }
+
+    public static bool CanPlaceModuleInInventory(
+        System.Collections.Generic.IReadOnlyList<ModuleDataSO> modules,
+        System.Collections.Generic.IReadOnlyList<WeaponDataSO> weapons,
+        int rootIndex,
+        ModuleDataSO module,
+        int cols,
+        int rows,
+        int ignoreModuleRoot = -1)
+    {
+        if (module == null || rootIndex < 0 || cols <= 0 || rows <= 0) return false;
+        int w = module.SlotWidth;
+        int h = module.SlotHeight;
+        int startRow = rootIndex / cols;
+        int startCol = rootIndex % cols;
+        if (startCol + w > cols || startRow + h > rows) return false;
+
+        int total = cols * rows;
+        int[] owners = new int[total];
+        bool[] isWeapon = new bool[total];
+        BuildCombinedInventoryOccupancyMap(modules, weapons, cols, rows, owners, isWeapon);
+
+        for (int dr = 0; dr < h; dr++)
+        {
+            for (int dc = 0; dc < w; dc++)
+            {
+                int idx = (startRow + dr) * cols + (startCol + dc);
+                if (idx < 0 || idx >= total) return false;
+                if (owners[idx] >= 0 && !(!isWeapon[idx] && owners[idx] == ignoreModuleRoot)) return false;
+            }
+        }
+        return true;
+    }
+
+    public static int FindFirstFreeModuleInventorySpot(
+        System.Collections.Generic.IReadOnlyList<ModuleDataSO> modules,
+        System.Collections.Generic.IReadOnlyList<WeaponDataSO> weapons,
+        ModuleDataSO module,
+        int cols,
+        int rows)
+    {
+        if (module == null) return -1;
+        int total = cols * rows;
+        for (int i = 0; i < total; i++)
+        {
+            if (CanPlaceModuleInInventory(modules, weapons, i, module, cols, rows)) return i;
         }
         return -1;
     }

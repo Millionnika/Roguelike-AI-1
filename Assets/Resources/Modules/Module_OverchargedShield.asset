@@ -12,14 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f54a7f6d635bb14ba4a519add3fca30, type: 3}
   m_Name: Module_OverchargedShield
   m_EditorClassIdentifier: Assembly-CSharp::ModuleDataSO
-  displayName: "\u041F\u0435\u0440\u0435\u0433\u0440\u0443\u0436\u0435\u043D\u043D\u044B\u0439
-    \u0449\u0438\u0442"
+  displayName: "\u041C\u0430\u0442\u0440\u0438\u0446\u0430 \u0449\u0438\u0442\u0430
+    1x2"
   icon: {fileID: -6357485868288610084, guid: af8fedabb74c12546a1dd9ef201a8ab6, type: 3}
   category: 1
   rarity: 2
   scrapCost: 45
   dropWeight: 1.4
   droppable: 1
+  slotWidth: 1
+  slotHeight: 2
   capacitorFlatBonus: 60
   capacitorRechargeRateBonus: 0
   shieldFlatBonus: 780

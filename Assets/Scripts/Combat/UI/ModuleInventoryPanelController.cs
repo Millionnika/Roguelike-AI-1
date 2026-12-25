@@ -246,25 +246,55 @@ public void Bind(SpaceCombatSceneController controller)
 
         RefreshWeaponMultiSlotSpans(state, shipWeaponCapacity);
 
+        int[] moduleOwners = new int[moduleSlots.Count];
+        WeaponGridLayout.BuildModuleSlotOccupancyMap(state != null ? state.InstalledModules : null, Mathf.Min(shipModuleCapacity, moduleSlots.Count), moduleOwners);
+
         for (int i = 0; i < moduleSlots.Count; i++)
         {
             int slotIndex = i;
-            ModuleDataSO module = state != null && i < state.InstalledModules.Count ? state.InstalledModules[i] : null;
+            int mOwner = moduleOwners[i];
             EquipmentSlotView view = moduleSlots[i];
-            view.Bind(
-                module != null,
-                module != null ? module.icon : null,
-                module != null ? module.displayName : string.Empty,
-                module != null,
-                module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryUnequipModule(slotIndex)) : null,
-                module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
-                module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
-                module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragInstalledModule(slotIndex)) : null,
-                module != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
-                module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
-                () => TryDropOnModuleSlot(slotIndex),
-                module != null ? GetRarityColor(module.rarity) : (Color?)null);
+            if (mOwner == i && state != null && i < state.InstalledModules.Count && state.InstalledModules[i] != null)
+            {
+                ModuleDataSO module = state.InstalledModules[i];
+                string label = module.TotalSlotCount > 1 ? $"{module.SlotWidth}x{module.SlotHeight}" : module.displayName;
+                Color rarityCol = GetRarityColor(module.rarity);
+                view.Bind(
+                    true,
+                    module.icon,
+                    label,
+                    true,
+                    () => sceneController.TryUnequipModule(slotIndex),
+                    () => ShowModuleTooltip(module, view.RectTransform),
+                    HideTooltip,
+                    () => BeginDragInstalledModule(slotIndex),
+                    UpdateDragGhost,
+                    EndDragModule,
+                    () => TryDropOnModuleSlot(slotIndex),
+                    rarityCol);
+            }
+            else if (mOwner >= 0 && mOwner != i && state != null && mOwner < state.InstalledModules.Count && state.InstalledModules[mOwner] != null)
+            {
+                ModuleDataSO ownerModule = state.InstalledModules[mOwner];
+                int capturedRoot = mOwner;
+                Color rarityCol = GetRarityColor(ownerModule.rarity);
+                view.BindMultiSlotContinuation(
+                    ownerModule.icon,
+                    $"{ownerModule.SlotWidth}x{ownerModule.SlotHeight}",
+                    () => ShowModuleTooltip(ownerModule, view.RectTransform),
+                    HideTooltip,
+                    () => BeginDragInstalledModule(capturedRoot),
+                    UpdateDragGhost,
+                    EndDragModule,
+                    rarityCol);
+            }
+            else
+            {
+                view.Bind(false, null, string.Empty, false, null, null, null, null, null, null, () => TryDropOnModuleSlot(slotIndex), null);
+            }
         }
+
+        RefreshModuleMultiSlotSpans(state, shipModuleCapacity);
 
         if (shipSelectionMode)
         {
@@ -332,25 +362,55 @@ public void Bind(SpaceCombatSceneController controller)
                     }
                 }
 
-                ModuleDataSO module = state != null && i < state.OwnedModules.Count ? state.OwnedModules[i] : null;
-                view.Bind(
-                    module != null,
-                    module != null ? module.icon : null,
-                    module != null ? module.displayName : string.Empty,
-                    module != null,
-                    module != null ? (UnityEngine.Events.UnityAction)(() => sceneController.TryEquipOwnedModule(ownedIndex)) : null,
-                    module != null ? (UnityEngine.Events.UnityAction)(() => ShowModuleTooltip(module, view.RectTransform)) : null,
-                    module != null ? (UnityEngine.Events.UnityAction)HideTooltip : null,
-                    module != null ? (UnityEngine.Events.UnityAction)(() => BeginDragOwnedModule(ownedIndex)) : null,
-                    module != null ? (UnityEngine.Events.UnityAction<BaseEventData>)UpdateDragGhost : null,
-                    module != null ? (UnityEngine.Events.UnityAction)EndDragModule : null,
-                    () => TryDropOnInventorySlot(ownedIndex),
-                    module != null ? GetRarityColor(module.rarity) : (Color?)null);
+                bool isModuleCell = invOwners[i] >= 0 && !invIsWeapon[i];
+                if (isModuleCell)
+                {
+                    int mRoot = invOwners[i];
+                    ModuleDataSO module = state != null && mRoot < state.OwnedModules.Count ? state.OwnedModules[mRoot] : null;
+                    if (module != null)
+                    {
+                        Color rarityCol = GetRarityColor(module.rarity);
+                        if (mRoot == i)
+                        {
+                            string label = module.TotalSlotCount > 1 ? $"{module.SlotWidth}x{module.SlotHeight}" : module.displayName;
+                            view.Bind(
+                                true,
+                                module.icon,
+                                label,
+                                true,
+                                () => sceneController.TryEquipOwnedModule(mRoot),
+                                () => ShowModuleTooltip(module, view.RectTransform),
+                                HideTooltip,
+                                () => BeginDragOwnedModule(mRoot),
+                                UpdateDragGhost,
+                                EndDragModule,
+                                () => TryDropOnInventorySlot(ownedIndex),
+                                rarityCol);
+                        }
+                        else
+                        {
+                            view.BindMultiSlotContinuation(
+                                module.icon,
+                                $"{module.SlotWidth}x{module.SlotHeight}",
+                                () => ShowModuleTooltip(module, view.RectTransform),
+                                HideTooltip,
+                                () => BeginDragOwnedModule(mRoot),
+                                UpdateDragGhost,
+                                EndDragModule,
+                                rarityCol);
+                        }
+                        if (view.RectTransform != null)
+                        {
+                            MenuTheme.EnsureBorder(view.RectTransform.gameObject, rarityCol, 1.3f);
+                        }
+                        continue;
+                    }
+                }
 
+                view.Bind(false, null, string.Empty, false, null, null, null, null, null, null, () => TryDropOnInventorySlot(ownedIndex), null);
                 if (view.RectTransform != null)
                 {
-                    Color borderCol = module != null ? GetRarityColor(module.rarity) : MenuTheme.PrimaryFrameOutline;
-                    MenuTheme.EnsureBorder(view.RectTransform.gameObject, borderCol, 1.2f);
+                    MenuTheme.EnsureBorder(view.RectTransform.gameObject, MenuTheme.PrimaryFrameOutline, 1.2f);
                 }
             }
 
@@ -855,9 +915,18 @@ public void Bind(SpaceCombatSceneController controller)
             }
             else
             {
-                grid.startAxis = GridLayoutGroup.Axis.Horizontal;
-                grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-                grid.constraintCount = Mathf.Clamp(capacity, 4, 6);
+                if (capacity <= 3)
+                {
+                    grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+                    grid.constraint = GridLayoutGroup.Constraint.FixedRowCount;
+                    grid.constraintCount = 1;
+                }
+                else
+                {
+                    grid.startAxis = GridLayoutGroup.Axis.Vertical;
+                    grid.constraint = GridLayoutGroup.Constraint.FixedRowCount;
+                    grid.constraintCount = WeaponGridLayout.GridRows;
+                }
             }
             grid.childAlignment = TextAnchor.MiddleCenter;
         }
@@ -1167,15 +1236,15 @@ public void Bind(SpaceCombatSceneController controller)
             }
         }
 
-        if (state == null || state.OwnedWeapons == null) return;
+        if (state == null || (state.OwnedWeapons == null && state.OwnedModules == null)) return;
 
         Canvas.ForceUpdateCanvases();
         LayoutRebuilder.ForceRebuildLayoutImmediate(inventoryContainer);
 
         bool createdAny = false;
         List<int> coveredCells = new List<int>(6);
-        int limit = Mathf.Min(state.OwnedWeapons.Count, inventorySlots.Count);
-        for (int i = 0; i < limit; i++)
+        int limitW = state.OwnedWeapons != null ? Mathf.Min(state.OwnedWeapons.Count, inventorySlots.Count) : 0;
+        for (int i = 0; i < limitW; i++)
         {
             WeaponDataSO w = state.OwnedWeapons[i];
             if (w == null || w.TotalSlotCount <= 1) continue;
@@ -1196,56 +1265,144 @@ public void Bind(SpaceCombatSceneController controller)
             WeaponGridLayout.CollectInventoryRectIndices(i, w.SlotWidth, w.SlotHeight, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows, coveredCells);
             if (coveredCells.Count == 0) continue;
 
-            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
-            bool hasBounds = false;
-            for (int c = 0; c < coveredCells.Count; c++)
+            if (TryCreateSpanCard(overlayTf, inventorySlots, coveredCells, $"InvWepSpan_{i}_{w.SlotWidth}x{w.SlotHeight}", w.icon, ResolveWeaponSlotTint(w), $"{w.SlotWidth}x{w.SlotHeight}", 10))
             {
-                int idx = coveredCells[c];
-                if (idx < 0 || idx >= inventorySlots.Count) continue;
-                RectTransform cellRt = inventorySlots[idx]?.RectTransform;
-                if (cellRt == null) continue;
-                float cMinX = cellRt.anchoredPosition.x - cellRt.rect.width * cellRt.pivot.x;
-                float cMaxX = cellRt.anchoredPosition.x + cellRt.rect.width * (1f - cellRt.pivot.x);
-                float cMaxY = cellRt.anchoredPosition.y + cellRt.rect.height * (1f - cellRt.pivot.y);
-                float cMinY = cellRt.anchoredPosition.y - cellRt.rect.height * cellRt.pivot.y;
-                if (!hasBounds) { minX = cMinX; maxX = cMaxX; minY = cMinY; maxY = cMaxY; hasBounds = true; }
-                else { minX = Mathf.Min(minX, cMinX); maxX = Mathf.Max(maxX, cMaxX); minY = Mathf.Min(minY, cMinY); maxY = Mathf.Max(maxY, cMaxY); }
+                createdAny = true;
             }
+        }
 
-            if (hasBounds)
+        int limitM = state.OwnedModules != null ? Mathf.Min(state.OwnedModules.Count, inventorySlots.Count) : 0;
+        for (int i = 0; i < limitM; i++)
+        {
+            ModuleDataSO m = state.OwnedModules[i];
+            if (m == null || m.TotalSlotCount <= 1) continue;
+
+            if (overlayTf == null)
             {
-                Color accent = ResolveWeaponSlotTint(w);
-                GameObject card = new GameObject($"InvSpan_{i}_{w.SlotWidth}x{w.SlotHeight}", typeof(RectTransform), typeof(Image));
-                card.transform.SetParent(overlayTf, false);
-                RectTransform cardRt = card.GetComponent<RectTransform>();
-                cardRt.anchorMin = new Vector2(0f, 1f);
-                cardRt.anchorMax = new Vector2(0f, 1f);
-                cardRt.pivot = new Vector2(0f, 1f);
-                cardRt.anchoredPosition = new Vector2(minX, maxY);
-                cardRt.sizeDelta = new Vector2(Mathf.Max(44f, maxX - minX), Mathf.Max(44f, maxY - minY));
+                GameObject ovGo = new GameObject("MultiSlotSpansOverlay", typeof(RectTransform));
+                ovGo.transform.SetParent(invFrame, false);
+                RectTransform ovRt = ovGo.GetComponent<RectTransform>();
+                ovRt.anchorMin = inventoryContainer.anchorMin;
+                ovRt.anchorMax = inventoryContainer.anchorMax;
+                ovRt.offsetMin = inventoryContainer.offsetMin;
+                ovRt.offsetMax = inventoryContainer.offsetMax;
+                overlayTf = ovGo.transform;
+            }
+            overlayTf.SetAsLastSibling();
 
-                Image bg = card.GetComponent<Image>();
-                bg.color = Color.Lerp(new Color(0.08f, 0.16f, 0.25f, 0.96f), accent, 0.28f);
-                bg.raycastTarget = false;
-                MenuTheme.EnsureBorder(card, accent, 1.8f);
+            WeaponGridLayout.CollectInventoryRectIndices(i, m.SlotWidth, m.SlotHeight, ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows, coveredCells);
+            if (coveredCells.Count == 0) continue;
 
-                if (w.icon != null)
-                {
-                    Image ico = CreateImage("SpanIcon", cardRt, Color.white);
-                    ico.sprite = w.icon;
-                    ico.preserveAspect = true;
-                    ico.raycastTarget = false;
-                    SetRect(ico.rectTransform, Vector2.zero, Vector2.one, new Vector2(6f, 6f), new Vector2(-6f, -6f));
-                }
-
-                TMP_Text badge = CreateText("SpanBadge", cardRt, $"{w.SlotWidth}x{w.SlotHeight}", 10, FontStyle.Bold, MenuTheme.GoldAccentColor);
-                badge.alignment = TextAlignmentOptions.BottomRight;
-                SetRect(badge.rectTransform, Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-4f, -2f));
+            if (TryCreateSpanCard(overlayTf, inventorySlots, coveredCells, $"InvModSpan_{i}_{m.SlotWidth}x{m.SlotHeight}", m.icon, GetRarityColor(m.rarity), $"{m.SlotWidth}x{m.SlotHeight}", 10))
+            {
                 createdAny = true;
             }
         }
 
         if (overlayTf != null) overlayTf.gameObject.SetActive(createdAny);
+    }
+
+    private void RefreshModuleMultiSlotSpans(ShipEquipmentState state, int shipModuleCapacity)
+    {
+        if (modulesContainer == null) return;
+        Transform modulesFrame = modulesContainer.parent;
+        if (modulesFrame == null) return;
+
+        Transform overlayTf = modulesFrame.Find("MultiSlotSpansOverlay");
+        if (overlayTf != null)
+        {
+            for (int c = overlayTf.childCount - 1; c >= 0; c--)
+            {
+                GameObject oldSpan = overlayTf.GetChild(c).gameObject;
+                oldSpan.SetActive(false);
+                Destroy(oldSpan);
+            }
+        }
+
+        if (state == null || state.InstalledModules == null) return;
+
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(modulesContainer);
+
+        bool createdAny = false;
+        List<int> coveredCells = new List<int>(6);
+        int limit = Mathf.Min(state.InstalledModules.Count, Mathf.Min(shipModuleCapacity, moduleSlots.Count));
+        for (int i = 0; i < limit; i++)
+        {
+            ModuleDataSO m = state.InstalledModules[i];
+            if (m == null || m.TotalSlotCount <= 1) continue;
+
+            if (overlayTf == null)
+            {
+                GameObject ovGo = new GameObject("MultiSlotSpansOverlay", typeof(RectTransform));
+                ovGo.transform.SetParent(modulesFrame, false);
+                RectTransform ovRt = ovGo.GetComponent<RectTransform>();
+                ovRt.anchorMin = modulesContainer.anchorMin;
+                ovRt.anchorMax = modulesContainer.anchorMax;
+                ovRt.offsetMin = modulesContainer.offsetMin;
+                ovRt.offsetMax = modulesContainer.offsetMax;
+                overlayTf = ovGo.transform;
+            }
+            overlayTf.SetAsLastSibling();
+
+            WeaponGridLayout.CollectModuleOccupiedIndices(i, m, limit, coveredCells);
+            if (coveredCells.Count == 0) continue;
+
+            if (TryCreateSpanCard(overlayTf, moduleSlots, coveredCells, $"ModSpan_{i}_{m.SlotWidth}x{m.SlotHeight}", m.icon, GetRarityColor(m.rarity), $"{m.SlotWidth}x{m.SlotHeight}", 9))
+            {
+                createdAny = true;
+            }
+        }
+
+        if (overlayTf != null) overlayTf.gameObject.SetActive(createdAny);
+    }
+
+    private bool TryCreateSpanCard(Transform overlayTf, List<EquipmentSlotView> slots, List<int> coveredCells, string cardName, Sprite icon, Color accent, string sizeBadge, int badgeFontSize)
+    {
+        float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+        bool hasBounds = false;
+        for (int c = 0; c < coveredCells.Count; c++)
+        {
+            int idx = coveredCells[c];
+            if (idx < 0 || idx >= slots.Count) continue;
+            RectTransform cellRt = slots[idx]?.RectTransform;
+            if (cellRt == null) continue;
+            float cMinX = cellRt.anchoredPosition.x - cellRt.rect.width * cellRt.pivot.x;
+            float cMaxX = cellRt.anchoredPosition.x + cellRt.rect.width * (1f - cellRt.pivot.x);
+            float cMaxY = cellRt.anchoredPosition.y + cellRt.rect.height * (1f - cellRt.pivot.y);
+            float cMinY = cellRt.anchoredPosition.y - cellRt.rect.height * cellRt.pivot.y;
+            if (!hasBounds) { minX = cMinX; maxX = cMaxX; minY = cMinY; maxY = cMaxY; hasBounds = true; }
+            else { minX = Mathf.Min(minX, cMinX); maxX = Mathf.Max(maxX, cMaxX); minY = Mathf.Min(minY, cMinY); maxY = Mathf.Max(maxY, cMaxY); }
+        }
+
+        if (!hasBounds) return false;
+        GameObject card = new GameObject(cardName, typeof(RectTransform), typeof(Image));
+        card.transform.SetParent(overlayTf, false);
+        RectTransform cardRt = card.GetComponent<RectTransform>();
+        cardRt.anchorMin = new Vector2(0f, 1f);
+        cardRt.anchorMax = new Vector2(0f, 1f);
+        cardRt.pivot = new Vector2(0f, 1f);
+        cardRt.anchoredPosition = new Vector2(minX, maxY);
+        cardRt.sizeDelta = new Vector2(Mathf.Max(36f, maxX - minX), Mathf.Max(36f, maxY - minY));
+
+        Image bg = card.GetComponent<Image>();
+        bg.color = Color.Lerp(new Color(0.08f, 0.16f, 0.25f, 0.96f), accent, 0.28f);
+        bg.raycastTarget = false;
+        MenuTheme.EnsureBorder(card, accent, 1.8f);
+
+        if (icon != null)
+        {
+            Image ico = CreateImage("SpanIcon", cardRt, Color.white);
+            ico.sprite = icon;
+            ico.preserveAspect = true;
+            ico.raycastTarget = false;
+            SetRect(ico.rectTransform, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+        }
+
+        TMP_Text badge = CreateText("SpanBadge", cardRt, sizeBadge, badgeFontSize, FontStyle.Bold, MenuTheme.GoldAccentColor);
+        badge.alignment = TextAlignmentOptions.BottomRight;
+        SetRect(badge.rectTransform, Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-4f, -2f));
+        return true;
     }
 
     private void RefreshWeaponMultiSlotSpans(ShipEquipmentState state, int shipWeaponCapacity)
@@ -2253,13 +2410,22 @@ private static float SumModuleBonus(ShipEquipmentState state, Func<ModuleDataSO,
             {
                 changed = sceneController.TryEquipOwnedModule(draggedOwnedModuleIndex, slotIndex);
             }
-            else if (draggedItemKind == DraggedItemKind.InstalledModule)
+            else if (draggedItemKind == DraggedItemKind.InstalledModule && !IsModuleSlotBlockedByOtherMultiSlot(slotIndex, draggedInstalledModuleIndex))
             {
                 changed = sceneController.TrySwapInstalledModules(draggedInstalledModuleIndex, slotIndex);
             }
         }
 
         FinishDrop(changed);
+    }
+
+    private bool IsModuleSlotBlockedByOtherMultiSlot(int slotIndex, int ignoreRoot)
+    {
+        ShipEquipmentState state = sceneController != null ? sceneController.CurrentEquipmentState : null;
+        if (state == null || state.InstalledModules == null || slotIndex < 0 || slotIndex >= state.InstalledModules.Count) return false;
+        int[] owners = new int[state.InstalledModules.Count];
+        WeaponGridLayout.BuildModuleSlotOccupancyMap(state.InstalledModules, state.InstalledModules.Count, owners);
+        return owners[slotIndex] >= 0 && owners[slotIndex] != slotIndex && owners[slotIndex] != ignoreRoot;
     }
 
     private void TryDropOnInventorySlot(int ownedIndex)
@@ -2731,7 +2897,11 @@ private static string BuildModuleBonusText(ModuleDataSO module)
             return string.Empty;
         }
 
-        System.Text.StringBuilder builder = new System.Text.StringBuilder(160);
+        System.Text.StringBuilder builder = new System.Text.StringBuilder(200);
+        builder.Append("Размер: ").Append(module.SlotWidth).Append('x').Append(module.SlotHeight)
+            .Append(" (").Append(module.TotalSlotCount).Append(" сл.)");
+        if (module.TotalSlotCount >= 4) builder.Append("  ★ двойная синергия");
+        builder.AppendLine();
         builder.AppendLine("Бонусы:");
         bool hasBonus = false;
         AppendModuleBonus(builder, module.capacitorFlatBonus, "к запасу энергии", ref hasBonus, "0");

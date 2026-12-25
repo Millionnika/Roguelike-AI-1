@@ -41,10 +41,12 @@ public static class ModuleSynergyService
         {
             ModuleDataSO m = installedModules[i];
             if (m == null) continue;
-            if (m.capacitorFlatBonus > 0f || m.capacitorRechargeRateBonus > 0f) reactors++;
-            if (m.shieldFlatBonus > 0f) shields++;
-            if (m.armorFlatBonus > 0f || m.hullFlatBonus > 0f) armors++;
-            if (m.speedFlatBonus > 0f || m.accelerationFlatBonus > 0f) engines++;
+            // Multi-slot heavy modules (1x2, 2x1, 2x2) carry stronger synergy weight!
+            int weight = m.TotalSlotCount >= 4 ? 2 : 1;
+            if (m.capacitorFlatBonus > 0f || m.capacitorRechargeRateBonus > 0f) reactors += weight;
+            if (m.shieldFlatBonus > 0f) shields += weight;
+            if (m.armorFlatBonus > 0f || m.hullFlatBonus > 0f) armors += weight;
+            if (m.speedFlatBonus > 0f || m.accelerationFlatBonus > 0f) engines += weight;
         }
 
         s.WeaponReactorLinks = Mathf.Min(reactors, Mathf.Max(0, weaponCount));

@@ -1,3 +1,27 @@
+## Чистый однослойный варп, точная ориентация конвоя/курьера, единая 2D-сетка 1×1/1×2/2×1/2×2 для модулей и оружия
+- Версия: v0.6.290-warp-single-sparse-convoy-body-rot-unified-multislot-grid
+- Что сделано:
+  - **Варп без двоения и ряби (`WarpStreakOverlay.cs`, `WarpTunnel2D.shader`, `SectorWarpController.cs`)**:
+    - Полностью убран второй перекрывающий слой `WarpForegroundStreaks` (`foregroundObject`), добавлена защита синглтона `WarpStreakOverlay` и сброс старого VFX при повторном `StartWarp`.
+    - В `WarpTunnel2D.shader` нормализован масштаб по `_Aspect`, чтобы плотность полос не раздувалась при вертикальном полёте; оставлены **2 очень чистых, редких однонаправленных слоя** (~8–14 полос на весь экран вместо ~240).
+  - **Конвой и Золотой курьер больше не летят боком (`ConvoyEscortEventController.cs`, `SectorSpecialEventController.cs`, `SpaceCombatSceneController_SectorSpawning.cs`)**:
+    - Причина: у префабов `Centurion`/`Valkyrie` дочерний `Body` имеет `localRotation.z = +90°`, а события брали голый спрайт без его локального поворота и в `Tick()` жёстко задавали `-90°`.
+    - Теперь `ResolveFriendlyHullVisual(out Quaternion bodyLocalRotation)` возвращает родной поворот `Body`, который применяется к дочернему `Body` внутри `AlliedConvoyShip` и `GoldenCourierShip` (нос строго по `+Y`, двигатель строго позади кормы).
+  - **Единая 2D-сетка `1×1 / 1×2 / 2×1 / 2×2` для модулей и оружия (`ModuleDataSO.cs`, `WeaponDataSO.cs`, `ModuleSynergyService.cs`, `PlayerShipController.cs`, `SpaceCombatSceneController_Loadout.cs`, `ModuleInventoryPanelController.cs`)**:
+    - В `ModuleDataSO` добавлены `slotWidth`, `slotHeight`, `TotalSlotCount`.
+    - `WeaponGridLayout` объединён для **обоих** типов предметов: `BuildModuleSlotOccupancyMap`, `CanPlaceModuleAt`, `FindFirstFreeModuleSlot`, `CanPlaceModuleInInventory`, `FindFirstFreeModuleInventorySpot`, честная общая карта занятости `BuildCombinedInventoryOccupancyMap`.
+    - `SpaceCombatSceneController_Loadout.cs` переведён на многослотовую установку, снятие, перенос и своп модулей без наложений.
+    - `ModuleInventoryPanelController.cs`: отсек `МОДУЛИ` работает в 2 строки при `capacity >= 4`, рисуются цельные многослотовые карточки с бейджем `1x2 / 2x1 / 2x2` и в отсеке модулей, и в общем инвентаре; в тултипе модуля выводится `Размер: WxH` и пометка двойной синергии для `2×2`.
+    - `ModuleSynergyService` реально подключён в `PlayerShipController.ApplyModuleBonuses()`: связи `Щит ↔ Броня` усиливают щиты, броню и корпус, а модули `2×2` дают двойной вес связи.
+  - **Новые разноразмерные модули и оружия (`Assets/Resources/**`, `Assets/DataSO/**`)**:
+    - Обновлены 4 существующих модуля в `Resources/Modules/`: `Module_NovaThruster` (`2×1`), `Module_OverchargedShield` (`1×2`), `Module_ReactiveArmor` (`1×2`), `Module_QuantumCore` (`2×2`).
+    - Созданы 4 новых модуля (`Resources/Modules/` + `DataSO/Modules/`): `Module_TwinCapacitor_2x1`, `Module_BulkheadPlate_1x2`, `Module_AegisCore_2x2`, `Module_OverdriveThruster_2x1`.
+    - Созданы 2 новых крупных оружия (`Resources/Weapons/` + `DataSO/Weapons/`): `Weapon_TwinPlasma_2x1` (`2×1`, Rare, анти-корпус), `Weapon_SiegeBeam_2x2` (`2×2`, Epic, анти-щит).
+    - В `SpaceCombatSceneController_PlayerSetupPart.cs` добавлен стартовый комплект разноразмерных предметов в инвентарь на старте забега (`2×1` реактор, `1×2` бронепереборка, `2×2` ядро Эгиды, `2×1` двойная плазма).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - `unity command script run ... CreateMultiSlotItemsAndWeapons.Run`: `diagnostics: []` (созданы и обновлены все ассеты).
+
 ## Постоянный RPG-ранг корабля, кнопка «ОБЪЕДИНИТЬ x2», сводка синергий и пауза перед порталом
 - Версия: v0.6.289-rpg-rank-merge-button-synergy-hud-sector-pause
 - Что сделано:

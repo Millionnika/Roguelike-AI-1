@@ -122,6 +122,41 @@ public partial class SpaceCombatSceneController
         {
             HullPassiveService.ApplyHullPassive(player, ship);
             ItemRpgProgressionService.ApplyToPlayer(player, ship);
+            SeedStarterMultiSlotGear(CurrentEquipmentState);
+        }
+    }
+
+    private static void SeedStarterMultiSlotGear(ShipEquipmentState state)
+    {
+        if (state == null) return;
+        string[] starterModules = { "Modules/Module_TwinCapacitor_2x1", "Modules/Module_BulkheadPlate_1x2", "Modules/Module_AegisCore_2x2" };
+        for (int i = 0; i < starterModules.Length; i++)
+        {
+            ModuleDataSO mod = Resources.Load<ModuleDataSO>(starterModules[i]);
+            if (mod == null || state.OwnedModules.Contains(mod)) continue;
+            int spot = WeaponGridLayout.FindFirstFreeModuleInventorySpot(
+                state.OwnedModules, state.OwnedWeapons, mod,
+                ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows);
+            if (spot >= 0)
+            {
+                while (state.OwnedModules.Count <= spot) state.OwnedModules.Add(null);
+                state.OwnedModules[spot] = mod;
+            }
+        }
+
+        string[] starterWeapons = { "Weapons/Weapon_TwinPlasma_2x1" };
+        for (int i = 0; i < starterWeapons.Length; i++)
+        {
+            WeaponDataSO wep = Resources.Load<WeaponDataSO>(starterWeapons[i]);
+            if (wep == null || state.OwnedWeapons.Contains(wep)) continue;
+            int spot = WeaponGridLayout.FindFirstFreeInventorySpot(
+                state.OwnedModules, state.OwnedWeapons, wep,
+                ShipEquipmentState.InventoryColumns, ShipEquipmentState.InventoryRows);
+            if (spot >= 0)
+            {
+                while (state.OwnedWeapons.Count <= spot) state.OwnedWeapons.Add(null);
+                state.OwnedWeapons[spot] = wep;
+            }
         }
     }
 
