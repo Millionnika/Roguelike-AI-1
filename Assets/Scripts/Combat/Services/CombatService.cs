@@ -1167,7 +1167,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
 
         effectObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weaponData.impactVfxScale);
 
-        // Brief emissive flash so impacts cast a short light pop on nearby hulls.
+        // Brief additive emissive flash on impacts (no Point Light 2D blowout).
         Color impactTint = new Color(1f, 0.82f, 0.5f, 0.7f);
         CombatGlowUtility.AddGlow(
             effectObject.transform,
@@ -1176,8 +1176,8 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
             impactTint,
             diameter: 1.4f * Mathf.Max(0.4f, weaponData.impactVfxScale),
             sortingOrder: 5000,
-            lightIntensity: 2.2f,
-            lightRange: 3.2f);
+            lightIntensity: 0f,
+            lightRange: 0f);
 
         ParticleSystem[] particleSystems = effectObject.GetComponentsInChildren<ParticleSystem>(true);
         for (int i = 0; i < particleSystems.Length; i++)

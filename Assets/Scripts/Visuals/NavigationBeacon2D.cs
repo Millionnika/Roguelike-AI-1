@@ -85,8 +85,13 @@ public sealed class NavigationBeacon2D : MonoBehaviour
     {
         if (sharedBeaconMaterial == null)
         {
-            Shader shader = Shader.Find("Sprites/Default");
+            Shader shader = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
             sharedBeaconMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            if (sharedBeaconMaterial.HasProperty("_Intensity"))
+            {
+                sharedBeaconMaterial.SetFloat("_Intensity", 1.35f);
+            }
         }
         return sharedBeaconMaterial;
     }

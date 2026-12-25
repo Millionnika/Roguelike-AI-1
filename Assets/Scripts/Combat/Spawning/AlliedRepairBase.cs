@@ -80,16 +80,16 @@ public sealed class AlliedRepairBase : MonoBehaviour
     private void EnsureStationCoreGlow()
     {
         if (transform.Find("StationCoreGlow") != null) return;
-        // Emissive core + point light: the station emits light into the scene.
+        // Additive emissive core glow (zero Light2D blowout).
         CombatGlowUtility.AddGlow(
             transform,
             "StationCoreGlow",
             Vector3.zero,
-            new Color(0.30f, 0.94f, 0.66f, 0.6f),
+            new Color(0.30f, 0.94f, 0.66f, 0.55f),
             diameter: 6.5f,
             sortingOrder: -1,
-            lightIntensity: 1.8f,
-            lightRange: 8f);
+            lightIntensity: 0f,
+            lightRange: 0f);
     }
 
     private void EnsureStationBeacons()

@@ -50,7 +50,7 @@ public static class CombatGlowUtility
             cachedAdditiveMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             if (cachedAdditiveMaterial.HasProperty("_Intensity"))
             {
-                cachedAdditiveMaterial.SetFloat("_Intensity", 1.0f);
+                cachedAdditiveMaterial.SetFloat("_Intensity", 1.15f);
             }
         }
         return cachedAdditiveMaterial;
@@ -134,10 +134,11 @@ public static class CombatGlowUtility
         sr.color = color;
         sr.sortingOrder = sortingOrder;
 
+        // Option B: pure additive glow sprites (bloom-friendly) with zero Light2D blowout on hulls.
         if (lightIntensity > 0.0001f)
         {
-            Light2D light = glowGo.AddComponent<Light2D>();
-            ConfigurePointLight(light, color, lightIntensity, lightRange);
+            // Intentionally disabled to prevent stacked additive Point Light 2D clipping on ships.
+            _ = lightRange;
         }
     }
 }

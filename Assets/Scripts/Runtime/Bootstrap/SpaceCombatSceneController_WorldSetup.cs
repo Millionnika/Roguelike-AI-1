@@ -60,14 +60,14 @@ public partial class SpaceCombatSceneController
         tone.mode.value = TonemappingMode.ACES;
 
         Bloom bloom = profile.Add<Bloom>(true);
-        bloom.threshold.value = 0.92f;
-        bloom.intensity.value = 0.28f;
+        bloom.threshold.value = 0.90f;
+        bloom.intensity.value = 0.30f;
         bloom.scatter.value = 0.56f;
 
         ColorAdjustments colorAdj = profile.Add<ColorAdjustments>(true);
-        colorAdj.postExposure.value = 0.14f;
+        colorAdj.postExposure.value = 0.10f;
         colorAdj.contrast.value = 6f;
-        colorAdj.saturation.value = 10f;
+        colorAdj.saturation.value = 8f;
         colorAdj.colorFilter.value = new Color(1.0f, 1.0f, 1.02f, 1f);
 
         Vignette vignette = profile.Add<Vignette>(true);
@@ -83,8 +83,8 @@ public partial class SpaceCombatSceneController
             lightGo.transform.SetParent(worldRoot, false);
             Light2D globalLight = lightGo.AddComponent<Light2D>();
             globalLight.lightType = Light2D.LightType.Global;
-            globalLight.color = new Color(0.95f, 0.98f, 1.0f, 1f);
-            globalLight.intensity = 1.18f;
+            globalLight.color = new Color(0.96f, 0.98f, 1.0f, 1f);
+            globalLight.intensity = 1.0f;
         }
     }
 
@@ -139,7 +139,7 @@ public partial class SpaceCombatSceneController
             gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
         }
 
-        // Emissive core + point light so the gate/portal actually emits light into the scene.
+        // Emissive additive core glow (zero Light2D blowout on ships entering the portal).
         Color gateGlowColor = new Color(0.42f, 0.86f, 1f, 0.85f);
         CombatGlowUtility.AddGlow(
             gateTransform,
@@ -148,8 +148,8 @@ public partial class SpaceCombatSceneController
             gateGlowColor,
             diameter: 6.2f,
             sortingOrder: 2,
-            lightIntensity: 2.4f,
-            lightRange: 9f);
+            lightIntensity: 0f,
+            lightRange: 0f);
 
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);

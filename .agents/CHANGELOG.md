@@ -1,3 +1,21 @@
+## Вариант B: чистый VolumetricSprite2D без пересвета Light2D и собственные лампы порта
+- Версия: v0.6.270-option-b-clean-volumetric-and-dock-lamps
+- Что сделано:
+  - **Устранён белый пересвет Aegis (портал, варп, полёт)**:
+    - `Assets/Prefabs/Ships/Light/Aegis_Prefab.prefab` (`Body`): возвращён с тестового `NativeLit_Test.mat` (`Sprite-Lit-Default`) на `AegisVolumetricNormalMat.mat` (`SpaceFrontier/VolumetricSprite2D`, `_UseBumpMap = 1`).
+    - Убрано стекание аддитивных `Point Light 2D` в `CombatGlowUtility.cs`, `ShipThrusterEffect.cs`, `SectorWarpController.cs`, `ShipDeathExplosionVfx.cs`, `CombatService.cs`, `AlliedRepairBase.cs`, `SpaceCombatSceneController_WorldSetup.cs` и префабе `Assets/Prefabs/Effects/GlowStripLight.prefab`. Аддитивные glow-спрайты и яркие вспышки взрывов сохранены.
+  - **Найдена и исправлена причина отсутствия света и ламп у порта (`ShipDock`)**:
+    - В `ShipDock.prefab` было `showDockTitle: 0`, из-за чего `ShipDock.EnsureDockVisual()` делал ранний `return` **до** вызова `SpaceVolumetricMaterialUtility.ApplyToHierarchy(..., VolumetricSpritePreset.Dock)` и `EnsureDockBeaconsAndHoloGlow(visualRoot)`.
+    - Ранний выход убран — теперь порт всегда получает объёмное освещение и собственные огни: мягкое ядро отсека (`DockHoloGlow`, `DockCoreLight`), 4 янтарных габаритных маяка на фермах (`DockBeacon_NW/NE/SW/SE`), бирюзовые огни на арках и грузовой площадке (`ArchN/S`, `PadNW/SW`), малые янтарные огни жилого модуля (`HabN/S`) и ореолы вдоль рамки отсека (`DockBayGlow_L/R/T/B`) на слоях `-16..-12` (выше платформы `-21`, ниже кораблей `5`).
+    - `NavigationBeacon2D.cs`: материал маяков переведён с `Sprites/Default` на `SpaceFrontier/AdditiveGlow2D` (`_Intensity = 1.35`).
+  - **Выровнено освещение кораблей, станции и порта**:
+    - `SpaceVolumetricMaterialUtility.cs` (`Ship`, `Station`, `Dock`) и 4 материала (`AegisVolumetricNormalMat.mat`, `ValkyrieVolumetricNormalMat.mat`, `ShipsVolumetricNormalMat.mat`, `ShipVolumetricNormalMat.mat`) приведены к единому чистому светлому балансу (`_BrightnessBoost 1.22..1.26`, симметричный `Key/Top/Fill`).
+    - `SpaceCombatSceneController_WorldSetup.cs`: `EveGlobalLight2D = 1.0`, Bloom `threshold = 0.90 / intensity = 0.30 / scatter = 0.56`, `postExposure = 0.10`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: 0`, `warnings: 0`, `status: "up_to_date"`.
+  - `VerifyOptionB.Run`: `AegisBodyMat=AegisVolumetricNormalMat | Shader=SpaceFrontier/VolumetricSprite2D | UseBump=1 | StripHasLight2D=False | DockOk=True`.
+  - Визуальную проверку в Play Mode нужно подтвердить в редакторе (Aegis в портале/варпе и огни порта `ShipDock`).
+
 ## Баланс интенсивности света (без пересвета) и общий префаб `GlowStripLight`
 - Версия: v0.6.269-balanced-light-and-glow-strip-prefab
 - Что сделано:

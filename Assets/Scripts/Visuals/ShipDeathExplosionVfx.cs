@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 public sealed class ShipDeathExplosionVfx : MonoBehaviour
 {
@@ -21,8 +20,6 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
     private readonly float[] smokeScales = new float[SmokePuffCount];
 
     private SpriteRenderer flashRenderer;
-    private Light2D flashLight;
-    private float flashLightBaseIntensity;
     private float elapsed;
     private float radius;
     private float lifetime;
@@ -71,18 +68,6 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         flashRenderer.sprite = sprite;
         flashRenderer.color = new Color(1f, 0.74f, 0.28f, 0.82f);
         flashRenderer.sortingOrder = 5200;
-
-        // Emissive flash light: the explosion briefly lights up nearby hulls.
-        GameObject lightGo = new GameObject("ExplosionFlashLight");
-        lightGo.transform.SetParent(transform, false);
-        flashLight = lightGo.AddComponent<Light2D>();
-        CombatGlowUtility.ConfigurePointLight(
-            flashLight,
-            new Color(1f, 0.72f, 0.34f, 1f),
-            epicExplosion ? 8f : 4.5f,
-            radius * (epicExplosion ? 10f : 6.5f),
-            3.2f);
-        flashLightBaseIntensity = flashLight.intensity;
         flashObject.transform.localScale = Vector3.one * radius * 1.8f;
 
         CreateShipPartFragments(sourceTransform);
@@ -261,13 +246,6 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
                 color.a = Mathf.Lerp(0.82f, 0f, t);
             }
             flashRenderer.color = color;
-        }
-
-        if (flashLight != null)
-        {
-            // Flash light decays with the flash alpha so it fades out with the fireball.
-            float lightAlpha = flashRenderer != null ? flashRenderer.color.a : 0f;
-            flashLight.intensity = flashLightBaseIntensity * lightAlpha;
         }
 
         for (int i = 0; i < fragments.Length; i++)

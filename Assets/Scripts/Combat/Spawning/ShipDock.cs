@@ -173,95 +173,112 @@ public sealed class ShipDock : MonoBehaviour
         {
             SetChildActive(visualRoot, "DockTitle", false);
             SetChildActive(visualRoot, "DockHint", false);
-            return;
-        }
-
-        Transform titleT = FindChild(visualRoot, "DockTitle");
-        if (titleT == null)
-        {
-            GameObject labelGo = new GameObject("DockTitle", typeof(TextMeshPro));
-            labelGo.transform.SetParent(visualRoot, false);
-            labelGo.transform.localPosition = new Vector3(0f, -interactionRadius - 0.55f, 0f);
-            dockTitleText = labelGo.GetComponent<TextMeshPro>();
-            dockTitleText.text = GameSettingsService.IsRussian ? "ДОК" : "DOCK";
-            dockTitleText.fontSize = 3.2f;
-            dockTitleText.fontStyle = FontStyles.Bold;
-            dockTitleText.alignment = TextAlignmentOptions.Center;
-            dockTitleText.color = new Color(0.58f, 0.88f, 1f, 0.88f);
-            MeshRenderer titleRenderer = labelGo.GetComponent<MeshRenderer>();
-            if (titleRenderer != null) titleRenderer.sortingOrder = 5;
         }
         else
         {
-            dockTitleText = titleT.GetComponent<TextMeshPro>();
+            Transform titleT = FindChild(visualRoot, "DockTitle");
+            if (titleT == null)
+            {
+                GameObject labelGo = new GameObject("DockTitle", typeof(TextMeshPro));
+                labelGo.transform.SetParent(visualRoot, false);
+                labelGo.transform.localPosition = new Vector3(0f, -interactionRadius - 0.55f, 0f);
+                dockTitleText = labelGo.GetComponent<TextMeshPro>();
+                dockTitleText.text = GameSettingsService.IsRussian ? "ДОК" : "DOCK";
+                dockTitleText.fontSize = 3.2f;
+                dockTitleText.fontStyle = FontStyles.Bold;
+                dockTitleText.alignment = TextAlignmentOptions.Center;
+                dockTitleText.color = new Color(0.58f, 0.88f, 1f, 0.88f);
+                MeshRenderer titleRenderer = labelGo.GetComponent<MeshRenderer>();
+                if (titleRenderer != null) titleRenderer.sortingOrder = 5;
+            }
+            else
+            {
+                dockTitleText = titleT.GetComponent<TextMeshPro>();
+            }
+
+            Transform hintT = FindChild(visualRoot, "DockHint");
+            if (hintT == null)
+            {
+                GameObject hintGo = new GameObject("DockHint", typeof(TextMeshPro));
+                hintGo.transform.SetParent(visualRoot, false);
+                hintGo.transform.localPosition = new Vector3(0f, -interactionRadius - 1.05f, 0f);
+                dockHintText = hintGo.GetComponent<TextMeshPro>();
+                dockHintText.text = GameSettingsService.IsRussian ? "[E] КОРАБЛИ И СНАРЯЖЕНИЕ" : "[E] SHIPS & LOADOUT";
+                dockHintText.fontSize = 2.4f;
+                dockHintText.alignment = TextAlignmentOptions.Center;
+                dockHintText.color = ActiveRingColor;
+                MeshRenderer hintRenderer = hintGo.GetComponent<MeshRenderer>();
+                if (hintRenderer != null) hintRenderer.sortingOrder = 5;
+                hintGo.SetActive(false);
+            }
+            else
+            {
+                dockHintText = hintT.GetComponent<TextMeshPro>();
+            }
         }
 
-        Transform hintT = FindChild(visualRoot, "DockHint");
-        if (hintT == null)
-        {
-            GameObject hintGo = new GameObject("DockHint", typeof(TextMeshPro));
-            hintGo.transform.SetParent(visualRoot, false);
-            hintGo.transform.localPosition = new Vector3(0f, -interactionRadius - 1.05f, 0f);
-            dockHintText = hintGo.GetComponent<TextMeshPro>();
-            dockHintText.text = GameSettingsService.IsRussian ? "[E] КОРАБЛИ И СНАРЯЖЕНИЕ" : "[E] SHIPS & LOADOUT";
-            dockHintText.fontSize = 2.4f;
-            dockHintText.alignment = TextAlignmentOptions.Center;
-            dockHintText.color = ActiveRingColor;
-            MeshRenderer hintRenderer = hintGo.GetComponent<MeshRenderer>();
-            if (hintRenderer != null) hintRenderer.sortingOrder = 5;
-            hintGo.SetActive(false);
-        }
-        else
-        {
-            dockHintText = hintT.GetComponent<TextMeshPro>();
-        }
-
+        // Всегда применяем объёмный материал дока и создаём собственные огни/лампы порта (независимо от showDockTitle).
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(visualRoot.gameObject, VolumetricSpritePreset.Dock);
         EnsureDockBeaconsAndHoloGlow(visualRoot);
     }
 
     private void EnsureDockBeaconsAndHoloGlow(Transform visualRoot)
     {
+        // Мягкое свечение внутри стыковочного отсека (выше корпуса дока -21, ниже кораблей 5).
         if (FindChild(visualRoot, "DockHoloGlow") == null)
         {
-            GameObject glowGo = new GameObject("DockHoloGlow", typeof(SpriteRenderer));
-            glowGo.transform.SetParent(visualRoot, false);
-            glowGo.transform.localPosition = Vector3.zero;
-            SpriteRenderer sr = glowGo.GetComponent<SpriteRenderer>();
-            sr.sprite = GetOrCreatePadSprite();
-            sr.material = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
-            sr.color = new Color(0.14f, 0.90f, 1f, 0.42f);
-            sr.sortingOrder = -2;
-            float glowDiameter = interactionRadius * 1.45f;
-            glowGo.transform.localScale = new Vector3(glowDiameter, glowDiameter, 1f);
-            // Pulsing holographic center
-            NavigationBeacon2D.Create(glowGo.transform, "HoloCorePulse", Vector3.zero, new Color(0.24f, 0.96f, 1f, 1f), 1.4f, 0f, 0.55f, 1.35f, -1);
+            CombatGlowUtility.AddGlow(
+                visualRoot,
+                "DockHoloGlow",
+                new Vector3(-0.35f, 0f, 0f),
+                new Color(0.16f, 0.90f, 1f, 0.34f),
+                diameter: interactionRadius * 1.95f,
+                sortingOrder: -16,
+                lightIntensity: 0f,
+                lightRange: 0f);
         }
 
         if (FindChild(visualRoot, "DockCoreLight") == null)
         {
-            // Emissive core + point light right above the dock bay floor (below ships at order 5).
-            CombatGlowUtility.AddGlow(
+            // Пульсирующее голографическое ядро внутри шлюза.
+            NavigationBeacon2D.Create(
                 visualRoot,
                 "DockCoreLight",
-                Vector3.zero,
-                new Color(0.18f, 0.92f, 1f, 0.85f),
-                diameter: interactionRadius * 1.85f,
-                sortingOrder: -1,
-                lightIntensity: 1.25f,
-                lightRange: interactionRadius * 2.2f);
+                new Vector3(-0.35f, 0f, 0f),
+                new Color(0.24f, 0.96f, 1f, 1f),
+                speed: 1.4f,
+                phase: 0f,
+                core: 0.75f,
+                halo: 2.8f,
+                order: -15);
         }
 
         if (FindChild(visualRoot, "DockBeacon_NW") == null)
         {
-            float bx = interactionRadius * 0.68f;
-            float by = interactionRadius * 0.82f;
-            Color cyan = new Color(0.18f, 0.92f, 1f, 1f);
+            Color cyan = new Color(0.18f, 0.94f, 1f, 1f);
             Color amber = new Color(1f, 0.68f, 0.16f, 1f);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NW", new Vector3(-bx, by, 0f), cyan, 2.6f, 0f, 0.24f, 1.15f, 10);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NE", new Vector3(bx, by, 0f), amber, 2.6f, 0.8f, 0.24f, 1.15f, 10);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SW", new Vector3(-bx, -by, 0f), amber, 2.6f, 1.6f, 0.24f, 1.15f, 10);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SE", new Vector3(bx, -by, 0f), cyan, 2.6f, 2.4f, 0.24f, 1.15f, 10);
+
+            // Янтарные габаритные огни по углам вертикальных ферм дока.
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NW", new Vector3(-2.55f, 5.25f, 0f), amber, 2.4f, 0.0f, 0.32f, 1.35f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NE", new Vector3(1.55f, 5.25f, 0f), amber, 2.4f, 0.8f, 0.32f, 1.35f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SW", new Vector3(-2.55f, -5.25f, 0f), amber, 2.4f, 1.6f, 0.32f, 1.35f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SE", new Vector3(1.55f, -5.25f, 0f), amber, 2.4f, 2.4f, 0.32f, 1.35f, -12);
+
+            // Бирюзовые огни на верхней/нижней арках отсека и грузовой площадке.
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_ArchN", new Vector3(-0.50f, 5.25f, 0f), cyan, 1.9f, 0.4f, 0.28f, 1.25f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_ArchS", new Vector3(-0.50f, -5.25f, 0f), cyan, 1.9f, 2.0f, 0.28f, 1.25f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_PadNW", new Vector3(-6.25f, 3.85f, 0f), cyan, 2.1f, 0.5f, 0.26f, 1.15f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_PadSW", new Vector3(-6.25f, -3.85f, 0f), cyan, 2.1f, 2.1f, 0.26f, 1.15f, -12);
+
+            // Малые янтарные маячки жилого модуля справа.
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_HabN", new Vector3(4.25f, 3.05f, 0f), amber, 1.7f, 1.1f, 0.22f, 0.95f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_HabS", new Vector3(4.25f, -3.05f, 0f), amber, 1.7f, 2.7f, 0.22f, 0.95f, -12);
+
+            // Дополнительные мягкие ореолы вдоль внутренней голубой рамки порта.
+            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_L", new Vector3(-1.85f, 0f, 0f), new Color(0.18f, 0.92f, 1f, 0.36f), 4.6f, -14);
+            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_R", new Vector3(0.85f, 0f, 0f), new Color(0.18f, 0.92f, 1f, 0.36f), 4.6f, -14);
+            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_T", new Vector3(-0.50f, 3.9f, 0f), new Color(0.18f, 0.92f, 1f, 0.30f), 4.2f, -14);
+            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_B", new Vector3(-0.50f, -3.9f, 0f), new Color(0.18f, 0.92f, 1f, 0.30f), 4.2f, -14);
         }
     }
 
