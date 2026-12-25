@@ -1,1 +1,1 @@
-v0.6.264-dock-glow-order-and-weapon-shadow-fix
+v0.6.265-weapon-shadow-depth-and-light2d-plan

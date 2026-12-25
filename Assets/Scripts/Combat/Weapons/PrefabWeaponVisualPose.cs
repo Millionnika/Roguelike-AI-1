@@ -57,9 +57,9 @@ public sealed class PrefabWeaponVisualPose : MonoBehaviour
 [DisallowMultipleComponent]
 public sealed class WeaponDropShadow2D : MonoBehaviour
 {
-    [SerializeField] private Vector2 worldOffset = new Vector2(0.06f, -0.08f);
-    [SerializeField, Range(0f, 1f)] private float shadowAlpha = 0.46f;
-    [SerializeField, Min(0.8f)] private float scaleMultiplier = 1.04f;
+    [SerializeField] private Vector2 worldOffset = new Vector2(0.08f, -0.10f);
+    [SerializeField, Range(0f, 1f)] private float shadowAlpha = 0.55f;
+    [SerializeField, Min(0.8f)] private float scaleMultiplier = 1.05f;
 
     private static Material sharedShadowMaterial;
     private SpriteRenderer sourceRenderer;
@@ -122,10 +122,13 @@ public sealed class WeaponDropShadow2D : MonoBehaviour
         shadowRenderer.flipX = sourceRenderer.flipX;
         shadowRenderer.flipY = sourceRenderer.flipY;
         shadowRenderer.sortingLayerID = sourceRenderer.sortingLayerID;
-        shadowRenderer.sortingOrder = Mathf.Max(0, sourceRenderer.sortingOrder - 1);
+        shadowRenderer.sortingOrder = sourceRenderer.sortingOrder - 1;
         shadowRenderer.color = new Color(0f, 0f, 0f, shadowAlpha * sourceRenderer.color.a);
         shadowRenderer.enabled = sourceRenderer.enabled && sourceRenderer.sprite != null;
         shadowTransform.localScale = Vector3.one * scaleMultiplier;
-        shadowTransform.position = transform.position + new Vector3(worldOffset.x, worldOffset.y, 0f);
+        shadowTransform.position = new Vector3(
+            transform.position.x + worldOffset.x,
+            transform.position.y + worldOffset.y,
+            transform.position.z + 0.01f);
     }
 }
