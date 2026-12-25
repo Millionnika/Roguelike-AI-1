@@ -224,15 +224,18 @@ public sealed class ShipDock : MonoBehaviour
 
     private void EnsureDockBeaconsAndHoloGlow(Transform visualRoot)
     {
-        // Мягкое свечение внутри стыковочного отсека (выше корпуса дока -21, ниже кораблей 5).
+        Color cyan = new Color(0.10f, 0.92f, 1f, 1f);
+        Color amber = new Color(1f, 0.62f, 0.08f, 1f);
+
+        // Мягкое бирюзовое свечение внутри стыковочного отсека (точные координаты спрайта: центр x=-0.35, y=0).
         if (FindChild(visualRoot, "DockHoloGlow") == null)
         {
             CombatGlowUtility.AddGlow(
                 visualRoot,
                 "DockHoloGlow",
                 new Vector3(-0.35f, 0f, 0f),
-                new Color(0.16f, 0.90f, 1f, 0.34f),
-                diameter: interactionRadius * 1.95f,
+                new Color(0.08f, 0.85f, 1f, 0.24f),
+                diameter: 5.4f,
                 sortingOrder: -16,
                 lightIntensity: 0f,
                 lightRange: 0f);
@@ -240,45 +243,48 @@ public sealed class ShipDock : MonoBehaviour
 
         if (FindChild(visualRoot, "DockCoreLight") == null)
         {
-            // Пульсирующее голографическое ядро внутри шлюза.
+            // Пульсирующее бирюзовое ядро шлюза + реальный цветной свет для нормалей корабля (без пересвета).
             NavigationBeacon2D.Create(
                 visualRoot,
                 "DockCoreLight",
                 new Vector3(-0.35f, 0f, 0f),
-                new Color(0.24f, 0.96f, 1f, 1f),
+                cyan,
                 speed: 1.4f,
                 phase: 0f,
-                core: 0.75f,
-                halo: 2.8f,
+                core: 0.36f,
+                halo: 1.65f,
                 order: -15);
+            SpacePointLight2D.CreateChild(visualRoot, "DockCorePointLight", new Vector3(-0.35f, 0f, 0f), cyan, 1.15f, 11.5f);
         }
 
         if (FindChild(visualRoot, "DockBeacon_NW") == null)
         {
-            Color cyan = new Color(0.18f, 0.94f, 1f, 1f);
-            Color amber = new Color(1f, 0.68f, 0.16f, 1f);
+            // Точные координаты нарисованных янтарных огней по углам вертикальных ферм дока.
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NW", new Vector3(-2.82f, 3.41f, 0f), amber, 2.2f, 0.0f, 0.20f, 0.90f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NE", new Vector3(2.16f, 3.41f, 0f), amber, 2.2f, 0.8f, 0.20f, 0.90f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SW", new Vector3(-2.82f, -3.44f, 0f), amber, 2.2f, 1.6f, 0.20f, 0.90f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SE", new Vector3(2.17f, -3.47f, 0f), amber, 2.2f, 2.4f, 0.20f, 0.90f, -12);
 
-            // Янтарные габаритные огни по углам вертикальных ферм дока.
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NW", new Vector3(-2.55f, 5.25f, 0f), amber, 2.4f, 0.0f, 0.32f, 1.35f, -12);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_NE", new Vector3(1.55f, 5.25f, 0f), amber, 2.4f, 0.8f, 0.32f, 1.35f, -12);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SW", new Vector3(-2.55f, -5.25f, 0f), amber, 2.4f, 1.6f, 0.32f, 1.35f, -12);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_SE", new Vector3(1.55f, -5.25f, 0f), amber, 2.4f, 2.4f, 0.32f, 1.35f, -12);
+            // Реальный тёплый янтарный свет от угловых ферм на корпус кораблей.
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NW", new Vector3(-2.82f, 3.41f, 0f), amber, 0.78f, 7.5f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NE", new Vector3(2.16f, 3.41f, 0f), amber, 0.78f, 7.5f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SW", new Vector3(-2.82f, -3.44f, 0f), amber, 0.78f, 7.5f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SE", new Vector3(2.17f, -3.47f, 0f), amber, 0.78f, 7.5f);
 
-            // Бирюзовые огни на верхней/нижней арках отсека и грузовой площадке.
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_ArchN", new Vector3(-0.50f, 5.25f, 0f), cyan, 1.9f, 0.4f, 0.28f, 1.25f, -12);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_ArchS", new Vector3(-0.50f, -5.25f, 0f), cyan, 1.9f, 2.0f, 0.28f, 1.25f, -12);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_PadNW", new Vector3(-6.25f, 3.85f, 0f), cyan, 2.1f, 0.5f, 0.26f, 1.15f, -12);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_PadSW", new Vector3(-6.25f, -3.85f, 0f), cyan, 2.1f, 2.1f, 0.26f, 1.15f, -12);
+            // Янтарный боковой маяк жилого модуля справа.
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_HabE", new Vector3(5.16f, 0.03f, 0f), amber, 1.8f, 1.1f, 0.20f, 0.95f, -12);
 
-            // Малые янтарные маячки жилого модуля справа.
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_HabN", new Vector3(4.25f, 3.05f, 0f), amber, 1.7f, 1.1f, 0.22f, 0.95f, -12);
-            NavigationBeacon2D.Create(visualRoot, "DockBeacon_HabS", new Vector3(4.25f, -3.05f, 0f), amber, 1.7f, 2.7f, 0.22f, 0.95f, -12);
+            // Бирюзовые огни прямо вдоль внутренней синей рамки отсека.
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_BayL", new Vector3(-1.65f, 0.00f, 0f), cyan, 1.7f, 0.3f, 0.18f, 0.85f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_BayR", new Vector3(0.95f, 0.00f, 0f), cyan, 1.7f, 1.9f, 0.18f, 0.85f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_BayT", new Vector3(-0.35f, 2.35f, 0f), cyan, 1.9f, 0.9f, 0.18f, 0.85f, -12);
+            NavigationBeacon2D.Create(visualRoot, "DockBeacon_BayB", new Vector3(-0.35f, -2.35f, 0f), cyan, 1.9f, 2.5f, 0.18f, 0.85f, -12);
 
-            // Дополнительные мягкие ореолы вдоль внутренней голубой рамки порта.
-            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_L", new Vector3(-1.85f, 0f, 0f), new Color(0.18f, 0.92f, 1f, 0.36f), 4.6f, -14);
-            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_R", new Vector3(0.85f, 0f, 0f), new Color(0.18f, 0.92f, 1f, 0.36f), 4.6f, -14);
-            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_T", new Vector3(-0.50f, 3.9f, 0f), new Color(0.18f, 0.92f, 1f, 0.30f), 4.2f, -14);
-            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_B", new Vector3(-0.50f, -3.9f, 0f), new Color(0.18f, 0.92f, 1f, 0.30f), 4.2f, -14);
+            // Мягкие цветные ореолы вдоль внутренней голубой рамки (без пересвета в белый).
+            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_L", new Vector3(-1.60f, 0f, 0f), new Color(0.08f, 0.88f, 1f, 0.22f), 2.8f, -14);
+            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_R", new Vector3(0.90f, 0f, 0f), new Color(0.08f, 0.88f, 1f, 0.22f), 2.8f, -14);
+            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_T", new Vector3(-0.35f, 2.15f, 0f), new Color(0.08f, 0.88f, 1f, 0.20f), 2.6f, -14);
+            CombatGlowUtility.AddGlow(visualRoot, "DockBayGlow_B", new Vector3(-0.35f, -2.15f, 0f), new Color(0.08f, 0.88f, 1f, 0.20f), 2.6f, -14);
         }
     }
 

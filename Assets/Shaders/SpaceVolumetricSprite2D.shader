@@ -48,6 +48,7 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         float2 uv          : TEXCOORD0;
         float2 worldRight  : TEXCOORD1;
         float2 worldUp     : TEXCOORD2;
+        float3 worldPos    : TEXCOORD3;
     };
 
     TEXTURE2D(_MainTex);
@@ -55,6 +56,11 @@ Shader "SpaceFrontier/VolumetricSprite2D"
     float4 _MainTex_TexelSize;
     TEXTURE2D(_BumpMap);
     SAMPLER(sampler_BumpMap);
+
+    // Dynamic colored point lights uploaded by SpacePointLight2D (outside UnityPerMaterial)
+    float  _SpaceLightCount;
+    float4 _SpaceLightPos[8];
+    float4 _SpaceLightColor[8];
 
     CBUFFER_START(UnityPerMaterial)
         half4  _Color;
@@ -85,6 +91,7 @@ Shader "SpaceFrontier/VolumetricSprite2D"
     {
         Varyings output;
         output.positionHCS = TransformObjectToHClip(input.positionOS);
+        output.worldPos = TransformObjectToWorld(input.positionOS);
         output.uv = input.uv;
         output.color = half4(input.color) * _Color;
 
@@ -199,8 +206,38 @@ Shader "SpaceFrontier/VolumetricSprite2D"
             litFactor *= (1.24h + (maxLit - 1.24h) * 0.22h) / maxLit;
         }
 
+        half3 dynDiffuse = half3(0.0h, 0.0h, 0.0h);
+        half3 dynSpec = half3(0.0h, 0.0h, 0.0h);
+        int lightCount = (int)_SpaceLightCount;
+        [unroll]
+        for (int li = 0; li < 8; li++)
+        {
+            if (li >= lightCount) break;
+            float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
+            float dist = length(dxy);
+            float radius = max(0.1, _SpaceLightPos[li].w);
+            float att = saturate(1.0 - dist / radius);
+            att = att * att * (3.0 - 2.0 * att);
+            if (att > 0.001)
+            {
+                float3 toLight = float3(dxy, max(1.0, radius * 0.24));
+                half3 lDir = normalize(half3(toLight));
+                half lNdotL = saturate(dot(worldNormal, lDir) * 0.78h + 0.22h);
+                half3 lHalf = normalize(lDir + viewDir);
+                half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(8.0h, _SpecularPower * 0.75h));
+                half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
+                dynDiffuse += lCol * lNdotL;
+                dynSpec += lCol * (lSpec * 0.90h);
+            }
+        }
+        // Soft Reinhard compression so overlapping colored lamps NEVER clip ships to pure white
+        dynDiffuse = dynDiffuse / (1.0h + dynDiffuse * 1.15h);
+        dynSpec = dynSpec / (1.0h + dynSpec * 1.10h);
+
         half3 finalRgb = col.rgb * litFactor * _BrightnessBoost
             + col.rgb * selfEmissive
+            + col.rgb * dynDiffuse * 0.95h
+            + dynSpec * (0.48h + baseLuma * 0.52h)
             + _KeyColor.rgb * (specKey * (0.30h + baseLuma * 0.55h))
             + _TopLightColor.rgb * (specMirror * (0.26h + baseLuma * 0.48h))
             + _RimColor.rgb * rim;
@@ -211,7 +248,7 @@ Shader "SpaceFrontier/VolumetricSprite2D"
             finalRgb = lerp(finalRgb, _DistanceHazeColor.rgb, hazeMask);
         }
 
-        finalRgb = min(finalRgb, half3(1.14h, 1.14h, 1.14h));
+        finalRgb = min(finalRgb, half3(1.22h, 1.22h, 1.22h));
 
         half colorBoost = max(input.color.r, max(input.color.g, input.color.b));
         finalRgb = lerp(finalRgb, col.rgb * 1.12h, saturate(colorBoost - 1.0h));

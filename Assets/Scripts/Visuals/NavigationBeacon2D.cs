@@ -72,12 +72,12 @@ public sealed class NavigationBeacon2D : MonoBehaviour
         float strobe = Mathf.Pow(wave, 3.2f);
         float intensity = Mathf.Lerp(minIntensity, 1f, strobe);
 
-        Color coreCol = Color.Lerp(beaconColor, Color.white, 0.45f * strobe);
-        coreCol.a = intensity;
+        Color coreCol = Color.Lerp(beaconColor, Color.white, 0.18f * strobe);
+        coreCol.a = intensity * 0.92f;
         coreRenderer.color = coreCol;
 
         Color haloCol = beaconColor;
-        haloCol.a = intensity * 0.48f;
+        haloCol.a = intensity * 0.42f;
         haloRenderer.color = haloCol;
     }
 
@@ -90,7 +90,7 @@ public sealed class NavigationBeacon2D : MonoBehaviour
             sharedBeaconMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             if (sharedBeaconMaterial.HasProperty("_Intensity"))
             {
-                sharedBeaconMaterial.SetFloat("_Intensity", 1.35f);
+                sharedBeaconMaterial.SetFloat("_Intensity", 1.05f);
             }
         }
         return sharedBeaconMaterial;

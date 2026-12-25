@@ -50,7 +50,7 @@ public static class CombatGlowUtility
             cachedAdditiveMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             if (cachedAdditiveMaterial.HasProperty("_Intensity"))
             {
-                cachedAdditiveMaterial.SetFloat("_Intensity", 1.15f);
+                cachedAdditiveMaterial.SetFloat("_Intensity", 0.95f);
             }
         }
         return cachedAdditiveMaterial;

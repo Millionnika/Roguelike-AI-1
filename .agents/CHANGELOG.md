@@ -1,3 +1,22 @@
+## Цветные огни порта (фикс белого шейдера), точные координаты и динамический свет в `VolumetricSprite2D`
+- Версия: v0.6.271-colored-additive-glow-and-shader-point-lights
+- Что сделано:
+  - **Исправлен белый/серый цвет всех огней (`Assets/Shaders/AdditiveGlow2D.shader`)**:
+    - Без тегов `"LightMode" = "Universal2D"` / `"UniversalForward"` и `"DisableBatching" = "True"` URP 2D игнорировал `SpriteRenderer.color`, из-за чего и бирюзовые, и янтарные маячки рендерились серым `RGBA(0.737, 0.737, 0.737)`.
+    - Добавлены проходы `Universal2D` и `UniversalForward`, `DisableBatching = "True"` и `float3 positionOS`. В `NavigationBeacon2D.cs` уменьшена примесь белого (`0.45 → 0.18`) и `_Intensity` (`1.35 → 1.05`). В `CombatGlowUtility.cs` `_Intensity = 0.95`.
+  - **Точные координаты огней на порту (`ShipDock.cs`)**:
+    - Проверены реальные границы непрозрачных пикселей спрайта `Space dock_1_0` (`localX = [-6.18..5.58], localY = [-4.35..4.07]`) и кластеры нарисованных оранжевых и синих ламп.
+    - Все маяки перемещены прямо на реальные лампы порта: янтарные углы ферм `(-2.82, 3.41)`, `(2.16, 3.41)`, `(-2.82, -3.44)`, `(2.17, -3.47)`, боковой маяк жилого модуля `(5.16, 0.03)` и бирюзовые огни внутренней рамки отсека `(-1.65, 0)`, `(0.95, 0)`, `(-0.35, ±2.35)`. Убраны лишние вылетающие за корпус огни и уменьшен центральный ореол.
+  - **Реальный цветной свет на кораблях БЕЗ пересвета (`SpacePointLight2D.cs` + `SpaceVolumetricSprite2D.shader`)**:
+    - В `SpaceVolumetricSprite2D.shader` добавлен массив до 8 динамических цветных точечных источников (`_SpaceLightCount`, `_SpaceLightPos[8]`, `_SpaceLightColor[8]`), освещающих **реальную карту нормалей** (`diffuse` + `specular`) с мягкой Reinhard-компрессией и потолком `1.22` — пересвет в белый невозможен.
+    - Создан лёгкий менеджер `Assets/Scripts/Visuals/SpacePointLight2D.cs` (авто-обновление в `LateUpdate`, без GC-аллокаций).
+    - Источники подключены на: ядро и 4 янтарных угла `ShipDock`, зелёное ядро `AlliedRepairBase`, сине-голубое ядро портала `SpaceCombatSceneController_WorldSetup`, затухающую оранжевую вспышку взрывов `ShipDeathExplosionVfx`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: []`, `failed: false`.
+  - `DiagnoseWhiteGlow2.Run`: `Cyan_srColor=RGBA(0.145, 0.737, 0.737, 1.000) | Amber_srColor=RGBA(0.737, 0.569, 0.133, 1.000) | msgs=0` (было `RGBA(0.737, 0.737, 0.737)`).
+  - `VerifyRealLightAndGlow.Run`: `volMsgs=0 addMsgs=0 | hullUnlit=RGBA(0.627, 0.651, 0.710, 1.000) | hullNearCyan=RGBA(0.694, 0.910, 0.953, 1.000) | hullNearAmber=RGBA(0.902, 0.871, 0.757, 1.000)`.
+  - Визуальную проверку в Play Mode нужно подтвердить в редакторе (Aegis рядом с бирюзовым отсеком и янтарными углами порта).
+
 ## Вариант B: чистый VolumetricSprite2D без пересвета Light2D и собственные лампы порта
 - Версия: v0.6.270-option-b-clean-volumetric-and-dock-lamps
 - Что сделано:

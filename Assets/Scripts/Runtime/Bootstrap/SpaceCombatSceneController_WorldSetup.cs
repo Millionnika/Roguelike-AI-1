@@ -139,8 +139,8 @@ public partial class SpaceCombatSceneController
             gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
         }
 
-        // Emissive additive core glow (zero Light2D blowout on ships entering the portal).
-        Color gateGlowColor = new Color(0.42f, 0.86f, 1f, 0.85f);
+        // Emissive additive core glow + zero-blowout shader point light for ships entering the portal.
+        Color gateGlowColor = new Color(0.22f, 0.84f, 1f, 0.55f);
         CombatGlowUtility.AddGlow(
             gateTransform,
             "PortalCoreGlow",
@@ -150,6 +150,7 @@ public partial class SpaceCombatSceneController
             sortingOrder: 2,
             lightIntensity: 0f,
             lightRange: 0f);
+        SpacePointLight2D.CreateChild(gateTransform, "PortalCorePointLight", Vector3.zero, new Color(0.28f, 0.86f, 1f, 1f), 1.2f, 13f);
 
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);

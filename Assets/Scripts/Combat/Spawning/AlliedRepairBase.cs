@@ -80,16 +80,17 @@ public sealed class AlliedRepairBase : MonoBehaviour
     private void EnsureStationCoreGlow()
     {
         if (transform.Find("StationCoreGlow") != null) return;
-        // Additive emissive core glow (zero Light2D blowout).
+        // Additive emissive core glow + zero-blowout shader point light for ship normal maps.
         CombatGlowUtility.AddGlow(
             transform,
             "StationCoreGlow",
             Vector3.zero,
-            new Color(0.30f, 0.94f, 0.66f, 0.55f),
-            diameter: 6.5f,
+            new Color(0.18f, 0.96f, 0.56f, 0.36f),
+            diameter: 5.5f,
             sortingOrder: -1,
             lightIntensity: 0f,
             lightRange: 0f);
+        SpacePointLight2D.CreateChild(transform, "StationCorePointLight", Vector3.zero, new Color(0.20f, 0.98f, 0.58f, 1f), 0.95f, 13f);
     }
 
     private void EnsureStationBeacons()

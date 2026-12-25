@@ -20,6 +20,8 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
     private readonly float[] smokeScales = new float[SmokePuffCount];
 
     private SpriteRenderer flashRenderer;
+    private SpacePointLight2D flashLight;
+    private float flashLightBaseIntensity;
     private float elapsed;
     private float radius;
     private float lifetime;
@@ -69,6 +71,15 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         flashRenderer.color = new Color(1f, 0.74f, 0.28f, 0.82f);
         flashRenderer.sortingOrder = 5200;
         flashObject.transform.localScale = Vector3.one * radius * 1.8f;
+
+        flashLightBaseIntensity = epicExplosion ? 1.45f : 0.95f;
+        flashLight = SpacePointLight2D.CreateChild(
+            transform,
+            "ExplosionPointLight",
+            Vector3.zero,
+            new Color(1f, 0.62f, 0.18f, 1f),
+            flashLightBaseIntensity,
+            radius * (epicExplosion ? 8f : 6f));
 
         CreateShipPartFragments(sourceTransform);
         SpawnPhysicalSmoke();
@@ -246,6 +257,12 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
                 color.a = Mathf.Lerp(0.82f, 0f, t);
             }
             flashRenderer.color = color;
+        }
+
+        if (flashLight != null)
+        {
+            float lightAlpha = flashRenderer != null ? flashRenderer.color.a : 0f;
+            flashLight.intensity = flashLightBaseIntensity * lightAlpha;
         }
 
         for (int i = 0; i < fragments.Length; i++)
