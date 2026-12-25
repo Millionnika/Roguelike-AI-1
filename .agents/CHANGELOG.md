@@ -1,3 +1,11 @@
+## Видимое свечение центра порта и тень под каждым новым орудием
+- Версия: v0.6.264-dock-glow-order-and-weapon-shadow-fix
+- Что сделано:
+  - `Assets/Scripts/Combat/Spawning/ShipDock.cs`: свечение `DockHoloGlow` и `DockCoreLight` поднято со слоя `-18/-17` (было спрятано под полом дока) на слой **`-2/-1`** (прямо над платформой и под кораблями на слое `5`), усилена яркость/альфа и радиус свечения центра.
+  - `Assets/Scripts/Player/PlayerShipController.cs`: добавлен вызов `WeaponDropShadow2D.EnsureOn(visual)` сразу после создания нового `WeaponVisualInstance` в `AttachWeaponVisual()` (раньше тень вешалась только на старый `firstExisting`, который тут же удалялся).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается 0 ошибок.
+
 ## Упрощённое окно настройки света и нормалей (`Tools → Space Frontier → Свет и нормали`)
 - Версия: v0.6.263-simple-light-and-normal-tool
 - Что сделано:

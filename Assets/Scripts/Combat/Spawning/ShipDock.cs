@@ -230,23 +230,23 @@ public sealed class ShipDock : MonoBehaviour
             SpriteRenderer sr = glowGo.GetComponent<SpriteRenderer>();
             sr.sprite = GetOrCreatePadSprite();
             sr.material = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
-            sr.color = new Color(0.14f, 0.88f, 1f, 0.34f);
-            sr.sortingOrder = -17;
+            sr.color = new Color(0.14f, 0.90f, 1f, 0.42f);
+            sr.sortingOrder = -2;
             float glowDiameter = interactionRadius * 1.45f;
             glowGo.transform.localScale = new Vector3(glowDiameter, glowDiameter, 1f);
             // Pulsing holographic center
-            NavigationBeacon2D.Create(glowGo.transform, "HoloCorePulse", Vector3.zero, new Color(0.22f, 0.96f, 1f, 1f), 1.4f, 0f, 0.45f, 1.05f, -16);
+            NavigationBeacon2D.Create(glowGo.transform, "HoloCorePulse", Vector3.zero, new Color(0.24f, 0.96f, 1f, 1f), 1.4f, 0f, 0.55f, 1.35f, -1);
 
-            // Emissive core + point light: the dock actually casts light onto nearby hulls.
+            // Emissive core + point light right above the dock bay floor (below ships at order 5).
             CombatGlowUtility.AddGlow(
                 visualRoot,
                 "DockCoreLight",
                 Vector3.zero,
-                new Color(0.20f, 0.90f, 1f, 0.7f),
-                diameter: interactionRadius * 1.7f,
-                sortingOrder: -18,
-                lightIntensity: 2.0f,
-                lightRange: interactionRadius * 2.2f);
+                new Color(0.18f, 0.92f, 1f, 0.85f),
+                diameter: interactionRadius * 1.85f,
+                sortingOrder: -1,
+                lightIntensity: 2.6f,
+                lightRange: interactionRadius * 2.4f);
         }
 
         if (FindChild(visualRoot, "DockBeacon_NW") == null)

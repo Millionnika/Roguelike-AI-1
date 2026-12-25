@@ -1166,6 +1166,7 @@ public sealed class PlayerShipController : MonoBehaviour
             }
         }
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(visual, VolumetricSpritePreset.Ship);
+        WeaponDropShadow2D.EnsureOn(visual);
     }
 
     private static Transform GetWeaponMountTransform(Transform muzzleTransform)

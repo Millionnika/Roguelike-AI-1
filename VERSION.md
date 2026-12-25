@@ -1,1 +1,1 @@
-v0.6.263-simple-light-and-normal-tool
+v0.6.264-dock-glow-order-and-weapon-shadow-fix
