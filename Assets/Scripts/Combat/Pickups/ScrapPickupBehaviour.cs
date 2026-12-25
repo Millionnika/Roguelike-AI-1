@@ -21,6 +21,7 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
     private float magnetDelayTimer;
     private float activeMagnetRadius;
     private bool collected;
+    private bool vacuumActive;
     private float spinSpeed;
     private SpriteRenderer glowRenderer;
     private static Sprite cachedGlowSprite;
@@ -112,6 +113,13 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
         return cachedGlowSprite;
     }
 
+    public void ForceVacuumToPlayer(Transform target)
+    {
+        if (target != null) playerTransform = target;
+        vacuumActive = true;
+        magnetDelayTimer = 0f;
+    }
+
     private void Update()
     {
         if (collected)
@@ -139,11 +147,12 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
 
         Vector3 toPlayer = playerTransform.position - transform.position;
         float sqrDistance = toPlayer.sqrMagnitude;
-        if (sqrDistance > activeMagnetRadius * activeMagnetRadius)
+        if (!vacuumActive && sqrDistance > activeMagnetRadius * activeMagnetRadius)
         {
             return;
         }
 
+        if (vacuumActive) magnetSpeed = Mathf.Min(38f, magnetSpeed + 42f * Time.deltaTime);
         float step = Mathf.Max(0.1f, magnetSpeed) * Time.deltaTime;
         transform.position = Vector3.MoveTowards(transform.position, playerTransform.position, step);
     }

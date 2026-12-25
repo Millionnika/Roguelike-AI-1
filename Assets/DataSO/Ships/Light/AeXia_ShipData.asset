@@ -55,9 +55,8 @@ MonoBehaviour:
   repairMultiplier: 1
   shipPrefab: {fileID: 2101523389554617440, guid: 8e1dcd6f50e42a44c92f8f5f5f3b5f1d, type: 3}
   startingWeapons:
-  - {fileID: 11400000, guid: a9fd8e4d4723a8c488f366d54f8fa722, type: 2}
-  - {fileID: 11400000, guid: a9fd8e4d4723a8c488f366d54f8fa722, type: 2}
-  - {fileID: 11400000, guid: a9fd8e4d4723a8c488f366d54f8fa722, type: 2}
+  - {fileID: 11400000, guid: 8a68d7c673facdb419e49b3ef5d4059e, type: 2}
+  - {fileID: 11400000, guid: 8a68d7c673facdb419e49b3ef5d4059e, type: 2}
   startingModules:
   - {fileID: 11400000, guid: 0f5baf3d946847bfa06d0675ce0a7419, type: 2}
   - {fileID: 11400000, guid: 86deb6aaa00c43d5a1bc955cef82b135, type: 2}

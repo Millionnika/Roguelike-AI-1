@@ -168,11 +168,38 @@ public partial class SpaceCombatSceneController
         return survivalDirector;
     }
 
+    private KillComboTracker killComboTracker;
+
+    private KillComboTracker EnsureKillComboTracker()
+    {
+        if (killComboTracker == null)
+        {
+            killComboTracker = GetComponent<KillComboTracker>();
+            if (killComboTracker == null)
+            {
+                killComboTracker = gameObject.AddComponent<KillComboTracker>();
+            }
+        }
+        return killComboTracker;
+    }
+
+    private void VacuumAllPickupsToPlayer()
+    {
+        if (player == null || player.Transform == null) return;
+        ScrapPickupBehaviour[] scraps = FindObjectsByType<ScrapPickupBehaviour>(FindObjectsSortMode.None);
+        for (int i = 0; i < scraps.Length; i++)
+        {
+            if (scraps[i] != null) scraps[i].ForceVacuumToPlayer(player.Transform);
+        }
+        XpOrbPickupBehaviour.MagnetizeAllActiveOrbs();
+    }
+
     private void UpdateSurvivalMode(float deltaTime)
     {
         Transform hudCanvas = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
             ? combatSceneReferences.HudCanvas.transform
             : null;
+        EnsureKillComboTracker().Tick(deltaTime, hudCanvas);
         EnsureSurvivalDirector().Tick(
             this,
             player,
@@ -680,6 +707,7 @@ private void BeginCurrentEncounterObjective()
         postCombatPortalOpen = true;
         homePortalTransitionTriggered = false;
         homePortalCountdownTimer = -1f;
+        VacuumAllPickupsToPlayer();
 
         if (gateTransform != null)
         {
@@ -1106,7 +1134,7 @@ private void BeginCurrentEncounterObjective()
                 : targetTransform.position - (Vector3)(dirToTarget * desiredStandoff);
             standoffPoint.z = activePlayer.Transform.position.z;
             activePlayer.MoveCommandActive = true;
-            activePlayer.MoveCommandTarget = standoffPoint;
+            activePlayer.MoveCommandTarget = DeflectAroundStations(activePlayer.Transform.position, standoffPoint, targetTransform);
             autoApproachCommandActive = true;
         }
         else if (autoPilotEnabled &&
@@ -1132,11 +1160,59 @@ private void BeginCurrentEncounterObjective()
                 maneuverPoint = BuildAutopilotManeuverPoint(activePlayer, dirToTarget, weaponRange);
             }
             activePlayer.MoveCommandActive = true;
-            activePlayer.MoveCommandTarget = maneuverPoint;
+            activePlayer.MoveCommandTarget = DeflectAroundStations(activePlayer.Transform.position, maneuverPoint, targetTransform);
             autoApproachCommandActive = true;
         }
 
         TickAutoPilotStuckGuard(activePlayer, deltaTime, combatTarget, inRange);
+    }
+
+    private Vector3 DeflectAroundStations(Vector3 fromPos, Vector3 desiredPoint, Transform currentTarget)
+    {
+        Vector2 a = fromPos;
+        Vector2 b = desiredPoint;
+        Vector2 ab = b - a;
+        float abLen = ab.magnitude;
+        if (abLen < 0.2f) return desiredPoint;
+
+        Vector2 dir = ab / abLen;
+        Vector2 bestDeflect = b;
+        float closestObsDist = float.MaxValue;
+
+        void TestObstacle(Transform obsTf, float clearance)
+        {
+            if (obsTf == null || obsTf == currentTarget) return;
+            Vector2 c = obsTf.position;
+            float proj = Vector2.Dot(c - a, dir);
+            if (proj <= 0f || proj >= abLen + clearance) return;
+            Vector2 closest = a + dir * proj;
+            float perpDist = Vector2.Distance(c, closest);
+            if (perpDist < clearance && proj < closestObsDist)
+            {
+                closestObsDist = proj;
+                Vector2 side = (closest - c);
+                if (side.sqrMagnitude < 0.001f) side = new Vector2(-dir.y, dir.x);
+                side.Normalize();
+                bestDeflect = c + side * (clearance + 1.4f);
+            }
+        }
+
+        if (activeAlliedBases != null)
+        {
+            for (int i = 0; i < activeAlliedBases.Count; i++)
+            {
+                if (activeAlliedBases[i] != null) TestObstacle(activeAlliedBases[i].transform, 6.2f);
+            }
+        }
+        if (activeEnemyBases != null)
+        {
+            for (int i = 0; i < activeEnemyBases.Count; i++)
+            {
+                if (activeEnemyBases[i] != null && activeEnemyBases[i].IsAlive) TestObstacle(activeEnemyBases[i].transform, 6.8f);
+            }
+        }
+
+        return new Vector3(bestDeflect.x, bestDeflect.y, fromPos.z);
     }
 
     private static Vector3 BuildShortRetreatPoint(PlayerShip activePlayer, Vector2 dirToTarget, float distanceError, float weaponRange)
@@ -1163,12 +1239,13 @@ private void BeginCurrentEncounterObjective()
             return Vector3.zero;
         }
 
-        // РќРµР±РѕР»СЊС€РѕР№ Р±РѕРєРѕРІРѕР№ РјР°РЅС‘РІСЂ РґРµР»Р°РµС‚ РїРѕР»С‘С‚ РјРµРЅРµРµ СЂРѕР±РѕС‚РёР·РёСЂРѕРІР°РЅРЅС‹Рј, РЅРѕ РЅРµ РІС‹РІРѕРґРёС‚ РєРѕСЂР°Р±Р»СЊ РёР· РґСѓРіРё РѕРіРЅСЏ.
+        // Smooth continuous curved arc steering (prevents jerky snap-flips while weaving cleanly around targets)
         Vector2 normalized = dirToTarget.normalized;
         Vector2 tangent = new Vector2(-normalized.y, normalized.x);
-        float side = Mathf.Sin(Time.time * 0.72f) >= 0f ? 1f : -1f;
-        float step = Mathf.Clamp(weaponRange * 0.16f, 0.65f, 1.8f);
-        Vector3 point = activePlayer.Transform.position + (Vector3)(tangent * side * step);
+        float arcWave = Mathf.Sin(Time.time * 0.42f);
+        Vector2 arcDir = (tangent * (arcWave >= 0f ? 0.88f : -0.88f) + normalized * Mathf.Cos(Time.time * 0.42f) * 0.28f).normalized;
+        float step = Mathf.Clamp(weaponRange * 0.28f, 1.4f, 3.2f);
+        Vector3 point = activePlayer.Transform.position + (Vector3)(arcDir * step);
         point.z = activePlayer.Transform.position.z;
         return point;
     }
@@ -1660,6 +1737,7 @@ private void BeginCurrentEncounterObjective()
             PlayWeaponShot = playWeaponShot,
             SpawnScrapPickup = SpawnScrapPickup,
             SpawnSurvivalXpPickup = SpawnSurvivalXpPickup,
+            SpawnHybridXpPickup = SpawnHybridXpPickup,
              CameraShake = combatCameraController != null ? combatCameraController.AddExplosionShake : null
 
         };
@@ -1716,8 +1794,40 @@ private void BeginCurrentEncounterObjective()
             amount => AddExternalExperience(amount));
     }
 
+    private void SpawnHybridXpPickup(Vector3 position, EnemyShip enemy, int xpAmount)
+    {
+        if (worldRoot == null || xpAmount <= 0 || player == null) return;
+        float comboMul = EnsureKillComboTracker().RewardMultiplier;
+        int boostedXp = Mathf.Max(1, Mathf.RoundToInt(xpAmount * comboMul));
+        XpOrbPickupBehaviour.OrbKind kind = (enemy != null && enemy.IsElite)
+            ? XpOrbPickupBehaviour.OrbKind.EliteXp
+            : (boostedXp >= 25 ? XpOrbPickupBehaviour.OrbKind.MediumXp : XpOrbPickupBehaviour.OrbKind.SmallXp);
+
+        XpOrbPickupBehaviour.Spawn(
+            worldRoot,
+            position,
+            kind,
+            boostedXp,
+            player,
+            amt =>
+            {
+                if (player == null) return;
+                player.AddExperience(amt);
+                while (player.Experience >= player.ExperienceToNext && player.ExperienceToNext > 0 && !IsLevelUpPending())
+                {
+                    playerProgressionController?.HandleLevelUpRequested();
+                    if (IsLevelUpPending()) break;
+                }
+            },
+            null);
+    }
+
     private void SpawnScrapPickup(Vector3 position, EnemyShip enemy)
     {
+        Transform hudCanvas = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
+            ? combatSceneReferences.HudCanvas.transform
+            : null;
+        EnsureKillComboTracker().RegisterKill(hudCanvas);
         CombatSpellAndVfxController spellController = GetComponent<CombatSpellAndVfxController>();
         if (spellController != null)
         {
@@ -1734,7 +1844,8 @@ private void BeginCurrentEncounterObjective()
             return;
         }
 
-        int amount = enemy != null && enemy.ScrapDropAmount > 0 ? enemy.ScrapDropAmount : UnityEngine.Random.Range(1, 4);
+        int baseScrap = enemy != null && enemy.ScrapDropAmount > 0 ? enemy.ScrapDropAmount : UnityEngine.Random.Range(1, 4);
+        int amount = Mathf.Max(1, Mathf.RoundToInt(baseScrap * EnsureKillComboTracker().RewardMultiplier));
         GameObject pickupObject = new GameObject("ScrapPickup");
         pickupObject.transform.SetParent(worldRoot, true);
         pickupObject.transform.position = new Vector3(position.x, position.y, 0f);

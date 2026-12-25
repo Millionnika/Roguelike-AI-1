@@ -264,6 +264,8 @@
              .Replace("Дрон-охотник", "Hunter Drone")
              .Replace("Фрегат «Бастион»", "Bastion Frigate")
              .Replace("Корвет «Секира»", "Axe Corvette")
+             .Replace("Лазерный снайпер", "Laser Sniper")
+             .Replace("ЭМИ-перехватчик", "EMP Interceptor")
              .Replace("Плазменный резак", "Plasma Cutter")
              .Replace("Импульсный шторм", "Pulse Storm")
              .Replace("Тяжёлый рельсотрон", "Heavy Railgun")

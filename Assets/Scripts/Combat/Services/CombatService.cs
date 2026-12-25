@@ -27,6 +27,7 @@ internal sealed class CombatUpdateContext
     public Action<WeaponDataSO, Vector3, CombatFaction> PlayWeaponShot;
     public Action<Vector3, EnemyShip> SpawnScrapPickup;
     public Action<Vector3, EnemyShip, int> SpawnSurvivalXpPickup;
+    public Action<Vector3, EnemyShip, int> SpawnHybridXpPickup;
     public Action<Vector2, float> CameraShake;
 
 }
@@ -1873,6 +1874,17 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
             if (enemy.Transform != null)
             {
                 context.SpawnSurvivalXpPickup.Invoke(enemy.Transform.position, enemy, orbXp);
+            }
+        }
+        else if (context.SpawnHybridXpPickup != null && enemy.Transform != null)
+        {
+            // Hybrid XP loop (best retention feel): 30% instant + 70% collectible glowing orbs!
+            int instantXp = Mathf.Max(1, Mathf.RoundToInt(playerReward * 0.30f));
+            int orbXp = Mathf.Max(0, playerReward - instantXp);
+            context.Player.AddExperience(instantXp);
+            if (orbXp > 0)
+            {
+                context.SpawnHybridXpPickup.Invoke(enemy.Transform.position, enemy, orbXp);
             }
         }
         else

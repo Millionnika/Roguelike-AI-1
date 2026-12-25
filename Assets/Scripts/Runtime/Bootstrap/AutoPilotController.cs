@@ -416,6 +416,27 @@ internal sealed class AutoPilotController
         return false;
     }
 
+    private bool IsBlockedByAlliedStation(Vector2 from, Vector2 to)
+    {
+        AlliedRepairBase[] stations = UnityEngine.Object.FindObjectsByType<AlliedRepairBase>(FindObjectsSortMode.None);
+        if (stations == null || stations.Length == 0) return false;
+        Vector2 ab = to - from;
+        float len = ab.magnitude;
+        if (len < 1f) return false;
+        Vector2 dir = ab / len;
+        for (int i = 0; i < stations.Length; i++)
+        {
+            AlliedRepairBase st = stations[i];
+            if (st == null || !st.IsAlive) continue;
+            Vector2 c = st.transform.position;
+            float proj = Vector2.Dot(c - from, dir);
+            if (proj <= 0.5f || proj >= len - 0.5f) continue;
+            float perp = Vector2.Distance(c, from + dir * proj);
+            if (perp < 4.5f) return true;
+        }
+        return false;
+    }
+
     private bool TrySelectNearestHostile(PlayerShip activePlayer, out EnemyShip bestEnemy, out EnemyBaseLair bestBase)
     {
         bestEnemy = null;
@@ -435,6 +456,10 @@ internal sealed class AutoPilotController
                 }
 
                 float distanceSqr = ((Vector2)enemy.Transform.position - playerPosition).sqrMagnitude;
+                if (IsBlockedByAlliedStation(playerPosition, enemy.Transform.position))
+                {
+                    distanceSqr *= 4.5f; // Strongly prefer clear unobstructed targets over ones behind allied stations
+                }
                 if (distanceSqr < bestDistanceSqr)
                 {
                     bestDistanceSqr = distanceSqr;

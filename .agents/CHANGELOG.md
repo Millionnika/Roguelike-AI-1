@@ -1,3 +1,26 @@
+## Контент-пак и удержание: гибридный XP, вакуум при зачистке, серия убийств, фикс скролла кораблей, автопилот и новое оружие/враги
+- Версия: v0.6.277-content-pack-combo-xp-vacuum-ship-scroll-fix
+- Что сделано:
+  - **Фикс меню выбора кораблей (`StartMenuPresenter.cs`)**:
+    - Выяснена причина переполнения и отсутствия ползунка на скриншоте: в живой сцене вызывался `BindHangarPanel()`, а `EnsureShipsScrollView()` был только в `BuildHangarPanel()`.
+    - Вынесен общий `EnsureShipsScrollView(shipsFrame, cardsRect)` и подключён к **обоим** путям: жёсткое обрезание через `Mask`, постоянно видимый бирюзовый вертикальный `Scrollbar` (`Permanent`, `scrollSensitivity = 38f`), показ ~2.45 рядов с выглядывающим краем 3-го ряда как подсказкой прокрутки.
+  - **Автопилот (`SpaceCombatSceneController_RuntimeLoop.cs`, `AutoPilotController.cs`)**:
+    - Добавлен `DeflectAroundStations(...)`: если на пути к точке манёвра/сближения стоит союзная или вражеская база (не являющаяся целью), курс плавно огибает её по касательной дуге.
+    - В `TrySelectNearestHostile` добавлен штраф `×4.5` для врагов за союзной станцией (`IsBlockedByAlliedStation`).
+    - `BuildAutopilotManeuverPoint` переведён на непрерывное плавное движение по дуге вместо резкого переключения стороны.
+  - **Гибридные орбы опыта + Авто-вакуум при зачистке (`CombatService.cs`, `ScrapPickupBehaviour.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - В обычном режиме: **30% XP сразу + 70% сферами опыта** (переиспользован существующий `XpOrbPickupBehaviour.Spawn` с магнитом и размерами под обычных/элиток).
+    - При открытии портала после зачистки сектора (`postCombatPortalOpen = true`) запускается `VacuumAllPickupsToPlayer()` — весь лом и сферы опыта автоматически ускоряются и притягиваются к игроку.
+  - **Система серии убийств / комбо (`KillComboTracker.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - Цепочка убийств в окне `5.0с` растит `СЕРИЯ x2..xN` и бонус к XP и лому (`+5%` за уровень серии, до `+50%`), с анимированным значком и полоской таймера наверху экрана.
+  - **Контент-пак: экипировка нового оружия + 2 новых врага**:
+    - Новое оружие выдано в логичные стартовые сборки: `AeXia_ShipData` → 2× `Weapon_LaserBlue`, `Ship_Ghost` → 2× `Weapon_EmpBlaster`, `Ship_Centurion` → 2× `Weapon_LaserGreen`.
+    - Созданы 2 новых архетипа врагов: `Enemy_LaserSniper.asset` («Лазерный снайпер» с `Weapon_LaserRed`) и `Enemy_EmpInterceptor.asset` («ЭМИ-перехватчик» с `Weapon_EmpBlaster`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - `ContentPackVarietySetup.Run`: `EQUIPPED` 3 корабля + `CREATED_ENEMY` 2 новых врага.
+  - Финальный `unity recompile` и `git push` выполнены (см. ответ). Визуальную проверку в Play Mode нужно подтвердить в редакторе.
+
 ## Кротовые норы, сканер секторов, событие «Конвой», скроллы UI, перки навыков и яркие взрывы
 - Версия: v0.6.276-wormholes-scanner-convoy-scrolls-skill-perks-bright-explosions
 - Что сделано:
