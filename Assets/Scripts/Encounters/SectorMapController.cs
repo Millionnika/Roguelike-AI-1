@@ -258,19 +258,27 @@ public sealed class SectorMapController : MonoBehaviour
 
             // Every intermediate sector gets a distinct event/modifier (zero empty sectors)
             float roll = Random.value;
-            if (roll < 0.24f)
+            if (roll < 0.18f)
             {
                 node.sectorEffect = SectorEffectType.ConvoyEscort;
             }
-            else if (roll < 0.44f)
+            else if (roll < 0.34f)
+            {
+                node.sectorEffect = SectorEffectType.DerelictCache;
+            }
+            else if (roll < 0.48f)
+            {
+                node.sectorEffect = SectorEffectType.GoldenCourier;
+            }
+            else if (roll < 0.62f)
             {
                 node.sectorEffect = SectorEffectType.AlliedDefense;
             }
-            else if (roll < 0.66f)
+            else if (roll < 0.78f)
             {
                 node.sectorEffect = SectorEffectType.MeteorStorm;
             }
-            else if (roll < 0.85f)
+            else if (roll < 0.91f)
             {
                 node.sectorEffect = SectorEffectType.GravityWell;
             }

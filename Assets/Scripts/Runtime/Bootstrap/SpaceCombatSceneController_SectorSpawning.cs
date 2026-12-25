@@ -279,6 +279,76 @@ public partial class SpaceCombatSceneController
     }
 
     private ConvoyEscortEventController convoyEscortController;
+    private SectorSpecialEventController specialEventController;
+
+    private SectorSpecialEventController EnsureSpecialEventController()
+    {
+        if (specialEventController == null)
+        {
+            specialEventController = GetComponent<SectorSpecialEventController>();
+            if (specialEventController == null)
+            {
+                specialEventController = gameObject.AddComponent<SectorSpecialEventController>();
+            }
+        }
+        return specialEventController;
+    }
+
+    private Sprite ResolveFriendlyHullSprite()
+    {
+        if (availableShips != null)
+        {
+            for (int i = 0; i < availableShips.Count; i++)
+            {
+                ShipDataSO s = availableShips[i];
+                if (s == null || s.shipPrefab == null) continue;
+                Transform bodyTf = s.shipPrefab.transform.Find("Body");
+                if (bodyTf != null)
+                {
+                    SpriteRenderer bsr = bodyTf.GetComponent<SpriteRenderer>();
+                    if (bsr != null && bsr.sprite != null) return bsr.sprite;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void SpawnSectorSpecialEventIfNeeded()
+    {
+        if (encounterFlowController == null || player == null || player.Transform == null || worldRoot == null) return;
+        SectorEffectType effect = encounterFlowController.CurrentSectorEffect;
+        if (effect == SectorEffectType.DerelictCache)
+        {
+            EnsureSpecialEventController().BeginDerelictCache(worldRoot, player.Transform.position, pos =>
+            {
+                if (encounterFlowController != null && encounterFlowController.RunManager != null && encounterFlowController.RunManager.Resources != null)
+                    encounterFlowController.RunManager.Resources.AddScrap(110);
+                AddExternalExperience(220);
+                // Short ambush wave (2 enemies warping in)
+                float scale = 1f + Mathf.Max(0, wave - 1) * 0.08f;
+                for (int i = 0; i < 2; i++)
+                {
+                    float a = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                    SpawnSurvivalPackEnemy(pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * 12f, scale, i == 0, false);
+                }
+                LogMessage(GameSettingsService.IsRussian
+                    ? "Тайник вскрыт! +110 лома, +опыт. Внимание: засада!"
+                    : "Cache cracked! +110 scrap, +XP. Alert: ambush!", "warning");
+            });
+        }
+        else if (effect == SectorEffectType.GoldenCourier)
+        {
+            EnsureSpecialEventController().BeginGoldenCourier(worldRoot, player.Transform.position, ResolveFriendlyHullSprite(), pos =>
+            {
+                if (encounterFlowController != null && encounterFlowController.RunManager != null && encounterFlowController.RunManager.Resources != null)
+                    encounterFlowController.RunManager.Resources.AddScrap(130);
+                AddExternalExperience(240);
+                LogMessage(GameSettingsService.IsRussian
+                    ? "Золотой курьер уничтожен! Джекпот: +130 лома, +опыт!"
+                    : "Golden Courier destroyed! Jackpot: +130 scrap, +XP!", "warning");
+            });
+        }
+    }
 
     private ConvoyEscortEventController EnsureConvoyEscortController()
     {
@@ -471,6 +541,7 @@ public partial class SpaceCombatSceneController
         }
 
         SpawnConvoyEscortIfNeeded();
+        SpawnSectorSpecialEventIfNeeded();
     }
 
     private void SpawnInitialSectorPatrols()
@@ -1003,6 +1074,7 @@ public partial class SpaceCombatSceneController
         CombatSceneCleanupService.ClearBases(activeEnemyBases, baseRoot, ref alliedRepairBaseInstance);
         activeAlliedBases.Clear();
         convoyEscortController?.Cleanup();
+        specialEventController?.Cleanup();
         sectorUsesBaseObjective = false;
         homePortalCountdownTimer = -1f;
         homePortalTransitionTriggered = false;

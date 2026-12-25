@@ -1,3 +1,14 @@
+## Этап 3: Живые события секторов (Заброшенный тайник + Золотой курьер) + ещё плавнее камера телепорта
+- Версия: v0.6.281-phase3-sector-events-derelict-cache-golden-courier-cam-smooth
+- Что сделано:
+  - Ещё плавнее камера при телепорте (`cameraMovementSmoothing 2.4 → 1.7`, `GlideDuration 0.36 → 0.44`).
+  - Добавлены 2 новых события (`SectorSpecialEventController.cs`, `SectorEffectType.cs`, `SectorMapController.cs`, `SectorMapPresenter.cs`):
+    - **Заброшенный тайник (`DerelictCache` / `ТАЙНИК`)**: золотое кольцо, удержание `4с` → джекпот `+110` лома, `+220` XP и короткая засада из 2 врагов.
+    - **Золотой курьер (`GoldenCourier` / `КУРЬЕР`)**: быстрый золотой транспорт пересекает сектор (`22с`); перехват → `+130` лома, `+240` XP и взрыв с hit-stop.
+  - Оба события отображаются в выделенном блоке **СОБЫТИЯ СЕКТОРА** панели Обзора.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: []`.
+
 ## Этап 2: Синергии и перки-компромиссы + фикс телепорта и критов
 - Версия: v0.6.280-phase2-synergies-tradeoffs-teleport-polish-big-crits
 - Что сделано:

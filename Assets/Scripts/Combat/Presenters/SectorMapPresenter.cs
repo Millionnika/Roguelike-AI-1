@@ -767,6 +767,11 @@ public sealed class SectorMapPresenter : MonoBehaviour
             return new Color(0.28f, 0.84f, 1f, 1f);
         }
 
+        if (node.sectorEffect == SectorEffectType.DerelictCache || node.sectorEffect == SectorEffectType.GoldenCourier)
+        {
+            return new Color(1f, 0.82f, 0.20f, 1f);
+        }
+
         if (node.sectorEffect.IsDebuff())
         {
             return new Color(1f, 0.38f, 0.22f, 1f);

@@ -5,7 +5,9 @@ public enum SectorEffectType
     MeteorStorm,
     GravityWell,
     BlackHole,
-    ConvoyEscort
+    ConvoyEscort,
+    DerelictCache,
+    GoldenCourier
 }
 
 public static class SectorEffectTypeExtensions
@@ -23,6 +25,8 @@ public static class SectorEffectTypeExtensions
         {
             case SectorEffectType.AlliedDefense: return "Защита станции";
             case SectorEffectType.ConvoyEscort: return "Сопровождение конвоя";
+            case SectorEffectType.DerelictCache: return "Заброшенный тайник";
+            case SectorEffectType.GoldenCourier: return "Золотой курьер";
             case SectorEffectType.MeteorStorm: return "Метеоритный поток";
             case SectorEffectType.GravityWell: return "Гравитационная аномалия";
             case SectorEffectType.BlackHole: return "Гравитация чёрной дыры";
@@ -36,6 +40,8 @@ public static class SectorEffectTypeExtensions
         {
             case SectorEffectType.AlliedDefense: return "ЗАЩИТА";
             case SectorEffectType.ConvoyEscort: return "КОНВОЙ";
+            case SectorEffectType.DerelictCache: return "ТАЙНИК";
+            case SectorEffectType.GoldenCourier: return "КУРЬЕР";
             case SectorEffectType.MeteorStorm: return "МЕТЕОР";
             case SectorEffectType.GravityWell: return "ГРАВ.";
             case SectorEffectType.BlackHole: return "Ч.ДЫРА";
@@ -49,6 +55,8 @@ public static class SectorEffectTypeExtensions
         {
             case SectorEffectType.AlliedDefense: return "Союзная станция просит помощи. Удерживайте зону и эвакуируйте экипаж.";
             case SectorEffectType.ConvoyEscort: return "Союзный транспорт идёт к точке прыжка. Защищайте его от варп-атак!";
+            case SectorEffectType.DerelictCache: return "Старый контейнер с ресурсами. Удерживайтесь 4 сек в зоне — откроется тайник с засадой!";
+            case SectorEffectType.GoldenCourier: return "Быстрый золотой транспорт пересекает сектор. Перехватите его до ухода в прыжок!";
             case SectorEffectType.MeteorStorm: return "Метеориты периодически пролетают через сектор и повреждают корабли.";
             case SectorEffectType.GravityWell: return "Гравитация звезды делает перемещение кораблей вязким и медленным.";
             case SectorEffectType.BlackHole: return "Сильная гравитация чёрной дыры замедляет движение и затягивает корабли к центру.";

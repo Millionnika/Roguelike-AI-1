@@ -147,6 +147,7 @@ public partial class SpaceCombatSceneController
         UpdateSurvivalMode(deltaTime);
         sectorObjectiveController?.Tick(deltaTime);
         convoyEscortController?.Tick(deltaTime, player != null ? player.Transform : null, enemies);
+        specialEventController?.Tick(deltaTime, player != null ? player.Transform : null);
         TryCompleteEncounter();
         backgroundController?.Tick();
         UpdateVisuals();
@@ -2388,13 +2389,18 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
             scrapAmount = encounterFlowController.RunManager.Resources.Scrap;
         }
         bool hasConvoyEvent = convoyEscortController != null && (convoyEscortController.IsActive || convoyEscortController.IsCompleted);
-        bool hasObjective = (sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective) || hasConvoyEvent;
+        bool hasSpecialEvent = specialEventController != null && specialEventController.ActiveMode != SectorSpecialEventController.EventMode.None;
+        bool hasObjective = (sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective) || hasConvoyEvent || hasSpecialEvent;
         string objectiveProgressText = hasConvoyEvent
             ? convoyEscortController.StatusText
-            : (hasObjective ? sectorObjectiveController.ProgressText : string.Empty);
+            : (hasSpecialEvent
+                ? specialEventController.StatusText
+                : (hasObjective ? sectorObjectiveController.ProgressText : string.Empty));
         float objectiveProgress01 = hasConvoyEvent
             ? convoyEscortController.Progress01
-            : (hasObjective ? sectorObjectiveController.Progress01 : 0f);
+            : (hasSpecialEvent
+                ? specialEventController.Progress01
+                : (hasObjective ? sectorObjectiveController.Progress01 : 0f));
         combatHudPresenter?.Tick(new CombatHudContext
         {
             Player = player,

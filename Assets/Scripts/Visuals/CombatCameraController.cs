@@ -26,7 +26,7 @@ public sealed class CombatCameraController : MonoBehaviour
     [Tooltip("Плавность смещения камеры к выбранной цели и обратно.")]
     [SerializeField, Min(0.1f)] private float combatTargetOffsetSmoothing = 5f;
     [Tooltip("Общая плавность перемещения камеры за кораблём. Меньшее значение даёт более мягкое движение.")]
-    [SerializeField, Min(0.1f)] private float cameraMovementSmoothing = 2.4f;
+    [SerializeField, Min(0.1f)] private float cameraMovementSmoothing = 1.7f;
     [Tooltip("Упреждение камеры по скорости цели. 0 = камера смотрит точно на корабль, 1 = сильнее смещается по направлению движения.")]
     [SerializeField, Range(0f, 1f)] private float velocityLookAhead = 0.15f;
 

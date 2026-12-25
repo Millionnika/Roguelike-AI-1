@@ -278,7 +278,7 @@ public partial class SpaceCombatSceneController
         private float elapsed;
         private System.Action onStart;
         private System.Action onArrive;
-        private const float GlideDuration = 0.36f;
+        private const float GlideDuration = 0.44f;
 
         public void Play(PlayerShip targetShip, Vector3 from, Vector3 to, Vector2 faceDir, System.Action startCb, System.Action arriveCb)
         {
