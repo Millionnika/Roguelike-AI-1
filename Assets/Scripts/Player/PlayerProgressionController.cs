@@ -189,7 +189,12 @@ public sealed class PlayerProgressionController : MonoBehaviour
             CreateSpellOverloadPerk(),
             CreateSkillCooldownPerk(),
             CreateSkillPowerPerk(),
-            CreateSkillRadiusPerk()
+            CreateSkillRadiusPerk(),
+            CreateCritSynergyPerk(),
+            CreateStasisSynergyPerk(),
+            CreateGlassCannonPerk(),
+            CreateOverclockReactorPerk(),
+            CreateJuggernautTradeoffPerk()
         };
 
         if (HasMissileWeapon())
@@ -498,6 +503,111 @@ public sealed class PlayerProgressionController : MonoBehaviour
                 {
                     player.Stats.BonusSkillRadiusMultiplier += 0.22f;
                 }
+            }
+        };
+    }
+
+    private PerkChoice CreateCritSynergyPerk()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = ru ? "ПЕРЕХВАТ КРИТА ★" : "CRIT MATRIX ★",
+            Description = ru
+                ? "СИНЕРГИЯ: +10% шанс критического удара и +0.5× к силе крита всех орудий и умений."
+                : "SYNERGY: +10% crit chance and +0.5x crit damage multiplier.",
+            Category = PerkCategory.Offense,
+            Apply = () =>
+            {
+                if (player != null && player.Stats != null)
+                {
+                    player.Stats.BonusCritChance = Mathf.Clamp(player.Stats.BonusCritChance + 0.10f, 0f, 0.75f);
+                    player.Stats.BonusCritMultiplier += 0.5f;
+                }
+            }
+        };
+    }
+
+    private PerkChoice CreateStasisSynergyPerk()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = ru ? "ОСКОЛКИ СТАЗИСА ★" : "STASIS SHATTER ★",
+            Description = ru
+                ? "СИНЕРГИЯ: +18% урона по всем целям и +35% к эффекту стазиса/ЭМИ."
+                : "SYNERGY: +18% damage against all targets and +35% stasis/EMP effect.",
+            Category = PerkCategory.Offense,
+            Apply = () =>
+            {
+                if (player != null && player.Stats != null)
+                {
+                    player.Stats.SynergyStasisAmplify = true;
+                    player.Stats.BonusSkillPowerMultiplier += 0.35f;
+                }
+            }
+        };
+    }
+
+    private PerkChoice CreateGlassCannonPerk()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = ru ? "СТЕКЛЯННАЯ ПУШКА" : "GLASS CANNON",
+            Description = ru
+                ? "КОМПРОМИСС: +40% ко всему урону, но -18% макс. щитов."
+                : "TRADE-OFF: +40% total damage, -18% max shield.",
+            Category = PerkCategory.Offense,
+            Apply = () =>
+            {
+                if (player == null) return;
+                player.DamageMultiplier *= 1.40f;
+                player.MaxShield = Mathf.Max(50f, Mathf.Round(player.MaxShield * 0.82f));
+                player.Shield = Mathf.Min(player.Shield, player.MaxShield);
+            }
+        };
+    }
+
+    private PerkChoice CreateOverclockReactorPerk()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = ru ? "ПЕРЕГРУЗКА РЕАКТОРА" : "REACTOR OVERCLOCK",
+            Description = ru
+                ? "КОМПРОМИСС: -20% КД навыков и +20% скорострельности, но -15% макс. брони."
+                : "TRADE-OFF: -20% skill cooldown & +20% fire rate, -15% max armor.",
+            Category = PerkCategory.Reactor,
+            Apply = () =>
+            {
+                if (player == null || player.Stats == null) return;
+                player.Stats.BonusSkillCooldownReduction = Mathf.Clamp(player.Stats.BonusSkillCooldownReduction + 0.20f, 0f, 0.6f);
+                player.Stats.BonusAttackSpeedPercent += 20f;
+                player.MaxArmor = Mathf.Max(40f, Mathf.Round(player.MaxArmor * 0.85f));
+                player.Armor = Mathf.Min(player.Armor, player.MaxArmor);
+            }
+        };
+    }
+
+    private PerkChoice CreateJuggernautTradeoffPerk()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        return new PerkChoice
+        {
+            Label = ru ? "БРОНЕКРЕЙСЕР" : "JUGGERNAUT",
+            Description = ru
+                ? "КОМПРОМИСС: +35% макс. брони и корпуса, но -10% скорости полёта."
+                : "TRADE-OFF: +35% max armor & hull, -10% speed.",
+            Category = PerkCategory.Defense,
+            Apply = () =>
+            {
+                if (player == null) return;
+                player.MaxArmor = Mathf.Round(player.MaxArmor * 1.35f);
+                player.Armor = Mathf.Min(player.MaxArmor, player.Armor * 1.35f);
+                player.MaxHull = Mathf.Round(player.MaxHull * 1.35f);
+                player.Hull = Mathf.Min(player.MaxHull, player.Hull * 1.35f);
+                player.SpeedMultiplier = Mathf.Max(0.55f, player.SpeedMultiplier * 0.90f);
             }
         };
     }

@@ -18,6 +18,7 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
     private Action onDestroyed;
     private bool isDestroyed;
     private float nextPlayerProjectileDodgeTime;
+    private static SpaceCombatSceneController cachedSceneCtrl;
 
     public CombatFaction Faction => faction;
     public event Action<DamageInfo, DamageResolutionResult> DamageApplied;
@@ -87,14 +88,30 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
             return;
         }
 
-        // Phase 1 Game Feel: Critical hits (12% chance x 1.8) + crisp hit/crit audio & gold popup
+        // Phase 1+2 Game Feel & Synergies: Critical hits (3x huge gold popup) + Stasis Amplify + Shield/Armor/Hull readability
         bool isCrit = false;
         if (info.SourceFaction == CombatFaction.Player && faction != CombatFaction.Player && info.Amount > 1f)
         {
-            if (UnityEngine.Random.value < 0.12f)
+            float critChance = 0.12f;
+            float critMul = 1.8f;
+            if (info.Source != null)
+            {
+                if (cachedSceneCtrl == null) cachedSceneCtrl = FindAnyObjectByType<SpaceCombatSceneController>();
+                SpaceFrontier.Player.PlayerShip ps = cachedSceneCtrl != null ? cachedSceneCtrl.GetPlayerShipForExternalSystems() : null;
+                if (ps != null && ps.Stats != null)
+                {
+                    critChance += Mathf.Clamp01(ps.Stats.BonusCritChance);
+                    critMul = Mathf.Max(1.5f, ps.Stats.BonusCritMultiplier);
+                    if (ps.Stats.SynergyStasisAmplify)
+                    {
+                        info.Amount *= 1.18f; // Amplifies sustained fire synergized with control builds
+                    }
+                }
+            }
+            if (UnityEngine.Random.value < critChance)
             {
                 isCrit = true;
-                info.Amount *= 1.8f;
+                info.Amount *= critMul;
             }
         }
 
@@ -107,7 +124,7 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
             if (isCrit)
             {
                 CombatJuiceAudio.PlayCrit();
-                FloatingTextService.Spawn(transform.position, Mathf.RoundToInt(info.Amount) + "!", new Color(1f, 0.86f, 0.16f, 1f), 1.48f);
+                FloatingTextService.Spawn(transform.position, Mathf.RoundToInt(info.Amount) + "!", new Color(1f, 0.88f, 0.12f, 1f), 2.95f);
             }
             else
             {

@@ -1,3 +1,14 @@
+## Этап 2: Синергии и перки-компромиссы + фикс телепорта и критов
+- Версия: v0.6.280-phase2-synergies-tradeoffs-teleport-polish-big-crits
+- Что сделано:
+  - **Телепорт (вместо «Варп»)**: переименован навык (`ShipSkillLoadoutService.cs`), дистанция сокращена на 40% (`×3.0 → ×1.8`), плавнее glide (`0.28с → 0.36с`) и мягче камера (`cameraMovementSmoothing 3.5 → 2.4`).
+  - **Криты ×3 и читаемость цифр урона (`FloatingTextService.cs`, `ShipDamageReceiver.cs`)**: снят потолок `1.8`, криты теперь `2.95×` ярко-золотые с `!` на `sortingOrder = 60`, веерное распределение по золотому углу чтобы цифры попаданий не наслаивались; кэширован `cachedSceneCtrl`.
+  - **Этап 2 — Синергии и компромиссы (`PlayerStats.cs`, `PlayerProgressionController.cs`, `ShipDamageReceiver.cs`)**:
+    - Добавлены статы `BonusCritChance`, `BonusCritMultiplier`, `SynergyStasisAmplify`, `SynergyEmpShieldSiphon`.
+    - Добавлены 5 новых карточек: **«ПЕРЕХВАТ КРИТА ★»**, **«ОСКОЛКИ СТАЗИСА ★»**, **«СТЕКЛЯННАЯ ПУШКА»**, **«ПЕРЕГРУЗКА РЕАКТОРА»**, **«БРОНЕКРЕЙСЕР»**.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: []`.
+
 ## Этап 1: Сочный бой (криты, процедурные звуки, hit-stop и вспышка уровня)
 - Версия: v0.6.279-phase1-game-feel-crits-audio-hitstop-levelup
 - Что сделано:

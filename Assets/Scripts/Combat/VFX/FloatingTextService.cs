@@ -38,6 +38,8 @@ public sealed class FloatingTextService : MonoBehaviour
         instance = go.AddComponent<FloatingTextService>();
     }
 
+    private int spawnCounter;
+
     private void SpawnInternal(Vector3 worldPos, string label, Color color, float scale)
     {
         if (active.Count >= MaxActiveTexts)
@@ -45,19 +47,28 @@ public sealed class FloatingTextService : MonoBehaviour
             RecycleAt(0);
         }
 
+        spawnCounter++;
+        // Spread simultaneous hit numbers radially in a clean fan so multi-hits stay distinct & readable!
+        float fanAngle = (spawnCounter * 2.39996f) % (Mathf.PI * 2f); // golden-angle distribution
+        bool isHuge = scale >= 2.2f;
+        float spreadRad = isHuge ? Random.Range(0.25f, 0.55f) : Random.Range(0.45f, 1.15f);
+        Vector3 offset = new Vector3(Mathf.Cos(fanAngle) * spreadRad, Mathf.Sin(fanAngle) * spreadRad * 0.65f + (isHuge ? 0.55f : 0.25f), 0f);
+
         TextMeshPro tmp = pool.Count > 0 ? pool.Dequeue() : CreateNewText();
         tmp.gameObject.SetActive(true);
-        tmp.transform.position = worldPos + new Vector3(Random.Range(-0.28f, 0.28f), Random.Range(0.15f, 0.45f), 0f);
-        tmp.transform.localScale = Vector3.one * Mathf.Clamp(scale, 0.7f, 1.8f);
+        tmp.transform.position = worldPos + offset;
+        tmp.transform.localScale = Vector3.one * Mathf.Clamp(scale, 0.65f, 3.6f);
         tmp.text = label;
         tmp.color = color;
+        MeshRenderer mr = tmp.GetComponent<MeshRenderer>();
+        if (mr != null) mr.sortingOrder = isHuge ? 60 : 40;
 
         active.Add(new ActiveEntry
         {
             Text = tmp,
-            Velocity = new Vector3(Random.Range(-0.55f, 0.55f), Random.Range(1.4f, 2.2f), 0f),
+            Velocity = new Vector3(Mathf.Cos(fanAngle) * (isHuge ? 0.35f : 0.95f), isHuge ? 2.4f : Random.Range(1.5f, 2.3f), 0f),
             Timer = 0f,
-            Duration = 0.65f,
+            Duration = isHuge ? 0.92f : 0.68f,
             BaseColor = color
         });
     }

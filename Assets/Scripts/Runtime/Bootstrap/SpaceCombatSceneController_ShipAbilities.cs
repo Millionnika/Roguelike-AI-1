@@ -233,7 +233,7 @@ public partial class SpaceCombatSceneController
         backward.Normalize();
         float desiredDistance = (targetRadius +
             Mathf.Max(2f, weaponRange * Mathf.Clamp(shipData.shipAbilityRangeFactor, 0.5f, 1.1f)) +
-            Mathf.Max(0f, shipData.shipAbilitySafetyOffset)) * 3f;
+            Mathf.Max(0f, shipData.shipAbilitySafetyOffset)) * 1.8f;
         Vector2 destination = targetPosition + backward * desiredDistance;
 
         Vector3 originPosition = activePlayer.Transform.position;
@@ -278,7 +278,7 @@ public partial class SpaceCombatSceneController
         private float elapsed;
         private System.Action onStart;
         private System.Action onArrive;
-        private const float GlideDuration = 0.28f;
+        private const float GlideDuration = 0.36f;
 
         public void Play(PlayerShip targetShip, Vector3 from, Vector3 to, Vector2 faceDir, System.Action startCb, System.Action arriveCb)
         {

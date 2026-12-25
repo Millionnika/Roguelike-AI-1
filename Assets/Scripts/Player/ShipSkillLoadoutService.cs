@@ -127,7 +127,7 @@ public static class ShipSkillLoadoutService
         switch (ability)
         {
             case ShipAbilityType.RepairAura: return isRu ? "Рем.аура" : "Repair";
-            case ShipAbilityType.TeleportBehindTarget: return isRu ? "Варп" : "Warp";
+            case ShipAbilityType.TeleportBehindTarget: return isRu ? "Телепорт" : "Teleport";
             case ShipAbilityType.EmpPulse: return isRu ? "ЭМИ" : "EMP";
             case ShipAbilityType.StasisField: return isRu ? "Стазис" : "Stasis";
             case ShipAbilityType.HeavyRam: return isRu ? "Таран" : "Ram";
@@ -140,7 +140,7 @@ public static class ShipSkillLoadoutService
         switch (ability)
         {
             case ShipAbilityType.RepairAura: return isRu ? "Рем. аура" : "Repair Aura";
-            case ShipAbilityType.TeleportBehindTarget: return isRu ? "Варп-прыжок" : "Warp Jump";
+            case ShipAbilityType.TeleportBehindTarget: return isRu ? "Телепорт за цель" : "Teleport Behind Target";
             case ShipAbilityType.EmpPulse: return isRu ? "ЭМИ-импульс" : "EMP Pulse";
             case ShipAbilityType.StasisField: return isRu ? "Стазис-поле" : "Stasis Field";
             case ShipAbilityType.HeavyRam: return isRu ? "Форсаж-таран" : "Boost Ram";

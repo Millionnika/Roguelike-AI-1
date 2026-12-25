@@ -40,6 +40,10 @@ namespace SpaceFrontier.Player
         public float BonusSkillCooldownReduction;
         public float BonusSkillPowerMultiplier = 1f;
         public float BonusSkillRadiusMultiplier = 1f;
+        public float BonusCritChance;
+        public float BonusCritMultiplier = 1.8f;
+        public bool SynergyStasisAmplify;
+        public bool SynergyEmpShieldSiphon;
 
         private float baseDamageMultiplier = 1f;
         private float baseSpeedMultiplier = 1f;
