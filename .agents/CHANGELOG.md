@@ -1,3 +1,28 @@
+## Фикс конвоя (корпус вместо пушки), яркие сферы XP со звуком, радиус ауры ремонта, углы пушек (Тесла 90°) и пул новых врагов
+- Версия: v0.6.278-convoy-hull-xp-orbs-audio-heal-radius-weapon-arcs-enemy-pool
+- Что сделано:
+  - **Конвой — реальный корпус корабля вместо турели (`SpaceCombatSceneController_SectorSpawning.cs`)**:
+    - Ранее `GetComponentInChildren<SpriteRenderer>()` хватал первый попавшийся рендерер на станции — пушку. Теперь берётся строго дочерний объект `Body` корабля (fallback — `Body` станции).
+  - **Явно различимые сферы XP и процедурные звуки подбора (`PickupAudioFeedback.cs`, `XpOrbPickupBehaviour.cs`, `ScrapPickupBehaviour.cs`)**:
+    - Сферы опыта теперь **ярко-маджентовые/фиолетовые/неоново-бирюзовые вращающиеся кристаллы** с ярким аддитивным ореолом `XpHalo` (невозможно перепутать с тёмно-янтарным ломом!).
+    - Добавлены процедурные звуки подбора (без внешних файлов):
+      - Для XP — хрустальный перезвон с растущей пентатонической высотой тона при серии подборов (*Vampire Survivors* / *Brotato*).
+      - Для лома — короткий металлический щелчок.
+  - **Тактический радиус ауры ремонта (`SpaceCombatSceneController_ShipAbilities.cs` + 6 `ShipDataSO`)**:
+    - На всех кораблях исправлено старое значение `repairAuraRadius: 30 → 7.5`.
+    - В `ResolveRepairAuraRadius` добавлено ограничение `5.5..9.5` (до `13.5` с перками).
+  - **Расширенные углы поворота пушек (9 `WeaponDataSO`)**:
+    - `Weapon_ChainLightning` (Тесла-пушка): `30° → 90°` (`aimTurnSpeed 320`).
+    - `Weapon_LaserBlue`, `Weapon_LaserRed`, `Weapon_LaserGreen`: `30° → 75°` (`aimTurnSpeed 280`).
+    - `l_Laser_WeaponData`, `l_Laser_Green_WeaponData`: `30° → 65°` (`aimTurnSpeed 260`).
+    - `Weapon_PulseStorm`, `Minigan505_WeaponData`, `Minigan505_Green_WeaponData`: `30° → 60°` (`aimTurnSpeed 260`).
+  - **Новые враги в реальном пуле спавна**:
+    - Скопированы `Enemy_LaserSniper.asset` и `Enemy_EmpInterceptor.asset` в `Assets/Resources/Enemies/`, чтобы `SpawnSurvivalPackEnemy` и налёты на конвой спавнили их в бою.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - `TuneArcsAuraAndEnemyPool.Run`: обновлены 9 оружий, 6 кораблей (`repairAuraRadius 30 → 7.5`), скопированы 2 новых врага в `Assets/Resources/Enemies/`.
+  - Визуальную проверку в Play Mode и звук подбора стоит подтвердить в редакторе.
+
 ## Контент-пак и удержание: гибридный XP, вакуум при зачистке, серия убийств, фикс скролла кораблей, автопилот и новое оружие/враги
 - Версия: v0.6.277-content-pack-combo-xp-vacuum-ship-scroll-fix
 - Что сделано:

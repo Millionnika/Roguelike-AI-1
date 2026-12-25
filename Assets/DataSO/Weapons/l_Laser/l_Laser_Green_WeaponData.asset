@@ -18,9 +18,9 @@ MonoBehaviour:
   damage: 2.5
   cooldown: 1.65
   maxRange: 11.5
-  firingAngle: 30
+  firingAngle: 65
   spreadAngle: 0
-  aimTurnSpeed: 220
+  aimTurnSpeed: 260
   projectileRotationOffset: 90
   projectilePrefab: {fileID: 0}
   projectileSpeed: 18
@@ -43,6 +43,9 @@ MonoBehaviour:
   fireRate: 1.65
   capacitorPerShot: 11
   requiredClass: 0
+  slotSize: 1
+  slotWidth: 1
+  slotHeight: 1
   icon: {fileID: 7811212676235371354, guid: af8fedabb74c12546a1dd9ef201a8ab6, type: 3}
   visualPrefab: {fileID: 658024884894187045, guid: 7f210feeba566b644b0afdcfceba0718, type: 3}
   enemyProjectileVisualPrefab: {fileID: 0}

@@ -57,6 +57,10 @@ MonoBehaviour:
   startingWeapons:
   - {fileID: 11400000, guid: 2346c4826b9f2c34994961895139c372, type: 2}
   - {fileID: 11400000, guid: 2346c4826b9f2c34994961895139c372, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   startingModules:
   - {fileID: 11400000, guid: 0f5baf3d946847bfa06d0675ce0a7419, type: 2}
   - {fileID: 11400000, guid: 86deb6aaa00c43d5a1bc955cef82b135, type: 2}
@@ -83,7 +87,7 @@ MonoBehaviour:
   repairAuraCapacitorFraction: 0.01
   repairAuraPulseSprite: {fileID: -6717884257390833292, guid: 9a5e9cbbb9f2b1546b691fa490288b65, type: 3}
   repairAuraPulseColor: {r: 0.18, g: 1, b: 0.42, a: 0.72}
-  repairAuraRadius: 30
+  repairAuraRadius: 7.5
   repairAuraFollowOwner: 1
   targetArcAlphaMultiplier: 0.06
   targetArcColor: {r: 0.72, g: 0.76, b: 0.8, a: 1}

@@ -304,14 +304,26 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        Sprite convoySprite = alliedRepairBasePrefab != null
-            ? alliedRepairBasePrefab.GetComponentInChildren<SpriteRenderer>(true)?.sprite
-            : null;
-        if (convoySprite == null && availableShips != null && availableShips.Count > 0 && availableShips[0] != null)
+        // Pick an actual ship HULL sprite ("Body"), NEVER the first child SpriteRenderer (which on stations is a turret gun!)
+        Sprite convoySprite = null;
+        if (availableShips != null)
         {
-            convoySprite = availableShips[0].shipPrefab != null
-                ? availableShips[0].shipPrefab.GetComponentInChildren<SpriteRenderer>(true)?.sprite
-                : null;
+            for (int i = 0; i < availableShips.Count && convoySprite == null; i++)
+            {
+                ShipDataSO s = availableShips[i];
+                if (s == null || s.shipPrefab == null) continue;
+                Transform bodyTf = s.shipPrefab.transform.Find("Body");
+                if (bodyTf != null)
+                {
+                    SpriteRenderer bsr = bodyTf.GetComponent<SpriteRenderer>();
+                    if (bsr != null && bsr.sprite != null) convoySprite = bsr.sprite;
+                }
+            }
+        }
+        if (convoySprite == null && alliedRepairBasePrefab != null)
+        {
+            Transform stBody = alliedRepairBasePrefab.transform.Find("Body");
+            convoySprite = stBody != null ? stBody.GetComponent<SpriteRenderer>()?.sprite : alliedRepairBasePrefab.GetComponent<SpriteRenderer>()?.sprite;
         }
 
         EnsureConvoyEscortController().Begin(

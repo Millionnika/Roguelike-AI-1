@@ -181,6 +181,7 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
         }
 
         collected = true;
+        PickupAudioFeedback.PlayScrapClink();
         int collectedAmount = Mathf.Max(1, amount);
         runResources?.AddScrap(collectedAmount);
         collectedCallback?.Invoke(collectedAmount, runResources != null ? runResources.Scrap : collectedAmount);

@@ -76,33 +76,42 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
 
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = GetDiamondSprite();
-        sr.sortingOrder = 17;
+        sr.sortingOrder = 22;
 
-        float scale = 0.34f;
+        // Distinct vivid electric magenta / violet / cyan crystals with glowing additive halo
+        // so XP orbs NEVER blend in with warm amber Scrap debris!
+        Color haloColor = new Color(0.76f, 0.22f, 1f, 0.65f);
+        float scale = 0.48f;
         switch (orbKind)
         {
             case OrbKind.MediumXp:
-                sr.color = new Color(0.28f, 1f, 0.68f, 0.98f);
-                scale = 0.44f;
+                sr.color = new Color(0.32f, 0.96f, 1f, 1f);
+                haloColor = new Color(0.22f, 0.78f, 1f, 0.72f);
+                scale = 0.58f;
                 break;
             case OrbKind.EliteXp:
-                sr.color = new Color(1f, 0.82f, 0.22f, 1f);
-                scale = 0.62f;
+                sr.color = new Color(1f, 0.42f, 0.95f, 1f);
+                haloColor = new Color(1f, 0.28f, 0.85f, 0.85f);
+                scale = 0.78f;
                 break;
             case OrbKind.MagnetSurge:
-                sr.color = new Color(0.86f, 0.38f, 1f, 1f);
-                scale = 0.56f;
+                sr.color = new Color(0.95f, 0.38f, 1f, 1f);
+                haloColor = new Color(0.86f, 0.24f, 1f, 0.85f);
+                scale = 0.72f;
                 break;
             case OrbKind.NanoRepair:
-                sr.color = new Color(0.32f, 1f, 0.36f, 1f);
-                scale = 0.52f;
+                sr.color = new Color(0.28f, 1f, 0.44f, 1f);
+                haloColor = new Color(0.22f, 1f, 0.44f, 0.78f);
+                scale = 0.64f;
                 break;
             default:
-                sr.color = new Color(0.30f, 0.86f, 1f, 0.96f);
-                scale = 0.34f;
+                sr.color = new Color(0.88f, 0.36f, 1f, 1f);
+                haloColor = new Color(0.72f, 0.18f, 1f, 0.72f);
+                scale = 0.48f;
                 break;
         }
         go.transform.localScale = Vector3.one * scale;
+        CombatGlowUtility.AddGlow(go.transform, "XpHalo", Vector3.zero, haloColor, 2.3f, 21, 0f, 0f);
 
         XpOrbPickupBehaviour orb = go.AddComponent<XpOrbPickupBehaviour>();
         orb.kind = orbKind;
@@ -134,8 +143,9 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         }
 
         pulsePhase += Time.deltaTime * 5.2f;
-        float pulse = 1f + Mathf.Sin(pulsePhase) * 0.14f;
+        float pulse = 1f + Mathf.Sin(pulsePhase) * 0.16f;
         transform.localScale = baseScale * pulse;
+        transform.Rotate(0f, 0f, 75f * Time.deltaTime);
 
         if (delayTimer > 0f)
         {
@@ -170,6 +180,7 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         }
 
         collected = true;
+        PickupAudioFeedback.PlayXpChime();
         switch (kind)
         {
             case OrbKind.MagnetSurge:

@@ -91,7 +91,7 @@ MonoBehaviour:
   repairAuraCapacitorFraction: 0.01
   repairAuraPulseSprite: {fileID: -6717884257390833292, guid: 9a5e9cbbb9f2b1546b691fa490288b65, type: 3}
   repairAuraPulseColor: {r: 0.18, g: 1, b: 0.42, a: 0.72}
-  repairAuraRadius: 30
+  repairAuraRadius: 7.5
   repairAuraFollowOwner: 1
   targetArcAlphaMultiplier: 0.06
   targetArcColor: {r: 0.72, g: 0.76, b: 0.8, a: 1}

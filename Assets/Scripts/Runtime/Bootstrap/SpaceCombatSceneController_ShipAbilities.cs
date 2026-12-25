@@ -92,31 +92,17 @@ public partial class SpaceCombatSceneController
 
     private float ResolveRepairAuraRadius(ShipDataSO shipData)
     {
+        float radiusMul = 1f;
+        PlayerShip p = ResolveActivePlayer();
+        if (p != null && p.Stats != null) radiusMul = Mathf.Max(0.5f, p.Stats.BonusSkillRadiusMultiplier);
+
+        float baseRadius = 7.5f;
         if (shipData != null && shipData.repairAuraRadius > 0f)
         {
-            return Mathf.Max(2f, shipData.repairAuraRadius);
+            // Keep tactical heal ring clean & readable (old default 30 covered the entire screen!)
+            baseRadius = Mathf.Clamp(shipData.repairAuraRadius, 5.5f, 9.5f);
         }
-
-        float weaponRange = 0f;
-        ShipEquipmentState state = CurrentEquipmentState;
-        if (state != null && state.InstalledWeapons != null)
-        {
-            for (int i = 0; i < state.InstalledWeapons.Count; i++)
-            {
-                WeaponDataSO weapon = state.InstalledWeapons[i];
-                if (weapon == null)
-                {
-                    continue;
-                }
-
-                float baseRange = weapon.maxRange > 0f
-                    ? weapon.maxRange
-                    : (weapon.projectileMaxDistance > 0f ? weapon.projectileMaxDistance : 6f);
-                weaponRange = Mathf.Max(weaponRange, baseRange);
-            }
-        }
-
-        return Mathf.Max(2f, weaponRange > 0f ? weaponRange : 6f);
+        return Mathf.Clamp(baseRadius * radiusMul, 5.5f, 13.5f);
     }
 
     private static Sprite cachedHealQuadSprite;
