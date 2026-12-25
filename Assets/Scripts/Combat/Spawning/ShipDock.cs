@@ -15,6 +15,12 @@ public sealed class ShipDock : MonoBehaviour
     [Tooltip("Спрайт стыковочной платформы дока (можно назначить в префабе).")]
     [SerializeField] private Sprite dockPlatformSprite;
 
+    [Header("Голограмма проёма дока")]
+    [Tooltip("Локальное смещение бирюзового голографического поля внутри проёма дока.")]
+    [SerializeField] private Vector2 holoBayOffset = new Vector2(-0.006f, 0.105f);
+    [Tooltip("Размер бирюзового голографического поля внутри проёма дока.")]
+    [SerializeField] private Vector2 holoBaySize = new Vector2(2.56f, 5.55f);
+
     [Header("Визуальные элементы (выключай лишнее)")]
     [Tooltip("Голографическая платформа под кораблём (голубой круг).")]
     [SerializeField] private bool showHoloPad = true;
@@ -249,8 +255,8 @@ public sealed class ShipDock : MonoBehaviour
             {
                 GameObject bayGo = new GameObject("DockHoloBayField", typeof(SpriteRenderer));
                 bayGo.transform.SetParent(visualRoot, false);
-                bayGo.transform.localPosition = new Vector3(-0.353f, 0.0f, 0f);
-                bayGo.transform.localScale = new Vector3(2.34f, 4.95f, 1f);
+                bayGo.transform.localPosition = new Vector3(holoBayOffset.x, holoBayOffset.y, 0f);
+                bayGo.transform.localScale = new Vector3(Mathf.Max(0.2f, holoBaySize.x), Mathf.Max(0.2f, holoBaySize.y), 1f);
                 SpriteRenderer baySr = bayGo.GetComponent<SpriteRenderer>();
                 baySr.sprite = GetHoloQuadSprite();
                 baySr.color = Color.white;
@@ -260,7 +266,7 @@ public sealed class ShipDock : MonoBehaviour
                 holoMat.SetColor("_EdgeColor", new Color(0.24f, 0.95f, 1.0f, 0.70f));
                 baySr.sharedMaterial = holoMat;
             }
-            SpacePointLight2D.CreateChild(visualRoot, "DockCorePointLight", new Vector3(-0.36f, 0.02f, 0f), cyan, 1.15f, 22f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockCorePointLight", new Vector3(holoBayOffset.x, holoBayOffset.y, 0f), cyan, 0.85f, 14f);
         }
 
         if (FindChild(visualRoot, "DockBeacon_NW") == null)
@@ -272,10 +278,10 @@ public sealed class ShipDock : MonoBehaviour
             NavigationBeacon2D.Create(visualRoot, "DockBeacon_SE", new Vector3(2.17f, -3.47f, 0f), amber, 2.2f, 2.4f, 0.14f, 0.48f, -12);
 
             // Дальнобойный тёплый янтарный свет от угловых ферм на корпус кораблей.
-            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NW", new Vector3(-2.82f, 3.41f, 0f), amber, 0.82f, 16f);
-            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NE", new Vector3(2.16f, 3.41f, 0f), amber, 0.82f, 16f);
-            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SW", new Vector3(-2.82f, -3.44f, 0f), amber, 0.82f, 16f);
-            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SE", new Vector3(2.17f, -3.47f, 0f), amber, 0.82f, 16f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NW", new Vector3(-2.82f, 3.41f, 0f), amber, 0.65f, 10f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NE", new Vector3(2.16f, 3.41f, 0f), amber, 0.65f, 10f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SW", new Vector3(-2.82f, -3.44f, 0f), amber, 0.65f, 10f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SE", new Vector3(2.17f, -3.47f, 0f), amber, 0.65f, 10f);
 
             // Янтарный боковой маяк жилого модуля справа.
             NavigationBeacon2D.Create(visualRoot, "DockBeacon_HabE", new Vector3(5.16f, 0.03f, 0f), amber, 1.8f, 1.1f, 0.13f, 0.44f, -12);

@@ -1846,6 +1846,13 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
                 gateHintText.transform.parent.gameObject.SetActive(true);
                 float distance = Vector2.Distance(player.Transform.position, gateTransform.position);
                 bool canUse = distance <= Mathf.Max(1f, homePortalInteractDistance);
+                // Keep portal reachable if player flew very far away in a cleared combat sector
+                if (postCombatPortalOpen && !IsHomeSectorActive() && distance > 42f && !homePortalTransitionTriggered)
+                {
+                    gateTransform.position = player.Transform.position + new Vector3(0f, 10f, 0f);
+                    distance = 10f;
+                    LogMessage(GameSettingsService.IsRussian ? "Портал стабилизирован рядом с кораблём" : "Warp gate stabilized nearby", "info");
+                }
                 bool hasPortalUi = encounterFlowController != null && encounterFlowController.HasPendingPortalUi;
                 if (homePortalTransitionTriggered)
                 {

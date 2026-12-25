@@ -11,11 +11,24 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
     private float elapsedTime;
     private float spawnCooldown;
     private float nextSurgeTime = 30f;
+    private float nextMiniBossTime = 45f;
     private int lastEliteMinute;
     private bool boss3MinSpawned;
     private int killCount;
     private int waveTier = 1;
     private float toastTimer;
+    private static Sprite cachedWhiteFillSprite;
+
+    private static Sprite GetWhiteFillSprite()
+    {
+        if (cachedWhiteFillSprite != null) return cachedWhiteFillSprite;
+        Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        tex.SetPixels32(new[] { new Color32(255,255,255,255), new Color32(255,255,255,255), new Color32(255,255,255,255), new Color32(255,255,255,255) });
+        tex.Apply(false, true);
+        cachedWhiteFillSprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 2f);
+        cachedWhiteFillSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedWhiteFillSprite;
+    }
 
     private EnemyShip activeBoss;
 
@@ -39,6 +52,8 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
         public Image CooldownFill;
         public TMP_Text TitleText;
         public TMP_Text RankText;
+        public CombatSpellAndVfxController.SpellId BoundId;
+        public bool Initialized;
     }
 
     public int KillCount => killCount;
@@ -50,6 +65,7 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
         elapsedTime = 0f;
         spawnCooldown = 0.25f;
         nextSurgeTime = 30f;
+        nextMiniBossTime = 45f;
         lastEliteMinute = 0;
         boss3MinSpawned = false;
         killCount = 0;
@@ -224,6 +240,19 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
             ShowToast(isRu ? $"ВОЛНА ОРДЫ #{waveTier}!" : $"SWARM SURGE #{waveTier}!", 2.6f);
         }
 
+        // Mini-boss ambush every 45s for Vampire Survivors pacing
+        if (elapsedTime >= nextMiniBossTime)
+        {
+            nextMiniBossTime += 45f;
+            float mbAng = UnityEngine.Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            Vector3 mbPos = playerPos + new Vector3(Mathf.Cos(mbAng), Mathf.Sin(mbAng), 0f) * (spawnMinR + 1.5f);
+            EnemyShip miniBoss = sceneCtrl.SpawnSurvivalPackEnemy(mbPos, levelScale * 1.32f, true, false);
+            if (miniBoss != null && activeBoss == null) activeBoss = miniBoss;
+            SpawnRingPack(sceneCtrl, mbPos, 4, 2f, 4.5f, levelScale, false);
+            bool isRu = GameSettingsService.IsRussian;
+            ShowToast(isRu ? "МИНИ-БОСС И ЭСКОРТ ПРИБЫЛИ!" : "MINI-BOSS & ESCORT ARRIVED!", 2.8f);
+        }
+
         int currentMinute = Mathf.FloorToInt(elapsedTime / 60f);
         if (currentMinute > lastEliteMinute && currentMinute > 0)
         {
@@ -353,27 +382,32 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
                 spellChips[i].Root.SetActive(vis);
                 if (!vis) continue;
                 var snap = spellSnapshots[i];
-                bool isNewChip = i >= spellChips.Count - (spellSnapshots.Count - 1) || spellChips[i].TitleText.text != snap.Name;
-                spellChips[i].TitleText.text = snap.Name;
-                spellChips[i].RankText.text = ToRoman(snap.Rank);
-                spellChips[i].RankText.color = snap.Accent;
-                spellChips[i].CooldownFill.fillAmount = snap.Cooldown01;
-                if (isNewChip || spellChips[i].Root.transform.Find("_Border") == null)
+                bool changed = !spellChips[i].Initialized || spellChips[i].BoundId != snap.Id;
+                if (changed)
                 {
+                    var chip = spellChips[i];
+                    chip.BoundId = snap.Id;
+                    chip.Initialized = true;
+                    spellChips[i] = chip;
+                    spellChips[i].TitleText.text = snap.Name;
+                    spellChips[i].RankText.color = snap.Accent;
                     MenuTheme.EnsureBorder(spellChips[i].Root, snap.Accent, 1.3f);
-                }
 
-                Button chipBtn = spellChips[i].Root.GetComponent<Button>();
-                if (chipBtn != null)
-                {
-                    var capturedId = snap.Id;
-                    chipBtn.onClick.RemoveAllListeners();
-                    chipBtn.onClick.AddListener(() =>
+                    Button chipBtn = spellChips[i].Root.GetComponent<Button>();
+                    if (chipBtn != null)
                     {
-                        spells.RemoveSpell(capturedId);
-                        ShowToast(isRu ? $"Умение «{snap.Name}» удалено" : $"Ability «{snap.Name}» removed", 1.8f);
-                    });
+                        var capturedId = snap.Id;
+                        var capturedName = snap.Name;
+                        chipBtn.onClick.RemoveAllListeners();
+                        chipBtn.onClick.AddListener(() =>
+                        {
+                            spells.RemoveSpell(capturedId);
+                            ShowToast(isRu ? $"Умение «{capturedName}» удалено" : $"Ability «{capturedName}» removed", 1.8f);
+                        });
+                    }
                 }
+                spellChips[i].RankText.text = ToRoman(snap.Rank);
+                spellChips[i].CooldownFill.fillAmount = snap.Cooldown01;
             }
         }
     }
@@ -405,6 +439,7 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
             cdRt.offsetMin = Vector2.zero;
             cdRt.offsetMax = Vector2.zero;
             Image cdImg = cdGo.GetComponent<Image>();
+            cdImg.sprite = GetWhiteFillSprite();
             cdImg.color = new Color(0f, 0f, 0f, 0.45f);
             cdImg.type = Image.Type.Filled;
             cdImg.fillMethod = Image.FillMethod.Horizontal;
@@ -479,6 +514,7 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
         fillRt.offsetMin = new Vector2(2f, 2f);
         fillRt.offsetMax = new Vector2(-2f, -2f);
         xpFillImage = xpFillGo.GetComponent<Image>();
+        xpFillImage.sprite = GetWhiteFillSprite();
         xpFillImage.color = new Color(0.18f, 0.78f, 1f, 0.92f);
         xpFillImage.type = Image.Type.Filled;
         xpFillImage.fillMethod = Image.FillMethod.Horizontal;
@@ -530,6 +566,7 @@ public sealed class SpellBrigadeSurvivalDirector : MonoBehaviour
         bFillRt.offsetMin = new Vector2(2f, 2f);
         bFillRt.offsetMax = new Vector2(-2f, -2f);
         bossHpFill = bFillGo.GetComponent<Image>();
+        bossHpFill.sprite = GetWhiteFillSprite();
         bossHpFill.color = new Color(0.95f, 0.24f, 0.20f, 0.85f);
         bossHpFill.type = Image.Type.Filled;
         bossHpFill.fillMethod = Image.FillMethod.Horizontal;

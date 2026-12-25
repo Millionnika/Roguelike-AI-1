@@ -221,15 +221,15 @@ Shader "SpaceFrontier/VolumetricSprite2D"
                 float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
                 float dist = length(dxy);
                 float radius = max(0.1, _SpaceLightPos[li].w);
-                // Crisp, localized falloff so normal-map bevels catch vivid highlights without strobing the whole sector
-                float att = pow(saturate(1.0 - dist / radius), 2.15);
+                // Sharp, 3D-like directional shading: facing side lights up, rear side stays shaded!
+                float att = pow(saturate(1.0 - dist / radius), 2.25);
                 if (att > 0.001)
                 {
-                    float3 toLight = float3(dxy, max(0.85, radius * 0.14));
+                    float3 toLight = float3(dxy, max(0.55, radius * 0.09));
                     half3 lDir = normalize(half3(toLight));
-                    half lNdotL = pow(saturate(dot(worldNormal, lDir) * 0.85h + 0.15h), 1.35h);
+                    half lNdotL = pow(saturate(dot(worldNormal, lDir) * 0.94h + 0.06h), 1.85h);
                     half3 lHalf = normalize(lDir + viewDir);
-                    half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(12.0h, _SpecularPower * 0.90h));
+                    half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(16.0h, _SpecularPower * 1.05h));
                     half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
                     dynDiffuse += lCol * lNdotL;
                     dynSpec += lCol * (lSpec * 1.15h);

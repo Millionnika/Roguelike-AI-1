@@ -67,7 +67,9 @@ public sealed class SectorMapController : MonoBehaviour
 
         int width = Mathf.Max(5, config.width);
         int height = Mathf.Max(5, config.height);
-        int finishX = width - 1;
+        // Varied start & boss lane placement: left/bottom, centered, or right-offset
+        int startX = Random.value < 0.5f ? 0 : (width / 2);
+        int finishX = Random.value < 0.5f ? (width - 1) : (width / 2);
         int finishY = height - 1;
 
         EncounterSO fallbackCombat = FindFirstByType(pool, LocationNodeType.Combat) ?? FindFirstEncounter(pool.encounters);
@@ -76,7 +78,7 @@ public sealed class SectorMapController : MonoBehaviour
             : fallbackCombat;
         EncounterSO finishEncounter = ResolveFinishEncounter(pool, fallbackCombat);
 
-        SectorMapNode start = AddOrGetNode(0, 0, startEncounter);
+        SectorMapNode start = AddOrGetNode(startX, 0, startEncounter);
         start.isHome = true;
         SectorMapNode finish = AddOrGetNode(finishX, finishY, finishEncounter);
         finish.isFinish = true;
@@ -301,20 +303,20 @@ public sealed class SectorMapController : MonoBehaviour
         for (int route = 0; route < routeCount; route++)
         {
             SectorMapNode from = start;
-            int currentX = 0;
+            int currentX = start.x;
             float tRoute = routeCount <= 1 ? 0.5f : route / (float)(routeCount - 1);
             int laneTarget = Mathf.RoundToInt(Mathf.Lerp(0f, width - 1, tRoute));
 
             for (int y = 1; y < height - 1; y++)
             {
                 float tY = y / (float)(height - 1);
-                int idealX = Mathf.RoundToInt(Mathf.Lerp(laneTarget, width - 1, tY));
-                int minX = Mathf.Max(0, currentX - 1);
+                int idealX = Mathf.RoundToInt(Mathf.Lerp(laneTarget, finish.x, tY));
+                int minX = Mathf.Max(0, currentX - 2);
                 int maxX = Mathf.Min(width - 1, currentX + 2);
                 int targetX = Mathf.Clamp(idealX + Random.Range(-1, 2), minX, maxX);
                 if (y >= height - 2)
                 {
-                    targetX = Mathf.Clamp(targetX, currentX, width - 1);
+                    targetX = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(targetX, finish.x, 0.5f)), 0, width - 1);
                 }
 
                 SectorMapNode step = AddOrGetNode(targetX, y, PickEncounterForRow(pool, fallbackCombat, y, height));

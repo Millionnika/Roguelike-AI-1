@@ -1166,6 +1166,16 @@ public sealed class PlayerShipController : MonoBehaviour
             }
         }
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(visual, VolumetricSpritePreset.Ship);
+        if (weapon != null && (
+            weapon.name.IndexOf("Lightning", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            weapon.name.IndexOf("Tesla", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            weapon.name.IndexOf("Shock", System.StringComparison.OrdinalIgnoreCase) >= 0))
+        {
+            if (visual.GetComponent<TeslaCoilSparkVfx>() == null)
+            {
+                visual.AddComponent<TeslaCoilSparkVfx>();
+            }
+        }
     }
 
     private static Transform GetWeaponMountTransform(Transform muzzleTransform)

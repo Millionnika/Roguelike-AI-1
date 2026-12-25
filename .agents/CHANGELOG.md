@@ -1,3 +1,33 @@
+## 2D варп по курсу корабля, точный центр дока, мягкий свет станций, фикс выживания и искры тесла-пушки
+- Версия: v0.6.274-2d-heading-warp-dock-bay-exact-survival-fixes-and-tesla-sparks
+- Что сделано:
+  - **Точный центр голограммы порта (`ShipDock.cs`)**:
+    - Пересчитаны координаты отверстия `Space dock_1_0` с учётом `sprite.rect = (1, 5, 978, 1019)` внутри текстуры `1024×1024`: `center = (-0.006, 0.105)`, `size = (2.520, 5.628)`.
+    - Установлены `holoBayOffset = (-0.006, 0.105)` и `holoBaySize = (2.56, 5.55)` — и вынесены в **Inspector** (`ShipDock`), чтобы при желании можно было сдвинуть за секунду.
+  - **Станция и док без «перевдавленного» рельефа (`SpaceVolumetricMaterialUtility.cs`)**:
+    - Для `Station` и `Dock` снижены `_BumpStrength` (`3.45 → 1.35 / 1.45`), `_DetailSharpen` (`0.38 → 0.05 / 0.06`), `_EdgeBevel` (`0.94 → 0.42 / 0.46`) и `_SpecularStrength` (`0.74 → 0.28 / 0.30`).
+  - **Точечный 3D-свет портала с тенью на задней части корабля (`SpaceVolumetricSprite2D.shader`, `SpaceCombatSceneController_WorldSetup.cs`)**:
+    - Усилена разница между освещённой и теневой стороной (`pow(dot(N, L) * 0.94 + 0.06, 1.85)`, `z = max(0.55, r * 0.09)`), портал `PortalCorePointLight` ограничен (`intensity 1.35 → 0.85`, `radius 28 → 14`).
+  - **2D варп по курсу корабля (`WarpTunnel2D.shader`, `WarpStreakOverlay.cs`)**:
+    - Переделан из радиального луча «в экран» в **2D гиперпространственный поток** по вектору полёта (`_Heading`), летящий прямо в нос корабля (3 разреженных слоя параллакса: синий/бирюзовый/белый/золотой/фиолетовый + лёгкий отблеск спереди).
+  - **Молния и лазер дрона (`CombatService.cs`) + искорки тесла-пушки (`TeslaCoilSparkVfx.cs`, `PlayerShipController.cs`)**:
+    - Центральная линия молнии тоньше на ~30% (`0.22/0.14 → 0.15/0.10`), ореол `LightningHalo` без изменений.
+    - Лазер дрона одинаково яркий от основания до цели (`startColor/endColor` `0.96/0.95`).
+    - Добавлен компонент `TeslaCoilSparkVfx` с мелкими мерцающими искорками на стволах Tesla/Lightning/Shock.
+  - **Карта секторов (`SectorMapController.cs`)**:
+    - Старт и босс случайно появляются слева/по центру/справа, расширен шаг переходов (`±2`), благодаря чему пути иногда пересекаются.
+  - **Портал и редкость станций (`SpaceCombatSceneController_SectorSpawning.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - Союзные станции больше не спавнятся в каждом секторе: гарантированно в `Home`/`Repair`/`AlliedDefense`, в остальных боевых секторах — ~22%.
+    - Если игрок улетел дальше `42` единиц от открытого портала в зачищенном секторе, портал стабилизируется рядом (`+10` по Y), чтобы не пропадал.
+  - **Режим выживания (`SpellBrigadeSurvivalDirector.cs`)**:
+    - Исправлена постоянно полная синяя верхняя полоска XP (а также полоски босса и кулдауна): назначен белый `Sprite`, без которого `Image.Type.Filled` игнорирует `fillAmount`.
+    - Исправлена причина вылета/фризов: убран ежекадровый вызов `MenuTheme.EnsureBorder` и `onClick.RemoveAllListeners/AddListener` на всех чипах умений (теперь только при смене `BoundId`).
+    - Добавлены мини-боссы с эскортом каждые 45 сек.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `errors: []`, `failed: false`.
+  - `VerifyRound2.Run`: `VolumetricSprite2D:True(0) WarpTunnel2D:True(0) HealWave2D:True(0) DockHoloField2D:True(0) AdditiveGlow2D:True(0) | planetIgnoresLight=True`.
+  - Визуальную проверку в Play Mode нужно подтвердить в редакторе.
+
 ## Рельеф как в Laigter, планеты без вспышек, светящаяся тесла, огненные взрывы, зелёный ремонт, 2D варп и физика поворота
 - Версия: v0.6.273-laigter-relief-tesla-glow-fire-explosions-green-heal-and-physics
 - Что сделано:

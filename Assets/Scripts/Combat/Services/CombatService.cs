@@ -1616,8 +1616,9 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         {
             const int segs = 10;
             lr.positionCount = segs + 1;
-            lr.startWidth = 0.22f;
-            lr.endWidth = 0.14f;
+            // Core line trimmed 30% thinner while keeping the wide electric halo untouched
+            lr.startWidth = 0.15f;
+            lr.endWidth = 0.10f;
             lr.startColor = new Color(0.55f, 0.96f, 1f, 0.95f);
             lr.endColor = new Color(0.18f, 0.78f, 1f, 0.88f);
 
@@ -1656,12 +1657,13 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         {
             lr.positionCount = 2;
             lr.startWidth = 0.14f;
-            lr.endWidth = 0.09f;
-            lr.startColor = new Color(0.32f, 0.92f, 1f, 0.95f);
-            lr.endColor = new Color(0.18f, 0.74f, 1f, 0.72f);
+            lr.endWidth = 0.11f;
+            // Equally vivid from muzzle to target (no dim end at the enemy ship!)
+            lr.startColor = new Color(0.32f, 0.94f, 1f, 0.96f);
+            lr.endColor = new Color(0.45f, 0.96f, 1f, 0.95f);
             lr.SetPosition(0, new Vector3(start.x, start.y, 0f));
             lr.SetPosition(1, new Vector3(end.x, end.y, 0f));
-            UnityEngine.Object.Destroy(go, 0.10f);
+            UnityEngine.Object.Destroy(go, 0.12f);
         }
     }
 

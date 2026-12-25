@@ -20,7 +20,7 @@ public sealed class WarpStreakOverlay : MonoBehaviour
     private static Sprite cachedQuadSprite;
     private static readonly int FadeProp = Shader.PropertyToID("_Fade");
     private static readonly int AspectProp = Shader.PropertyToID("_Aspect");
-    private static readonly int VanishOffsetProp = Shader.PropertyToID("_VanishOffset");
+    private static readonly int HeadingProp = Shader.PropertyToID("_Heading");
 
     private void Awake()
     {
@@ -106,8 +106,8 @@ public sealed class WarpStreakOverlay : MonoBehaviour
         if (tunnelMaterial != null)
         {
             tunnelMaterial.SetFloat(AspectProp, cam.aspect);
-            Vector2 d = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.up;
-            tunnelMaterial.SetVector(VanishOffsetProp, new Vector4(d.x * 0.24f, d.y * 0.24f, 0f, 0f));
+            Vector2 d = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.right;
+            tunnelMaterial.SetVector(HeadingProp, new Vector4(d.x, d.y, 0f, 0f));
         }
     }
 
