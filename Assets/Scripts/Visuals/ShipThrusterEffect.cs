@@ -347,7 +347,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
             return;
         }
 
-        float lightIntensity = Mathf.Lerp(0.45f, 3.2f, Mathf.Clamp01(activeIntensity));
+        float lightIntensity = Mathf.Lerp(0.14f, 0.92f, Mathf.Clamp01(activeIntensity));
         for (int i = 0; i < engineLights.Count; i++)
         {
             if (engineLights[i] != null)
@@ -444,7 +444,7 @@ public sealed class ShipThrusterEffect : MonoBehaviour
             if (anchors[i] == null) continue;
             Light2D existing = anchors[i].GetComponent<Light2D>();
             Light2D light = existing != null ? existing : anchors[i].gameObject.AddComponent<Light2D>();
-            CombatGlowUtility.ConfigurePointLight(light, engineColor, 0.45f, 3.4f, 2.2f);
+            CombatGlowUtility.ConfigurePointLight(light, engineColor, 0.14f, 2.2f, 1.6f);
             engineLights.Add(light);
         }
     }

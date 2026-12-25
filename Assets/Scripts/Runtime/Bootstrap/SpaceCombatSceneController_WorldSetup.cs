@@ -60,9 +60,9 @@ public partial class SpaceCombatSceneController
         tone.mode.value = TonemappingMode.ACES;
 
         Bloom bloom = profile.Add<Bloom>(true);
-        bloom.threshold.value = 0.85f;
-        bloom.intensity.value = 0.38f;
-        bloom.scatter.value = 0.62f;
+        bloom.threshold.value = 0.92f;
+        bloom.intensity.value = 0.28f;
+        bloom.scatter.value = 0.56f;
 
         ColorAdjustments colorAdj = profile.Add<ColorAdjustments>(true);
         colorAdj.postExposure.value = 0.14f;

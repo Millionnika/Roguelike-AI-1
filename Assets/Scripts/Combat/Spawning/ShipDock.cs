@@ -248,8 +248,8 @@ public sealed class ShipDock : MonoBehaviour
                 new Color(0.18f, 0.92f, 1f, 0.85f),
                 diameter: interactionRadius * 1.85f,
                 sortingOrder: -1,
-                lightIntensity: 2.8f,
-                lightRange: interactionRadius * 2.6f);
+                lightIntensity: 1.25f,
+                lightRange: interactionRadius * 2.2f);
         }
 
         if (FindChild(visualRoot, "DockBeacon_NW") == null)

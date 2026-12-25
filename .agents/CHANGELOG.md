@@ -1,3 +1,16 @@
+## Баланс интенсивности света (без пересвета) и общий префаб `GlowStripLight`
+- Версия: v0.6.269-balanced-light-and-glow-strip-prefab
+- Что сделано:
+  - Снижен пересвет от `Additive` `Light2D`:
+    - `ShipThrusterEffect.cs`: свет двигателей `0.45..3.2 → 0.14..0.92`, радиус `3.4 → 2.2`, `normalDistance 2.2 → 1.6`.
+    - `ShipDock.cs`: `DockCoreLight` `2.8 → 1.25`, радиус `2.6 → 2.2`.
+    - `CombatGlowUtility.cs`: `_Intensity` аддитивного glow `1.55 → 1.0`.
+    - `SpaceCombatSceneController_WorldSetup.cs`: Bloom `threshold 0.85 → 0.92`, `intensity 0.38 → 0.28`, `scatter 0.62 → 0.56`.
+  - Создан единый переиспользуемый префаб **`Assets/Prefabs/Effects/GlowStripLight.prefab`** (текстура `GlowStrip_Tex.png` + материал `AdditiveGlow2D_Strip.mat` + `Light2D` Additive/Accurate) — можно свободно ставить на синие полосы станции, жёлтые огни и в центр порта, меняя цвет и размер прямо в Inspector.
+- Проверка:
+  - `CreateGlowStripPrefab.Run`: `Created Assets/Prefabs/Effects/GlowStripLight.prefab`.
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: ожидается 0 ошибок.
+
 ## Настоящий URP 2D Additive Light2D + Normal Map Accurate + AdditiveGlow2D шейдер
 - Версия: v0.6.268-real-additive-light2d-and-normal-relief
 - Что сделано:

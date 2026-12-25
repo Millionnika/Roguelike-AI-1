@@ -1,1 +1,1 @@
-v0.6.268-real-additive-light2d-and-normal-relief
+v0.6.269-balanced-light-and-glow-strip-prefab
