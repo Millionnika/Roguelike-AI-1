@@ -1,3 +1,16 @@
+## Свечение (additive glow) и локальные Point Light 2D для источников света
+- Версия: v0.6.262-glow-and-light2d-sources
+- Что сделано:
+  - Завершена проверка и фиксация правок освещения (внесены в предыдущем коммите `d52fbf2`):
+    - Создан хелпер `CombatGlowUtility.cs` (аддитивный glow-спрайт + локальный `Point Light 2D`).
+    - Портал/врата (`SpaceCombatSceneController_WorldSetup.cs`): свечение центра + `Point Light 2D`.
+    - Док/порт (`ShipDock.cs`) и союзная станция (`AlliedRepairBase.cs`): свечение + `Point Light 2D`.
+    - Взрывы (`ShipDeathExplosionVfx.cs`) и попадания (`CombatService.cs`): вспышка-свет с затуханием.
+    - Варп-полосы (`WarpStreakOverlay.cs`, `SectorWarpController.cs`): аддитивный материал и свет, следующий за кораблём.
+    - Двигатели (`ShipThrusterEffect.cs`): `Point Light 2D` на якорях выхлопа с модуляцией по тяге (исправлен вызов `gameObject.AddComponent`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `status: up_to_date`, `errors: 0`, `warnings: 0`, `failed: false`.
+
 ## Карта нормалей для всех кораблей из атласа `1 ships.png`
 - Версия: v0.6.261-ships-normal-map-all
 - Что сделано:
