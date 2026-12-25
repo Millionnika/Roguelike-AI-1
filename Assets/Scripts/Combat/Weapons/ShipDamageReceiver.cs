@@ -6,7 +6,7 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
     private const bool EnableWeaponDebugLogs = false;
     [Header("Player Dodge")]
     [SerializeField] private bool playerProjectileDodgeEnabled = true;
-    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.15f;
+    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.06f;
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.25f;
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.65f;
     [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.85f;
@@ -55,7 +55,8 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
         Func<float, bool> capacitorConsumer)
     {
         playerProjectileDodgeEnabled = enabled;
-        playerProjectileDodgeChance = Mathf.Clamp01(chance);
+        // Effective dodge chance scaled down so evasion feels rare and earned (2-9% on current hulls)
+        playerProjectileDodgeChance = Mathf.Clamp01(chance * 0.42f);
         playerMissileDodgeMinDamageMultiplier = Mathf.Clamp01(Mathf.Min(missileMinDamageMultiplier, missileMaxDamageMultiplier));
         playerMissileDodgeMaxDamageMultiplier = Mathf.Clamp01(Mathf.Max(missileMinDamageMultiplier, missileMaxDamageMultiplier));
         playerProjectileDodgeCooldown = Mathf.Max(0f, cooldown);

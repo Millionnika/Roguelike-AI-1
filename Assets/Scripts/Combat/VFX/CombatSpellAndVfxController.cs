@@ -734,11 +734,12 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         {
             GameObject flashGo = new GameObject("VfxBlastFlash");
             flashGo.transform.position = worldPos;
-            float fsz = Mathf.Max(0.9f, 2.2f * scale);
+            float fsz = Mathf.Max(0.65f, 1.35f * scale);
             flashGo.transform.localScale = new Vector3(fsz, fsz, 1f);
             SpriteRenderer fsr = flashGo.AddComponent<SpriteRenderer>();
             fsr.sprite = GetSoftSparkSprite();
-            Color warmCore = Color.Lerp(color, new Color(1f, 0.85f, 0.42f, 1f), 0.55f);
+            Color warmCore = Color.Lerp(color, new Color(1f, 0.56f, 0.08f, 0.85f), 0.65f);
+            warmCore.a = 0.82f;
             fsr.color = warmCore;
             fsr.sortingOrder = 19;
             if (sharedExplosionAdditiveMat == null)
@@ -747,7 +748,7 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
                 if (addSh != null)
                 {
                     sharedExplosionAdditiveMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
-                    sharedExplosionAdditiveMat.SetFloat("_Intensity", 1.55f);
+                    sharedExplosionAdditiveMat.SetFloat("_Intensity", 0.86f);
                 }
             }
             if (sharedExplosionAdditiveMat != null)
@@ -759,10 +760,10 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
                 Renderer = fsr,
                 Velocity = Vector3.zero,
                 Timer = 0f,
-                Duration = 0.28f,
+                Duration = 0.22f,
                 BaseColor = warmCore
             });
-            SpacePointLight2D.CreateChild(flashGo.transform, "BlastLight", Vector3.zero, warmCore, 1.1f, Mathf.Max(14f, 12f * scale));
+            SpacePointLight2D.CreateChild(flashGo.transform, "BlastLight", Vector3.zero, warmCore, 0.85f, Mathf.Clamp(5.5f * scale, 4.5f, 9f));
         }
 
         if (activeRings.Count < 24)

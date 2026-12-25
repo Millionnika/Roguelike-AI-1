@@ -70,7 +70,10 @@ public partial class SpaceCombatSceneController
             if (drones[i] == null) continue;
             if ((drones[i].transform.position - waveCenter).sqrMagnitude <= radiusSq)
             {
-                drones[i].HealFraction(shieldFraction * 1.4f, armorFraction * 1.4f, hullFraction * 1.4f);
+                drones[i].HealFraction(
+                    Mathf.Max(0.14f, shieldFraction * 5f),
+                    Mathf.Max(0.10f, armorFraction * 5f),
+                    Mathf.Max(0.08f, hullFraction * 5f));
             }
         }
         AlliedRepairBase[] bases = FindObjectsByType<AlliedRepairBase>(FindObjectsSortMode.None);
@@ -79,7 +82,7 @@ public partial class SpaceCombatSceneController
             if (bases[i] == null) continue;
             if ((bases[i].transform.position - waveCenter).sqrMagnitude <= radiusSq)
             {
-                bases[i].HealFraction(shieldFraction, armorFraction, hullFraction);
+                bases[i].HealFraction(Mathf.Max(0.06f, shieldFraction * 2f), Mathf.Max(0.05f, armorFraction * 2f), Mathf.Max(0.04f, hullFraction * 2f));
             }
         }
 
@@ -137,8 +140,8 @@ public partial class SpaceCombatSceneController
             return;
         }
 
-        Color pulseColor = shipData != null ? shipData.repairAuraPulseColor : new Color(0.18f, 1f, 0.56f, 0.92f);
-        // Flat shield-style expanding hexagonal healing wave (no solid blue double-disc!)
+        Color pulseColor = new Color(0.14f, 0.96f, 0.44f, 0.92f);
+        // Flat green healing wave with '+' crosses strictly BELOW ships & projectiles (sortingOrder = -2)
         GameObject waveGo = new GameObject("HealWaveVfx", typeof(SpriteRenderer));
         waveGo.transform.SetParent(worldRoot, true);
         waveGo.transform.position = new Vector3(position.x, position.y, 0f);
@@ -147,23 +150,23 @@ public partial class SpaceCombatSceneController
         SpriteRenderer sr = waveGo.GetComponent<SpriteRenderer>();
         sr.sprite = GetHealQuadSprite();
         sr.color = Color.white;
-        sr.sortingOrder = 16;
+        sr.sortingOrder = -2;
 
         Shader waveShader = Shader.Find("SpaceFrontier/HealWave2D");
         if (waveShader != null)
         {
             Material mat = new Material(waveShader) { hideFlags = HideFlags.HideAndDontSave };
-            mat.SetColor("_Color", new Color(pulseColor.r, pulseColor.g, pulseColor.b, 0.95f));
+            mat.SetColor("_Color", pulseColor);
             mat.SetFloat("_Progress", 0f);
             sr.sharedMaterial = mat;
             HealWaveAnimator anim = waveGo.AddComponent<HealWaveAnimator>();
-            anim.Init(mat, 0.85f, shipData != null && shipData.repairAuraFollowOwner ? followTransform : null);
+            anim.Init(mat, 1.05f, shipData != null && shipData.repairAuraFollowOwner ? followTransform : null);
         }
         else
         {
             Destroy(waveGo);
         }
-        SpacePointLight2D.CreateChild(waveGo.transform, "HealWaveLight", Vector3.zero, pulseColor, 0.85f, Mathf.Max(14f, radius * 1.15f));
+        SpacePointLight2D.CreateChild(waveGo.transform, "HealWaveLight", Vector3.zero, pulseColor, 0.65f, Mathf.Clamp(radius * 0.65f, 8f, 14f));
     }
 
     private sealed class HealWaveAnimator : MonoBehaviour

@@ -1578,27 +1578,61 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         }
     }
 
+    private static Material sharedAdditiveBeamMat;
+
+    private static Material GetAdditiveBeamMaterial()
+    {
+        if (sharedAdditiveBeamMat == null)
+        {
+            Shader addSh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (addSh == null) addSh = Shader.Find("Sprites/Default");
+            if (addSh != null)
+            {
+                sharedAdditiveBeamMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
+                if (sharedAdditiveBeamMat.HasProperty("_Intensity"))
+                {
+                    sharedAdditiveBeamMat.SetFloat("_Intensity", 1.28f);
+                }
+            }
+        }
+        return sharedAdditiveBeamMat;
+    }
+
     private static void SpawnBeamOrLightningVfx(Vector2 start, Vector2 end, bool isLightning)
     {
         GameObject go = new GameObject(isLightning ? "LightningArcVFX" : "BeamVFX");
         LineRenderer lr = go.AddComponent<LineRenderer>();
         lr.useWorldSpace = true;
         lr.sortingOrder = 18;
-        Shader shader = Shader.Find("Sprites/Default");
-        if (shader != null) lr.material = new Material(shader);
+        Material addMat = GetAdditiveBeamMaterial();
+        if (addMat != null) lr.sharedMaterial = addMat;
 
+        // Localized electric flash right near the beam/target (NO sector-wide strobe!)
         Vector2 midPoint = (start + end) * 0.5f;
-        Color beamLightCol = isLightning ? new Color(0.50f, 0.90f, 1f, 1f) : new Color(0.32f, 0.88f, 1f, 1f);
-        SpacePointLight2D.CreateChild(go.transform, "BeamPointLight", new Vector3(midPoint.x, midPoint.y, 0f), beamLightCol, isLightning ? 1.1f : 0.85f, isLightning ? 22f : 18f);
+        Color beamLightCol = isLightning ? new Color(0.28f, 0.88f, 1f, 1f) : new Color(0.24f, 0.84f, 1f, 1f);
+        SpacePointLight2D.CreateChild(go.transform, "BeamPointLight", new Vector3(midPoint.x, midPoint.y, 0f), beamLightCol, isLightning ? 0.72f : 0.55f, isLightning ? 6.5f : 5.5f);
         go.transform.position = Vector3.zero;
         if (isLightning)
         {
             const int segs = 10;
             lr.positionCount = segs + 1;
-            lr.startWidth = 0.14f;
-            lr.endWidth = 0.08f;
-            lr.startColor = new Color(0.75f, 0.96f, 1f, 0.98f);
-            lr.endColor = new Color(0.28f, 0.72f, 1f, 0.90f);
+            lr.startWidth = 0.22f;
+            lr.endWidth = 0.14f;
+            lr.startColor = new Color(0.55f, 0.96f, 1f, 0.95f);
+            lr.endColor = new Color(0.18f, 0.78f, 1f, 0.88f);
+
+            // Bright crisp outer glow halo behind the Tesla bolt
+            GameObject glowGo = new GameObject("LightningHalo");
+            glowGo.transform.SetParent(go.transform, false);
+            LineRenderer halo = glowGo.AddComponent<LineRenderer>();
+            halo.useWorldSpace = true;
+            halo.sortingOrder = 17;
+            if (addMat != null) halo.sharedMaterial = addMat;
+            halo.positionCount = segs + 1;
+            halo.startWidth = 0.52f;
+            halo.endWidth = 0.34f;
+            halo.startColor = new Color(0.12f, 0.76f, 1f, 0.42f);
+            halo.endColor = new Color(0.10f, 0.52f, 1f, 0.32f);
 
             Vector2 delta = end - start;
             Vector2 perp = new Vector2(-delta.y, delta.x).normalized;
@@ -1612,20 +1646,22 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
                     float jitter = UnityEngine.Random.Range(-1f, 1f) * Mathf.Min(0.45f, dist * 0.09f);
                     pt += perp * jitter;
                 }
-                lr.SetPosition(s, new Vector3(pt.x, pt.y, 0f));
+                Vector3 pos3 = new Vector3(pt.x, pt.y, 0f);
+                lr.SetPosition(s, pos3);
+                halo.SetPosition(s, pos3);
             }
             UnityEngine.Object.Destroy(go, 0.14f);
         }
         else
         {
             lr.positionCount = 2;
-            lr.startWidth = 0.09f;
-            lr.endWidth = 0.05f;
-            lr.startColor = new Color(0.4f, 0.9f, 1f, 0.9f);
-            lr.endColor = new Color(0.2f, 0.7f, 1f, 0.6f);
+            lr.startWidth = 0.14f;
+            lr.endWidth = 0.09f;
+            lr.startColor = new Color(0.32f, 0.92f, 1f, 0.95f);
+            lr.endColor = new Color(0.18f, 0.74f, 1f, 0.72f);
             lr.SetPosition(0, new Vector3(start.x, start.y, 0f));
             lr.SetPosition(1, new Vector3(end.x, end.y, 0f));
-            UnityEngine.Object.Destroy(go, 0.09f);
+            UnityEngine.Object.Destroy(go, 0.10f);
         }
     }
 

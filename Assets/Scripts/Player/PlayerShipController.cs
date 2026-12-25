@@ -9,7 +9,7 @@ public sealed class PlayerShipController : MonoBehaviour
 
     [Header("Player Dodge")]
     [SerializeField] private bool playerProjectileDodgeEnabled = true;
-    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.15f;
+    [SerializeField, Range(0f, 1f)] private float playerProjectileDodgeChance = 0.06f;
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMinDamageMultiplier = 0.25f;
     [SerializeField, Range(0f, 1f)] private float playerMissileDodgeMaxDamageMultiplier = 0.65f;
     [SerializeField, Min(0f)] private float playerProjectileDodgeCooldown = 0.85f;

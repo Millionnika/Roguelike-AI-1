@@ -130,17 +130,29 @@ internal sealed class PlayerMovementService : IMovementService
         Vector3 movementDelta = (Vector3)(player.Velocity * deltaTime);
         MoveWithBaseCollision(player, movementDelta);
 
-        if (!player.SuppressMovementRotation &&
-            player.Velocity.sqrMagnitude > RotationVelocityThreshold * RotationVelocityThreshold)
+        // Rotate the nose crisply toward the commanded direction FIRST (not lagging velocity) so ships don't slide on ice
+        Vector2 faceDir = desiredDirection.sqrMagnitude > 0.01f
+            ? desiredDirection
+            : (player.Velocity.sqrMagnitude > RotationVelocityThreshold * RotationVelocityThreshold ? player.Velocity : Vector2.zero);
+        if (!player.SuppressMovementRotation && faceDir.sqrMagnitude > 0.0001f)
         {
-            float angle = Mathf.Atan2(player.Velocity.y, player.Velocity.x) * Mathf.Rad2Deg - 90f;
+            float angle = Mathf.Atan2(faceDir.y, faceDir.x) * Mathf.Rad2Deg - 90f;
             Quaternion targetRotation = Quaternion.Euler(0f, 0f, angle);
-            // Turn speed derives directly from the ship's own rotationSpeed stat so heavy hulls turn slower than light ones
-            float turnSpeed = Mathf.Max(12f, player.RotationResponsiveness * 12.5f);
+            float turnSpeed = Mathf.Max(55f, player.RotationResponsiveness * 24f);
             player.Transform.rotation = Quaternion.RotateTowards(
                 player.Transform.rotation,
                 targetRotation,
                 turnSpeed * deltaTime);
+
+            // Dampen sideways drift so thrust pushes forward along the nose instead of sliding sideways
+            if (desiredDirection.sqrMagnitude > 0.01f && player.Velocity.sqrMagnitude > 0.04f)
+            {
+                Vector2 nose = player.Transform.up;
+                float speedMag = player.Velocity.magnitude;
+                float alignDot = Mathf.Max(0.25f, Vector2.Dot(nose, desiredDirection));
+                Vector2 grippedVel = Vector2.Lerp(player.Velocity, nose * (speedMag * alignDot), Mathf.Clamp01(deltaTime * 5.5f));
+                player.Velocity = grippedVel;
+            }
         }
     }
 

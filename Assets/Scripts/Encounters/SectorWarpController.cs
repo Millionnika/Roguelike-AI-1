@@ -68,9 +68,9 @@ public sealed class SectorWarpController : MonoBehaviour
             activePlayer.Transform,
             "WarpTunnelHullLight",
             Vector3.zero,
-            new Color(0.32f, 0.88f, 1f, 1f),
-            1.35f,
-            28f);
+            new Color(0.28f, 0.84f, 1f, 1f),
+            0.72f,
+            18f);
         RecallAllDrones(true);
         return true;
     }

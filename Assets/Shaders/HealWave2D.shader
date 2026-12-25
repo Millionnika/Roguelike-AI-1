@@ -3,9 +3,8 @@ Shader "SpaceFrontier/HealWave2D"
     Properties
     {
         _MainTex ("Sprite Texture", 2D) = "white" {}
-        _Color ("Wave Color", Color) = (0.18, 0.96, 0.62, 1.0)
+        _Color ("Wave Color", Color) = (0.14, 0.96, 0.44, 1.0)
         _Progress ("Wave Progress", Range(0.0, 1.0)) = 0.0
-        _HexScale ("Hex Scale", Range(4.0, 32.0)) = 15.0
     }
 
     HLSLINCLUDE
@@ -28,17 +27,28 @@ Shader "SpaceFrontier/HealWave2D"
     CBUFFER_START(UnityPerMaterial)
         half4 _Color;
         half  _Progress;
-        half  _HexScale;
     CBUFFER_END
 
-    half HexGrid(half2 p)
+    half Hash21(half2 p)
     {
-        const half2 s = half2(1.0h, 1.73205h);
-        half2 a = fmod(abs(p), s) - s * 0.5h;
-        half2 b = fmod(abs(p + s * 0.5h), s) - s * 0.5h;
-        half2 gv = dot(a, a) < dot(b, b) ? a : b;
-        half edge = max(abs(gv.x), dot(abs(gv), normalize(s)));
-        return smoothstep(0.39h, 0.49h, edge);
+        p = frac(p * half2(123.34h, 456.21h));
+        p += dot(p, p + 45.32h);
+        return frac(p.x * p.y);
+    }
+
+    // Soft floating healing '+' crosses
+    half HealCrossField(half2 uv, half progress)
+    {
+        half2 cell = uv * 11.0h;
+        half2 id = floor(cell);
+        half2 f = frac(cell) - 0.5h;
+        half rnd = Hash21(id);
+        if (rnd < 0.78h) return 0.0h;
+        f.y -= (progress * 0.22h + (rnd - 0.78h) * 0.35h);
+        half2 af = abs(f);
+        half barH = smoothstep(0.20h, 0.14h, af.x) * smoothstep(0.055h, 0.025h, af.y);
+        half barV = smoothstep(0.20h, 0.14h, af.y) * smoothstep(0.055h, 0.025h, af.x);
+        return saturate(barH + barV);
     }
 
     Varyings Vert(Attributes IN)
@@ -56,20 +66,24 @@ Shader "SpaceFrontier/HealWave2D"
         half r = length(p);
         if (r > 1.0h) discard;
 
-        // Flat expanding shield-style energy wave (transparent center, hex-lit leading ring!)
-        half front = lerp(0.08h, 0.96h, _Progress);
+        // Delicate, silky-smooth thin emerald healing wave (renders BELOW ships & projectiles)
+        half front = lerp(0.06h, 0.94h, _Progress);
         half distToFront = r - front;
 
-        // Sharp glowing leading ring
-        half leadingRing = exp(-pow(distToFront * 18.0h, 2.0h));
-        // Soft trailing hex wave band strictly behind the front
-        half trailBand = smoothstep(front - 0.34h, front - 0.02h, r) * (1.0h - smoothstep(front - 0.01h, front + 0.03h, r));
-        half hex = HexGrid(p * _HexScale);
+        half thinRing = exp(-pow(distToFront * 42.0h, 2.0h));
+        half softRim = exp(-pow(distToFront * 14.0h, 2.0h)) * 0.32h;
+        half innerGlow = smoothstep(front - 0.28h, front - 0.01h, r) * (1.0h - smoothstep(front - 0.01h, front + 0.02h, r)) * 0.18h;
 
-        half fade = (1.0h - _Progress * _Progress) * smoothstep(0.0h, 0.08h, _Progress + 0.08h);
-        half alpha = (leadingRing * 0.92h + trailBand * (0.14h + hex * 0.58h)) * fade * smoothstep(1.0h, 0.94h, r);
+        // Subtle green healing '+' crosses drifting up just behind the wave front
+        half crossBand = smoothstep(front - 0.32h, front - 0.08h, r) * (1.0h - smoothstep(front - 0.02h, front + 0.04h, r));
+        half crosses = HealCrossField(half2(IN.uv), _Progress) * crossBand * 0.78h;
 
-        half3 rgb = lerp(_Color.rgb, half3(0.75h, 1.0h, 0.92h), saturate(leadingRing * 0.55h));
+        half fade = (1.0h - _Progress * _Progress) * smoothstep(0.0h, 0.06h, _Progress + 0.06h);
+        half alpha = (thinRing * 0.78h + softRim + innerGlow + crosses) * fade * smoothstep(1.0h, 0.94h, r);
+
+        half3 greenBase = half3(0.14h, 0.94h, 0.40h);
+        half3 greenBright = half3(0.62h, 1.0h, 0.72h);
+        half3 rgb = lerp(greenBase, greenBright, saturate(thinRing * 0.55h + crosses * 0.65h));
         return half4(rgb, saturate(alpha * _Color.a * IN.color.a));
     }
     ENDHLSL

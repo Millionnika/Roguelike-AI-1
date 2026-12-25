@@ -33,28 +33,28 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BrightnessBoost: 1.24
-    - _BumpStrength: 2.75
-    - _DetailSharpen: 0.26
+    - _BrightnessBoost: 1.18
+    - _BumpStrength: 3.45
+    - _DetailSharpen: 0.3
     - _DistanceHaze: 0
-    - _EdgeBevel: 0.85
-    - _RimStrength: 0.44
-    - _SelfIllumThreshold: 0.9
-    - _SpecularPower: 20
-    - _SpecularStrength: 0.48
+    - _EdgeBevel: 0.92
+    - _RimStrength: 0.46
+    - _SelfIllumThreshold: 0.86
+    - _SpecularPower: 26
+    - _SpecularStrength: 0.72
     - _SphereMode: 0
     - _TexLodBias: 0
     - _UseBumpMap: 1
     m_Colors:
-    - _AmbientColor: {r: 0.54, g: 0.6, b: 0.72, a: 1}
+    - _AmbientColor: {r: 0.28, g: 0.33, b: 0.44, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _DistanceHazeColor: {r: 0.049999982, g: 0.10999996, b: 0.21999997, a: 1}
-    - _FillColor: {r: 0.44, g: 0.64, b: 0.94, a: 1}
-    - _FillDir: {r: 0.5, g: -0.56, b: 0.66, a: 0}
-    - _KeyColor: {r: 1.14, g: 1.12, b: 1.08, a: 1}
-    - _LightDir: {r: -0.46, g: 0.56, b: 0.68, a: 0}
-    - _RimColor: {r: 0.66, g: 0.9, b: 1, a: 1}
-    - _TopLightColor: {r: 0.88, g: 0.96, b: 1.1, a: 1}
-    - _TopLightDir: {r: 0.46, g: 0.56, b: 0.68, a: 0}
+    - _FillColor: {r: 0.26, g: 0.42, b: 0.68, a: 1}
+    - _FillDir: {r: 0.62, g: -0.58, b: 0.52, a: 0}
+    - _KeyColor: {r: 1.28, g: 1.24, b: 1.16, a: 1}
+    - _LightDir: {r: -0.62, g: 0.64, b: 0.45, a: 0}
+    - _RimColor: {r: 0.64, g: 0.9, b: 1, a: 1}
+    - _TopLightColor: {r: 0.42, g: 0.48, b: 0.6, a: 1}
+    - _TopLightDir: {r: 0.54, g: 0.52, b: 0.66, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

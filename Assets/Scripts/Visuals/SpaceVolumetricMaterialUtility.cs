@@ -44,66 +44,66 @@ public static class SpaceVolumetricMaterialUtility
             hideFlags = HideFlags.HideAndDontSave
         };
 
-        // Balanced Z-elevated key, mirror overhead & cool fill for crisp, even daytime-space readability
-        mat.SetVector("_LightDir", new Vector4(-0.46f, 0.56f, 0.68f, 0f));
-        mat.SetVector("_TopLightDir", new Vector4(0.46f, 0.56f, 0.68f, 0f));
-        mat.SetVector("_FillDir", new Vector4(0.50f, -0.56f, 0.66f, 0f));
+        // Dominant warm-white upper-left key + subtle cool shadow fill for rich Laigter-style relief & bevel contrast
+        mat.SetVector("_LightDir", new Vector4(-0.62f, 0.64f, 0.45f, 0f));
+        mat.SetVector("_TopLightDir", new Vector4(0.54f, 0.52f, 0.66f, 0f));
+        mat.SetVector("_FillDir", new Vector4(0.62f, -0.58f, 0.52f, 0f));
 
         switch (preset)
         {
             case VolumetricSpritePreset.Ship:
-                mat.SetFloat("_BumpStrength", 2.75f);
-                mat.SetFloat("_EdgeBevel", 0.85f);
+                mat.SetFloat("_BumpStrength", 3.45f);
+                mat.SetFloat("_EdgeBevel", 0.92f);
                 mat.SetFloat("_SphereMode", 0f);
                 mat.SetFloat("_TexLodBias", 0f);
-                mat.SetColor("_KeyColor", new Color(1.14f, 1.12f, 1.08f, 1f));
-                mat.SetColor("_TopLightColor", new Color(0.88f, 0.96f, 1.10f, 1f));
-                mat.SetColor("_FillColor", new Color(0.44f, 0.64f, 0.94f, 1f));
-                mat.SetColor("_AmbientColor", new Color(0.54f, 0.60f, 0.72f, 1f));
-                mat.SetFloat("_SpecularPower", 20f);
-                mat.SetFloat("_SpecularStrength", 0.48f);
-                mat.SetColor("_RimColor", new Color(0.66f, 0.90f, 1.0f, 1f));
-                mat.SetFloat("_RimStrength", 0.44f);
-                mat.SetFloat("_BrightnessBoost", 1.24f);
-                mat.SetFloat("_DetailSharpen", 0.26f);
-                mat.SetFloat("_SelfIllumThreshold", 0.90f);
+                mat.SetColor("_KeyColor", new Color(1.28f, 1.24f, 1.16f, 1f));
+                mat.SetColor("_TopLightColor", new Color(0.42f, 0.48f, 0.60f, 1f));
+                mat.SetColor("_FillColor", new Color(0.26f, 0.42f, 0.68f, 1f));
+                mat.SetColor("_AmbientColor", new Color(0.28f, 0.33f, 0.44f, 1f));
+                mat.SetFloat("_SpecularPower", 26f);
+                mat.SetFloat("_SpecularStrength", 0.72f);
+                mat.SetColor("_RimColor", new Color(0.64f, 0.90f, 1.0f, 1f));
+                mat.SetFloat("_RimStrength", 0.46f);
+                mat.SetFloat("_BrightnessBoost", 1.18f);
+                mat.SetFloat("_DetailSharpen", 0.30f);
+                mat.SetFloat("_SelfIllumThreshold", 0.86f);
                 mat.SetFloat("_DistanceHaze", 0f);
                 break;
 
             case VolumetricSpritePreset.Station:
-                mat.SetFloat("_BumpStrength", 3.0f);
-                mat.SetFloat("_EdgeBevel", 0.90f);
+                mat.SetFloat("_BumpStrength", 3.45f);
+                mat.SetFloat("_EdgeBevel", 0.94f);
                 mat.SetFloat("_SphereMode", 0f);
                 mat.SetFloat("_TexLodBias", 0f);
-                mat.SetColor("_KeyColor", new Color(1.14f, 1.12f, 1.08f, 1f));
-                mat.SetColor("_TopLightColor", new Color(0.88f, 0.96f, 1.10f, 1f));
-                mat.SetColor("_FillColor", new Color(0.44f, 0.64f, 0.94f, 1f));
-                mat.SetColor("_AmbientColor", new Color(0.52f, 0.58f, 0.70f, 1f));
-                mat.SetFloat("_SpecularPower", 20f);
-                mat.SetFloat("_SpecularStrength", 0.52f);
-                mat.SetColor("_RimColor", new Color(0.66f, 0.92f, 1.0f, 1f));
-                mat.SetFloat("_RimStrength", 0.44f);
-                mat.SetFloat("_BrightnessBoost", 1.22f);
-                mat.SetFloat("_DetailSharpen", 0.36f);
-                mat.SetFloat("_SelfIllumThreshold", 0.84f);
+                mat.SetColor("_KeyColor", new Color(1.26f, 1.22f, 1.14f, 1f));
+                mat.SetColor("_TopLightColor", new Color(0.42f, 0.48f, 0.60f, 1f));
+                mat.SetColor("_FillColor", new Color(0.26f, 0.42f, 0.66f, 1f));
+                mat.SetColor("_AmbientColor", new Color(0.28f, 0.33f, 0.44f, 1f));
+                mat.SetFloat("_SpecularPower", 26f);
+                mat.SetFloat("_SpecularStrength", 0.74f);
+                mat.SetColor("_RimColor", new Color(0.64f, 0.92f, 1.0f, 1f));
+                mat.SetFloat("_RimStrength", 0.46f);
+                mat.SetFloat("_BrightnessBoost", 1.16f);
+                mat.SetFloat("_DetailSharpen", 0.38f);
+                mat.SetFloat("_SelfIllumThreshold", 0.82f);
                 mat.SetFloat("_DistanceHaze", 0f);
                 break;
 
             case VolumetricSpritePreset.Dock:
-                mat.SetFloat("_BumpStrength", 3.0f);
-                mat.SetFloat("_EdgeBevel", 0.90f);
+                mat.SetFloat("_BumpStrength", 3.45f);
+                mat.SetFloat("_EdgeBevel", 0.94f);
                 mat.SetFloat("_SphereMode", 0f);
                 mat.SetFloat("_TexLodBias", 0f);
-                mat.SetColor("_KeyColor", new Color(1.16f, 1.14f, 1.10f, 1f));
-                mat.SetColor("_TopLightColor", new Color(0.90f, 0.97f, 1.12f, 1f));
-                mat.SetColor("_FillColor", new Color(0.46f, 0.66f, 0.96f, 1f));
-                mat.SetColor("_AmbientColor", new Color(0.54f, 0.60f, 0.72f, 1f));
-                mat.SetFloat("_SpecularPower", 20f);
-                mat.SetFloat("_SpecularStrength", 0.54f);
+                mat.SetColor("_KeyColor", new Color(1.28f, 1.24f, 1.16f, 1f));
+                mat.SetColor("_TopLightColor", new Color(0.42f, 0.48f, 0.60f, 1f));
+                mat.SetColor("_FillColor", new Color(0.26f, 0.42f, 0.68f, 1f));
+                mat.SetColor("_AmbientColor", new Color(0.30f, 0.35f, 0.46f, 1f));
+                mat.SetFloat("_SpecularPower", 26f);
+                mat.SetFloat("_SpecularStrength", 0.74f);
                 mat.SetColor("_RimColor", new Color(0.62f, 0.90f, 1.0f, 1f));
                 mat.SetFloat("_RimStrength", 0.46f);
-                mat.SetFloat("_BrightnessBoost", 1.26f);
-                mat.SetFloat("_DetailSharpen", 0.34f);
+                mat.SetFloat("_BrightnessBoost", 1.20f);
+                mat.SetFloat("_DetailSharpen", 0.36f);
                 mat.SetFloat("_SelfIllumThreshold", 0.80f);
                 mat.SetFloat("_DistanceHaze", 0f);
                 break;

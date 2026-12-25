@@ -4,7 +4,7 @@ Shader "SpaceFrontier/WarpTunnel2D"
     {
         _MainTex ("Sprite Texture", 2D) = "white" {}
         _Fade ("Fade", Range(0.0, 1.0)) = 1.0
-        _Speed ("Speed", Range(0.2, 6.0)) = 2.4
+        _Speed ("Speed", Range(0.2, 6.0)) = 1.9
         _Aspect ("Aspect Ratio", Float) = 1.777
         _VanishOffset ("Vanish Point Offset", Vector) = (0.0, 0.14, 0.0, 0.0)
     }
@@ -40,27 +40,25 @@ Shader "SpaceFrontier/WarpTunnel2D"
         return frac((p3.x + p3.y) * p3.z);
     }
 
-    float EvalRadialLayer(float angle01, float dist, float spokes, float timeOffset, float widthScale, out float colorSeed)
+    float EvalRadialLayer(float angle01, float dist, float spokes, float timeOffset, float widthScale, float threshold, out float colorSeed)
     {
         float sector = floor(angle01 * spokes);
         float fracAng = frac(angle01 * spokes) - 0.5;
         float rnd = Hash12(float2(sector, spokes * 1.37));
         colorSeed = Hash12(float2(sector + 7.1, spokes * 2.91));
 
-        // Perspective logarithmic radial travel (slow near vanishing point, blistering fast at screen edges)
-        float logR = log(max(dist, 0.008));
-        float streakCoord = logR * 1.65 - timeOffset * (0.8 + rnd * 0.75) + rnd * 6.0;
+        float logR = log(max(dist, 0.01));
+        float streakCoord = logR * 1.45 - timeOffset * (0.75 + rnd * 0.65) + rnd * 6.0;
         float tile = floor(streakCoord);
         float f = frac(streakCoord);
-        float active = step(0.32, Hash12(float2(sector, tile)));
+        // Sparse clean 2D hyperspace streaks (~80% fewer lines than 3D overload)
+        float active = step(threshold, Hash12(float2(sector, tile)));
 
-        // Tapered streak: thin sharp head, long soft tail stretching toward vanishing point
-        float lenMask = smoothstep(0.0, 0.25, f) * (1.0 - smoothstep(0.68, 0.98, f));
-        float angWidth = (0.045 + rnd * 0.055) * widthScale;
-        float lineMask = exp(-pow(fracAng / max(0.005, angWidth), 2.0));
+        float lenMask = smoothstep(0.0, 0.22, f) * (1.0 - smoothstep(0.60, 0.96, f));
+        float angWidth = (0.028 + rnd * 0.032) * widthScale;
+        float lineMask = exp(-pow(fracAng / max(0.004, angWidth), 2.0));
 
-        // Smooth fade out right at the vanishing center so it doesn't pinch noisily
-        float radialFade = smoothstep(0.03, 0.22, dist) * (0.65 + 0.55 * saturate(dist));
+        float radialFade = smoothstep(0.08, 0.34, dist) * (0.60 + 0.45 * saturate(dist));
         return active * lenMask * lineMask * radialFade;
     }
 
@@ -83,37 +81,33 @@ Shader "SpaceFrontier/WarpTunnel2D"
         float angle01 = (atan2(p.y, p.x) / 6.2831853) + 0.5;
         float t = _Time.y * _Speed;
 
-        // 3 radial depth layers for No Man's Sky / SpaceCraft immersion
-        float seed0, seed1, seed2;
-        float s0 = EvalRadialLayer(angle01, dist, 64.0, t * 1.35, 1.0, seed0);
-        float s1 = EvalRadialLayer(angle01 + 0.008, dist, 112.0, t * 2.05, 0.72, seed1);
-        float s2 = EvalRadialLayer(angle01 - 0.005, dist, 168.0, t * 2.85, 0.50, seed2);
+        // 2 sparse, crisp 2D depth layers for immersive yet uncluttered hyperspace feel
+        float seed0, seed1;
+        float s0 = EvalRadialLayer(angle01, dist, 52.0, t * 1.25, 1.0, 0.80, seed0);
+        float s1 = EvalRadialLayer(angle01 + 0.011, dist, 84.0, t * 1.85, 0.72, 0.86, seed1);
 
-        // Multi-colored hyperspace palette: electric blue, cyan, white, gold/amber, faint violet
-        half3 colBlue   = half3(0.18h, 0.52h, 1.00h);
-        half3 colCyan   = half3(0.24h, 0.94h, 1.00h);
+        half3 colBlue   = half3(0.18h, 0.56h, 1.00h);
+        half3 colCyan   = half3(0.24h, 0.92h, 1.00h);
         half3 colGold   = half3(1.00h, 0.80h, 0.42h);
-        half3 colViolet = half3(0.64h, 0.42h, 1.00h);
-        half3 colWhite  = half3(0.95h, 0.98h, 1.00h);
+        half3 colViolet = half3(0.62h, 0.42h, 1.00h);
+        half3 colWhite  = half3(0.92h, 0.97h, 1.00h);
 
-        half3 c0 = lerp(colBlue, colCyan, step(0.35, seed0));
-        c0 = lerp(c0, colGold, step(0.84, seed0));
-        half3 c1 = lerp(colCyan, colWhite, step(0.50, seed1));
-        c1 = lerp(c1, colViolet, step(0.86, seed1));
-        half3 c2 = lerp(colWhite, colCyan, step(0.45, seed2));
+        half3 c0 = lerp(colBlue, colCyan, step(0.38, seed0));
+        c0 = lerp(c0, colGold, step(0.86, seed0));
+        half3 c1 = lerp(colCyan, colWhite, step(0.55, seed1));
+        c1 = lerp(c1, colViolet, step(0.88, seed1));
 
-        // Ambient deep-space blue tunnel glow & bright vanishing core ahead of ship
-        half coreFlash = (half)exp(-dist * dist * 16.0) * 0.95h;
-        half coreHalo  = (half)exp(-dist * 2.6) * 0.48h;
-        half outerTunnel = saturate((half)(dist * 0.42)) * 0.24h;
+        // Subtle, refined vanishing glow (never blows out the ship!)
+        half coreFlash = (half)exp(-dist * dist * 22.0) * 0.34h;
+        half coreHalo  = (half)exp(-dist * 3.2) * 0.16h;
+        half outerTunnel = saturate((half)(dist * 0.30)) * 0.10h;
 
-        half3 rgb = c0 * (half)(s0 * 1.15)
-                  + c1 * (half)(s1 * 0.95)
-                  + c2 * (half)(s2 * 0.72)
-                  + lerp(colBlue, colViolet, (half)saturate(dist * 0.55)) * outerTunnel
+        half3 rgb = c0 * (half)(s0 * 0.92)
+                  + c1 * (half)(s1 * 0.75)
+                  + lerp(colBlue, colViolet, (half)saturate(dist * 0.5)) * outerTunnel
                   + lerp(colCyan, colWhite, coreFlash) * (coreFlash + coreHalo);
 
-        half alpha = saturate((half)(s0 * 0.85 + s1 * 0.75 + s2 * 0.65) + coreFlash * 0.95h + coreHalo * 0.60h + outerTunnel * 0.85h) * _Fade * IN.color.a;
+        half alpha = saturate((half)(s0 * 0.78 + s1 * 0.65) + coreFlash * 0.65h + coreHalo * 0.35h + outerTunnel * 0.45h) * _Fade * IN.color.a;
         return half4(rgb * _Fade, alpha);
     }
     ENDHLSL

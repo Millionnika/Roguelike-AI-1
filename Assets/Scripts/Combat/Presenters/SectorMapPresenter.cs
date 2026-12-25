@@ -156,6 +156,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
     private sealed class AnimatedHopDash
     {
+        public SectorMapNode TargetNode;
         public RectTransform Rect;
         public Image Img;
         public Vector2 Start;
@@ -507,6 +508,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
                 animatedHopDashes.Add(new AnimatedHopDash
                 {
+                    TargetNode = target,
                     Rect = rect,
                     Img = dash,
                     Start = p0,
@@ -1116,10 +1118,14 @@ public sealed class SectorMapPresenter : MonoBehaviour
             return;
         }
 
-        // Скрываем фоновые движущиеся пунктиры при наведении на доступный сектор, чтобы линии не наслаивались
-        if (nextHopGuideRoot != null)
+        // Скрываем движущийся пунктир ТОЛЬКО того сектора, на который навёлся игрок (остальные остаются)
+        for (int i = 0; i < animatedHopDashes.Count; i++)
         {
-            nextHopGuideRoot.SetActive(false);
+            AnimatedHopDash d = animatedHopDashes[i];
+            if (d != null && d.Rect != null)
+            {
+                d.Rect.gameObject.SetActive(d.TargetNode != hoveredNode);
+            }
         }
 
         hoverPreviewObjects.Add(hoverRoot.gameObject);
@@ -1254,9 +1260,13 @@ public sealed class SectorMapPresenter : MonoBehaviour
         }
 
         hoverPreviewObjects.Clear();
-        if (nextHopGuideRoot != null)
+        for (int i = 0; i < animatedHopDashes.Count; i++)
         {
-            nextHopGuideRoot.SetActive(true);
+            AnimatedHopDash d = animatedHopDashes[i];
+            if (d != null && d.Rect != null)
+            {
+                d.Rect.gameObject.SetActive(true);
+            }
         }
         if (hintText != null && panelObject != null && panelObject.activeSelf)
         {

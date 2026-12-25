@@ -249,8 +249,8 @@ public sealed class ShipDock : MonoBehaviour
             {
                 GameObject bayGo = new GameObject("DockHoloBayField", typeof(SpriteRenderer));
                 bayGo.transform.SetParent(visualRoot, false);
-                bayGo.transform.localPosition = new Vector3(-0.36f, 0.02f, 0f);
-                bayGo.transform.localScale = new Vector3(2.85f, 5.15f, 1f);
+                bayGo.transform.localPosition = new Vector3(-0.353f, 0.0f, 0f);
+                bayGo.transform.localScale = new Vector3(2.34f, 4.95f, 1f);
                 SpriteRenderer baySr = bayGo.GetComponent<SpriteRenderer>();
                 baySr.sprite = GetHoloQuadSprite();
                 baySr.color = Color.white;

@@ -105,7 +105,7 @@ public sealed class ShipDataSO : ScriptableObject
 
     [Header("Dodge / Strafe")]
     [Tooltip("Шанс уклонения от вражеского снаряда для этого корпуса.")]
-    [Range(0f, 1f)] public float projectileDodgeChance = 0.5f;
+    [Range(0f, 1f)] public float projectileDodgeChance = 0.06f;
     [Tooltip("Стоимость одного успешного уклонения в энергии.")]
     [Min(0f)] public float projectileDodgeCapacitorCost = 45f;
     [Tooltip("Минимальная пауза между уклонениями.")]

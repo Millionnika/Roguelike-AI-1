@@ -175,71 +175,76 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         half3 viewDir = half3(0.0h, 0.0h, 1.0h);
 
         half ndotlKey = dot(worldNormal, keyDir);
-        half keyTerm = pow(saturate(ndotlKey * 0.62h + 0.38h), 1.12h);
+        // Stronger Laigter-style directional contrast: crisp lit faces + genuine shadow side across hull bevels
+        half keyTerm = pow(saturate(ndotlKey * 0.78h + 0.22h), 1.38h);
 
         half ndotlMirror = dot(worldNormal, mirrorDir);
-        half mirrorTerm = pow(saturate(ndotlMirror * 0.58h + 0.24h), 1.22h);
+        half mirrorTerm = pow(saturate(ndotlMirror * 0.65h + 0.14h), 1.55h);
 
-        half fillTerm = saturate(dot(worldNormal, fillDir) * 0.48h + 0.52h);
+        half fillTerm = saturate(dot(worldNormal, fillDir) * 0.42h + 0.34h);
 
         half3 halfVecKey = normalize(keyDir + viewDir);
-        half specKey = pow(saturate(dot(worldNormal, halfVecKey)), _SpecularPower) * _SpecularStrength;
+        half specKey = pow(saturate(dot(worldNormal, halfVecKey)), max(12.0h, _SpecularPower)) * _SpecularStrength;
 
         half3 halfVecMirror = normalize(mirrorDir + viewDir);
-        half specMirror = pow(saturate(dot(worldNormal, halfVecMirror)), _SpecularPower * 1.15h) * (_SpecularStrength * 0.72h);
+        half specMirror = pow(saturate(dot(worldNormal, halfVecMirror)), max(14.0h, _SpecularPower * 1.2h)) * (_SpecularStrength * 0.55h);
 
         half edgeMask = saturate(1.0h - abs(localNormal.z));
-        half rimKey = saturate(dot(half3(worldNormal.xy, 0.0h), half3(keyDir.xy, 0.0h)) * 0.55h + 0.45h);
-        half rimMirror = saturate(dot(half3(worldNormal.xy, 0.0h), half3(mirrorDir.xy, 0.0h)) * 0.55h + 0.35h);
-        half rim = pow(edgeMask, 0.74h) * max(rimKey, rimMirror * 0.85h) * _RimStrength;
+        half rimKey = saturate(dot(half3(worldNormal.xy, 0.0h), half3(keyDir.xy, 0.0h)) * 0.62h + 0.38h);
+        half rimMirror = saturate(dot(half3(worldNormal.xy, 0.0h), half3(mirrorDir.xy, 0.0h)) * 0.52h + 0.28h);
+        half rim = pow(edgeMask, 0.78h) * max(rimKey, rimMirror * 0.70h) * _RimStrength;
 
         half baseLuma = dot(baseSample.rgb, half3(0.299h, 0.587h, 0.114h));
-        half selfEmissive = smoothstep(_SelfIllumThreshold, 1.0h, baseLuma) * 0.14h;
+        half selfEmissive = smoothstep(_SelfIllumThreshold, 1.0h, baseLuma) * 0.16h;
 
         half3 litFactor = _AmbientColor.rgb
             + _KeyColor.rgb * keyTerm
-            + _TopLightColor.rgb * (mirrorTerm * 0.58h)
-            + _FillColor.rgb * (fillTerm * 0.36h);
+            + _TopLightColor.rgb * (mirrorTerm * 0.40h)
+            + _FillColor.rgb * (fillTerm * 0.26h);
         half maxLit = max(litFactor.r, max(litFactor.g, litFactor.b));
-        if (maxLit > 1.24h)
+        if (maxLit > 1.22h)
         {
-            litFactor *= (1.24h + (maxLit - 1.24h) * 0.22h) / maxLit;
+            litFactor *= (1.22h + (maxLit - 1.22h) * 0.18h) / maxLit;
         }
 
+        // Dynamic point lights ONLY affect ships/docks/stations (never background planets where _SphereMode > 0.5)
         half3 dynDiffuse = half3(0.0h, 0.0h, 0.0h);
         half3 dynSpec = half3(0.0h, 0.0h, 0.0h);
+        half localLightMask = saturate(1.0h - _SphereMode * 2.0h);
         int lightCount = (int)_SpaceLightCount;
-        [unroll]
-        for (int li = 0; li < 8; li++)
+        if (localLightMask > 0.01h && lightCount > 0)
         {
-            if (li >= lightCount) break;
-            float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
-            float dist = length(dxy);
-            float radius = max(0.1, _SpaceLightPos[li].w);
-            // Longer, smoother reach so portals, lasers, and dock lamps illuminate ships from a distance
-            float att = pow(saturate(1.0 - dist / radius), 1.35);
-            if (att > 0.001)
+            [unroll]
+            for (int li = 0; li < 8; li++)
             {
-                float3 toLight = float3(dxy, max(1.8, radius * 0.22));
-                half3 lDir = normalize(half3(toLight));
-                half lNdotL = saturate(dot(worldNormal, lDir) * 0.72h + 0.28h);
-                half3 lHalf = normalize(lDir + viewDir);
-                half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(8.0h, _SpecularPower * 0.72h));
-                half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
-                dynDiffuse += lCol * lNdotL;
-                dynSpec += lCol * (lSpec * 0.88h);
+                if (li >= lightCount) break;
+                float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
+                float dist = length(dxy);
+                float radius = max(0.1, _SpaceLightPos[li].w);
+                // Crisp, localized falloff so normal-map bevels catch vivid highlights without strobing the whole sector
+                float att = pow(saturate(1.0 - dist / radius), 2.15);
+                if (att > 0.001)
+                {
+                    float3 toLight = float3(dxy, max(0.85, radius * 0.14));
+                    half3 lDir = normalize(half3(toLight));
+                    half lNdotL = pow(saturate(dot(worldNormal, lDir) * 0.85h + 0.15h), 1.35h);
+                    half3 lHalf = normalize(lDir + viewDir);
+                    half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(12.0h, _SpecularPower * 0.90h));
+                    half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
+                    dynDiffuse += lCol * lNdotL;
+                    dynSpec += lCol * (lSpec * 1.15h);
+                }
             }
+            dynDiffuse = (dynDiffuse / (1.0h + dynDiffuse * 1.25h)) * localLightMask;
+            dynSpec = (dynSpec / (1.0h + dynSpec * 1.15h)) * localLightMask;
         }
-        // Soft Reinhard compression so overlapping colored lamps NEVER clip ships to pure white
-        dynDiffuse = dynDiffuse / (1.0h + dynDiffuse * 1.15h);
-        dynSpec = dynSpec / (1.0h + dynSpec * 1.10h);
 
         half3 finalRgb = col.rgb * litFactor * _BrightnessBoost
             + col.rgb * selfEmissive
-            + col.rgb * dynDiffuse * 0.95h
-            + dynSpec * (0.48h + baseLuma * 0.52h)
-            + _KeyColor.rgb * (specKey * (0.30h + baseLuma * 0.55h))
-            + _TopLightColor.rgb * (specMirror * (0.26h + baseLuma * 0.48h))
+            + col.rgb * dynDiffuse * 0.90h
+            + dynSpec * (0.58h + baseLuma * 0.42h)
+            + _KeyColor.rgb * (specKey * (0.34h + baseLuma * 0.66h))
+            + _TopLightColor.rgb * (specMirror * (0.22h + baseLuma * 0.42h))
             + _RimColor.rgb * rim;
 
         if (_DistanceHaze > 0.001h)
