@@ -43,9 +43,9 @@ MonoBehaviour:
   fireRate: 2.6
   capacitorPerShot: 12
   requiredClass: 0
-  slotSize: 1
-  slotWidth: 1
-  slotHeight: 1
+  slotSize: 4
+  slotWidth: 2
+  slotHeight: 2
   isLShaped: 0
   icon: {fileID: -5236204957202160741, guid: f390396e0d78f304097acc61503d627a, type: 3}
   visualPrefab: {fileID: 2610444728062856946, guid: 3b755526923535040bcc79ab2ab09b21, type: 3}

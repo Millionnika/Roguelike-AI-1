@@ -85,18 +85,32 @@ public sealed class CompanionDrone : MonoBehaviour
     private bool hasLastFramePosition;
     private float pseudoHeight;
     private float pseudoHeightPhase;
+    private int altitudeFloor; // -1 lower, 0 middle (default), +1 upper
+    private float floorHoldTimer;
+    private float orbitTiltAngle;
+    private float orbitEccentricity = 0.58f;
+    private float orbitDirSign = 1f;
     private Vector3 pseudoBaseScale = Vector3.one;
     private bool pseudoScaleCaptured;
     private SpriteRenderer[] pseudoRenderers;
     private int[] pseudoBaseSortingOrders;
     private Color[] pseudoBaseColors;
+    private Transform dropShadowRoot;
+    private SpriteRenderer dropShadowRenderer;
     private static Sprite whitePixelSprite;
+    private static Sprite softShadowSprite;
 
     internal void SetOrbitSlot(int index, int totalCount)
     {
         orbitIndex = Mathf.Max(0, index);
         orbitTotalCount = Mathf.Max(1, totalCount);
         orbitPhase = (Mathf.PI * 2f * orbitIndex) / orbitTotalCount;
+        // Atomic electron-shell orbit planes: distinct tilted ellipses & alternating spin!
+        orbitTiltAngle = (Mathf.PI / Mathf.Max(2, orbitTotalCount)) * orbitIndex + 0.35f;
+        orbitEccentricity = 0.46f + (orbitIndex % 3) * 0.11f;
+        orbitDirSign = (orbitIndex % 2 == 0) ? 1f : -1f;
+        altitudeFloor = 0;
+        floorHoldTimer = 0.8f + (orbitIndex % 4) * 0.55f;
     }
 
     public void HealFraction(float shieldFrac, float armorFrac, float hullFrac)
@@ -149,6 +163,7 @@ public sealed class CompanionDrone : MonoBehaviour
         }
 
         BindDamageReceiver();
+        EnsureDropShadow();
         EnsureHpBar();
         UpdateHpBar();
         SetCombatVisualActive(true);
@@ -163,6 +178,7 @@ public sealed class CompanionDrone : MonoBehaviour
             hpBarRoot.position = transform.position + new Vector3(0f, 0.55f, 0f);
             UpdateHpBar();
         }
+        UpdateDropShadowVisual();
     }
 
     public void RecallToHangar(bool recall)
@@ -240,19 +256,21 @@ public sealed class CompanionDrone : MonoBehaviour
     {
         float distance = Mathf.Max(0.5f, followDistance);
         float t = Time.time + orbitIndex * 1.7f;
-        // Плавные замедления, паузы и лёгкие манёвры в покое вместо монотонного кружения
-        float speedPulse = 0.15f + 0.85f * Mathf.Clamp01(0.5f + 0.55f * Mathf.Sin(t * 0.45f));
-        float baseDir = (orbitIndex % 2 == 0) ? 1f : -1f;
-        float organicDir = Mathf.Cos(t * 0.14f + orbitIndex * 2.1f) >= -0.35f ? baseDir : -baseDir;
-        orbitPhase += Time.deltaTime * Mathf.Max(0f, orbitSpeed) * speedPulse * organicDir;
+        // Атомные электронные орбиты вокруг ядра (игрока): разные наклонённые эллипсы, фазы и направления!
+        float shellRadiusMul = 0.88f + (orbitIndex % 3) * 0.16f;
+        float speedPulse = 0.65f + 0.45f * Mathf.Clamp01(0.5f + 0.5f * Mathf.Sin(t * 0.55f));
+        float shellSpeedMul = 1.0f + (orbitIndex % 2) * 0.18f;
+        orbitPhase += Time.deltaTime * Mathf.Max(0.35f, orbitSpeed) * speedPulse * shellSpeedMul * orbitDirSign;
 
-        float radialBreath = distance + Mathf.Sin(t * 0.85f) * 0.42f;
-        float swayX = Mathf.Cos(t * 1.3f) * 0.25f;
-        float swayY = Mathf.Sin(t * 1.1f) * 0.25f;
+        float radialBreath = distance * shellRadiusMul + Mathf.Sin(t * 0.85f) * 0.28f;
+        float localX = Mathf.Cos(orbitPhase) * radialBreath;
+        float localY = Mathf.Sin(orbitPhase) * (radialBreath * orbitEccentricity);
+        float cosTilt = Mathf.Cos(orbitTiltAngle);
+        float sinTilt = Mathf.Sin(orbitTiltAngle);
 
         Vector3 orbitPoint = playerTransform.position + new Vector3(
-            Mathf.Cos(orbitPhase) * radialBreath + swayX,
-            Mathf.Sin(orbitPhase) * radialBreath + swayY,
+            localX * cosTilt - localY * sinTilt,
+            localX * sinTilt + localY * cosTilt,
             0f);
 
         // Замеряем скорость игрока (сглаженно) — нужна для догона при варпе между секторами.
@@ -297,10 +315,8 @@ public sealed class CompanionDrone : MonoBehaviour
             }
 
             // Живое стремительное кружение «как пчёлки» со всех сторон вокруг корабля врага:
-            // никогда не стоим на месте — постоянная орбита + смена радиуса + пролёт НАД/ПОД краем!
             float swarmAngularSpeed = 3.25f + (orbitIndex % 3) * 0.55f;
-            float dirSign = (orbitIndex % 2 == 0) ? 1f : -1f;
-            orbitPhase += Time.deltaTime * swarmAngularSpeed * dirSign;
+            orbitPhase += Time.deltaTime * swarmAngularSpeed * orbitDirSign;
             float swoopWave = 0.5f + 0.5f * Mathf.Sin(t * 2.1f + orbitIndex * 1.9f);
             float orbitRadius = enemyRadius * 1.35f + 0.95f + swoopWave * 1.25f;
 
@@ -319,19 +335,41 @@ public sealed class CompanionDrone : MonoBehaviour
             moveTarget = desiredPos;
             moveSpeed = Mathf.Max(14f, combatMoveSpeed * 1.85f);
 
-            // Псевдо-3D высота: ярко выраженный пролёт НАД врагом (+1) и нырок ПОД врага (-1)
+            // 3 этажа высоты в бою: плавный переход между нижним (-1), средним (0) и верхним (+1)
             pseudoHeightPhase += Time.deltaTime * (2.15f + (orbitIndex % 2) * 0.55f);
-            float targetHeight = Mathf.Sin(pseudoHeightPhase + orbitIndex * 1.65f);
-            pseudoHeight = Mathf.Lerp(pseudoHeight, targetHeight, Time.deltaTime * 5.2f);
+            float wave = Mathf.Sin(pseudoHeightPhase + orbitIndex * 1.65f);
+            altitudeFloor = wave > 0.35f ? 1 : (wave < -0.35f ? -1 : 0);
+            pseudoHeight = Mathf.Lerp(pseudoHeight, altitudeFloor, Time.deltaTime * 5.2f);
         }
         else
         {
-            // Нет врага (или боевой полёт выключен) — возврат на орбиту и ровную высоту.
+            // Покой / орбита вокруг игрока: 3 чётких этажа высоты!
+            // В основном средний (0), при манёврах смена этажа на верхний (+1) или нижний (-1).
             moveTarget = orbitPoint;
             moveSpeed = Mathf.Max(
                 Mathf.Max(1f, baseFollowSpeed) * Mathf.Max(0.1f, followSpeedMultiplier),
                 returnToOrbitSpeed);
-            pseudoHeight = Mathf.Lerp(pseudoHeight, 0f, Time.deltaTime * 3.5f);
+
+            floorHoldTimer -= Time.deltaTime;
+            if (floorHoldTimer <= 0f)
+            {
+                if (altitudeFloor == 0)
+                {
+                    // Переходим на верхний или нижний этаж для манёвра/разворота
+                    float sinBias = Mathf.Sin(orbitPhase + orbitIndex * 0.9f);
+                    altitudeFloor = sinBias >= 0f ? 1 : -1;
+                    // При смене этажа слегка меняем направление для живого манёвра
+                    if (Random.value < 0.35f) orbitDirSign = -orbitDirSign;
+                    floorHoldTimer = Random.Range(1.5f, 2.7f);
+                }
+                else
+                {
+                    // Возвращаемся на основной средний этаж (0)
+                    altitudeFloor = 0;
+                    floorHoldTimer = Random.Range(2.0f, 3.8f);
+                }
+            }
+            pseudoHeight = Mathf.Lerp(pseudoHeight, altitudeFloor, Time.deltaTime * 3.8f);
         }
 
         ApplyPseudo3DVisuals();
@@ -370,6 +408,7 @@ public sealed class CompanionDrone : MonoBehaviour
                 SpriteRenderer sr = allSr[i];
                 if (sr == null) continue;
                 if (hpBarRoot != null && sr.transform.IsChildOf(hpBarRoot)) continue;
+                if (dropShadowRoot != null && sr.transform.IsChildOf(dropShadowRoot)) continue;
                 bodySr.Add(sr);
             }
             pseudoRenderers = bodySr.ToArray();
@@ -382,15 +421,16 @@ public sealed class CompanionDrone : MonoBehaviour
             }
         }
 
-        float h01 = (pseudoHeight + 1f) * 0.5f; // 0 = below ship, 0.5 = level, 1 = above ship
-        float scaleMul = Mathf.Lerp(0.70f, 1.38f, h01);
+        // 3 чётких этажа высоты: нижний (-1) ~0.74x, средний (0) 1.0x, верхний (+1) ~1.30x
+        float h01 = (pseudoHeight + 1f) * 0.5f;
+        float scaleMul = Mathf.Lerp(0.74f, 1.30f, h01);
         transform.localScale = pseudoBaseScale * scaleMul;
 
         if (pseudoRenderers != null)
         {
-            // Above target: sort clearly above ships; diving below: sort cleanly underneath ships!
-            int orderDelta = pseudoHeight >= 0.08f ? 14 : (pseudoHeight <= -0.08f ? -40 : 0);
-            float tintMul = Mathf.Lerp(0.72f, 1.10f, h01);
+            // Чёткое разделение слоёв между этажами + микросдвиг по orbitIndex, чтобы дроны на одном этаже не мерцали
+            int orderDelta = pseudoHeight >= 0.25f ? (16 + (orbitIndex % 4)) : (pseudoHeight <= -0.25f ? (-38 + (orbitIndex % 4)) : (orbitIndex % 3));
+            float tintMul = Mathf.Lerp(0.76f, 1.12f, h01);
             for (int i = 0; i < pseudoRenderers.Length; i++)
             {
                 SpriteRenderer sr = pseudoRenderers[i];
@@ -400,6 +440,58 @@ public sealed class CompanionDrone : MonoBehaviour
                 sr.color = new Color(Mathf.Min(1f, bc.r * tintMul), Mathf.Min(1f, bc.g * tintMul), Mathf.Min(1f, bc.b * tintMul), bc.a);
             }
         }
+    }
+
+    private void EnsureDropShadow()
+    {
+        if (dropShadowRoot != null) return;
+        if (softShadowSprite == null)
+        {
+            const int sz = 64;
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            float half = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = (x - half) / half;
+                float dy = (y - half) / half;
+                float r2 = dx * dx + dy * dy;
+                float a = r2 < 1f ? Mathf.Pow(1f - r2, 1.8f) : 0f;
+                tex.SetPixel(x, y, new Color(0f, 0f, 0f, a));
+            }
+            tex.Apply(false, true);
+            softShadowSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
+            softShadowSprite.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        GameObject shadowGo = new GameObject("DroneDropShadow");
+        shadowGo.transform.SetParent(transform, false);
+        dropShadowRoot = shadowGo.transform;
+        dropShadowRenderer = shadowGo.AddComponent<SpriteRenderer>();
+        dropShadowRenderer.sprite = softShadowSprite;
+        dropShadowRenderer.color = new Color(0f, 0.02f, 0.05f, 0f);
+        dropShadowRenderer.sortingOrder = 10;
+    }
+
+    private void UpdateDropShadowVisual()
+    {
+        if (dropShadowRoot == null || dropShadowRenderer == null) return;
+        bool show = !isDead && !recallingToHangar && pseudoHeight > -0.15f;
+        dropShadowRenderer.enabled = show;
+        if (!show) return;
+
+        float above01 = Mathf.Clamp01((pseudoHeight + 0.15f) / 1.15f);
+        // Тень всегда смещена вниз-вправо в мировых координатах (без вращения вместе с дроном!)
+        float offsetMag = Mathf.Lerp(0.10f, 0.36f, above01);
+        dropShadowRoot.position = transform.position + new Vector3(offsetMag * 0.72f, -offsetMag, 0f);
+        dropShadowRoot.rotation = Quaternion.identity;
+        float shadowScale = Mathf.Lerp(0.58f, 0.96f, above01);
+        // Компенсируем масштаб родительского дрона, чтобы тень оставалась стабильного размера
+        float parentScale = Mathf.Max(0.25f, transform.localScale.x);
+        dropShadowRoot.localScale = new Vector3((shadowScale * 1.15f) / parentScale, (shadowScale * 0.92f) / parentScale, 1f);
+        float alpha = Mathf.Lerp(0.08f, 0.44f, above01);
+        dropShadowRenderer.color = new Color(0f, 0.02f, 0.06f, alpha);
+        dropShadowRenderer.sortingOrder = pseudoHeight >= 0.25f ? 14 : 6;
     }
 
     private void RotateTowardTarget(Transform target)
@@ -834,6 +926,10 @@ public sealed class CompanionDrone : MonoBehaviour
         if (hpBarRoot != null)
         {
             hpBarRoot.gameObject.SetActive(active);
+        }
+        if (dropShadowRoot != null)
+        {
+            dropShadowRoot.gameObject.SetActive(active);
         }
     }
 

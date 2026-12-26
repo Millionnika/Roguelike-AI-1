@@ -99,7 +99,7 @@ public sealed class WeaponDataSO : ScriptableObject
     [Min(1)] public int slotSize = 1;
     [Tooltip("Ширина оружия в ячейках сетки (колонки). Например, 2x2 или 1x2.")]
     [Min(1)] public int slotWidth = 1;
-    [Tooltip("Высота оружия в ячейках сетки (строки, до 2). Например, 2x2 или 1x2 (вертикально).")]
+    [Tooltip("Высота оружия в ячейках сетки (строки, до 3). Например, 2x2, 2x3 или 1x2.")]
     [Min(1)] public int slotHeight = 1;
     [Tooltip("Г-образная форма (3 клетки: ствол 2x1 + боковая обойма/барабан). Поддерживает авто-симметрию, поворот (R) и зеркало (F).")]
     public bool isLShaped = false;
@@ -120,7 +120,7 @@ public sealed class WeaponDataSO : ScriptableObject
         {
             if (isLShaped) return 2;
             if (slotWidth <= 1 && slotHeight <= 1) return 2; // Every weapon occupies at least 1x2 cells!
-            return Mathf.Clamp(slotHeight, 1, 2);
+            return Mathf.Clamp(slotHeight, 1, 3);
         }
     }
 
@@ -196,7 +196,7 @@ public sealed class WeaponDataSO : ScriptableObject
         muzzleVfxLifetime = Mathf.Max(0f, muzzleVfxLifetime);
         muzzleVfxScale = Mathf.Max(0.01f, muzzleVfxScale);
         slotWidth = Mathf.Clamp(slotWidth, 1, 6);
-        slotHeight = Mathf.Clamp(slotHeight, 1, 2);
+        slotHeight = Mathf.Clamp(slotHeight, 1, 3);
         slotSize = Mathf.Max(1, TotalSlotCount);
         arcVisual ??= new WeaponArcVisualSettings();
         arcVisual.ClampValues();

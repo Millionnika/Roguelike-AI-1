@@ -112,8 +112,8 @@ public static class ItemGridShapeHelper
 
 public sealed class ShipBayGridState
 {
-    public const int GridCols = 9;
-    public const int GridRows = 7;
+    public const int GridCols = 10;
+    public const int GridRows = 8;
     public const int TotalCells = GridCols * GridRows;
     public const int ExpandScrapCost = 35;
 
@@ -182,41 +182,62 @@ public sealed class ShipBayGridState
 
         MaxWeaponCount = ship != null ? Mathf.Clamp(ship.weaponSlotCount, 1, 8) : 4;
 
-        // Generous symmetric center-out unlocked bay (5x5 = 25 cells, or 7x5 = 35 for heavy hulls!)
-        int coreW = (ship != null && ship.weaponSlotCount >= 5) ? 7 : 5;
-        int colStart = (GridCols - coreW) / 2;
-        for (int r = 1; r <= 5; r++)
+        // Symmetric 10x8 bay core: exact center spine between col 4/5 and row 3/4.
+        // Generous unlocked space so 2x2 / 2x3 missile launchers and surrounding modules fit comfortably!
+        int colMin = MaxWeaponCount >= 3 ? 1 : 2;
+        int colMax = MaxWeaponCount >= 3 ? 8 : 7;
+        for (int r = 1; r <= 6; r++)
         {
-            for (int c = colStart; c < colStart + coreW; c++)
+            for (int c = colMin; c <= colMax; c++)
             {
                 Unlocked[Index(c, r)] = true;
             }
         }
+        if (MaxWeaponCount >= 5)
+        {
+            Unlocked[Index(0, 3)] = true;
+            Unlocked[Index(0, 4)] = true;
+            Unlocked[Index(9, 3)] = true;
+            Unlocked[Index(9, 4)] = true;
+        }
 
-        // Clearly highlighted symmetric WEAPON MOUNT ZONES centered in the bay core (col 3..5, row 1..4)
-        Vector2Int[] symWeaponCoords =
+        // Clearly highlighted symmetric WEAPON MOUNT ZONES centered in the bay core.
+        // For 3 weapons (e.g. Aegis): c=2..7, r=2..3 -> holds THREE 2x2 launchers symmetrically side-by-side!
+        if (MaxWeaponCount <= 2)
         {
-            new Vector2Int(4, 2), new Vector2Int(4, 3),
-            new Vector2Int(3, 2), new Vector2Int(5, 2),
-            new Vector2Int(3, 3), new Vector2Int(5, 3),
-            new Vector2Int(4, 1), new Vector2Int(4, 4),
-            new Vector2Int(3, 1), new Vector2Int(5, 1),
-            new Vector2Int(3, 4), new Vector2Int(5, 4),
-            new Vector2Int(2, 2), new Vector2Int(6, 2),
-            new Vector2Int(2, 3), new Vector2Int(6, 3),
-            new Vector2Int(2, 1), new Vector2Int(6, 1),
-        };
-        int weaponCellsTarget = Mathf.Clamp(MaxWeaponCount * 3, 8, symWeaponCoords.Length);
-        for (int i = 0; i < weaponCellsTarget; i++)
+            SetWeaponZoneRect(3, 2, 6, 3);
+        }
+        else if (MaxWeaponCount == 3)
         {
-            Vector2Int p = symWeaponCoords[i];
-            int idx = Index(p.x, p.y);
-            WeaponZone[idx] = true;
-            Unlocked[idx] = true;
+            SetWeaponZoneRect(2, 2, 7, 3);
+        }
+        else if (MaxWeaponCount == 4)
+        {
+            SetWeaponZoneRect(2, 2, 7, 3);
+            SetWeaponZoneRect(4, 4, 5, 5);
+        }
+        else
+        {
+            SetWeaponZoneRect(2, 2, 7, 3);
+            SetWeaponZoneRect(3, 4, 6, 5);
         }
 
         PendingExpandTokens = 0;
         RecomputeLinks();
+    }
+
+    private void SetWeaponZoneRect(int cMin, int rMin, int cMax, int rMax)
+    {
+        for (int r = rMin; r <= rMax; r++)
+        {
+            for (int c = cMin; c <= cMax; c++)
+            {
+                if (c < 0 || c >= GridCols || r < 0 || r >= GridRows) continue;
+                int idx = Index(c, r);
+                WeaponZone[idx] = true;
+                Unlocked[idx] = true;
+            }
+        }
     }
 
     public void PreviewLinksAt(PlacedBayItem candidate, int col, int row, int rotSteps, bool flipX, int ignoreItemId, List<BayAdjacencyLink> outLinks)
