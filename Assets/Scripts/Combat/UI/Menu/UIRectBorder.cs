@@ -62,8 +62,7 @@ public sealed class UIRectBorder : MaskableGraphic
         float ix1 = ox1 - t;
         float iy1 = oy1 - t;
 
-        // Keep vertex colors neutral white so Graphic.color / CanvasRenderer tints the border accurately without stale vertex bake
-        Color32 c = new Color32(255, 255, 255, 255);
+        Color32 c = color;
 
         // 0..3: внешний периметр (BL, TL, TR, BR)
         vh.AddVert(new Vector3(ox0, oy0), c, Vector2.zero);
