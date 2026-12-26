@@ -1,1 +1,1 @@
-v0.6.333-fix-valkyrie-extra-hardpoints-and-multicell-bay-highlight
+v0.6.334-kamikaze-damage-scan-overdraw-lowend-cpu-and-stealth-nebulae

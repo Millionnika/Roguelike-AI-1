@@ -1,3 +1,25 @@
+## Взрыв камикадзе, фикс просадки скана (`150 → 22 u`), реальное ускорение режима «Слабые устр.» и туманности со скрытыми засадами
+- Версия: v0.6.334-kamikaze-damage-scan-overdraw-lowend-cpu-and-stealth-nebulae
+- Что сделано:
+  - **Дроны-камикадзе теперь реально бьют игрока ([EnemySpawner.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Spawning/EnemySpawner.cs), [CombatService.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/CombatService.cs))**:
+    - Радиус контакта `KamikazeImpactRadius`: `2.1 → 3.6`, урон `KamikazeImpactDamage`: `Mathf.Max(enemyDamage * 4.5f, hullValue * 0.45f, 380f)` (раньше ~60 урона терялось на щите/регене).
+    - При таранном подрыве урон идёт напрямую по `context.Player.DamageReceiver` + GPU-взрыв + всплывающий текст `БУМ! -X`.
+    - Если игрок сбил камикадзе вплотную (`≤ 4.2 u`), тот также детонирует (`60%` урона, минимум `190`, текст `ДЕТОНАЦИЯ! -X`).
+  - **Найдена и устранена причина просадки FPS при сканировании на прилёте в сектор ([SectorScanPulseVfx.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/SectorScanPulseVfx.cs))**:
+    - В `GameScene` реальный `ScanPulseRadiusRuntime` оказался равен **`150` мировым единицам** (гигантский полупрозрачный спрайт с полноэкранным овердро!). Радиус ограничен до **`22`** (`14` на слабых устройствах) — снижение овердро в ~**46×**.
+  - **Реальное снижение нагрузки в режиме «Слабые устр.»** (раньше `LowEnd` менял только `mipLimit`, который и так был `1` на `Very Low`, и GPU-эффекты при CPU-узком месте):
+    - [SpacePointLight2D.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/SpacePointLight2D.cs) + [GameSettingsService.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/Menu/GameSettingsService.cs): `MaxEffectiveLights = 2`, полное отключение `FlashSweep` и обновление света **раз в 3 кадра** (-66% CPU).
+    - [MinimapController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/MinimapController.cs): рендер миникарты `5 Гц → 1.5 Гц` (`0.65 с`).
+    - [CombatHudPresenter.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs): обновление списка Обзора `0.16 с → 0.42 с`.
+    - [CombatGpuVfxPool.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/VFX/CombatGpuVfxPool.cs): полное отключение дыма (`SmokePS`) на слабых устройствах.
+  - **Добавлены туманности со скрытыми кораблями-засадниками ([NebulaStealthZone.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/NebulaStealthZone.cs), [SpaceCombatSceneController_SectorSpawning.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_SectorSpawning.cs))**:
+    - В ~55% боевых секторов появляются 1–2 дрейфующие туманности (5 слоёв на общей процедурной текстуре/материале) с 2–3 скрытыми кораблями внутри (`alpha = 0.14`, ждут в засаде).
+    - Раскрываются при подлёте игрока (`≤ revealRadius`), получении урона **или попадании импульса сканера** (`NebulaStealthZone.NotifyScanPulse`) — вспышка, сообщение `ЗАСАДА!`, выход в бой.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Play Mode (`GameScene`): подтверждён `scanPulseRadiusRuntime = 150`, проверены `NebulaStealthZone` (`5` облаков, `revealed=False → afterScan revealed=True`), `LOW lights=2 ↔ ORIG lights=12`.
+  - Не проверялось: живой бой с камикадзе, визуальный вид туманности и замер FPS до/после переключения `LowEnd` на слабом устройстве.
+
 ## Разнесены доп. точки крепления оружия (Валькирия и др.) и исправлена зелёная подсветка угловых модулей `L-3` в отсеке
 - Версия: v0.6.333-fix-valkyrie-extra-hardpoints-and-multicell-bay-highlight
 - Что сделано:

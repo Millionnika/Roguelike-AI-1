@@ -225,8 +225,8 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
             pool.sparkPs.Emit(sp, 1);
         }
 
-        // 5. Billowing dark smoke plumes (gives explosions real physical weight & contrast!)
-        int smCount = low ? 1 : (isEpic ? 7 : 3);
+        // 5. Billowing dark smoke plumes (gives explosions real physical weight & contrast; skipped on Low-End for fillrate!).
+        int smCount = low ? 0 : (isEpic ? 7 : 3);
         for (int i = 0; i < smCount; i++)
         {
             Vector2 rnd = Random.insideUnitCircle;

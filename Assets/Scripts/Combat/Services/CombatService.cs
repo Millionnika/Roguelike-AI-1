@@ -635,28 +635,40 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
             return false;
         }
 
-        float impactRadius = Mathf.Max(0.2f, enemy.KamikazeImpactRadius);
+        float impactRadius = Mathf.Max(2.6f, enemy.KamikazeImpactRadius);
         if (distanceToPlayer > impactRadius)
         {
             return false;
         }
 
         Vector3 direction = playerPosition - enemy.Transform.position;
+        float blastDamage = Mathf.Max(320f, enemy.KamikazeImpactDamage);
         DamageInfo impactDamage = BuildDamageInfo(
-            amount: Mathf.Max(1f, enemy.KamikazeImpactDamage),
+            amount: blastDamage,
             sourceFaction: CombatFaction.Enemy,
             sourceObject: enemy.Transform != null ? enemy.Transform.gameObject : null,
             weaponData: null,
             hitPoint: playerPosition,
             direction: direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.up);
 
-        ApplyDamageToPlayer(context, impactDamage, enemy.Id);
-        context.CameraShake?.Invoke(direction, 1f);
+        // Always deal kamikaze detonation damage directly to the player's receiver when within blast radius.
+        if (context.Player.DamageReceiver != null)
+        {
+            context.Player.DamageReceiver.TakeDamage(impactDamage);
+            context.Player.HitFlashTimer = 1f;
+        }
+        else
+        {
+            ApplyDamageToPlayer(context, impactDamage, enemy.Id);
+        }
+        CombatGpuVfxPool.EmitExplosion(enemy.Transform.position, new Color(1f, 0.32f, 0.08f, 1f), 1.85f, true);
+        FloatingTextService.Spawn(playerPosition, "БУМ! -" + Mathf.RoundToInt(blastDamage), new Color(1f, 0.38f, 0.16f, 1f), 1.3f);
+        context.CameraShake?.Invoke(direction, 1.25f);
         enemy.Shield = 0f;
         enemy.Armor = 0f;
         enemy.Hull = 0f;
         enemy.AttackFlashTimer = 1f;
-        context.LogMessage?.Invoke(enemy.Id + ": Камикадзе", "warning");
+        context.LogMessage?.Invoke(enemy.Id + ": Камикадзе (-" + Mathf.RoundToInt(blastDamage) + ")", "warning");
         return true;
     }
     private void TryUseEliteSkill(CombatUpdateContext context, EnemyShip enemy, Vector3 playerPosition, float deltaTime)
@@ -1929,6 +1941,27 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
         if (enemy.Transform != null)
         {
             bool bigKill = enemy.IsElite || enemy.IsBoss;
+            // Volatile kamikaze drones also blast the player if shot down right next to the hull!
+            if (enemy.IsKamikaze && context.Player != null && context.Player.Transform != null)
+            {
+                Vector3 toPlayer = context.Player.Transform.position - enemy.Transform.position;
+                float proxRadius = Mathf.Max(4.2f, enemy.KamikazeImpactRadius + 0.8f);
+                if (toPlayer.sqrMagnitude <= proxRadius * proxRadius && context.Player.DamageReceiver != null)
+                {
+                    float proxDmg = Mathf.Max(190f, enemy.KamikazeImpactDamage * 0.6f);
+                    DamageInfo blastInfo = BuildDamageInfo(
+                        proxDmg,
+                        CombatFaction.Enemy,
+                        enemy.Transform.gameObject,
+                        null,
+                        context.Player.Transform.position,
+                        toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector3.up);
+                    context.Player.DamageReceiver.TakeDamage(blastInfo);
+                    context.Player.HitFlashTimer = 1f;
+                    FloatingTextService.Spawn(context.Player.Transform.position, "ДЕТОНАЦИЯ! -" + Mathf.RoundToInt(proxDmg), new Color(1f, 0.45f, 0.14f, 1f), 1.15f);
+                    context.CameraShake?.Invoke(toPlayer, 0.9f);
+                }
+            }
             ShipDeathExplosionVfx.Spawn(enemy.Transform, ResolveEnemyVisualRadius(enemy));
             CombatJuiceAudio.PlayExplosion(bigKill);
             if (bigKill)

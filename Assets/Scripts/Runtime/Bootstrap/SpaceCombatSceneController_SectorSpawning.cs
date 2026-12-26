@@ -653,6 +653,46 @@ public partial class SpaceCombatSceneController
 
         SpawnConvoyEscortIfNeeded();
         SpawnSectorSpecialEventIfNeeded();
+        SpawnSectorNebulaeIfNeeded();
+    }
+
+    private void SpawnSectorNebulaeIfNeeded()
+    {
+        NebulaStealthZone.ClearAll();
+        if (IsHomeSectorActive() || GameSettingsService.SpellBrigadeMode || worldRoot == null || player == null || player.Transform == null)
+        {
+            return;
+        }
+        // ~55% of combat sectors contain 1–2 drifting stealth nebulae with cloaked ambush raiders!
+        if (UnityEngine.Random.value > 0.55f)
+        {
+            return;
+        }
+
+        int zoneCount = UnityEngine.Random.value < 0.45f ? 2 : 1;
+        float levelScale = timelineSpawnController != null ? timelineSpawnController.GetLevelScale() : 1f;
+        for (int z = 0; z < zoneCount; z++)
+        {
+            float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            float dist = UnityEngine.Random.Range(20f, 38f);
+            Vector3 cloudPos = player.Transform.position + new Vector3(Mathf.Cos(ang) * dist, Mathf.Sin(ang) * dist, 0f);
+            cloudPos.z = 0f;
+            NebulaStealthZone zone = NebulaStealthZone.Spawn(worldRoot, cloudPos, UnityEngine.Random.Range(8.5f, 11.5f), player.Transform, LogMessage);
+
+            int ambushCount = UnityEngine.Random.Range(2, 4);
+            for (int i = 0; i < ambushCount; i++)
+            {
+                ShipDataSO shipData = ResolveSectorPatrolShipData(null, i + z * 3);
+                if (shipData == null || shipData.shipPrefab == null) continue;
+                Vector2 off = UnityEngine.Random.insideUnitCircle * 3.8f;
+                Vector3 shipPos = cloudPos + new Vector3(off.x, off.y, 0f);
+                int prevCount = enemies.Count;
+                if (SpawnEnemyInternal(shipData, shipPos, levelScale, true) && enemies.Count > prevCount)
+                {
+                    zone.RegisterCloakedEnemy(enemies[enemies.Count - 1]);
+                }
+            }
+        }
     }
 
     private void SpawnInitialSectorPatrols()

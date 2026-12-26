@@ -334,7 +334,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
             lastOverviewEnemyCount = curEnemyCount;
             lastOverviewTarget = curTargetTf;
             lastOverviewFilter = overviewFilterMode;
-            nextOverviewRefreshTime = Time.unscaledTime + 0.16f;
+            nextOverviewRefreshTime = Time.unscaledTime + (GameSettingsService.IsLowEndGraphics ? 0.42f : 0.16f);
             UpdateOverviewRows(context.Player, context.Enemies, context.EnemyBases, context.AlliedBases, context.PortalTransform, context.TargetingController);
         }
 

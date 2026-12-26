@@ -148,7 +148,7 @@ public static class GameSettingsService
     {
         bool low = IsLowEndGraphics;
         QualitySettings.globalTextureMipmapLimit = low ? 1 : 0;
-        SpacePointLight2D.MaxEffectiveLights = low ? 4 : 12;
+        SpacePointLight2D.MaxEffectiveLights = low ? 2 : 12;
 
         Camera mainCam = Camera.main;
         if (mainCam != null)

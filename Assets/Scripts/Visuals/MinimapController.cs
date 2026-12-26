@@ -108,10 +108,10 @@ public void Tick()
         minimapCamera.transform.position = new Vector3(playerPosition.x, playerPosition.y, -40f);
         minimapCamera.transform.rotation = Quaternion.identity;
 
-        // Render minimap camera & move UI markers at ~5 Hz with zero post-processing (kills 3.7ms URP Bloom spike!).
+        // Render minimap camera & move UI markers at ~5 Hz (Original) or ~1.5 Hz (Low-End) with zero post-processing.
         if (Time.unscaledTime >= nextMinimapRefreshTime)
         {
-            nextMinimapRefreshTime = Time.unscaledTime + 0.20f;
+            nextMinimapRefreshTime = Time.unscaledTime + (GameSettingsService.IsLowEndGraphics ? 0.65f : 0.20f);
             if (minimapCamera.enabled) minimapCamera.enabled = false;
             minimapCamera.Render();
             UpdateMarkers(playerPosition);

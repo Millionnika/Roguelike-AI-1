@@ -38,10 +38,12 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
         transform.position = new Vector3(center.x, center.y, 0f);
         startColor = color;
         lifetime = Mathf.Max(0.05f, duration);
-        endRadius = Mathf.Max(0.2f, finalRadius);
+        // Cap max radius to avoid giant fullscreen transparent overdraw spikes on arrival scan!
+        endRadius = Mathf.Clamp(finalRadius, 0.2f, GameSettingsService.IsLowEndGraphics ? 14f : 22f);
         elapsed = 0f;
         followTarget = followTransform;
         followOffset = followTransform != null ? transform.position - followTransform.position : Vector3.zero;
+        NebulaStealthZone.NotifyScanPulse(center, finalRadius);
 
         if (spriteOverride != null)
         {

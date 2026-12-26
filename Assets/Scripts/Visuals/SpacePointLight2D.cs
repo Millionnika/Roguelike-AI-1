@@ -68,7 +68,7 @@ public sealed class SpacePointLight2D : MonoBehaviour
     /// <summary>Triggers a zero-allocation travelling glint that sweeps from startPos to endPos like a warp star.</summary>
     public static void FlashSweep(Vector3 startPos, Vector3 endPos, Color color, float intensity, float radius, float duration = 0.18f)
     {
-        if (!Application.isPlaying || intensity <= 0.01f || radius <= 0.1f || duration <= 0.01f)
+        if (!Application.isPlaying || GameSettingsService.IsLowEndGraphics || intensity <= 0.01f || radius <= 0.1f || duration <= 0.01f)
         {
             return;
         }
@@ -313,9 +313,16 @@ public sealed class SpacePointLight2D : MonoBehaviour
             if (updaterInstance == this) updaterInstance = null;
         }
 
+        private int lowEndFrameCounter;
+
         private void LateUpdate()
         {
             if (isQuitting || updaterInstance != this) return;
+            // On Low-End preset, upload dynamic lights every 3rd frame to cut CPU cost by ~66%!
+            if (GameSettingsService.IsLowEndGraphics && (++lowEndFrameCounter % 3) != 0)
+            {
+                return;
+            }
             if (cachedMainCam == null || !cachedMainCam.isActiveAndEnabled)
             {
                 cachedMainCam = Camera.main;
