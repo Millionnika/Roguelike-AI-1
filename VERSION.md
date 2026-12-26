@@ -1,1 +1,1 @@
-v0.6.302-bay-tooltip-no-raycast-smart-side-wrap-ru-names
+v0.6.303-bay-continuous-anchor-seam-links-rim-glow-smooth-atomic-drones

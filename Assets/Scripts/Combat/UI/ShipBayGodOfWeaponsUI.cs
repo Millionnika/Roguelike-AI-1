@@ -167,15 +167,15 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 return;
             }
 
-            bool insideGrid = TryScreenPointToGridCell(mPos, out int gc, out int gr);
+            bool insideGrid = TryScreenPointToGridFrac(mPos, out float fCol, out float fRow);
+            int gc = insideGrid ? Mathf.Clamp(Mathf.FloorToInt(fCol + 0.5f), 0, ShipBayGridState.GridCols - 1) : -1;
+            int gr = insideGrid ? Mathf.Clamp(Mathf.FloorToInt(fRow + 0.5f), 0, ShipBayGridState.GridRows - 1) : -1;
             if (insideGrid && holdingItem != null)
             {
-                // Snap hovered anchor so the CURSOR sits right in the CENTER of the held item!
+                // Continuous center anchor (NO banker's rounding bug — 2x2 now lands cleanly on odd AND even rows/cols!)
                 ComputeCenterAnchor(holdingItem, holdRotSteps, holdFlipX, out float cx, out float cy);
-                int anchorC = Mathf.RoundToInt(gc - cx);
-                int anchorR = Mathf.RoundToInt(gr - cy);
-                gc = anchorC;
-                gr = anchorR;
+                gc = Mathf.FloorToInt(fCol - cx + 0.5f);
+                gr = Mathf.FloorToInt(fRow - cy + 0.5f);
             }
             if (insideGrid)
             {
@@ -458,10 +458,10 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         return canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
     }
 
-    private bool TryScreenPointToGridCell(Vector2 screenPos, out int col, out int row)
+    private bool TryScreenPointToGridFrac(Vector2 screenPos, out float fCol, out float fRow)
     {
-        col = -1;
-        row = -1;
+        fCol = -1f;
+        fRow = -1f;
         if (gridBoard == null) return false;
         Camera uiCam = ResolveUiCamera();
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(gridBoard, screenPos, uiCam, out Vector2 lp)) return false;
@@ -472,8 +472,22 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         float bw = ShipBayGridState.GridCols * CellSize + (ShipBayGridState.GridCols - 1) * CellGap;
         float bh = ShipBayGridState.GridRows * CellSize + (ShipBayGridState.GridRows - 1) * CellGap;
         if (localX < 0f || localX > bw || localY < 0f || localY > bh) return false;
-        col = Mathf.Clamp(Mathf.FloorToInt(localX / stride), 0, ShipBayGridState.GridCols - 1);
-        row = Mathf.Clamp(Mathf.FloorToInt(localY / stride), 0, ShipBayGridState.GridRows - 1);
+        // 0.0 = center of col 0, 1.0 = center of col 1, 0.5 = seam between col 0 and col 1!
+        fCol = (localX - CellSize * 0.5f) / stride;
+        fRow = (localY - CellSize * 0.5f) / stride;
+        return true;
+    }
+
+    private bool TryScreenPointToGridCell(Vector2 screenPos, out int col, out int row)
+    {
+        if (!TryScreenPointToGridFrac(screenPos, out float fCol, out float fRow))
+        {
+            col = -1;
+            row = -1;
+            return false;
+        }
+        col = Mathf.Clamp(Mathf.FloorToInt(fCol + 0.5f), 0, ShipBayGridState.GridCols - 1);
+        row = Mathf.Clamp(Mathf.FloorToInt(fRow + 0.5f), 0, ShipBayGridState.GridRows - 1);
         return true;
     }
 
@@ -1050,8 +1064,17 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             }
 
             // Crisp outer silhouette border (perimeter edges ONLY — never splits multi-slot items!)
+            int totalItemLinks = bay.CountItemLinks(it.Id, out int rwL, out int saL, out int ewL);
             Color edgeCol = isHeld ? new Color(accent.r, accent.g, accent.b, 0.55f) : Color.Lerp(accent, Color.white, 0.12f);
-            DrawSilhouetteOutline(grpRt, cellSet, minC, minR, edgeCol, 2.4f);
+            if (totalItemLinks > 0 && !isHeld)
+            {
+                // Highlight linked items directly with a vivid outer synergy glow rim — crystal clear, ZERO badge overlap!
+                Color synGlow = rwL > 0 ? new Color(0.24f, 1f, 0.54f, 0.92f)
+                    : (saL > 0 ? new Color(0.28f, 0.88f, 1f, 0.92f) : new Color(1f, 0.84f, 0.24f, 0.92f));
+                DrawSilhouetteOutline(grpRt, cellSet, minC, minR, new Color(synGlow.r, synGlow.g, synGlow.b, 0.55f), 4.6f);
+                edgeCol = Color.Lerp(synGlow, Color.white, 0.28f);
+            }
+            DrawSilhouetteOutline(grpRt, cellSet, minC, minR, edgeCol, 2.2f);
 
             // Size badge tucked into bottom-right corner of the last cell
             Vector2Int lastCell = new Vector2Int(it.Col + rel[rel.Count - 1].x, it.Row + rel[rel.Count - 1].y);
@@ -1060,16 +1083,15 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             badge.raycastTarget = false;
             PinTopLeft(badge.rectTransform, (lastCell.x - minC) * stride, (lastCell.y - minR) * stride, CellSize - 4f, CellSize - 3f);
 
-            // Crisp active-link badge right on the top-left corner of the item (shows +N links!)
-            int totalItemLinks = bay.CountItemLinks(it.Id, out int rwL, out int saL, out int ewL);
+            // Crisp active-link badge on top-left corner of the item (never overlapped by seam connectors!)
             if (totalItemLinks > 0)
             {
                 Color badgeCol = rwL > 0 ? new Color(0.28f, 1f, 0.56f, 1f) : (saL > 0 ? new Color(0.32f, 0.86f, 1f, 1f) : new Color(1f, 0.82f, 0.28f, 1f));
                 GameObject lb = new GameObject($"LinkBadge_{it.Id}", typeof(RectTransform), typeof(Image));
                 lb.transform.SetParent(grpRt, false);
-                PinTopLeft(lb.GetComponent<RectTransform>(), 3f, 3f, 22f, 15f);
+                PinTopLeft(lb.GetComponent<RectTransform>(), 2f, 2f, 20f, 14f);
                 Image lbImg = lb.GetComponent<Image>();
-                lbImg.color = new Color(0.03f, 0.08f, 0.12f, 0.96f);
+                lbImg.color = new Color(0.02f, 0.06f, 0.10f, 0.98f);
                 lbImg.raycastTarget = false;
                 MenuTheme.EnsureBorder(lb, badgeCol, 1.2f);
                 foreach (Graphic lg in lb.GetComponentsInChildren<Graphic>(true))
@@ -1077,7 +1099,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 TMP_Text lbTxt = MenuTheme.CreateText("T", lb.transform, $"+{totalItemLinks}", 9, FontStyles.Bold, badgeCol);
                 lbTxt.alignment = TextAlignmentOptions.Center;
                 lbTxt.raycastTarget = false;
-                PinTopLeft(lbTxt.rectTransform, 0f, 0f, 22f, 15f);
+                PinTopLeft(lbTxt.rectTransform, 0f, 0f, 20f, 14f);
             }
         }
     }
@@ -1152,50 +1174,47 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             ? new Color(0.24f, 1f, 0.54f, isPreview ? 0.95f : 0.92f)
             : (kind == BayLinkKind.ShieldArmor ? new Color(0.28f, 0.86f, 1f, isPreview ? 0.95f : 0.92f) : new Color(1f, 0.84f, 0.24f, isPreview ? 0.95f : 0.92f));
 
-        // Soft glowing outer bus bar
+        // Clean glowing seam bar STRICTLY along the shared edge between the two linked cells (NEVER covers icons or +N badges!)
         GameObject glow = new GameObject("LinkGlow", typeof(RectTransform), typeof(Image));
         glow.transform.SetParent(parent, false);
         RectTransform grt = glow.GetComponent<RectTransform>();
         grt.anchorMin = grt.anchorMax = new Vector2(0f, 1f);
         grt.pivot = new Vector2(0.5f, 0.5f);
         grt.anchoredPosition = mid;
-        grt.sizeDelta = horizontal ? new Vector2(28f, 12f) : new Vector2(12f, 28f);
+        grt.sizeDelta = horizontal ? new Vector2(10f, CellSize * 0.72f) : new Vector2(CellSize * 0.72f, 10f);
         Image gImg = glow.GetComponent<Image>();
-        Color gCol = new Color(col.r, col.g, col.b, isPreview ? 0.45f : 0.36f);
+        Color gCol = new Color(col.r, col.g, col.b, isPreview ? 0.55f : 0.42f);
         gImg.color = gCol;
         gImg.raycastTarget = false;
         if (outImages != null) { outImages.Add(gImg); outColors.Add(gCol); }
 
-        // Crisp bright inner core line
+        // Crisp bright neon seam line right on the gap
         GameObject core = new GameObject("LinkCore", typeof(RectTransform), typeof(Image));
         core.transform.SetParent(parent, false);
         RectTransform crt = core.GetComponent<RectTransform>();
         crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f);
         crt.pivot = new Vector2(0.5f, 0.5f);
         crt.anchoredPosition = mid;
-        crt.sizeDelta = horizontal ? new Vector2(24f, 4f) : new Vector2(4f, 24f);
+        crt.sizeDelta = horizontal ? new Vector2(4f, CellSize * 0.62f) : new Vector2(CellSize * 0.62f, 4f);
         Image cImg = core.GetComponent<Image>();
-        Color cCol = Color.Lerp(col, Color.white, 0.38f);
+        Color cCol = Color.Lerp(col, Color.white, 0.45f);
         cImg.color = cCol;
         cImg.raycastTarget = false;
         if (outImages != null) { outImages.Add(cImg); outColors.Add(cCol); }
 
-        // End node dots connecting both touched cells cleanly
-        Vector2 endOffset = horizontal ? new Vector2(11f, 0f) : new Vector2(0f, 11f);
-        for (int s = -1; s <= 1; s += 2)
-        {
-            GameObject dot = new GameObject("LinkNode", typeof(RectTransform), typeof(Image));
-            dot.transform.SetParent(parent, false);
-            RectTransform drt = dot.GetComponent<RectTransform>();
-            drt.anchorMin = drt.anchorMax = new Vector2(0f, 1f);
-            drt.pivot = new Vector2(0.5f, 0.5f);
-            drt.anchoredPosition = mid + endOffset * s;
-            drt.sizeDelta = new Vector2(8f, 8f);
-            Image dImg = dot.GetComponent<Image>();
-            dImg.color = Color.white;
-            dImg.raycastTarget = false;
-            if (outImages != null) { outImages.Add(dImg); outColors.Add(Color.white); }
-        }
+        // Compact glowing diamond pip centered on the seam itself (not pushed over item badges!)
+        GameObject dot = new GameObject("LinkNode", typeof(RectTransform), typeof(Image));
+        dot.transform.SetParent(parent, false);
+        RectTransform drt = dot.GetComponent<RectTransform>();
+        drt.anchorMin = drt.anchorMax = new Vector2(0f, 1f);
+        drt.pivot = new Vector2(0.5f, 0.5f);
+        drt.anchoredPosition = mid;
+        drt.sizeDelta = new Vector2(7f, 7f);
+        drt.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        Image dImg = dot.GetComponent<Image>();
+        dImg.color = Color.white;
+        dImg.raycastTarget = false;
+        if (outImages != null) { outImages.Add(dImg); outColors.Add(Color.white); }
     }
 
     private void RefreshPreview()
