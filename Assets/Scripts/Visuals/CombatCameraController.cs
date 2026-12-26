@@ -119,6 +119,29 @@ public void SetCombatTarget(Transform newTarget)
                 targetOrthographicSize -= scrollNotches * zoomStep;
                 targetOrthographicSize = Mathf.Clamp(targetOrthographicSize, minOrthographicSize, maxOrthographicSize);
             }
+
+            // Two-finger pinch-to-zoom for Android & touchscreens
+            var ts = Touchscreen.current;
+            if (ts != null)
+            {
+                var t0 = ts.touches[0];
+                var t1 = ts.touches[1];
+                if (t0.press.isPressed && t1.press.isPressed)
+                {
+                    Vector2 p0 = t0.position.ReadValue();
+                    Vector2 p1 = t1.position.ReadValue();
+                    Vector2 prev0 = p0 - t0.delta.ReadValue();
+                    Vector2 prev1 = p1 - t1.delta.ReadValue();
+                    float prevDist = Vector2.Distance(prev0, prev1);
+                    float curDist = Vector2.Distance(p0, p1);
+                    float pinchDelta = curDist - prevDist;
+                    if (Mathf.Abs(pinchDelta) > 0.5f)
+                    {
+                        targetOrthographicSize -= pinchDelta * (zoomStep * 0.012f);
+                        targetOrthographicSize = Mathf.Clamp(targetOrthographicSize, minOrthographicSize, maxOrthographicSize);
+                    }
+                }
+            }
         }
 
         targetCamera.orthographicSize = Mathf.Lerp(

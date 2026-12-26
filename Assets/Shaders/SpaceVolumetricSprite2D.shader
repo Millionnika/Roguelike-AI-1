@@ -59,8 +59,8 @@ Shader "SpaceFrontier/VolumetricSprite2D"
 
     // Dynamic colored point lights uploaded by SpacePointLight2D (outside UnityPerMaterial)
     float  _SpaceLightCount;
-    float4 _SpaceLightPos[16];
-    float4 _SpaceLightColor[16];
+    float4 _SpaceLightPos12[12];
+    float4 _SpaceLightColor12[12];
 
     CBUFFER_START(UnityPerMaterial)
         half4  _Color;
@@ -217,13 +217,13 @@ Shader "SpaceFrontier/VolumetricSprite2D"
             [loop]
             for (int li = 0; li < lightCount; li++)
             {
-                float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
+                float2 dxy = _SpaceLightPos12[li].xy - input.worldPos.xy;
                 float distSq = dot(dxy, dxy);
                 // Packed on CPU: .z = 1/radius, .w = radius*radius (early reject with zero sqrt/pow!)
-                float radSq = _SpaceLightPos[li].w;
+                float radSq = _SpaceLightPos12[li].w;
                 if (distSq >= radSq) continue;
 
-                float invRad = _SpaceLightPos[li].z;
+                float invRad = _SpaceLightPos12[li].z;
                 float dist = sqrt(distSq);
                 float u = saturate(1.0 - dist * invRad);
                 float att = u * u * (0.40 + 0.60 * u);
@@ -241,7 +241,7 @@ Shader "SpaceFrontier/VolumetricSprite2D"
                     half lSpec = s8 * s8;
                     // Damp fake overhead bullseye when a light sits directly under the hull center (dxy ~ 0).
                     half centerDamp = (half)lerp(0.16, 1.0, saturate(dist * 0.74));
-                    half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
+                    half3 lCol = half3(_SpaceLightColor12[li].rgb) * (half)(_SpaceLightColor12[li].a * att);
                     dynDiffuse += lCol * (lNdotL * lerp(0.35h, 1.0h, centerDamp));
                     dynSpec += lCol * (lSpec * 1.45h * centerDamp);
                 }

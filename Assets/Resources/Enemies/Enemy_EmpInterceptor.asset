@@ -22,7 +22,7 @@ MonoBehaviour:
   descriptionRu: "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0447\u0435\u0440\u0435\u0437
     Ship Factory."
   shipClass: 0
-  allowedWeaponMode: 3
+  allowedWeaponMode: 0
   maxSpeed: 6.4
   acceleration: 14
   rotationSpeed: 5.4

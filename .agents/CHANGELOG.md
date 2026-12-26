@@ -1,3 +1,15 @@
+## Исправлены ошибки консоли (`_SpaceLightPos`, `[SpacePointLightUpdater]`, 3 предупреждения врагов) и добавлено сенсорное управление / Android в настройки
+- Версия: v0.6.330-fix-light-array-errors-enemy-warnings-and-touch-android-settings
+- Что сделано:
+  - **Ошибки `Property (_SpaceLightPos/_SpaceLightColor) exceeds previous array size (16 vs 8)` (`SpacePointLight2D.cs`, `SpaceVolumetricSprite2D.shader`)**: глобальные массивы переименованы в **`_SpaceLightPos12[12]`** и **`_SpaceLightColor12[12]`** (точно под `MaxShaderLights = 12`) — ошибка уходит мгновенно без перезапуска Unity.
+  - **Предупреждение `Some objects were not cleaned up: [SpacePointLightUpdater]` (`SpacePointLight2D.cs`)**: добавлен флаг `isQuitting` + `OnApplicationQuit()` / `OnDestroy()` и `HideFlags.HideAndDontSave`, чтобы апдейтер не оставался в сцене при выходе из Play Mode.
+  - **3 предупреждения `EnemySpawner` о несовместимом оружии**: на `Enemy_LaserSniper`, `Enemy_EmpInterceptor` и `MiniBoss_CorsairCaptain` (в обеих копиях: `Assets/DataSO/Ships/**` и `Assets/Resources/Enemies/**`) выставлен `allowedWeaponMode: 0` (`Any`).
+  - **Сенсорное управление / Android в настройках**:
+    - **`SpaceCombatTextCatalog.cs` & `SettingsPanelView.cs`**: явные подписи кнопок (`Авто` / `ПК (мышь)` / `Сенсор (Android)`), расширены кнопки (`114 → 130`), в памятке добавлено описание управления для Android/сенсора (джойстик, тап, щипок двумя пальцами для зума).
+    - **`CombatCameraController.cs`**: добавлен **зум щипком двумя пальцами** (`Touchscreen.current`) для Android и сенсорных экранов.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Живое профилирование в Play Mode: кадр ускорен с `29.66 ms` (`34 FPS`) до `9.62 ms` (`~104 FPS`)
 - Версия: v0.6.329-profiled-cpu-optimization-3x-faster-frame
 - Что нашли и исправили по реальному Unity Profiler (без гадания):

@@ -140,12 +140,12 @@
             case "pause_equipment": return ru ? "СНАРЯЖЕНИЕ" : "EQUIPMENT";
             case "settings_controls": return ru ? "Режим управления" : "Control Mode";
             case "controls_auto": return ru ? "Авто" : "Auto";
-            case "controls_desktop": return ru ? "ПК" : "Desktop";
-            case "controls_mobile": return ru ? "Джойстик" : "Joystick";
+            case "controls_desktop": return ru ? "ПК (мышь)" : "PC (Mouse)";
+            case "controls_mobile": return ru ? "Сенсор (Android)" : "Touch (Android)";
             case "controls_summary":
                 return ru
-                    ? "WASD / ЛКМ : движение\nЛКМ по врагу/списку : захват цели\n1-4 : активные модули, 6 : навык\nI : снаряжение, E : база / док\nG : прыжок в варп-гейт\nEsc : пауза / назад"
-                    : "WASD / LMB : move\nClick enemy or list : lock target\n1-4 : modules, 6 : ship ability\nI : equipment, E : base / dock\nG : activate warp gate\nEsc : pause / back";
+                    ? "ПК: WASD / ЛКМ — движение, 1-4 — модули, 6 — навык\nЛКМ по врагу/списку — захват, I — отсек, M — карта\nE — база/док, G — варп-гейт, Esc — пауза\nСенсор / Android: левый джойстик — полёт, тап — цель\nДва пальца (щипок) — масштаб камеры, кнопки на экране"
+                    : "PC: WASD / LMB move, 1-4 modules, 6 ship ability\nClick enemy/list lock, I bay, M map, E dock, G gate\nTouch / Android: left joystick move, tap lock target\nTwo-finger pinch: camera zoom, on-screen skill buttons";
             case "main_nav_title": return ru ? "КОМАНДНЫЙ МОСТИК" : "COMMAND BRIDGE";
             case "main_ship_preview": return ru ? "АКТИВНЫЙ КОРПУС" : "ACTIVE HULL";
             case "main_controls_title": return ru ? "УПРАВЛЕНИЕ" : "CONTROLS";

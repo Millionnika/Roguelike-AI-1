@@ -19,7 +19,7 @@ public sealed class SpacePointLight2D : MonoBehaviour
     public float pulsePhase = 0f;
 
     private static readonly List<SpacePointLight2D> ActiveLights = new List<SpacePointLight2D>(64);
-    private const int ShaderArraySize = 16;
+    private const int ShaderArraySize = 12;
     private const int MaxShaderLights = 12;
 
     // Zero-allocation ring pool for transient muzzle/impact/laser/explosion & sweeping flashes!
@@ -89,10 +89,11 @@ public sealed class SpacePointLight2D : MonoBehaviour
     private static readonly Vector4[] LightPositions = new Vector4[ShaderArraySize];
     private static readonly Vector4[] LightColors = new Vector4[ShaderArraySize];
     private static readonly int LightCountProp = Shader.PropertyToID("_SpaceLightCount");
-    private static readonly int LightPosProp = Shader.PropertyToID("_SpaceLightPos");
-    private static readonly int LightColorProp = Shader.PropertyToID("_SpaceLightColor");
+    private static readonly int LightPosProp = Shader.PropertyToID("_SpaceLightPos12");
+    private static readonly int LightColorProp = Shader.PropertyToID("_SpaceLightColor12");
     private static Camera cachedMainCam;
     private static SpacePointLightUpdater updaterInstance;
+    private static bool isQuitting;
 
     public static SpacePointLight2D Attach(GameObject target, Color lightColor, float lightIntensity, float lightRadius)
     {
@@ -144,7 +145,7 @@ public sealed class SpacePointLight2D : MonoBehaviour
 
     private static void EnsureUpdater()
     {
-        if (!Application.isPlaying) return;
+        if (!Application.isPlaying || isQuitting) return;
         if (updaterInstance != null) return;
         SpacePointLightUpdater existing = Object.FindAnyObjectByType<SpacePointLightUpdater>();
         if (existing != null)
@@ -154,13 +155,14 @@ public sealed class SpacePointLight2D : MonoBehaviour
         }
         GameObject go = new GameObject("[SpacePointLightUpdater]");
         Object.DontDestroyOnLoad(go);
-        go.hideFlags = HideFlags.HideInHierarchy;
+        go.hideFlags = HideFlags.HideAndDontSave;
         updaterInstance = go.AddComponent<SpacePointLightUpdater>();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void InitOnLoad()
     {
+        isQuitting = false;
         Shader.SetGlobalFloat(LightCountProp, 0f);
         EnsureUpdater();
     }
@@ -295,9 +297,21 @@ public sealed class SpacePointLight2D : MonoBehaviour
             updaterInstance = this;
         }
 
+        private void OnApplicationQuit()
+        {
+            isQuitting = true;
+            if (updaterInstance == this) updaterInstance = null;
+            Destroy(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            if (updaterInstance == this) updaterInstance = null;
+        }
+
         private void LateUpdate()
         {
-            if (updaterInstance != this) return;
+            if (isQuitting || updaterInstance != this) return;
             if (cachedMainCam == null || !cachedMainCam.isActiveAndEnabled)
             {
                 cachedMainCam = Camera.main;

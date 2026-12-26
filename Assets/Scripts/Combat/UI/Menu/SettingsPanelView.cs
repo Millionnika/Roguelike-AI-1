@@ -208,11 +208,11 @@ internal sealed class SettingsPanelView
                 "control_mode_" + i,
                 string.Empty,
                 new Vector2(0f, 1f),
-                new Vector2(76f + i * 124f, -96f),
-                new Vector2(114f, 38f),
+                new Vector2(72f + i * 138f, -96f),
+                new Vector2(130f, 38f),
                 sprite,
                 false,
-                14);
+                13);
             MenuTheme.RebindClick(btn, () => OnControlModeRequested?.Invoke(modeIndex));
             controlModeButtonViews[i] = btn;
         }
