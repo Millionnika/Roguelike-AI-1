@@ -79,6 +79,14 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        if (pendingBayOpenAfterClear && !HasAnyAliveEnemyInSector() && !IsEquipmentMenuOpen())
+        {
+            pendingBayOpenAfterClear = false;
+            EnsureShipBayUi().OpenAfterSectorClear(2);
+            UpdateHud();
+            return;
+        }
+
         if (worldRoot == null)
         {
             GameObject liveWorldRoot = GameObject.Find("SpaceWorld");
@@ -781,11 +789,32 @@ private void BeginCurrentEncounterObjective()
                 : "Локация очищена! [I] Отсек корабля (+2 клетки) или в портал.";
         }
 
-        // Open Ship Bay after clearing an intermediate sector (+2 free cell unlock tokens!)
+        // Open Ship Bay ONLY when zero alive enemies remain in the sector!
         if (!encounterFlowController.IsCurrentSectorFinish())
         {
-            EnsureShipBayUi().OpenAfterSectorClear(2);
+            if (!HasAnyAliveEnemyInSector())
+            {
+                EnsureShipBayUi().OpenAfterSectorClear(2);
+                pendingBayOpenAfterClear = false;
+            }
+            else
+            {
+                pendingBayOpenAfterClear = true;
+            }
         }
+    }
+
+    private bool pendingBayOpenAfterClear;
+
+    private bool HasAnyAliveEnemyInSector()
+    {
+        if (enemies == null) return false;
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            EnemyShip e = enemies[i];
+            if (e != null && e.IsAlive()) return true;
+        }
+        return false;
     }
 
     private void HandleEncounterChoiceInput()

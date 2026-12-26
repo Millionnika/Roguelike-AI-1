@@ -1,1 +1,1 @@
-v0.6.297-bay-direct-drag-and-drop-click-to-move
+v0.6.298-bay-center-cursor-icons-rmb-cancel-sell-clear-guard

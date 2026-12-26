@@ -45,6 +45,9 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     private TMP_Text linksSummaryText;
     private TMP_Text statusHintText;
     private GameObject legacyInvButtonGo;
+    private GameObject cancelHoldButtonGo;
+    private GameObject sellHoldButtonGo;
+    private TMP_Text sellHoldButtonText;
 
     private readonly Image[] cellImages = new Image[ShipBayGridState.TotalCells];
     private readonly Image[] cellReticles = new Image[ShipBayGridState.TotalCells];
@@ -134,9 +137,25 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         if (mouse != null)
         {
             Vector2 mPos = mouse.position.ReadValue();
-            if (mouse.rightButton.wasPressedThisFrame && holdingItem != null) RotateHeldItem();
+            // Right-click cleanly cancels the held item (works intuitively for players!)
+            if (mouse.rightButton.wasPressedThisFrame && holdingItem != null)
+            {
+                CancelHolding();
+                RefreshAll();
+                SetHint(GameSettingsService.IsRussian ? "Выбор отменён." : "Selection cancelled.");
+                return;
+            }
 
             bool insideGrid = TryScreenPointToGridCell(mPos, out int gc, out int gr);
+            if (insideGrid && holdingItem != null)
+            {
+                // Snap hovered anchor so the CURSOR sits right in the CENTER of the held item!
+                ComputeCenterAnchor(holdingItem, holdRotSteps, holdFlipX, out float cx, out float cy);
+                int anchorC = Mathf.RoundToInt(gc - cx);
+                int anchorR = Mathf.RoundToInt(gr - cy);
+                gc = anchorC;
+                gr = anchorR;
+            }
             if (insideGrid)
             {
                 if (gc != hoveredCol || gr != hoveredRow)
@@ -171,20 +190,78 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 dragStartCol = gc;
                 dragStartRow = gr;
                 dragActive = holdingItem == null;
-                OnCellClicked(gc, gr);
+                if (holdingItem == null)
+                {
+                    TryScreenPointToGridCell(mPos, out int rawC, out int rawR);
+                    OnCellClicked(rawC, rawR);
+                }
+                else
+                {
+                    OnCellClicked(gc, gr);
+                }
             }
             else if (mouse.leftButton.wasReleasedThisFrame && dragActive)
             {
                 dragActive = false;
                 if (holdingItem != null && insideGrid && (gc != dragStartCol || gr != dragStartRow))
                 {
-                    // Dropped onto a different cell -> place immediately!
                     OnCellClicked(gc, gr);
                 }
             }
 
             if (holdingItem != null) UpdateCursorGhost(mPos);
+            UpdateHoldActionButtons();
         }
+    }
+
+    private static void ComputeCenterAnchor(PlacedBayItem item, int rotSteps, bool flipX, out float centerCol, out float centerRow)
+    {
+        List<Vector2Int> rel = new List<Vector2Int>(6);
+        ItemGridShapeHelper.GetRelativeCells(item.Width, item.Height, item.IsLShaped, rotSteps, flipX, rel);
+        int minC = int.MaxValue, maxC = int.MinValue, minR = int.MaxValue, maxR = int.MinValue;
+        for (int i = 0; i < rel.Count; i++)
+        {
+            if (rel[i].x < minC) minC = rel[i].x;
+            if (rel[i].x > maxC) maxC = rel[i].x;
+            if (rel[i].y < minR) minR = rel[i].y;
+            if (rel[i].y > maxR) maxR = rel[i].y;
+        }
+        centerCol = (minC + maxC) * 0.5f;
+        centerRow = (minR + maxR) * 0.5f;
+    }
+
+    private void UpdateHoldActionButtons()
+    {
+        bool hasHeld = holdingItem != null;
+        if (cancelHoldButtonGo != null) cancelHoldButtonGo.SetActive(hasHeld);
+        bool canSell = hasHeld && !holdingFromShop;
+        if (sellHoldButtonGo != null)
+        {
+            sellHoldButtonGo.SetActive(canSell);
+            if (canSell && sellHoldButtonText != null)
+            {
+                int refund = Mathf.Max(10, GetOfferPrice(holdingItem) / 2);
+                sellHoldButtonText.text = GameSettingsService.IsRussian ? $"ПРОДАТЬ (+{refund})" : $"SELL (+{refund})";
+            }
+        }
+    }
+
+    private void SellHeldItem()
+    {
+        if (holdingItem == null || holdingFromShop) return;
+        int refund = Mathf.Max(10, GetOfferPrice(holdingItem) / 2);
+        RunResources res = GetResources();
+        if (res != null) res.AddScrap(refund);
+        bay.Items.Remove(holdingItem);
+        string soldName = GetReadableItemName(holdingItem);
+        CancelHolding();
+        bay.RecomputeLinks();
+        ApplyBayToShip();
+        PickupAudioFeedback.PlayScrapClink();
+        RefreshAll();
+        SetHint(GameSettingsService.IsRussian
+            ? $"Продано: {soldName} (+{refund} лома). Слот освобождён!"
+            : $"Sold {soldName} (+{refund} scrap).");
     }
 
     private Camera ResolveUiCamera()
@@ -676,18 +753,6 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                     if (g != null) g.raycastTarget = false;
                 }
 
-                if (k == 0 && it.Icon != null)
-                {
-                    Image ico = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-                    ico.transform.SetParent(tile.transform, false);
-                    ico.sprite = it.Icon;
-                    ico.color = new Color(1f, 1f, 1f, alpha);
-                    ico.preserveAspect = true;
-                    ico.raycastTarget = false;
-                    ico.rectTransform.localScale = new Vector3(it.FlipX ? -1f : 1f, 1f, 1f);
-                    ico.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -it.RotationSteps * 90f);
-                    MenuTheme.SetAnchoredRect(ico.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
-                }
                 if (k == rel.Count - 1)
                 {
                     TMP_Text badge = MenuTheme.CreateText("Size", tile.transform, it.SizeLabel, 8, FontStyles.Bold, MenuTheme.GoldAccentColor);
@@ -695,6 +760,31 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                     badge.raycastTarget = false;
                     MenuTheme.SetAnchoredRect(badge.rectTransform, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-3f, -2f));
                 }
+            }
+
+            // Draw ONE clean centered item icon spanning the whole item silhouette!
+            if (it.Icon != null)
+            {
+                int minC = int.MaxValue, maxC = int.MinValue, minR = int.MaxValue, maxR = int.MinValue;
+                for (int k = 0; k < rel.Count; k++)
+                {
+                    int c = it.Col + rel[k].x;
+                    int r = it.Row + rel[k].y;
+                    if (c < minC) minC = c; if (c > maxC) maxC = c;
+                    if (r < minR) minR = r; if (r > maxR) maxR = r;
+                }
+                float spanW = (maxC - minC + 1) * CellSize + (maxC - minC) * CellGap;
+                float spanH = (maxR - minR + 1) * CellSize + (maxR - minR) * CellGap;
+                Image ico = new GameObject($"ItemIcon_{it.Id}", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                ico.transform.SetParent(itemsOverlay, false);
+                ico.sprite = it.Icon;
+                ico.color = new Color(1f, 1f, 1f, alpha);
+                ico.preserveAspect = true;
+                ico.raycastTarget = false;
+                RectTransform irt = ico.rectTransform;
+                PinTopLeft(irt, minC * (CellSize + CellGap) + 4f, minR * (CellSize + CellGap) + 4f, spanW - 8f, spanH - 8f);
+                irt.localScale = new Vector3(it.FlipX ? -1f : 1f, 1f, 1f);
+                irt.localRotation = Quaternion.Euler(0f, 0f, -it.RotationSteps * 90f);
             }
         }
     }
@@ -736,17 +826,24 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     private void RefreshPreview()
     {
         ClearChildren(previewOverlay);
-        if (holdingItem == null || hoveredCol < 0 || hoveredRow < 0) return;
+        if (holdingItem == null || hoveredCol < -2 || hoveredRow < -2) return;
 
-        bool ok = bay.CanPlace(holdingItem, hoveredCol, hoveredRow, holdRotSteps, holdFlipX, holdingOriginId, out _);
-        Color col = ok ? new Color(0.20f, 1f, 0.52f, 0.52f) : new Color(1f, 0.24f, 0.24f, 0.55f);
+        bool ok = bay.CanPlace(holdingItem, hoveredCol, hoveredRow, holdRotSteps, holdFlipX, holdingOriginId, out string failReason);
+        if (!ok && !string.IsNullOrEmpty(failReason))
+        {
+            SetHint(failReason);
+        }
+        Color col = ok ? new Color(0.20f, 1f, 0.52f, 0.44f) : new Color(1f, 0.24f, 0.24f, 0.48f);
 
         List<Vector2Int> rel = new List<Vector2Int>(6);
         ItemGridShapeHelper.GetRelativeCells(holdingItem.Width, holdingItem.Height, holdingItem.IsLShaped, holdRotSteps, holdFlipX, rel);
+        int minC = int.MaxValue, maxC = int.MinValue, minR = int.MaxValue, maxR = int.MinValue;
         for (int k = 0; k < rel.Count; k++)
         {
             int c = hoveredCol + rel[k].x;
             int r = hoveredRow + rel[k].y;
+            if (c < minC) minC = c; if (c > maxC) maxC = c;
+            if (r < minR) minR = r; if (r > maxR) maxR = r;
             if (c < 0 || c >= ShipBayGridState.GridCols || r < 0 || r >= ShipBayGridState.GridRows) continue;
             GameObject p = new GameObject($"Prev_{k}", typeof(RectTransform), typeof(Image));
             p.transform.SetParent(previewOverlay, false);
@@ -758,6 +855,23 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             foreach (Graphic g in p.GetComponentsInChildren<Graphic>(true))
                 if (g != null) g.raycastTarget = false;
         }
+
+        // Draw crisp item icon right over the snapped preview cells!
+        if (holdingItem.Icon != null && minC <= maxC && minR <= maxR)
+        {
+            float spanW = (maxC - minC + 1) * CellSize + (maxC - minC) * CellGap;
+            float spanH = (maxR - minR + 1) * CellSize + (maxR - minR) * CellGap;
+            Image ico = new GameObject("PrevIcon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            ico.transform.SetParent(previewOverlay, false);
+            ico.sprite = holdingItem.Icon;
+            ico.color = new Color(1f, 1f, 1f, 0.85f);
+            ico.preserveAspect = true;
+            ico.raycastTarget = false;
+            RectTransform irt = ico.rectTransform;
+            PinTopLeft(irt, minC * (CellSize + CellGap) + 4f, minR * (CellSize + CellGap) + 4f, spanW - 8f, spanH - 8f);
+            irt.localScale = new Vector3(holdFlipX ? -1f : 1f, 1f, 1f);
+            irt.localRotation = Quaternion.Euler(0f, 0f, -holdRotSteps * 90f);
+        }
     }
 
     private void UpdateCursorGhost(Vector2 screenPos)
@@ -765,7 +879,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         ClearChildren(cursorGhostOverlay);
         if (holdingItem == null || cursorGhostOverlay == null || panelRoot == null) return;
         Camera uiCam = ResolveUiCamera();
-        if (hoveredCol >= 0 && hoveredRow >= 0 &&
+        if (hoveredCol >= -1 && hoveredRow >= -1 &&
             RectTransformUtility.RectangleContainsScreenPoint(gridBoard, screenPos, uiCam))
         {
             return;
@@ -775,22 +889,46 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
 
         List<Vector2Int> rel = new List<Vector2Int>(6);
         ItemGridShapeHelper.GetRelativeCells(holdingItem.Width, holdingItem.Height, holdingItem.IsLShaped, holdRotSteps, holdFlipX, rel);
-        Color accent = holdingItem.Kind == BayItemKind.Weapon ? new Color(0.24f, 0.94f, 1f, 0.72f) : new Color(0.95f, 0.78f, 0.28f, 0.72f);
+        ComputeCenterAnchor(holdingItem, holdRotSteps, holdFlipX, out float cx, out float cy);
+        Color accent = holdingItem.Kind == BayItemKind.Weapon ? new Color(0.24f, 0.94f, 1f, 0.65f) : new Color(0.95f, 0.78f, 0.28f, 0.65f);
+        float stride = CellSize + CellGap;
 
+        int minC = int.MaxValue, maxC = int.MinValue, minR = int.MaxValue, maxR = int.MinValue;
         for (int k = 0; k < rel.Count; k++)
         {
+            if (rel[k].x < minC) minC = rel[k].x; if (rel[k].x > maxC) maxC = rel[k].x;
+            if (rel[k].y < minR) minR = rel[k].y; if (rel[k].y > maxR) maxR = rel[k].y;
             GameObject g = new GameObject($"Ghost_{k}", typeof(RectTransform), typeof(Image));
             g.transform.SetParent(cursorGhostOverlay, false);
             RectTransform rt = g.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = localPt + new Vector2(rel[k].x * (CellSize + CellGap), -rel[k].y * (CellSize + CellGap));
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            // Cursor is centered right in the middle of the item shape!
+            rt.anchoredPosition = localPt + new Vector2((rel[k].x - cx) * stride, -(rel[k].y - cy) * stride);
             rt.sizeDelta = new Vector2(CellSize - 4f, CellSize - 4f);
             Image img = g.GetComponent<Image>();
             img.color = accent;
             img.raycastTarget = false;
             MenuTheme.EnsureBorder(g, Color.white, 1.2f);
+            foreach (Graphic cg in g.GetComponentsInChildren<Graphic>(true))
+                if (cg != null) cg.raycastTarget = false;
+        }
+
+        if (holdingItem.Icon != null && minC <= maxC && minR <= maxR)
+        {
+            float spanW = (maxC - minC + 1) * CellSize + (maxC - minC) * CellGap;
+            float spanH = (maxR - minR + 1) * CellSize + (maxR - minR) * CellGap;
+            Image ico = new GameObject("GhostIcon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            ico.transform.SetParent(cursorGhostOverlay, false);
+            ico.sprite = holdingItem.Icon;
+            ico.color = new Color(1f, 1f, 1f, 0.90f);
+            ico.preserveAspect = true;
+            ico.raycastTarget = false;
+            RectTransform irt = ico.rectTransform;
+            irt.anchorMin = irt.anchorMax = irt.pivot = new Vector2(0.5f, 0.5f);
+            irt.anchoredPosition = localPt;
+            irt.sizeDelta = new Vector2(spanW - 8f, spanH - 8f);
+            irt.localScale = new Vector3(holdFlipX ? -1f : 1f, 1f, 1f);
+            irt.localRotation = Quaternion.Euler(0f, 0f, -holdRotSteps * 90f);
         }
     }
 
@@ -798,15 +936,19 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     {
         ClearChildren(offersContainer);
         bool ru = GameSettingsService.IsRussian;
+        bool wepCapReached = bay.CountInstalledWeapons() >= bay.MaxWeaponCount;
         for (int i = 0; i < shopOffers.Count; i++)
         {
             PlacedBayItem offer = shopOffers[i];
             if (offer == null) continue;
             int price = GetOfferPrice(offer);
+            bool blockedByCap = offer.Kind == BayItemKind.Weapon && wepCapReached;
             GameObject card = new GameObject($"Offer_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(EventTrigger));
             card.transform.SetParent(offersContainer, false);
             card.GetComponent<RectTransform>().sizeDelta = new Vector2(284f, 64f);
-            Color border = offer.Kind == BayItemKind.Weapon ? new Color(0.26f, 0.94f, 1f, 1f) : MenuTheme.GoldAccentColor;
+            Color border = blockedByCap
+                ? new Color(1f, 0.34f, 0.34f, 0.95f)
+                : (offer.Kind == BayItemKind.Weapon ? new Color(0.26f, 0.94f, 1f, 1f) : MenuTheme.GoldAccentColor);
             card.GetComponent<Image>().color = holdingItem == offer ? new Color(0.14f, 0.30f, 0.42f, 0.98f) : new Color(0.06f, 0.11f, 0.18f, 0.96f);
             MenuTheme.EnsureBorder(card, border, holdingItem == offer ? 2.2f : 1.3f);
 
@@ -821,8 +963,9 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             }
 
             string tag = offer.Kind == BayItemKind.Weapon ? (ru ? "ОРУЖИЕ" : "WEAPON") : (ru ? "МОДУЛЬ" : "MODULE");
+            string capWarn = blockedByCap ? (ru ? " <color=#ff6464>(ЛИМИТ)</color>" : " <color=#ff6464>(CAP)</color>") : string.Empty;
             TMP_Text t = MenuTheme.CreateText("Txt", card.transform,
-                $"{GetReadableItemName(offer)}\n<color=#a8cbe4>{tag} · {offer.SizeLabel} · {price} лома</color>", 11, FontStyles.Bold, Color.white);
+                $"{GetReadableItemName(offer)}{capWarn}\n<color=#a8cbe4>{tag} · {offer.SizeLabel} · {price} лома</color>", 11, FontStyles.Bold, Color.white);
             t.alignment = TextAlignmentOptions.MidlineLeft;
             t.raycastTarget = false;
             PinTopLeft(t.rectTransform, 60f, 6f, 214f, 52f);
@@ -1104,24 +1247,33 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         previewOverlay.SetParent(gridBoard, false);
         PinTopLeft(previewOverlay, 0f, 0f, bw, bh);
 
-        // Legend & single clean Rotate button below grid (strictly confined to x=226..656, zero overlap with right column!)
-        MakeActionButtonObj(windowBox, "RotBtn", ru ? "ПОВЕРНУТЬ (R)" : "ROTATE (R)", 226f, 418f, 132f, 30f, () =>
+        // Action buttons row below grid (Rotate + Cancel/RMB + Sell — great for mouse & touch!)
+        MakeActionButtonObj(windowBox, "RotBtn", ru ? "ПОВЕРНУТЬ (R)" : "ROTATE (R)", 226f, 418f, 128f, 30f, () =>
         {
             if (holdingItem != null) RotateHeldItem();
         });
+        cancelHoldButtonGo = MakeActionButtonObj(windowBox, "CancelHoldBtn", ru ? "ОТМЕНА (ПКМ)" : "CANCEL (RMB)", 360f, 418f, 118f, 30f, () =>
+        {
+            CancelHolding();
+            RefreshAll();
+        });
+        cancelHoldButtonGo.SetActive(false);
+        sellHoldButtonGo = MakeActionButtonObj(windowBox, "SellHoldBtn", ru ? "ПРОДАТЬ" : "SELL", 484f, 418f, 128f, 30f, SellHeldItem);
+        sellHoldButtonText = sellHoldButtonGo.GetComponentInChildren<TMP_Text>();
+        sellHoldButtonGo.SetActive(false);
+
         TMP_Text legend = MenuTheme.CreateText("Legend", windowBox,
-            ru ? "<color=#44f2ff>ПРИЦЕЛ</color> — оружие (от 1x2)\n<color=#7ef59e>[+]</color> — открыть клетку за лом"
-               : "<color=#44f2ff>RETICLE</color> — weapons (min 1x2)\n<color=#7ef59e>[+]</color> — unlock cell",
+            ru ? "<color=#44f2ff>ПРИЦЕЛ</color> — оружие (от 1x2)  |  <color=#7ef59e>[+]</color> — открыть клетку за лом"
+               : "<color=#44f2ff>RETICLE</color> — weapons (min 1x2)  |  <color=#7ef59e>[+]</color> — unlock cell",
             10, FontStyles.Normal, new Color(0.82f, 0.90f, 0.96f, 0.92f));
         legend.alignment = TextAlignmentOptions.MidlineLeft;
-        legend.textWrappingMode = TextWrappingModes.Normal;
-        PinTopLeft(legend.rectTransform, 368f, 416f, 290f, 36f);
+        PinTopLeft(legend.rectTransform, 226f, 452f, 434f, 20f);
 
         linksSummaryText = MenuTheme.CreateText("LinksSummary", windowBox, string.Empty, 11, FontStyles.Bold, new Color(0.32f, 1f, 0.64f, 1f));
-        PinTopLeft(linksSummaryText.rectTransform, 226f, 460f, 440f, 22f);
+        PinTopLeft(linksSummaryText.rectTransform, 226f, 474f, 434f, 22f);
 
         statusHintText = MenuTheme.CreateText("StatusHint", windowBox, string.Empty, 11, FontStyles.Normal, new Color(0.84f, 0.90f, 0.96f, 0.95f));
-        PinTopLeft(statusHintText.rectTransform, 226f, 486f, 440f, 34f);
+        PinTopLeft(statusHintText.rectTransform, 226f, 498f, 434f, 32f);
 
         // Right column: Offers / Shop
         TMP_Text shopTitle = MenuTheme.CreateText("ShopTitle", windowBox, ru ? "ПРЕДЛОЖЕНИЯ / ТРЮМ" : "OFFERS / LOOT", 13, FontStyles.Bold, new Color(0.95f, 0.80f, 0.30f, 1f));
