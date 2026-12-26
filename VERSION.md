@@ -1,1 +1,1 @@
-v0.6.296-bay-legend-fit-installed-drag-raycast-convoy-drone-escort
+v0.6.297-bay-direct-drag-and-drop-click-to-move

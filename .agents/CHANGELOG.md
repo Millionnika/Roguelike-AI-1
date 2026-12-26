@@ -1,3 +1,11 @@
+## Настоящий Drag & Drop внутри сетки отсека (напрямую по координатам, не блокируется рамками)
+- Версия: v0.6.297-bay-legend-fit-fix => v0.6.297-bay-direct-drag-and-drop-click-to-move
+- Что сделано:
+  - `ShipBayGodOfWeaponsUI.cs`: добавлен прямой обработчик `PointerDown` / `PointerUp` и наведения прямо в `Update()` через `TryScreenPointToGridCell()` (с корректной `ResolveUiCamera()`). Работают оба варианта: **зажать ЛКМ и перетащить** на другую клетку **и** привычный **клик → навести → клик**, с поворотом `[R]` / ПКМ на лету.
+  - Отключён `raycastTarget` на всех дочерних элементах превью (`previewOverlay`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Аккуратная легенда отсека, разблокировка кликов/перетаскивания базовых модулей и живой орбитальный эскорт конвоя
 - Версия: v0.6.296-bay-legend-fit-installed-drag-raycast-convoy-drone-escort
 - Что сделано:

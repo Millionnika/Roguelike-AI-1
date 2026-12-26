@@ -63,6 +63,9 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     private bool holdFlipX;
     private int hoveredCol = -1;
     private int hoveredRow = -1;
+    private bool dragActive;
+    private int dragStartCol = -1;
+    private int dragStartRow = -1;
 
     public bool IsOpen => isOpen;
     public ShipBayGridState BayState => bay;
@@ -130,9 +133,84 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
 
         if (mouse != null)
         {
+            Vector2 mPos = mouse.position.ReadValue();
             if (mouse.rightButton.wasPressedThisFrame && holdingItem != null) RotateHeldItem();
-            if (holdingItem != null) UpdateCursorGhost(mouse.position.ReadValue());
+
+            bool insideGrid = TryScreenPointToGridCell(mPos, out int gc, out int gr);
+            if (insideGrid)
+            {
+                if (gc != hoveredCol || gr != hoveredRow)
+                {
+                    hoveredCol = gc;
+                    hoveredRow = gr;
+                    RefreshPreview();
+                    if (holdingItem == null)
+                    {
+                        int[] occ = bay.BuildOccupancyMap(-1);
+                        int hitId = occ[bay.Index(gc, gr)];
+                        if (hitId >= 0)
+                        {
+                            PlacedBayItem hit = bay.Items.Find(x => x != null && x.Id == hitId);
+                            if (hit != null) ShowItemTooltip(hit, cellImages[bay.Index(gc, gr)].rectTransform);
+                            else HideTooltip();
+                        }
+                        else HideTooltip();
+                    }
+                }
+            }
+            else if (hoveredCol >= 0 || hoveredRow >= 0)
+            {
+                hoveredCol = -1;
+                hoveredRow = -1;
+                RefreshPreview();
+            }
+
+            // Bulletproof Drag & Drop + Click-to-Move directly on grid coordinates (never blocked by borders or overlays!)
+            if (mouse.leftButton.wasPressedThisFrame && insideGrid)
+            {
+                dragStartCol = gc;
+                dragStartRow = gr;
+                dragActive = holdingItem == null;
+                OnCellClicked(gc, gr);
+            }
+            else if (mouse.leftButton.wasReleasedThisFrame && dragActive)
+            {
+                dragActive = false;
+                if (holdingItem != null && insideGrid && (gc != dragStartCol || gr != dragStartRow))
+                {
+                    // Dropped onto a different cell -> place immediately!
+                    OnCellClicked(gc, gr);
+                }
+            }
+
+            if (holdingItem != null) UpdateCursorGhost(mPos);
         }
+    }
+
+    private Camera ResolveUiCamera()
+    {
+        if (panelRoot == null) return null;
+        Canvas canvas = panelRoot.GetComponentInParent<Canvas>();
+        return canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+    }
+
+    private bool TryScreenPointToGridCell(Vector2 screenPos, out int col, out int row)
+    {
+        col = -1;
+        row = -1;
+        if (gridBoard == null) return false;
+        Camera uiCam = ResolveUiCamera();
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(gridBoard, screenPos, uiCam, out Vector2 lp)) return false;
+        // gridBoard pivot is (0, 1): x grows right [0..bw], y grows down [0..-bh]
+        float localX = lp.x;
+        float localY = -lp.y;
+        float stride = CellSize + CellGap;
+        float bw = ShipBayGridState.GridCols * CellSize + (ShipBayGridState.GridCols - 1) * CellGap;
+        float bh = ShipBayGridState.GridRows * CellSize + (ShipBayGridState.GridRows - 1) * CellGap;
+        if (localX < 0f || localX > bw || localY < 0f || localY > bh) return false;
+        col = Mathf.Clamp(Mathf.FloorToInt(localX / stride), 0, ShipBayGridState.GridCols - 1);
+        row = Mathf.Clamp(Mathf.FloorToInt(localY / stride), 0, ShipBayGridState.GridRows - 1);
+        return true;
     }
 
     private void RotateHeldItem()
@@ -677,6 +755,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             img.color = col;
             img.raycastTarget = false;
             MenuTheme.EnsureBorder(p, ok ? new Color(0.32f, 1f, 0.62f, 0.95f) : new Color(1f, 0.35f, 0.35f, 0.95f), 1.6f);
+            foreach (Graphic g in p.GetComponentsInChildren<Graphic>(true))
+                if (g != null) g.raycastTarget = false;
         }
     }
 
@@ -684,16 +764,13 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     {
         ClearChildren(cursorGhostOverlay);
         if (holdingItem == null || cursorGhostOverlay == null || panelRoot == null) return;
-        // When hovering over the grid, previewOverlay already shows the exact pixel-snapped cells —
-        // draw the cursor ghost translucent ONLY outside the grid so two shapes never disagree!
+        Camera uiCam = ResolveUiCamera();
         if (hoveredCol >= 0 && hoveredRow >= 0 &&
-            RectTransformUtility.RectangleContainsScreenPoint(gridBoard, screenPos, null))
+            RectTransformUtility.RectangleContainsScreenPoint(gridBoard, screenPos, uiCam))
         {
             return;
         }
 
-        Canvas canvas = panelRoot.GetComponentInParent<Canvas>();
-        Camera uiCam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(cursorGhostOverlay, screenPos, uiCam, out Vector2 localPt)) return;
 
         List<Vector2Int> rel = new List<Vector2Int>(6);
@@ -1002,15 +1079,13 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 PinTopLeft(lbl.rectTransform, 0f, 0f, CellSize, CellSize);
                 cellLabels[idx] = lbl;
 
-                cell.GetComponent<Button>().onClick.AddListener(() => OnCellClicked(cc, rr));
+                // Grid clicks & drag-and-drop are handled directly in Update() via TryScreenPointToGridCell
+                // so neither _Border overlays nor multi-slot tiles can ever swallow input!
                 foreach (Graphic cg in cell.GetComponentsInChildren<Graphic>(true))
                 {
                     if (cg != null && cg != cellImages[idx]) cg.raycastTarget = false;
                 }
                 EventTrigger trig = cell.GetComponent<EventTrigger>();
-                EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                enter.callback.AddListener(_ => OnCellHoverEnter(cc, rr, cellRt));
-                trig.triggers.Add(enter);
                 EventTrigger.Entry exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
                 exit.callback.AddListener(_ => { if (holdingItem == null) HideTooltip(); });
                 trig.triggers.Add(exit);
