@@ -171,9 +171,11 @@ public sealed class EnemySpawner : MonoBehaviour
         ShipThrusterEffect thrusterEffect = ConfigureThrusterEffect(enemyObject, shipData, droneFlight);
 
         float sanitizedLevelScale = Mathf.Max(0.1f, levelScale);
-        float shieldValue = shipData.maxShield > 0.01f ? Mathf.Max(1f, shipData.maxShield * sanitizedLevelScale) : 0f;
-        float armorValue = Mathf.Max(1f, shipData.maxArmor * sanitizedLevelScale);
-        float hullValue = Mathf.Max(1f, shipData.maxHull * sanitizedLevelScale);
+        // Smooth early-game durability ramp so Sector 1 feels snappy and fair for all starter hulls.
+        float earlyHpCurve = Mathf.Lerp(0.76f, 1.0f, Mathf.Clamp01((sanitizedLevelScale - 1f) / 1.0f));
+        float shieldValue = shipData.maxShield > 0.01f ? Mathf.Max(1f, shipData.maxShield * sanitizedLevelScale * earlyHpCurve) : 0f;
+        float armorValue = Mathf.Max(1f, shipData.maxArmor * sanitizedLevelScale * earlyHpCurve);
+        float hullValue = Mathf.Max(1f, shipData.maxHull * sanitizedLevelScale * earlyHpCurve);
         float enemyMoveSpeed = Mathf.Max(0.5f, shipData.maxSpeed * 0.22f) + sanitizedLevelScale * 0.2f;
 
         List<WeaponDataSO> compatibleWeapons = GetCompatibleStartingWeapons(shipData);
@@ -183,7 +185,8 @@ public sealed class EnemySpawner : MonoBehaviour
             WarnNoCompatibleWeapons(shipData, enemyWeapon);
         }
 
-        const float EnemyDamageCurveMultiplier = 0.82f;
+        // Smooth early-game damage ramp: Sector 1 (scale ~1.0) = 0.56x damage, ramping gently to 0.92x late-game!
+        float EnemyDamageCurveMultiplier = Mathf.Lerp(0.56f, 0.92f, Mathf.Clamp01((sanitizedLevelScale - 1f) / 1.4f));
         float enemyDamage = enemyWeapon != null
             ? Mathf.Max(1f, enemyWeapon.damage * Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale * EnemyDamageCurveMultiplier)
             : Mathf.Max(6f, 10f * sanitizedLevelScale);
@@ -324,7 +327,7 @@ public sealed class EnemySpawner : MonoBehaviour
             IsKamikaze = isKamikazeVariant,
             KamikazeHealthThreshold = 0.5f,
             KamikazeImpactRadius = isKamikazeVariant ? 3.6f : 0f,
-            KamikazeImpactDamage = isKamikazeVariant ? Mathf.Max(enemyDamage * 4.5f, hullValue * 0.45f, 380f) : 0f,
+            KamikazeImpactDamage = isKamikazeVariant ? Mathf.Max(enemyDamage * 3.8f, hullValue * 0.32f, 160f * sanitizedLevelScale) : 0f,
             KamikazeApproachMultiplier = isKamikazeVariant ? 1.9f : 1f,
             EliteSkillTimer = isElite ? Random.Range(2.5f, 5.5f) : 0f,
             EliteSkillCooldown = Mathf.Max(1f, eliteSkillCooldown),

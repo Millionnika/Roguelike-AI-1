@@ -37,6 +37,8 @@ public sealed class SectorEffectVisualController : MonoBehaviour
     private readonly Dictionary<Transform, Vector3> meteorDamageStartPositions = new Dictionary<Transform, Vector3>();
     private readonly Dictionary<Transform, MeteorMotionState> meteorMotions = new Dictionary<Transform, MeteorMotionState>();
     private ShipDamageReceiver playerDamageReceiver;
+    private ShipDamageReceiver[] cachedMeteorReceivers;
+    private float nextReceiverCacheTime;
     private SectorEffectType activeEffect;
     private Vector3 fieldCenter;
     private Sprite circleSprite;
@@ -172,7 +174,12 @@ private void ApplyMeteorContactDamage()
             return;
         }
 
-        ShipDamageReceiver[] receivers = FindObjectsOfType<ShipDamageReceiver>(true);
+        if (cachedMeteorReceivers == null || Time.unscaledTime >= nextReceiverCacheTime)
+        {
+            cachedMeteorReceivers = FindObjectsByType<ShipDamageReceiver>(FindObjectsInactive.Exclude);
+            nextReceiverCacheTime = Time.unscaledTime + 0.75f;
+        }
+        ShipDamageReceiver[] receivers = cachedMeteorReceivers;
         for (int meteorIndex = meteorites.Count - 1; meteorIndex >= 0; meteorIndex--)
         {
             Transform meteor = meteorites[meteorIndex];

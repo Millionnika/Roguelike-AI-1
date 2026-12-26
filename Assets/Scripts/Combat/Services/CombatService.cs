@@ -642,7 +642,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         }
 
         Vector3 direction = playerPosition - enemy.Transform.position;
-        float blastDamage = Mathf.Max(320f, enemy.KamikazeImpactDamage);
+        float blastDamage = Mathf.Max(140f, enemy.KamikazeImpactDamage);
         DamageInfo impactDamage = BuildDamageInfo(
             amount: blastDamage,
             sourceFaction: CombatFaction.Enemy,
@@ -1948,7 +1948,7 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
                 float proxRadius = Mathf.Max(4.2f, enemy.KamikazeImpactRadius + 0.8f);
                 if (toPlayer.sqrMagnitude <= proxRadius * proxRadius && context.Player.DamageReceiver != null)
                 {
-                    float proxDmg = Mathf.Max(190f, enemy.KamikazeImpactDamage * 0.6f);
+                    float proxDmg = Mathf.Max(90f, enemy.KamikazeImpactDamage * 0.6f);
                     DamageInfo blastInfo = BuildDamageInfo(
                         proxDmg,
                         CombatFaction.Enemy,

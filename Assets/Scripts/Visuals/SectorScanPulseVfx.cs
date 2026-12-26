@@ -1,30 +1,29 @@
 using UnityEngine;
 
+/// <summary>
+/// Ultra-lightweight tactical sonar scan VFX using 2 concentric LineRenderer rings
+/// (shared additive material + precomputed unit circle table).
+/// Zero fullscreen quad overdraw, zero per-frame allocations, crisp sci-fi aesthetic!
+/// </summary>
 [DisallowMultipleComponent]
 public sealed class SectorScanPulseVfx : MonoBehaviour
 {
-    [Header("References")]
-    [Tooltip("Спрайт для пульса. Можно подставить свою картинку из сцены или префаба.")]
-    [SerializeField] private Sprite pulseSprite;
-    [Tooltip("Материал кольца. Если пусто, используется материал SpriteRenderer.")]
-    [SerializeField] private Material pulseMaterial;
+    private const int Segments = 48;
+    private static Vector3[] unitCircle;
+    private static Material sharedRingMaterial;
 
     [Header("Animation")]
-    [Tooltip("Длительность пульса в секундах.")]
     [SerializeField, Min(0.05f)] private float lifetime = 1.2f;
-    [Tooltip("Начальный радиус пульса.")]
-    [SerializeField, Min(0.01f)] private float startRadius = 0.6f;
-    [Tooltip("Конечный радиус пульса.")]
-    [SerializeField, Min(0.2f)] private float endRadius = 14f;
-    [Tooltip("Насколько пульс прозрачнее в начале анимации.")]
+    [SerializeField, Min(0.01f)] private float startRadius = 0.8f;
+    [SerializeField, Min(0.2f)] private float endRadius = 22f;
     [SerializeField, Range(0f, 3f)] private float startAlphaMultiplier = 1f;
-    [Tooltip("Насколько пульс прозрачнее в конце анимации.")]
     [SerializeField, Range(0f, 3f)] private float endAlphaMultiplier = 0f;
 
-    private SpriteRenderer spriteRenderer;
+    private LineRenderer mainRing;
+    private LineRenderer echoRing;
     private Color startColor;
     private float elapsed;
-    private float spriteScaleFactor = 1f;
+    private float baseWidth = 0.14f;
     private Transform followTarget;
     private Vector3 followOffset;
 
@@ -35,42 +34,45 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
 
     public void Initialize(Vector3 center, Color color, float duration, float finalRadius, float width, int sortingOrder, Sprite spriteOverride, Transform followTransform)
     {
+        EnsureSharedResources();
         transform.position = new Vector3(center.x, center.y, 0f);
         startColor = color;
         lifetime = Mathf.Max(0.05f, duration);
-        // Cap max radius to avoid giant fullscreen transparent overdraw spikes on arrival scan!
-        endRadius = Mathf.Clamp(finalRadius, 0.2f, GameSettingsService.IsLowEndGraphics ? 14f : 22f);
+        // Tactile radar ring: lightweight even at larger radius (no giant filled quad overdraw!).
+        endRadius = Mathf.Clamp(finalRadius, 1.5f, GameSettingsService.IsLowEndGraphics ? 16f : 26f);
+        baseWidth = Mathf.Clamp(width > 0.01f ? width * 1.6f : 0.14f, 0.08f, 0.36f);
         elapsed = 0f;
         followTarget = followTransform;
         followOffset = followTransform != null ? transform.position - followTransform.position : Vector3.zero;
         NebulaStealthZone.NotifyScanPulse(center, finalRadius);
 
-        if (spriteOverride != null)
+        // Disable legacy SpriteRenderer if attached on a prefab
+        SpriteRenderer legacySr = GetComponent<SpriteRenderer>();
+        if (legacySr != null) legacySr.enabled = false;
+
+        mainRing = CreateRing("SonarMainRing", sortingOrder + 1);
+        if (!GameSettingsService.IsLowEndGraphics)
         {
-            pulseSprite = spriteOverride;
+            echoRing = CreateRing("SonarEchoRing", sortingOrder);
         }
 
-        spriteRenderer = GetComponent<SpriteRenderer>();
-        if (spriteRenderer == null)
-        {
-            spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
-        }
+        ApplyState(0f, 0f);
+    }
 
-        spriteRenderer.sprite = pulseSprite;
-        spriteRenderer.sortingOrder = sortingOrder;
-        spriteRenderer.sharedMaterial = pulseMaterial != null ? pulseMaterial : spriteRenderer.sharedMaterial;
-
-        if (pulseSprite != null)
-        {
-            float boundsSize = Mathf.Max(0.01f, Mathf.Max(pulseSprite.bounds.size.x, pulseSprite.bounds.size.y));
-            spriteScaleFactor = 1f / boundsSize;
-        }
-        else
-        {
-            spriteScaleFactor = 1f;
-        }
-
-        ApplyState(0f);
+    private LineRenderer CreateRing(string ringName, int sortingOrder)
+    {
+        GameObject child = new GameObject(ringName);
+        child.transform.SetParent(transform, false);
+        LineRenderer lr = child.AddComponent<LineRenderer>();
+        lr.useWorldSpace = false;
+        lr.loop = true;
+        lr.positionCount = Segments;
+        lr.SetPositions(unitCircle);
+        lr.sortingOrder = sortingOrder;
+        lr.numCornerVertices = 2;
+        lr.numCapVertices = 2;
+        if (sharedRingMaterial != null) lr.sharedMaterial = sharedRingMaterial;
+        return lr;
     }
 
     private void Update()
@@ -91,19 +93,59 @@ public sealed class SectorScanPulseVfx : MonoBehaviour
         }
     }
 
-    private void ApplyState(float eased, float t = 0f)
+    private void ApplyState(float eased, float t)
     {
-        if (spriteRenderer == null)
+        float radius = Mathf.Lerp(startRadius, endRadius, eased);
+        float alpha = Mathf.Clamp01(Mathf.Lerp(startColor.a * startAlphaMultiplier, startColor.a * endAlphaMultiplier, t * t));
+
+        if (mainRing != null)
         {
-            return;
+            mainRing.transform.localScale = new Vector3(radius, radius, 1f);
+            float w = Mathf.Lerp(baseWidth * 1.35f, baseWidth * 0.25f, t);
+            mainRing.startWidth = w;
+            mainRing.endWidth = w;
+            Color c = new Color(startColor.r, startColor.g, startColor.b, alpha * 1.15f);
+            mainRing.startColor = c;
+            mainRing.endColor = c;
         }
 
-        float radius = Mathf.Lerp(startRadius, endRadius, eased);
-        transform.localScale = new Vector3(radius * spriteScaleFactor, radius * spriteScaleFactor, 1f);
+        if (echoRing != null)
+        {
+            float echoT = Mathf.Clamp01(t * 1.18f - 0.14f);
+            float echoEased = 1f - (1f - echoT) * (1f - echoT);
+            float echoRad = Mathf.Lerp(startRadius * 0.85f, endRadius * 0.78f, echoEased);
+            echoRing.transform.localScale = new Vector3(echoRad, echoRad, 1f);
+            float ew = Mathf.Lerp(baseWidth * 0.75f, baseWidth * 0.12f, echoT);
+            echoRing.startWidth = ew;
+            echoRing.endWidth = ew;
+            float ea = echoT <= 0.001f ? 0f : alpha * 0.45f;
+            Color ec = new Color(startColor.r * 0.8f, startColor.g, startColor.b, ea);
+            echoRing.startColor = ec;
+            echoRing.endColor = ec;
+        }
+    }
 
-        Color color = startColor;
-        color.a = Mathf.Clamp01(Mathf.Lerp(startColor.a * startAlphaMultiplier, startColor.a * endAlphaMultiplier, t));
-        spriteRenderer.color = color;
-        spriteRenderer.enabled = color.a > 0.001f;
+    private static void EnsureSharedResources()
+    {
+        if (unitCircle == null)
+        {
+            unitCircle = new Vector3[Segments];
+            for (int i = 0; i < Segments; i++)
+            {
+                float a = (Mathf.PI * 2f * i) / Segments;
+                unitCircle[i] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+            }
+        }
+
+        if (sharedRingMaterial == null)
+        {
+            Shader sh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (sh == null) sh = Shader.Find("Sprites/Default");
+            if (sh != null)
+            {
+                sharedRingMaterial = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+                if (sh.name.Contains("AdditiveGlow2D")) sharedRingMaterial.SetFloat("_Intensity", 1.35f);
+            }
+        }
     }
 }

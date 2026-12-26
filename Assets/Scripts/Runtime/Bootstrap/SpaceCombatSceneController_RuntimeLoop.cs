@@ -1321,7 +1321,7 @@ private void BeginCurrentEncounterObjective()
             float moveTurnSpeed = Mathf.Max(30f, playerAimTurnSpeed) * 0.95f;
             activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, moveLook, moveTurnSpeed * deltaTime);
         }
-        else if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow && !(broadsideOrbitMode && inRange))
+        else if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow && !(broadsideOrbitMode && inRange) && (combatTarget || !(IsHomeSectorActive() && distance <= 8f)))
         {
             Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
             float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * (autoPilotEnabled && combatTarget ? 0.85f : 0.75f);

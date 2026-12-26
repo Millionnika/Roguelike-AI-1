@@ -1,3 +1,22 @@
+## Тактический сонар-скан, фикс разворота налево у домашнего портала, убраны лишние объекты взрывов/поиска и смягчён баланс старта
+- Версия: v0.6.335-sonar-scan-rings-home-portal-angle-death-vfx-cleanup-and-early-balance
+- Что сделано:
+  - **Новый лёгкий и красивый эффект сканирования ([SectorScanPulseVfx.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/SectorScanPulseVfx.cs))**:
+    - Полностью заменён большой полупрозрачный спрайт на **2 концентрических светящихся кольца `LineRenderer`** (48 сегментов, общая таблица единичной окружности, общий материал `AdditiveGlow2D`, без текстурного овердро и аллокаций; на слабых устройствах — 1 кольцо). Сохранена интеграция с `NebulaStealthZone.NotifyScanPulse`.
+  - **Фикс разворота корабля налево у домашнего портала ([SpaceCombatSceneController_RuntimeLoop.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs))**:
+    - В домашнем секторе, когда цель не боевая (`!combatTarget`, например портал или станция «Пилигрим» слева) и корабль уже в радиусе `8 u`, корпус больше не доворачивается принудительно на `toTarget` — сохраняется естественный курс подлёта.
+  - **Устранены главные разовые спайки (просадка до 30 FPS)**:
+    - [ShipDeathExplosionVfx.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/ShipDeathExplosionVfx.cs): убрано создание ~15–20 лишних `GameObject`ов на каждое убийство (`Flash`, `OuterFlare`, `ShockwaveRing` с 32× `sin`/`cos` в `Update`, `Fragment_*`, `SmokePuff_*`, `ExplosionPointLight`) — весь многослойный взрыв рисует единый `CombatGpuVfxPool` + `FlashSweep` + физические обломки корпуса (только на `Original` или эпик-смертях).
+    - [SectorEffectVisualController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/SectorEffectVisualController.cs): в метеоритном потоке `FindObjectsOfType<ShipDamageReceiver>(true)` заменён на кэшированный `FindObjectsByType<ShipDamageReceiver>(FindObjectsInactive.Exclude)` (обновление раз в `0.75 с`).
+  - **Сбалансировано начало игры ([EnemySpawner.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Spawning/EnemySpawner.cs), [CombatService.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/CombatService.cs))**:
+    - Вместо плоского `0.82×` урона на всех уровнях введён плавный рост: **`0.56×` урона на 1-м секторе** → плавно до **`0.92×`** к поздним секторам.
+    - Прочность врагов на старте: **`0.76×` на 1-м секторе** → плавно до **`1.0×`**.
+    - Урон камикадзе переведён со жёсткого минимума `380` на пропорциональный старту: `Mathf.Max(enemyDamage * 3.8f, hullValue * 0.32f, 160f * levelScale)` (минимумы в `CombatService`: `140` / `90`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Play Mode (`GameScene`): проверен сонар `SectorScanPulseVfx` (`48` точек, `srEnabled=False`, `1` кольцо на активном `LowEnd`), и облегчённый `ShipDeathExplosionVfx` (`deathFxChildren=0`, `gpuPoolParticles=10` на `LowEnd`).
+  - Не проверялось вручную: подлёт к домашнему порталу, визуал сонара на `Original` (2 кольца) и баланс 1-го сектора в живом бою.
+
 ## Взрыв камикадзе, фикс просадки скана (`150 → 22 u`), реальное ускорение режима «Слабые устр.» и туманности со скрытыми засадами
 - Версия: v0.6.334-kamikaze-damage-scan-overdraw-lowend-cpu-and-stealth-nebulae
 - Что сделано:

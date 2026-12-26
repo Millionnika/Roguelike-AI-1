@@ -83,52 +83,7 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         radius = epicExplosion
             ? Mathf.Clamp(visualRadius * 1.35f, 1.5f, 4.6f)
             : Mathf.Clamp(visualRadius, 0.45f, 2.4f);
-        Sprite sprite = GetParticleSprite();
-        Material addMat = GetAdditiveMaterial();
-        Material expl3DMat = GetExplosion3DMaterial();
-        Material smoke3DMat = GetSmoke3DMaterial();
-
-        // 3D volumetric rotating fireball core
-        GameObject flashObject = new GameObject("Flash");
-        flashObject.transform.SetParent(transform, false);
-        flashRenderer = flashObject.AddComponent<SpriteRenderer>();
-        flashRenderer.sprite = sprite;
-        if (expl3DMat != null) flashRenderer.sharedMaterial = expl3DMat;
-        else if (addMat != null) flashRenderer.sharedMaterial = addMat;
-        flashRenderer.color = new Color(1f, 1f, 1f, 0.55f);
-        flashRenderer.sortingOrder = 5198;
-        flashObject.transform.localScale = Vector3.one * radius * 2.15f;
-
-        // Intense additive outer plasma blast halo
-        GameObject flareObject = new GameObject("OuterFlare");
-        flareObject.transform.SetParent(transform, false);
-        outerFlareRenderer = flareObject.AddComponent<SpriteRenderer>();
-        outerFlareRenderer.sprite = sprite;
-        if (addMat != null) outerFlareRenderer.sharedMaterial = addMat;
-        outerFlareRenderer.color = new Color(1f, 0.42f, 0.06f, 0.38f);
-        outerFlareRenderer.sortingOrder = 5196;
-        flareObject.transform.localScale = Vector3.one * radius * 2.85f;
-
-        // Expanding shockwave ring for clear kinetic impact animation
-        GameObject ringGo = new GameObject("ShockwaveRing");
-        ringGo.transform.SetParent(transform, false);
-        shockwaveRing = ringGo.AddComponent<LineRenderer>();
-        shockwaveRing.useWorldSpace = false;
-        shockwaveRing.loop = true;
-        shockwaveRing.positionCount = 32;
-        shockwaveRing.startWidth = Mathf.Clamp(radius * 0.16f, 0.10f, 0.34f);
-        shockwaveRing.endWidth = shockwaveRing.startWidth;
-        shockwaveRing.sortingOrder = 5203;
-        if (addMat != null) shockwaveRing.sharedMaterial = addMat;
-        shockwaveRing.startColor = new Color(1f, 0.72f, 0.25f, 0.95f);
-        shockwaveRing.endColor = new Color(1f, 0.45f, 0.10f, 0.95f);
-        for (int s = 0; s < 32; s++)
-        {
-            float a = s * Mathf.PI * 2f / 32f;
-            shockwaveRing.SetPosition(s, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (radius * 0.35f));
-        }
-
-        // Warp-style shockwave glint bursts sweeping outward (2 opposite rays keep FPS high in horde kills).
+        // Emit juicy multi-layered GPU explosion via CombatGpuVfxPool (0 GC, 0 per-death GameObject bloat!).
         Color blastCol = new Color(1f, 0.56f, 0.14f, 1f);
         CombatGpuVfxPool.EmitExplosion(transform.position, blastCol, Mathf.Clamp(radius * 0.95f, 0.85f, 2.8f), epicExplosion);
         float sweepDist = Mathf.Clamp(radius * 3.6f, 3.2f, 8.5f);
@@ -140,67 +95,11 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         SpacePointLight2D.FlashSweep(transform.position, transform.position + bDir, blastCol, sweepInt, sweepRad, sweepDur);
         SpacePointLight2D.FlashSweep(transform.position, transform.position - bDir, blastCol, sweepInt, sweepRad, sweepDur);
 
-        // Focused warm orange core flash (tighter radius so it never flattens distant hulls)
-        flashLightBaseIntensity = epicExplosion ? 1.85f : 1.35f;
-        flashLight = SpacePointLight2D.CreateChild(
-            transform,
-            "ExplosionPointLight",
-            Vector3.zero,
-            blastCol,
-            flashLightBaseIntensity,
-            Mathf.Clamp(radius * 4.8f, 5.5f, 10.5f));
-
-        CreateShipPartFragments(sourceTransform);
-        SpawnPhysicalSmoke();
-
-        for (int i = 0; i < FragmentCount; i++)
+        // Keep physical flying hull debris (only for non-low-end or epic boss deaths!) + light flash;
+        // redundant Flash/OuterFlare/ShockwaveRing/Fragment/SmokePuff GameObjects are replaced by CombatGpuVfxPool!
+        if (!GameSettingsService.IsLowEndGraphics || epicExplosion)
         {
-            float angle = i * Mathf.PI * 2f / FragmentCount + Random.Range(-0.12f, 0.12f);
-            Vector3 direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-
-            GameObject fragmentObject = new GameObject("Fragment_" + i);
-            fragmentObject.transform.SetParent(transform, false);
-            fragmentObject.transform.localPosition = direction * radius * 0.12f;
-            fragmentObject.transform.localScale = Vector3.one * Random.Range(radius * 0.16f, radius * 0.32f);
-
-            SpriteRenderer fragment = fragmentObject.AddComponent<SpriteRenderer>();
-            fragment.sprite = sprite;
-            fragment.color = Color.Lerp(
-                new Color(1f, 0.36f, 0.04f, 0.95f),
-                new Color(1f, 0.72f, 0.12f, 0.92f),
-                Random.value * 0.55f);
-            fragment.sortingOrder = 5202;
-
-            fragments[i] = fragment;
-            velocities[i] = direction * (epicExplosion
-                ? Random.Range(radius * 0.55f, radius * 1.15f)
-                : Random.Range(radius * 2.2f, radius * 4.2f));
-            angularSpeeds[i] = epicExplosion ? Random.Range(-150f, 150f) : Random.Range(-360f, 360f);
-        }
-
-        for (int i = 0; i < SmokePuffCount; i++)
-        {
-            GameObject smokeObject = new GameObject("SmokePuff_" + i);
-            smokeObject.transform.SetParent(transform, false);
-            smokeObject.transform.localPosition = new Vector3(
-                Random.Range(-radius, radius) * 0.35f,
-                Random.Range(-radius, radius) * 0.35f,
-                0f);
-            smokeObject.transform.localScale = Vector3.one * Random.Range(radius * 0.32f, radius * 0.66f);
-
-            SpriteRenderer smoke = smokeObject.AddComponent<SpriteRenderer>();
-            smoke.sprite = sprite;
-            if (smoke3DMat != null) smoke.sharedMaterial = smoke3DMat;
-            // 3D-lit billowing soot smoke with ember under-glow
-            smoke.color = new Color(1f, 1f, 1f, Random.Range(0.72f, 0.92f));
-            smoke.sortingOrder = 5198;
-
-            smokePuffs[i] = smoke;
-            smokeVelocities[i] = new Vector3(
-                Random.Range(-radius, radius) * 0.55f,
-                Random.Range(-radius, radius) * 0.55f,
-                0f);
-            smokeScales[i] = smokeObject.transform.localScale.x;
+            CreateShipPartFragments(sourceTransform);
         }
     }
 
