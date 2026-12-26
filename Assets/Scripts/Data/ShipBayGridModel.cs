@@ -42,6 +42,8 @@ public struct BayAdjacencyLink
 {
     public Vector2Int CellA;
     public Vector2Int CellB;
+    public int ItemIdA;
+    public int ItemIdB;
     public BayLinkKind Kind;
 }
 
@@ -110,8 +112,8 @@ public static class ItemGridShapeHelper
 
 public sealed class ShipBayGridState
 {
-    public const int GridCols = 8;
-    public const int GridRows = 6;
+    public const int GridCols = 9;
+    public const int GridRows = 7;
     public const int TotalCells = GridCols * GridRows;
     public const int ExpandScrapCost = 35;
 
@@ -142,6 +144,35 @@ public sealed class ShipBayGridState
         return n;
     }
 
+    public int CountItemLinks(int itemId, out int reactorWep, out int shieldArmor, out int engineWep)
+    {
+        reactorWep = 0; shieldArmor = 0; engineWep = 0;
+        for (int i = 0; i < Links.Count; i++)
+        {
+            BayAdjacencyLink lk = Links[i];
+            if (lk.ItemIdA != itemId && lk.ItemIdB != itemId) continue;
+            if (lk.Kind == BayLinkKind.ReactorWeapon) reactorWep++;
+            else if (lk.Kind == BayLinkKind.ShieldArmor) shieldArmor++;
+            else if (lk.Kind == BayLinkKind.EngineWeapon) engineWep++;
+        }
+        return reactorWep + shieldArmor + engineWep;
+    }
+
+    public bool IsFrontierLockedCell(int col, int row)
+    {
+        int idx = Index(col, row);
+        if (Unlocked[idx]) return false;
+        int[] dc = { 1, -1, 0, 0 };
+        int[] dr = { 0, 0, 1, -1 };
+        for (int d = 0; d < 4; d++)
+        {
+            int nc = col + dc[d], nr = row + dr[d];
+            if (nc >= 0 && nc < GridCols && nr >= 0 && nr < GridRows && Unlocked[Index(nc, nr)])
+                return true;
+        }
+        return false;
+    }
+
     public void InitializeForShip(ShipDataSO ship)
     {
         Array.Clear(Unlocked, 0, Unlocked.Length);
@@ -151,10 +182,10 @@ public sealed class ShipBayGridState
 
         MaxWeaponCount = ship != null ? Mathf.Clamp(ship.weaponSlotCount, 1, 8) : 4;
 
-        // Dense symmetric core starting strictly from the CENTER (4x4 = 16 cells, or 6x4 for heavy ships)!
-        int coreW = (ship != null && ship.weaponSlotCount >= 5) ? 6 : 4;
+        // Generous symmetric center-out unlocked bay (5x5 = 25 cells, or 7x5 = 35 for heavy hulls!)
+        int coreW = (ship != null && ship.weaponSlotCount >= 5) ? 7 : 5;
         int colStart = (GridCols - coreW) / 2;
-        for (int r = 1; r <= 4; r++)
+        for (int r = 1; r <= 5; r++)
         {
             for (int c = colStart; c < colStart + coreW; c++)
             {
@@ -162,20 +193,20 @@ public sealed class ShipBayGridState
             }
         }
 
-        // Clearly highlighted, symmetric WEAPON MOUNT ZONES centered in the heart of the ship bay!
-        // Modules naturally wrap around the weapon core for reactor/engine/armor adjacency links.
+        // Clearly highlighted symmetric WEAPON MOUNT ZONES centered in the bay core (col 3..5, row 1..4)
         Vector2Int[] symWeaponCoords =
         {
-            new Vector2Int(3, 1), new Vector2Int(4, 1),
-            new Vector2Int(3, 2), new Vector2Int(4, 2),
-            new Vector2Int(3, 3), new Vector2Int(4, 3),
-            new Vector2Int(2, 1), new Vector2Int(5, 1),
-            new Vector2Int(2, 2), new Vector2Int(5, 2),
-            new Vector2Int(2, 3), new Vector2Int(5, 3),
-            new Vector2Int(1, 1), new Vector2Int(6, 1),
-            new Vector2Int(1, 2), new Vector2Int(6, 2),
+            new Vector2Int(4, 2), new Vector2Int(4, 3),
+            new Vector2Int(3, 2), new Vector2Int(5, 2),
+            new Vector2Int(3, 3), new Vector2Int(5, 3),
+            new Vector2Int(4, 1), new Vector2Int(4, 4),
+            new Vector2Int(3, 1), new Vector2Int(5, 1),
+            new Vector2Int(3, 4), new Vector2Int(5, 4),
+            new Vector2Int(2, 2), new Vector2Int(6, 2),
+            new Vector2Int(2, 3), new Vector2Int(6, 3),
+            new Vector2Int(2, 1), new Vector2Int(6, 1),
         };
-        int weaponCellsTarget = Mathf.Clamp(MaxWeaponCount * 3, 6, symWeaponCoords.Length);
+        int weaponCellsTarget = Mathf.Clamp(MaxWeaponCount * 3, 8, symWeaponCoords.Length);
         for (int i = 0; i < weaponCellsTarget; i++)
         {
             Vector2Int p = symWeaponCoords[i];
@@ -186,6 +217,42 @@ public sealed class ShipBayGridState
 
         PendingExpandTokens = 0;
         RecomputeLinks();
+    }
+
+    public void PreviewLinksAt(PlacedBayItem candidate, int col, int row, int rotSteps, bool flipX, int ignoreItemId, List<BayAdjacencyLink> outLinks)
+    {
+        outLinks.Clear();
+        if (candidate == null) return;
+        int[] occ = BuildOccupancyMap(ignoreItemId);
+        Dictionary<int, PlacedBayItem> byId = new Dictionary<int, PlacedBayItem>(Items.Count);
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i] != null && Items[i].Id != ignoreItemId) byId[Items[i].Id] = Items[i];
+
+        List<Vector2Int> rel = new List<Vector2Int>(6);
+        ItemGridShapeHelper.GetRelativeCells(candidate.Width, candidate.Height, candidate.IsLShaped, rotSteps, flipX, rel);
+        HashSet<int> seenOther = new HashSet<int>();
+        int[] dc = { 1, -1, 0, 0 };
+        int[] dr = { 0, 0, 1, -1 };
+
+        for (int k = 0; k < rel.Count; k++)
+        {
+            int c = col + rel[k].x;
+            int r = row + rel[k].y;
+            if (c < 0 || c >= GridCols || r < 0 || r >= GridRows) continue;
+            for (int d = 0; d < 4; d++)
+            {
+                int nc = c + dc[d], nr = r + dr[d];
+                if (nc < 0 || nc >= GridCols || nr < 0 || nr >= GridRows) continue;
+                int otherId = occ[Index(nc, nr)];
+                if (otherId < 0 || seenOther.Contains(otherId) || !byId.TryGetValue(otherId, out PlacedBayItem other)) continue;
+                BayLinkKind? lk = EvaluatePairLink(candidate, other);
+                if (lk.HasValue)
+                {
+                    seenOther.Add(otherId);
+                    outLinks.Add(new BayAdjacencyLink { CellA = new Vector2Int(c, r), CellB = new Vector2Int(nc, nr), ItemIdA = candidate.Id, ItemIdB = otherId, Kind = lk.Value });
+                }
+            }
+        }
     }
 
     public bool CanPlace(PlacedBayItem candidate, int col, int row, int rotSteps, bool flipX, int ignoreItemId, out string failReason)
@@ -326,7 +393,7 @@ public sealed class ShipBayGridState
                     if (lk.HasValue)
                     {
                         seenPairs.Add(pairKey);
-                        Links.Add(new BayAdjacencyLink { CellA = new Vector2Int(c, r), CellB = new Vector2Int(nc, nr), Kind = lk.Value });
+                        Links.Add(new BayAdjacencyLink { CellA = new Vector2Int(c, r), CellB = new Vector2Int(nc, nr), ItemIdA = idA, ItemIdB = idB, Kind = lk.Value });
                         if (lk.Value == BayLinkKind.ReactorWeapon) WeaponReactorLinks++;
                         else if (lk.Value == BayLinkKind.ShieldArmor) ShieldArmorLinks++;
                         else if (lk.Value == BayLinkKind.EngineWeapon) EngineWeaponLinks++;

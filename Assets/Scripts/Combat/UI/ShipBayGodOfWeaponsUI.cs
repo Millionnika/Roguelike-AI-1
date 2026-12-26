@@ -16,7 +16,7 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
 {
-    private const float CellSize = 52f;
+    private const float CellSize = 44f;
     private const float CellGap = 2f;
     private const int RerollCost = 15;
 
@@ -315,13 +315,13 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     {
         if (state == null) return;
 
-        // Place starter weapons STRICTLY in the CENTER weapon core (min 1x2)!
+        // Place starter weapons STRICTLY in the CENTER weapon core of the 9x7 bay (min 1x2)!
         Vector2Int[] preferredWeaponSpots =
         {
-            new Vector2Int(3, 1), new Vector2Int(4, 1),
-            new Vector2Int(2, 1), new Vector2Int(5, 1),
-            new Vector2Int(3, 2), new Vector2Int(4, 2),
-            new Vector2Int(2, 2), new Vector2Int(5, 2)
+            new Vector2Int(4, 2), new Vector2Int(3, 2),
+            new Vector2Int(5, 2), new Vector2Int(4, 1),
+            new Vector2Int(3, 1), new Vector2Int(5, 1),
+            new Vector2Int(4, 3), new Vector2Int(2, 2)
         };
         int wIdx = 0;
         if (state.InstalledWeapons != null)
@@ -348,14 +348,14 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             }
         }
 
-        // Place starter modules wrapping AROUND the central weapon core!
+        // Place starter modules wrapping AROUND the central weapon core for instant links!
         Vector2Int[] preferredModuleSpots =
         {
-            new Vector2Int(2, 1), new Vector2Int(5, 1),
-            new Vector2Int(2, 2), new Vector2Int(5, 2),
-            new Vector2Int(3, 3), new Vector2Int(4, 3),
-            new Vector2Int(2, 3), new Vector2Int(5, 3),
-            new Vector2Int(3, 4), new Vector2Int(4, 4)
+            new Vector2Int(3, 2), new Vector2Int(5, 2),
+            new Vector2Int(3, 3), new Vector2Int(5, 3),
+            new Vector2Int(4, 4), new Vector2Int(3, 4),
+            new Vector2Int(5, 4), new Vector2Int(2, 2),
+            new Vector2Int(6, 2), new Vector2Int(2, 3)
         };
         int mIdx = 0;
         if (state.InstalledModules != null)
@@ -633,13 +633,17 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 if (img == null) continue;
                 if (!bay.Unlocked[idx])
                 {
-                    img.color = new Color(0.04f, 0.05f, 0.08f, 0.92f);
-                    MenuTheme.EnsureBorder(img.gameObject, new Color(0.20f, 0.25f, 0.34f, 0.55f), 1.0f);
+                    bool frontier = bay.IsFrontierLockedCell(c, r);
+                    img.color = frontier ? new Color(0.06f, 0.09f, 0.13f, 0.96f) : new Color(0.03f, 0.04f, 0.06f, 0.85f);
+                    Color bCol = frontier
+                        ? (bay.PendingExpandTokens > 0 ? new Color(0.45f, 1f, 0.68f, 0.95f) : new Color(0.86f, 0.78f, 0.56f, 0.78f))
+                        : new Color(0.16f, 0.20f, 0.28f, 0.42f);
+                    MenuTheme.EnsureBorder(img.gameObject, bCol, frontier ? 1.6f : 1.0f);
                     if (ret != null) ret.enabled = false;
                     if (lbl != null)
                     {
-                        lbl.text = bay.PendingExpandTokens > 0 ? "+" : $"{ShipBayGridState.ExpandScrapCost}";
-                        lbl.color = bay.PendingExpandTokens > 0 ? new Color(0.35f, 1f, 0.62f, 0.92f) : new Color(0.70f, 0.80f, 0.92f, 0.48f);
+                        lbl.text = frontier ? (bay.PendingExpandTokens > 0 ? "+" : $"{ShipBayGridState.ExpandScrapCost}") : string.Empty;
+                        lbl.color = bay.PendingExpandTokens > 0 ? new Color(0.42f, 1f, 0.68f, 1f) : new Color(0.95f, 0.84f, 0.55f, 0.85f);
                     }
                 }
                 else if (bay.WeaponZone[idx])
@@ -702,22 +706,28 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         }
 
         float defMul = bay.DefenseBonusMultiplier;
+        int defPct = Mathf.RoundToInt((defMul - 1f) * 100f);
+        int enPct = Mathf.RoundToInt((1f - bay.EnergyCostMultiplier) * 100f);
+        int rofPct = Mathf.RoundToInt(bay.FireRateBonusPercent);
         int shTotal = Mathf.RoundToInt((ship.maxShield + bSh) * defMul);
         int arTotal = Mathf.RoundToInt((ship.maxArmor + bAr) * defMul);
         int huTotal = Mathf.RoundToInt((ship.maxHull + bHu) * defMul);
+        string defTag = defPct > 0 ? $" <color=#4de0ff>+{defPct}%*</color>" : string.Empty;
         if (shipStatsText != null)
         {
             shipStatsText.text = ru
                 ? $"Скорость: {ship.maxSpeed + bSpd:0.#} <color=#58ff8a>(+{bSpd:0.#})</color>\n" +
                   $"Ускорение: {ship.acceleration + bAcc:0.#} <color=#58ff8a>(+{bAcc:0.#})</color>\n" +
-                  $"Щит: {shTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bSh * defMul)})</color>\n" +
-                  $"Броня: {arTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bAr * defMul)})</color>\n" +
-                  $"Корпус: {huTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bHu * defMul)})</color>\n" +
+                  $"Щит: {shTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bSh * defMul)})</color>{defTag}\n" +
+                  $"Броня: {arTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bAr * defMul)})</color>{defTag}\n" +
+                  $"Корпус: {huTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bHu * defMul)})</color>{defTag}\n" +
                   $"Энергия: {Mathf.RoundToInt(ship.capacitor + bCap)} <color=#58ff8a>(+{Mathf.RoundToInt(bCap)})</color>\n" +
                   $"Реген эн.: {ship.capacitorRechargeRate + bReg:0.#} <color=#58ff8a>(+{bReg:0.#})</color>\n" +
-                  $"Оружие: {bay.CountInstalledWeapons()}/{bay.MaxWeaponCount}\n" +
-                  $"Модули: {modCount}"
-                : $"Speed: {ship.maxSpeed + bSpd:0.#}\nAccel: {ship.acceleration + bAcc:0.#}\nShield: {shTotal}\nArmor: {arTotal}\nHull: {huTotal}\nCap: {Mathf.RoundToInt(ship.capacitor + bCap)}\nRegen: {ship.capacitorRechargeRate + bReg:0.#}\nWeapons: {bay.CountInstalledWeapons()}/{bay.MaxWeaponCount}\nModules: {modCount}";
+                  $"Расход эн.: <color=#58ff8a>-{enPct}%</color>\n" +
+                  $"Скорострел.: <color=#ffd858>+{rofPct}%</color>\n" +
+                  $"Оружие: {bay.CountInstalledWeapons()}/{bay.MaxWeaponCount}  |  Мод.: {modCount}\n" +
+                  $"<color=#4de0ff>*Связей активно: {bay.Links.Count}</color>"
+                : $"Speed: {ship.maxSpeed + bSpd:0.#}\nAccel: {ship.acceleration + bAcc:0.#}\nShield: {shTotal}{defTag}\nArmor: {arTotal}{defTag}\nHull: {huTotal}{defTag}\nCap: {Mathf.RoundToInt(ship.capacitor + bCap)}\nRegen: {ship.capacitorRechargeRate + bReg:0.#}\nEnergy Cost: -{enPct}%\nROF: +{rofPct}%\nLinks: {bay.Links.Count}";
         }
     }
 
@@ -786,6 +796,26 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 irt.localScale = new Vector3(it.FlipX ? -1f : 1f, 1f, 1f);
                 irt.localRotation = Quaternion.Euler(0f, 0f, -it.RotationSteps * 90f);
             }
+
+            // Crisp active-link badge right on the top-left corner of the item (shows +N links!)
+            int totalItemLinks = bay.CountItemLinks(it.Id, out int rwL, out int saL, out int ewL);
+            if (totalItemLinks > 0)
+            {
+                Color badgeCol = rwL > 0 ? new Color(0.28f, 1f, 0.56f, 1f) : (saL > 0 ? new Color(0.32f, 0.86f, 1f, 1f) : new Color(1f, 0.82f, 0.28f, 1f));
+                GameObject lb = new GameObject($"LinkBadge_{it.Id}", typeof(RectTransform), typeof(Image));
+                lb.transform.SetParent(itemsOverlay, false);
+                PinTopLeft(lb.GetComponent<RectTransform>(), it.Col * (CellSize + CellGap) + 2f, it.Row * (CellSize + CellGap) + 2f, 22f, 15f);
+                Image lbImg = lb.GetComponent<Image>();
+                lbImg.color = new Color(0.03f, 0.08f, 0.12f, 0.94f);
+                lbImg.raycastTarget = false;
+                MenuTheme.EnsureBorder(lb, badgeCol, 1.2f);
+                foreach (Graphic lg in lb.GetComponentsInChildren<Graphic>(true))
+                    if (lg != null) lg.raycastTarget = false;
+                TMP_Text lbTxt = MenuTheme.CreateText("T", lb.transform, $"+{totalItemLinks}", 9, FontStyles.Bold, badgeCol);
+                lbTxt.alignment = TextAlignmentOptions.Center;
+                lbTxt.raycastTarget = false;
+                PinTopLeft(lbTxt.rectTransform, 0f, 0f, 22f, 15f);
+            }
         }
     }
 
@@ -795,31 +825,60 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         for (int i = 0; i < bay.Links.Count; i++)
         {
             BayAdjacencyLink lk = bay.Links[i];
-            Vector2 a = CellCenter(lk.CellA.x, lk.CellA.y);
-            Vector2 b = CellCenter(lk.CellB.x, lk.CellB.y);
-            Vector2 mid = (a + b) * 0.5f;
-            Color col = lk.Kind == BayLinkKind.ReactorWeapon
-                ? new Color(0.28f, 1f, 0.56f, 0.95f)
-                : (lk.Kind == BayLinkKind.ShieldArmor ? new Color(0.30f, 0.82f, 1f, 0.95f) : new Color(1f, 0.82f, 0.28f, 0.95f));
-
-            GameObject bar = new GameObject($"Link_{i}", typeof(RectTransform), typeof(Image));
-            bar.transform.SetParent(linksOverlay, false);
-            RectTransform rt = bar.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = mid;
-            bool horizontal = lk.CellA.x != lk.CellB.x;
-            rt.sizeDelta = horizontal ? new Vector2(18f, 6f) : new Vector2(6f, 18f);
-            Image img = bar.GetComponent<Image>();
-            img.color = col;
-            img.raycastTarget = false;
+            DrawLinkBeam(linksOverlay, lk.CellA, lk.CellB, lk.Kind, false);
         }
-        // Also disable raycastTarget on link bars and preview overlays so cell clicks ALWAYS go through cleanly
-        if (linksOverlay != null)
+        foreach (Graphic g in linksOverlay.GetComponentsInChildren<Graphic>(true))
+            if (g != null) g.raycastTarget = false;
+    }
+
+    private static void DrawLinkBeam(Transform parent, Vector2Int cellA, Vector2Int cellB, BayLinkKind kind, bool isPreview)
+    {
+        Vector2 a = CellCenter(cellA.x, cellA.y);
+        Vector2 b = CellCenter(cellB.x, cellB.y);
+        Vector2 mid = (a + b) * 0.5f;
+        bool horizontal = cellA.x != cellB.x;
+        Color col = kind == BayLinkKind.ReactorWeapon
+            ? new Color(0.24f, 1f, 0.54f, isPreview ? 0.95f : 0.92f)
+            : (kind == BayLinkKind.ShieldArmor ? new Color(0.28f, 0.86f, 1f, isPreview ? 0.95f : 0.92f) : new Color(1f, 0.84f, 0.24f, isPreview ? 0.95f : 0.92f));
+
+        // Soft glowing outer bus bar
+        GameObject glow = new GameObject("LinkGlow", typeof(RectTransform), typeof(Image));
+        glow.transform.SetParent(parent, false);
+        RectTransform grt = glow.GetComponent<RectTransform>();
+        grt.anchorMin = grt.anchorMax = new Vector2(0f, 1f);
+        grt.pivot = new Vector2(0.5f, 0.5f);
+        grt.anchoredPosition = mid;
+        grt.sizeDelta = horizontal ? new Vector2(28f, 12f) : new Vector2(12f, 28f);
+        Image gImg = glow.GetComponent<Image>();
+        gImg.color = new Color(col.r, col.g, col.b, isPreview ? 0.45f : 0.36f);
+        gImg.raycastTarget = false;
+
+        // Crisp bright inner core line
+        GameObject core = new GameObject("LinkCore", typeof(RectTransform), typeof(Image));
+        core.transform.SetParent(parent, false);
+        RectTransform crt = core.GetComponent<RectTransform>();
+        crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f);
+        crt.pivot = new Vector2(0.5f, 0.5f);
+        crt.anchoredPosition = mid;
+        crt.sizeDelta = horizontal ? new Vector2(24f, 4f) : new Vector2(4f, 24f);
+        Image cImg = core.GetComponent<Image>();
+        cImg.color = Color.Lerp(col, Color.white, 0.38f);
+        cImg.raycastTarget = false;
+
+        // End node dots connecting both touched cells cleanly
+        Vector2 endOffset = horizontal ? new Vector2(11f, 0f) : new Vector2(0f, 11f);
+        for (int s = -1; s <= 1; s += 2)
         {
-            foreach (Graphic g in linksOverlay.GetComponentsInChildren<Graphic>(true))
-                if (g != null) g.raycastTarget = false;
+            GameObject dot = new GameObject("LinkNode", typeof(RectTransform), typeof(Image));
+            dot.transform.SetParent(parent, false);
+            RectTransform drt = dot.GetComponent<RectTransform>();
+            drt.anchorMin = drt.anchorMax = new Vector2(0f, 1f);
+            drt.pivot = new Vector2(0.5f, 0.5f);
+            drt.anchoredPosition = mid + endOffset * s;
+            drt.sizeDelta = new Vector2(8f, 8f);
+            Image dImg = dot.GetComponent<Image>();
+            dImg.color = Color.white;
+            dImg.raycastTarget = false;
         }
     }
 
@@ -871,6 +930,23 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             PinTopLeft(irt, minC * (CellSize + CellGap) + 4f, minR * (CellSize + CellGap) + 4f, spanW - 8f, spanH - 8f);
             irt.localScale = new Vector3(holdFlipX ? -1f : 1f, 1f, 1f);
             irt.localRotation = Quaternion.Euler(0f, 0f, -holdRotSteps * 90f);
+        }
+
+        // Preview live adjacency links that WILL activate when dropped here!
+        if (ok)
+        {
+            List<BayAdjacencyLink> prevLinks = new List<BayAdjacencyLink>(4);
+            bay.PreviewLinksAt(holdingItem, hoveredCol, hoveredRow, holdRotSteps, holdFlipX, holdingOriginId, prevLinks);
+            for (int li = 0; li < prevLinks.Count; li++)
+            {
+                DrawLinkBeam(previewOverlay, prevLinks[li].CellA, prevLinks[li].CellB, prevLinks[li].Kind, true);
+            }
+            if (prevLinks.Count > 0)
+            {
+                SetHint(GameSettingsService.IsRussian
+                    ? $"★ Создаст связей: +{prevLinks.Count} (подсвечены шинами!)"
+                    : $"★ Will activate +{prevLinks.Count} link(s)!");
+            }
         }
     }
 
@@ -979,7 +1055,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 holdRotSteps = 0;
                 holdFlipX = false;
                 HideTooltip();
-                SetHint(ru ? $"Выбран: {GetReadableItemName(offer)} ({offer.SizeLabel}). [R]/ПКМ — поворот | клик по сетке!" : $"Picked {GetReadableItemName(offer)}");
+                SetHint(ru ? $"Выбран: {GetReadableItemName(offer)} ({offer.SizeLabel}). [R] — поворот | ПКМ — отмена | ЛКМ — поставить." : $"Picked {GetReadableItemName(offer)}");
                 DrawOffers();
                 if (Mouse.current != null) UpdateCursorGhost(Mouse.current.position.ReadValue());
             });
@@ -1008,35 +1084,53 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         string kindTxt = it.Kind == BayItemKind.Weapon ? (ru ? "ОРУЖИЕ" : "WEAPON") : (ru ? "МОДУЛЬ" : "MODULE");
         tooltipMeta.text = $"{kindTxt}  ·  {it.SizeLabel}  ·  {it.Rarity}";
 
+        int itemLinks = bay.CountItemLinks(it.Id, out int rwL, out int saL, out int ewL);
         if (it.Kind == BayItemKind.Weapon && it.Weapon != null)
         {
             WeaponDataSO w = it.Weapon;
-            float dps = w.cooldown > 0.01f ? w.damage / w.cooldown : w.damage;
+            float baseDps = w.cooldown > 0.01f ? w.damage / w.cooldown : w.damage;
+            float rofMul = 1f + ewL * 0.09f;
+            float effCd = w.cooldown / rofMul;
+            float effDps = baseDps * rofMul;
+            float enMul = Mathf.Max(0.55f, 1f - rwL * 0.10f);
+            float effEn = w.capacitorPerShot * enMul;
+            string cdLine = ewL > 0
+                ? $"Перезарядка: {w.cooldown:0.##} → <color=#ffd858>{effCd:0.##} с (+{ewL * 9}% связь!)</color>"
+                : $"Перезарядка: {w.cooldown:0.##} с";
+            string dpsLine = ewL > 0
+                ? $"DPS: <b>{baseDps:0.#}</b> → <color=#ffd858><b>{effDps:0.#}</b></color>"
+                : $"DPS: <b>{baseDps:0.#}</b>";
+            string enLine = rwL > 0
+                ? $"Энергия: {w.capacitorPerShot:0.#} → <color=#58ff8a>{effEn:0.##} (-{rwL * 10}% связь!)</color>"
+                : $"Энергия/выстр.: {w.capacitorPerShot:0.#}";
+            string hint = itemLinks > 0
+                ? $"<color=#4de0ff>Активных связей: {itemLinks}</color>"
+                : "<color=#58ff8a>Связь: рядом с Реакт. (-10% эн.) или Двиг. (+9% скор.)</color>";
             tooltipBody.text = ru
-                ? $"Урон: <b>{w.damage:0.#}</b>   |   DPS: <b>{dps:0.#}</b>\n" +
-                  $"Перезарядка: {w.cooldown:0.##} с\n" +
-                  $"Дальность: {w.maxRange:0.#} м\n" +
-                  $"Сектор: {w.firingAngle:0}°\n" +
-                  $"Энергия/выстр.: {w.capacitorPerShot:0.#}\n\n" +
-                  "<color=#58ff8a>Ставить в бирюзовые ячейки с прицелом.</color>"
-                : $"Dmg: {w.damage:0.#} | DPS: {dps:0.#}\nCD: {w.cooldown:0.##}s | Range: {w.maxRange:0.#}\nEnergy: {w.capacitorPerShot:0.#}";
+                ? $"Урон: <b>{w.damage:0.#}</b>  |  {dpsLine}\n{cdLine}\nДальность: {w.maxRange:0.#} м  |  {w.firingAngle:0}°\n{enLine}\n\n{hint}"
+                : $"Dmg: {w.damage:0.#} | DPS: {effDps:0.#}\nCD: {effCd:0.##}s | Energy: {effEn:0.##}\nLinks: {itemLinks}";
         }
         else if (it.Module != null)
         {
             ModuleDataSO m = it.Module;
-            List<string> lines = new List<string>(6);
-            if (m.shieldFlatBonus > 0f) lines.Add($"+{m.shieldFlatBonus:0} к щиту");
-            if (m.armorFlatBonus > 0f) lines.Add($"+{m.armorFlatBonus:0} к броне");
-            if (m.hullFlatBonus > 0f) lines.Add($"+{m.hullFlatBonus:0} к корпусу");
+            float defM = 1f + saL * 0.12f;
+            List<string> lines = new List<string>(8);
+            if (m.shieldFlatBonus > 0f) lines.Add(saL > 0 ? $"+{m.shieldFlatBonus:0} → <color=#4de0ff>+{m.shieldFlatBonus * defM:0} щита (+{saL * 12}%)</color>" : $"+{m.shieldFlatBonus:0} к щиту");
+            if (m.armorFlatBonus > 0f) lines.Add(saL > 0 ? $"+{m.armorFlatBonus:0} → <color=#4de0ff>+{m.armorFlatBonus * defM:0} брони (+{saL * 12}%)</color>" : $"+{m.armorFlatBonus:0} к броне");
+            if (m.hullFlatBonus > 0f) lines.Add(saL > 0 ? $"+{m.hullFlatBonus:0} → <color=#4de0ff>+{m.hullFlatBonus * defM:0} корпуса (+{saL * 12}%)</color>" : $"+{m.hullFlatBonus:0} к корпусу");
             if (m.capacitorFlatBonus > 0f) lines.Add($"+{m.capacitorFlatBonus:0} к энергии");
             if (m.capacitorRechargeRateBonus > 0f) lines.Add($"+{m.capacitorRechargeRateBonus:0.##} реген энергии");
             if (m.speedFlatBonus > 0f) lines.Add($"+{m.speedFlatBonus:0.##} скорость");
             if (m.accelerationFlatBonus > 0f) lines.Add($"+{m.accelerationFlatBonus:0.##} ускорение");
             lines.Add("");
-            if (m.capacitorFlatBonus > 0f || m.speedFlatBonus > 0f)
+            if (itemLinks > 0)
+            {
+                lines.Add($"<color=#4de0ff>Активных связей: {itemLinks}</color>");
+            }
+            else if (m.capacitorFlatBonus > 0f || m.speedFlatBonus > 0f)
                 lines.Add("<color=#58ff8a>Связь: ставьте рядом с оружием!</color>");
             else
-                lines.Add("<color=#58ff8a>Связь: Щит + Броня = +12% защ.!</color>");
+                lines.Add("<color=#4de0ff>Связь: Щит + Броня = +12% защ.!</color>");
             tooltipBody.text = string.Join("\n", lines);
         }
 
@@ -1302,7 +1396,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         MakeActionButtonObj(windowBox, "CloseBtn", ru ? "Закрыть" : "Close", 854f, 14f, 106f, 28f, () => SetOpen(false));
 
         // Floating item description tooltip (hidden until hover)
-        tooltipRect = CreateCardPanel(windowBox, "ItemTooltip", 0f, 0f, 248f, 180f, new Color(0.02f, 0.05f, 0.09f, 0.98f), new Color(0.32f, 0.92f, 1f, 0.95f));
+        tooltipRect = CreateCardPanel(windowBox, "ItemTooltip", 0f, 0f, 268f, 198f, new Color(0.02f, 0.05f, 0.09f, 0.98f), new Color(0.32f, 0.92f, 1f, 0.95f));
         tooltipRect.anchorMin = new Vector2(0.5f, 0.5f);
         tooltipRect.anchorMax = new Vector2(0.5f, 0.5f);
         tooltipRect.pivot = new Vector2(0f, 1f);
@@ -1313,14 +1407,14 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         PinTopLeft(tooltipIcon.rectTransform, 10f, 10f, 40f, 40f);
         tooltipTitle = MenuTheme.CreateText("TipTitle", tooltipRect, string.Empty, 12, FontStyles.Bold, Color.white);
         tooltipTitle.raycastTarget = false;
-        PinTopLeft(tooltipTitle.rectTransform, 58f, 8f, 180f, 22f);
+        PinTopLeft(tooltipTitle.rectTransform, 58f, 8f, 200f, 22f);
         tooltipMeta = MenuTheme.CreateText("TipMeta", tooltipRect, string.Empty, 10, FontStyles.Normal, new Color(0.76f, 0.86f, 0.96f, 0.90f));
         tooltipMeta.raycastTarget = false;
-        PinTopLeft(tooltipMeta.rectTransform, 58f, 30f, 180f, 18f);
+        PinTopLeft(tooltipMeta.rectTransform, 58f, 30f, 200f, 18f);
         tooltipBody = MenuTheme.CreateText("TipBody", tooltipRect, string.Empty, 11, FontStyles.Normal, Color.white);
         tooltipBody.alignment = TextAlignmentOptions.TopLeft;
         tooltipBody.raycastTarget = false;
-        PinTopLeft(tooltipBody.rectTransform, 10f, 56f, 228f, 116f);
+        PinTopLeft(tooltipBody.rectTransform, 10f, 56f, 248f, 134f);
         tooltipRect.gameObject.SetActive(false);
 
         cursorGhostOverlay = new GameObject("CursorGhostOverlay", typeof(RectTransform)).GetComponent<RectTransform>();
