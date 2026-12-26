@@ -35,6 +35,18 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
     private static Material cachedEliteXpMat;
     private static Material cachedMagnetMat;
     private static Material cachedRepairMat;
+    private float spawnPopTimer = 0.28f;
+    private const float SpawnPopDuration = 0.28f;
+    private Vector3 spawnStartPos;
+    private Vector3 spawnTargetPos;
+    private bool collectingAnim;
+    private float collectTimer;
+    private const float CollectAnimDuration = 0.14f;
+    private Vector3 collectStartScale;
+    private float swirlSign = 1f;
+    private Color orbAccentColor = new Color(0.12f, 0.85f, 1f, 1f);
+    private SpriteRenderer cachedSr;
+    private SpriteRenderer cachedHaloSr;
 
     public static void MagnetizeAllActiveOrbs()
     {
@@ -76,15 +88,18 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
             go.transform.SetParent(parent, true);
         }
 
-        Vector2 scatter = UnityEngine.Random.insideUnitCircle * 0.45f;
-        go.transform.position = new Vector3(worldPosition.x + scatter.x, worldPosition.y + scatter.y, 0f);
+        Vector2 scatter = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(0.45f, 1.05f);
+        Vector3 originPos = new Vector3(worldPosition.x, worldPosition.y, 0f);
+        Vector3 landingPos = new Vector3(worldPosition.x + scatter.x, worldPosition.y + scatter.y, 0f);
+        go.transform.position = originPos;
 
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = GetSphereQuadSprite();
         sr.sortingOrder = 22;
         sr.color = Color.white;
 
-        // Animated glowing 3D cyan-blue plasma spheres for XP (distinct from warm amber Scrap!)
+        // Compact, saturated turquoise / sky-blue 3D plasma spheres.
+        // Kept below bloom blowout threshold so they read clearly blue/cyan instead of pure white!
         Material mat;
         Color haloColor;
         float scale;
@@ -93,53 +108,53 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         {
             case OrbKind.MediumXp:
                 mat = GetOrCreateOrbMaterial(ref cachedMediumXpMat,
-                    new Color(0.95f, 1.0f, 1.0f, 1f),
-                    new Color(0.18f, 0.88f, 1.0f, 1f),
-                    new Color(0.02f, 0.48f, 1.0f, 1f),
-                    4.4f, 2.05f);
-                haloColor = new Color(0.18f, 0.86f, 1f, 0.90f);
-                scale = 0.72f;
-                haloDiameter = 3.1f;
+                    new Color(0.45f, 0.98f, 1.0f, 1f),
+                    new Color(0.02f, 0.72f, 0.96f, 1f),
+                    new Color(0.0f, 0.34f, 0.86f, 1f),
+                    4.4f, 0.92f);
+                haloColor = new Color(0.06f, 0.76f, 1f, 0.32f);
+                scale = 0.34f;
+                haloDiameter = 1.70f;
                 break;
             case OrbKind.EliteXp:
                 mat = GetOrCreateOrbMaterial(ref cachedEliteXpMat,
-                    new Color(1.0f, 1.0f, 1.0f, 1f),
-                    new Color(0.32f, 0.94f, 1.0f, 1f),
-                    new Color(0.08f, 0.56f, 1.0f, 1f),
-                    5.4f, 2.30f);
-                haloColor = new Color(0.28f, 0.92f, 1f, 1.0f);
-                scale = 0.92f;
-                haloDiameter = 3.6f;
+                    new Color(0.58f, 1.0f, 0.98f, 1f),
+                    new Color(0.06f, 0.84f, 1.0f, 1f),
+                    new Color(0.02f, 0.40f, 0.92f, 1f),
+                    5.4f, 1.02f);
+                haloColor = new Color(0.14f, 0.88f, 1f, 0.38f);
+                scale = 0.44f;
+                haloDiameter = 1.85f;
                 break;
             case OrbKind.MagnetSurge:
                 mat = GetOrCreateOrbMaterial(ref cachedMagnetMat,
-                    new Color(0.96f, 0.90f, 1.0f, 1f),
-                    new Color(0.68f, 0.30f, 1.0f, 1f),
-                    new Color(0.36f, 0.10f, 0.95f, 1f),
-                    5.2f, 1.95f);
-                haloColor = new Color(0.76f, 0.28f, 1f, 0.90f);
-                scale = 0.80f;
-                haloDiameter = 3.2f;
+                    new Color(0.86f, 0.62f, 1.0f, 1f),
+                    new Color(0.56f, 0.16f, 0.96f, 1f),
+                    new Color(0.28f, 0.04f, 0.76f, 1f),
+                    5.2f, 0.98f);
+                haloColor = new Color(0.68f, 0.24f, 1f, 0.36f);
+                scale = 0.40f;
+                haloDiameter = 1.78f;
                 break;
             case OrbKind.NanoRepair:
                 mat = GetOrCreateOrbMaterial(ref cachedRepairMat,
-                    new Color(0.92f, 1.0f, 0.95f, 1f),
-                    new Color(0.18f, 1.0f, 0.48f, 1f),
-                    new Color(0.04f, 0.74f, 0.26f, 1f),
-                    3.4f, 1.92f);
-                haloColor = new Color(0.20f, 1f, 0.46f, 0.88f);
-                scale = 0.74f;
-                haloDiameter = 3.0f;
+                    new Color(0.52f, 1.0f, 0.68f, 1f),
+                    new Color(0.08f, 0.86f, 0.34f, 1f),
+                    new Color(0.02f, 0.50f, 0.18f, 1f),
+                    3.4f, 0.92f);
+                haloColor = new Color(0.16f, 0.94f, 0.42f, 0.34f);
+                scale = 0.36f;
+                haloDiameter = 1.72f;
                 break;
             default:
                 mat = GetOrCreateOrbMaterial(ref cachedSmallXpMat,
-                    new Color(0.90f, 0.99f, 1.0f, 1f),
-                    new Color(0.14f, 0.76f, 1.0f, 1f),
-                    new Color(0.02f, 0.40f, 1.0f, 1f),
-                    3.8f, 1.88f);
-                haloColor = new Color(0.14f, 0.80f, 1f, 0.84f);
-                scale = 0.58f;
-                haloDiameter = 2.85f;
+                    new Color(0.36f, 0.92f, 1.0f, 1f),
+                    new Color(0.0f, 0.62f, 0.94f, 1f),
+                    new Color(0.0f, 0.28f, 0.78f, 1f),
+                    3.8f, 0.84f);
+                haloColor = new Color(0.04f, 0.70f, 0.98f, 0.28f);
+                scale = 0.28f;
+                haloDiameter = 1.55f;
                 break;
         }
         if (mat != null)
@@ -150,7 +165,7 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         {
             sr.color = new Color(haloColor.r, haloColor.g, haloColor.b, 1f);
         }
-        go.transform.localScale = Vector3.one * scale;
+        go.transform.localScale = Vector3.one * 0.05f;
         CombatGlowUtility.AddGlow(go.transform, "XpHalo", Vector3.zero, haloColor, haloDiameter, 21, 0f, 0f);
 
         XpOrbPickupBehaviour orb = go.AddComponent<XpOrbPickupBehaviour>();
@@ -158,8 +173,16 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         orb.xpAmount = Mathf.Max(1, xp);
         orb.playerShip = player;
         orb.playerTransform = player != null ? player.Transform : null;
-        orb.baseScale = go.transform.localScale;
+        orb.baseScale = Vector3.one * scale;
         orb.pulsePhase = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+        orb.spawnStartPos = originPos;
+        orb.spawnTargetPos = landingPos;
+        orb.spawnPopTimer = SpawnPopDuration;
+        orb.swirlSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+        orb.orbAccentColor = new Color(haloColor.r, haloColor.g, haloColor.b, 1f);
+        orb.cachedSr = sr;
+        Transform haloTf = go.transform.Find("XpHalo");
+        orb.cachedHaloSr = haloTf != null ? haloTf.GetComponent<SpriteRenderer>() : null;
         orb.onXpCollected = xpCallback;
         orb.onMagnetSurgeTriggered = magnetSurgeCallback;
         return orb;
@@ -167,6 +190,35 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
 
     private void Update()
     {
+        if (collectingAnim)
+        {
+            collectTimer += Time.deltaTime;
+            float ct = Mathf.Clamp01(collectTimer / CollectAnimDuration);
+            float popCurve = ct < 0.35f ? Mathf.Lerp(1f, 1.65f, ct / 0.35f) : Mathf.Lerp(1.65f, 0f, (ct - 0.35f) / 0.65f);
+            transform.localScale = collectStartScale * Mathf.Max(0.01f, popCurve);
+            if (playerTransform != null)
+            {
+                transform.position = Vector3.Lerp(transform.position, playerTransform.position, Time.deltaTime * 22f);
+            }
+            if (cachedSr != null)
+            {
+                Color c = cachedSr.color;
+                c.a = 1f - ct;
+                cachedSr.color = c;
+            }
+            if (cachedHaloSr != null)
+            {
+                Color hc = cachedHaloSr.color;
+                hc.a = (1f - ct) * 0.45f;
+                cachedHaloSr.color = hc;
+            }
+            if (ct >= 1f)
+            {
+                Destroy(gameObject);
+            }
+            return;
+        }
+
         if (collected)
         {
             return;
@@ -182,8 +234,21 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
             return;
         }
 
-        pulsePhase += Time.deltaTime * 4.6f;
-        float pulse = 1f + Mathf.Sin(pulsePhase) * 0.14f;
+        if (spawnPopTimer > 0f)
+        {
+            spawnPopTimer = Mathf.Max(0f, spawnPopTimer - Time.deltaTime);
+            float pt = 1f - (spawnPopTimer / SpawnPopDuration);
+            float easeOut = 1f - Mathf.Pow(1f - pt, 3f);
+            // Smooth bounce overshoot on spawn (0 -> 1.24 -> 1.0)
+            float scalePop = pt < 0.65f ? Mathf.Lerp(0.08f, 1.24f, pt / 0.65f) : Mathf.Lerp(1.24f, 1f, (pt - 0.65f) / 0.35f);
+            Vector3 arc = Vector3.up * (Mathf.Sin(pt * Mathf.PI) * 0.42f);
+            transform.position = Vector3.Lerp(spawnStartPos, spawnTargetPos, easeOut) + arc;
+            transform.localScale = baseScale * scalePop;
+            return;
+        }
+
+        pulsePhase += Time.deltaTime * 4.4f;
+        float pulse = 1f + Mathf.Sin(pulsePhase) * 0.11f;
         transform.localScale = baseScale * pulse;
 
         if (delayTimer > 0f)
@@ -206,8 +271,16 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         if (forceMagnetized || distSqr <= activeRadius * activeRadius)
         {
             forceMagnetized = true;
-            currentPullSpeed = Mathf.Min(28f, currentPullSpeed + Time.deltaTime * 24f);
-            transform.position = Vector3.MoveTowards(transform.position, playerTransform.position, currentPullSpeed * Time.deltaTime);
+            float dist = Mathf.Sqrt(distSqr);
+            currentPullSpeed = Mathf.Min(30f, currentPullSpeed + Time.deltaTime * 28f);
+            Vector3 dir = toPlayer / Mathf.Max(0.001f, dist);
+            // Subtle curved swirl pull feels silky and alive!
+            Vector3 perp = new Vector3(-dir.y, dir.x, 0f) * (swirlSign * Mathf.Clamp01(dist / 4.5f) * 0.28f);
+            Vector3 moveDir = (dir + perp).normalized;
+            transform.position += moveDir * (currentPullSpeed * Time.deltaTime);
+            // Gentle stretch anticipation when rushing into the ship
+            float rushScale = 1f + Mathf.Clamp01(currentPullSpeed / 28f) * 0.22f;
+            transform.localScale = baseScale * (pulse * rushScale);
         }
     }
 
@@ -239,7 +312,16 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
                 break;
         }
 
-        Destroy(gameObject);
+        collectingAnim = true;
+        collectTimer = 0f;
+        collectStartScale = transform.localScale;
+        if (playerTransform != null)
+        {
+            GameObject ringGo = new GameObject("XpPickupRing");
+            ringGo.transform.position = transform.position;
+            RingPulseVfx2D ring = ringGo.AddComponent<RingPulseVfx2D>();
+            ring.Init(0.85f, new Color(orbAccentColor.r, orbAccentColor.g, orbAccentColor.b, 0.72f), 0.22f, 0.055f, false);
+        }
     }
 
     private static Material GetOrCreateOrbMaterial(ref Material cache, Color core, Color mid, Color rim, float spinSpeed, float intensity)

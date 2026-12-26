@@ -1,3 +1,26 @@
+## Ровные снаряды, компактные бирюзовые 3D-шары опыта с анимацией, пробитие брони и цвет цифр, охрана тайников, больше патруля, обзор карты [M]
+- Версия: v0.6.310-proj-orientation-cyan-xp-orbs-armor-pen-cache-guards-map-m
+- Что сделано:
+  - **Исправлены снаряды, летящие боком (16 `WeaponDataSO` в `Assets/DataSO/Weapons` и `Assets/Resources/Weapons`)**: у всех вертикальных спрайтов (`HeavyTorpedo_0 16×50`, `SwarmMissile_0 10×34`, `PulseNeedle_0 16×48`, `PlasmaBolt_0 32×64`, `RailSlug_0 16×64`) стоял ошибочный `projectileRotationOffset = 90`, поворачивавший их набок. Исправлено на `0`.
+  - **Сферы опыта уменьшены, стали бирюзово-голубыми и получили приятную анимацию (`XpOrbPickupBehaviour.cs`)**:
+    - Убран пересвет (`PlasmaSphere3D` `_Intensity 1.88..2.30 → 0.84..1.02`, ореол `alpha 0.28..0.38`), уменьшен размер (`scale 0.28..0.44`, ореол `1.55..1.85`) — вместо огромных белых пятен теперь аккуратные голубые/бирюзовые 3D-шары.
+    - Анимация появления (дуга + пружинистый масштаб), плавный спиральный магнитный притяг, при подборе — короткая вспышка, сжатие и расходящееся кольцо `RingPulseVfx2D`.
+  - **Пробитие брони по профилю оружия + цвет цифр и полоски брони (`DamageContracts.cs`, `SpaceCombatSceneController_Lifecycle.cs`, `ShipDamageReceiver.cs`, `PlayerShipController.cs`, `CombatHudPresenter.cs`)**:
+    - Оружия теперь реально используют `damageProfile` (`AntiShield` → `+18%` по щитам и ~12% утечки; `Railgun`/`Missile`/`AntiHull` → `+18%` по броне и до `42%` пробития в броню сквозь активный щит). Корпус по-прежнему защищён до обнуления щита и брони.
+    - Цифры урона окрашены по слою: **Щит — голубые**, **Броня — жёлто-янтарные**, **Корпус — красные** (при одновременном ударе по щиту и броне выводятся две смещённые цифры!). Криты тоже красятся по основному слою.
+    - Полоски брони (игрока, цели и строк обзора) перекрашены из серого в **жёлто-янтарный** `(0.96, 0.76, 0.18)` в тон цифрам урона по броне.
+  - **Больше патруля и роевых атак (`SpaceCombatSceneController_SectorSpawning.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - `InitialSectorPatrolEnemies: 26 → 38`, `MaxSectorPatrolEnemies: 46 → 64`.
+    - `TickHiveMindRaiders`: интервал `13..18с → 10..15с`, порог `12 → 20` живых врагов, отряд `3..4`.
+  - **Охрана тайников с вызовом подкрепления (`SectorSpecialEventController.cs`, `SpaceCombatSceneController_SectorSpawning.cs`)**:
+    - У каждого тайника сразу появляется патрульная охрана (3–4 корабля, 1 элитный).
+    - Когда охранник теряет `≥28%` суммарного HP или погибает, выжившие вызывают варп-подкрепление (до 3 волн, перезарядка `14с`).
+  - **Обзор карты секторов на `[M]` и кнопкой HUD (`SectorMapPresenter.cs`, `EncounterFlowController.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`, `SpaceCombatSceneController_UI.cs`)**:
+    - Добавлен режим просмотра `ShowReadOnly` (без перелёта, с предпросмотром маршрутов при наведении; закрывается на `[M]`, `Esc` или кнопку «ЗАКРЫТЬ»).
+    - Добавлена кнопка **`КАРТА [M]`** под кнопкой `МЕНЮ` в левом верхнем углу.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Реальный цвет и прозрачность рамок (UIRectBorder), очевидный замок с ценой и ростом экономики, голубые 3D-шары опыта
 - Версия: v0.6.309-uirectborder-color-fix-padlock-economy-3d-cyan-xp-orbs
 - Что сделано:

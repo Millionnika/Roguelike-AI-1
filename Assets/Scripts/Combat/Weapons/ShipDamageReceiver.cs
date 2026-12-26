@@ -124,7 +124,10 @@ public sealed class ShipDamageReceiver : MonoBehaviour, IDamageable
             if (isCrit)
             {
                 CombatJuiceAudio.PlayCrit();
-                FloatingTextService.Spawn(transform.position, Mathf.RoundToInt(info.Amount) + "!", new Color(1f, 0.88f, 0.12f, 1f), 2.95f);
+                Color critCol = (result.AppliedShieldDamage >= result.AppliedArmorDamage && result.AppliedShieldDamage >= result.AppliedHullDamage)
+                    ? new Color(0.36f, 0.88f, 1f, 1f)
+                    : (result.AppliedArmorDamage >= result.AppliedHullDamage ? new Color(1f, 0.84f, 0.16f, 1f) : new Color(1f, 0.32f, 0.28f, 1f));
+                FloatingTextService.Spawn(transform.position, Mathf.RoundToInt(info.Amount) + "!", critCol, 2.95f);
             }
             else
             {

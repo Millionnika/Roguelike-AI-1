@@ -59,6 +59,11 @@ public sealed class SectorSpecialEventController : MonoBehaviour
     private const float CourierEscapeSeconds = 22f;
     private Action<Vector3> onCacheOpened;
     private Action<Vector3> onCacheAmbush;
+    private Action<Vector3> onCacheGuardsCall;
+    private readonly System.Collections.Generic.List<EnemyShip> cacheGuards = new System.Collections.Generic.List<EnemyShip>();
+    private float guardReinforceCooldown;
+    private int guardReinforceWavesSent;
+    private const int MaxGuardReinforceWaves = 3;
     private bool ambushWave1Sent;
     private bool ambushWave2Sent;
     private Action<Vector3> onCourierKilled;
@@ -66,7 +71,13 @@ public sealed class SectorSpecialEventController : MonoBehaviour
     private float courierMaxHp = 420f;
     private ShipDamageReceiver courierReceiver;
 
-    public void BeginDerelictCache(Transform worldRoot, Vector3 playerPos, Action<Vector3> openedCb, Action<Vector3> ambushCb = null)
+    internal void RegisterCacheGuard(EnemyShip guard)
+    {
+        if (guard != null && !cacheGuards.Contains(guard))
+            cacheGuards.Add(guard);
+    }
+
+    public void BeginDerelictCache(Transform worldRoot, Vector3 playerPos, Action<Vector3> openedCb, Action<Vector3> ambushCb = null, Action<Vector3> spawnGuardsCb = null, Action<Vector3> guardReinforceCb = null)
     {
         Cleanup();
         ActiveMode = EventMode.DerelictCache;
@@ -74,6 +85,10 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         IsCompleted = false;
         onCacheOpened = openedCb;
         onCacheAmbush = ambushCb;
+        onCacheGuardsCall = guardReinforceCb;
+        cacheGuards.Clear();
+        guardReinforceCooldown = 2.0f;
+        guardReinforceWavesSent = 0;
         ambushWave1Sent = false;
         ambushWave2Sent = false;
         cacheTimer = 0f;
@@ -141,6 +156,7 @@ public sealed class SectorSpecialEventController : MonoBehaviour
             mat2.SetFloat("_Intensity", 1.45f);
             innerHackRing.sharedMaterial = mat2;
         }
+        spawnGuardsCb?.Invoke(cachePos);
     }
 
     public void BeginGoldenCourier(Transform worldRoot, Vector3 playerPos, Sprite shipHullSprite, Quaternion bodyLocalRotation, Action<Vector3> killedCb)
@@ -269,6 +285,29 @@ public sealed class SectorSpecialEventController : MonoBehaviour
                 }
             }
 
+            // Guard distress call: when any cache guard takes damage or falls, surviving guards call reinforcements!
+            if (guardReinforceCooldown > 0f) guardReinforceCooldown -= dt;
+            if (cacheGuards.Count > 0 && guardReinforceWavesSent < MaxGuardReinforceWaves && guardReinforceCooldown <= 0f)
+            {
+                bool alertTriggered = false;
+                bool anyAlive = false;
+                for (int i = 0; i < cacheGuards.Count; i++)
+                {
+                    EnemyShip g = cacheGuards[i];
+                    if (g == null || !g.IsAlive()) { alertTriggered = true; continue; }
+                    anyAlive = true;
+                    float totalMax = Mathf.Max(1f, g.MaxShield + g.MaxArmor + g.MaxHull);
+                    float totalNow = g.Shield + g.Armor + g.Hull;
+                    if (totalNow < totalMax * 0.72f) alertTriggered = true;
+                }
+                if (alertTriggered && anyAlive)
+                {
+                    guardReinforceWavesSent++;
+                    guardReinforceCooldown = 14f;
+                    onCacheGuardsCall?.Invoke(cachePos);
+                }
+            }
+
             if (cacheTimer >= cacheDuration)
             {
                 IsCompleted = true;
@@ -304,6 +343,10 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         cacheCoreGo = null;
         zoneRing = null;
         innerHackRing = null;
+        onCacheGuardsCall = null;
+        cacheGuards.Clear();
+        guardReinforceCooldown = 0f;
+        guardReinforceWavesSent = 0;
         courierTarget = null;
         courierReceiver = null;
     }

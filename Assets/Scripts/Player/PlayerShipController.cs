@@ -759,7 +759,10 @@ public sealed class PlayerShipController : MonoBehaviour
         int totalTaken = Mathf.RoundToInt(result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage);
         if (totalTaken > 0 && player != null && player.Transform != null)
         {
-            FloatingTextService.Spawn(player.Transform.position, "-" + totalTaken, new Color(1f, 0.32f, 0.28f, 1f), 0.9f);
+            Color inCol = (result.AppliedShieldDamage >= result.AppliedArmorDamage && result.AppliedShieldDamage >= result.AppliedHullDamage)
+                ? new Color(0.36f, 0.80f, 1f, 1f)
+                : (result.AppliedArmorDamage >= result.AppliedHullDamage ? new Color(1f, 0.80f, 0.18f, 1f) : new Color(1f, 0.30f, 0.28f, 1f));
+            FloatingTextService.Spawn(player.Transform.position, "-" + totalTaken, inCol, 0.9f);
         }
 
         if (combatLogMessage != null)

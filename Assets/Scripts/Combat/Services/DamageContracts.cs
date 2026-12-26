@@ -134,9 +134,65 @@ public static class DamageService
             distribution = fallbackShares;
         }
 
-        // Strict sequential protection order: Shield FIRST -> overflow to Armor -> overflow to Hull LAST.
-        // Hull is the true final barrier so it never drops while Shield and Armor still hold!
-        ApplyShareWithOverflow(ref state, ref result, DamageLayerType.Shield, incomingDamage);
+        // Hybrid EVE-inspired protection:
+        // - Shield is the primary barrier, AND armor-piercing weapons (Railgun/Missile/AntiHull profiles)
+        //   bleed a balanced share straight through to Armor so Armor visibly wears down in combat!
+        // - Hull remains strictly protected until BOTH Shield and Armor are depleted.
+        float shieldSharePct = 100f;
+        float armorBleedPct = 0f;
+        for (int i = 0; i < distribution.Count; i++)
+        {
+            float p = Mathf.Max(0f, distribution[i].percent) / normalizedSum;
+            if (distribution[i].layer == DamageLayerType.Shield) shieldSharePct = p * 100f;
+            else armorBleedPct += p * 100f;
+        }
+
+        // Convert profile's non-shield weight into realistic bleed-through (12%..42%) + layer effectiveness bonus.
+        float bleedFraction = state.Shield > 0f ? Mathf.Clamp(armorBleedPct * 0.0056f, 0.12f, 0.42f) : 0f;
+        float shieldBonus = shieldSharePct >= 55f ? 1.18f : 1.0f;
+        float armorBonus = armorBleedPct >= 60f ? 1.18f : 1.0f;
+
+        if (state.Shield > 0f && state.Armor > 0f && bleedFraction > 0.001f)
+        {
+            float rawShieldDmg = incomingDamage * (1f - bleedFraction) * shieldBonus;
+            float rawArmorDmg = incomingDamage * bleedFraction * armorBonus;
+
+            float shieldAbsorbed = Mathf.Min(state.Shield, rawShieldDmg);
+            state.Shield -= shieldAbsorbed;
+            result.AppliedShieldDamage += shieldAbsorbed;
+            float shieldOverflow = rawShieldDmg - shieldAbsorbed;
+
+            float totalArmorAttempt = rawArmorDmg + (shieldOverflow > 0f ? (shieldOverflow / Mathf.Max(0.1f, shieldBonus)) * armorBonus : 0f);
+            float armorAbsorbed = Mathf.Min(state.Armor, totalArmorAttempt);
+            state.Armor -= armorAbsorbed;
+            result.AppliedArmorDamage += armorAbsorbed;
+            float armorOverflow = totalArmorAttempt - armorAbsorbed;
+
+            if (armorOverflow > 0.0001f)
+            {
+                float hullAbsorbed = Mathf.Min(state.Hull, armorOverflow);
+                state.Hull -= hullAbsorbed;
+                result.AppliedHullDamage += hullAbsorbed;
+            }
+        }
+        else if (state.Shield <= 0f && state.Armor > 0f)
+        {
+            float boosted = incomingDamage * armorBonus;
+            float armorAbsorbed = Mathf.Min(state.Armor, boosted);
+            state.Armor -= armorAbsorbed;
+            result.AppliedArmorDamage += armorAbsorbed;
+            float armorOverflow = boosted - armorAbsorbed;
+            if (armorOverflow > 0.0001f)
+            {
+                float hullAbsorbed = Mathf.Min(state.Hull, armorOverflow / Mathf.Max(0.1f, armorBonus));
+                state.Hull -= hullAbsorbed;
+                result.AppliedHullDamage += hullAbsorbed;
+            }
+        }
+        else
+        {
+            ApplyShareWithOverflow(ref state, ref result, DamageLayerType.Shield, incomingDamage * (state.Shield > 0f ? shieldBonus : 1f));
+        }
 
         ClampState(ref state);
         result.State = state;

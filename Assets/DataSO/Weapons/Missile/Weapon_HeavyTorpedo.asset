@@ -21,7 +21,7 @@ MonoBehaviour:
   firingAngle: 360
   spreadAngle: 10
   aimTurnSpeed: 220
-  projectileRotationOffset: 90
+  projectileRotationOffset: 0
   projectilePrefab: {fileID: 540909316691280965, guid: 8fb1eb023929cdb4bb9aeec3aea5deef, type: 3}
   projectileSpeed: 7.5
   projectileMaxDistance: 16

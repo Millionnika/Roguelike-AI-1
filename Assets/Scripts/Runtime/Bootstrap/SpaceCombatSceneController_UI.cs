@@ -132,6 +132,7 @@ public partial class SpaceCombatSceneController
             pauseMenuPresenter.Bind(uiRoot);
             BindAutoPilotButton(uiRoot);
             CreateEquipmentMenuButton(uiRoot);
+            CreateSectorMapPreviewButton(uiRoot);
             BindAlliedBaseInteractionUi(uiRoot);
             EnsurePerkSelectionPresenter();
             perkSelectionPresenter.Bind(uiRoot);
@@ -184,6 +185,7 @@ public partial class SpaceCombatSceneController
         pauseMenuPresenter.Build(uiRoot, uiFactory, uiFont, squareSprite);
         BindAutoPilotButton(uiRoot);
         CreateEquipmentMenuButton(uiRoot);
+        CreateSectorMapPreviewButton(uiRoot);
         BindAlliedBaseInteractionUi(uiRoot);
         CreateStatusLabel(uiRoot);
         EnsurePerkSelectionPresenter();
@@ -501,6 +503,38 @@ private void CreateStatusLabel(Transform parent)
             sectorEffectWarningText.alignment = TextAlignmentOptions.Left;
             sectorEffectWarningText.enableWordWrapping = true;
             sectorEffectWarningText.gameObject.SetActive(false);
+        }
+    }
+
+    private void CreateSectorMapPreviewButton(Transform parent)
+    {
+        if (parent == null) return;
+        string caption = GameSettingsService.IsRussian ? "КАРТА [M]" : "MAP [M]";
+        Transform existing = parent.Find("SectorMapPreviewButton");
+        if (existing != null)
+        {
+            UiButtonView existingView = MenuTheme.BindButton(existing, "SectorMapPreviewButton", () => encounterFlowController?.ToggleSectorMapPreview());
+            if (existingView != null && existingView.Label != null)
+                existingView.Label.text = caption;
+            return;
+        }
+
+        UiButtonView mapBtn = MenuTheme.CreateButton(
+            parent,
+            "SectorMapPreviewButton",
+            caption,
+            new Vector2(0f, 1f),
+            new Vector2(272f, -70f),
+            new Vector2(88f, 30f),
+            MenuTheme.GetOrCreateSquareSprite(squareSprite),
+            false,
+            11);
+        if (mapBtn != null)
+        {
+            MenuTheme.RebindClick(mapBtn, () => encounterFlowController?.ToggleSectorMapPreview());
+            if (mapBtn.Background != null)
+                mapBtn.Background.color = new Color(0.06f, 0.14f, 0.22f, 0.94f);
+            MenuTheme.EnsureBorder(mapBtn.Rect.gameObject, new Color(0.28f, 0.78f, 0.96f, 0.85f), 1.2f);
         }
     }
 

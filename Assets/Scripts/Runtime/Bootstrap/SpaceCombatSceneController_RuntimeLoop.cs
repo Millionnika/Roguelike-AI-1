@@ -122,9 +122,30 @@ public partial class SpaceCombatSceneController
             return;
         }
 
+        if (keyboard != null && keyboard.mKey.wasPressedThisFrame)
+        {
+            if (encounterFlowController != null && encounterFlowController.ToggleSectorMapPreview())
+            {
+                UpdateHud();
+                return;
+            }
+        }
+
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
         {
+            if (encounterFlowController != null && encounterFlowController.IsSectorMapPreviewVisible)
+            {
+                encounterFlowController.HideSectorMap();
+                UpdateHud();
+                return;
+            }
             SetPaused(true);
+            UpdateHud();
+            return;
+        }
+
+        if (encounterFlowController != null && encounterFlowController.IsSectorMapPreviewVisible)
+        {
             UpdateHud();
             return;
         }
@@ -180,7 +201,7 @@ public partial class SpaceCombatSceneController
 
         hiveMindSpawnTimer -= deltaTime;
         if (hiveMindSpawnTimer > 0f) return;
-        hiveMindSpawnTimer = UnityEngine.Random.Range(13f, 18f);
+        hiveMindSpawnTimer = UnityEngine.Random.Range(10f, 15f);
 
         int aliveCount = 0;
         if (enemies != null)
@@ -188,9 +209,9 @@ public partial class SpaceCombatSceneController
             for (int i = 0; i < enemies.Count; i++)
                 if (enemies[i] != null && enemies[i].IsAlive()) aliveCount++;
         }
-        if (aliveCount >= 12) return;
+        if (aliveCount >= 20) return;
 
-        int squadCount = UnityEngine.Random.Range(2, 4);
+        int squadCount = UnityEngine.Random.Range(3, 5);
         float scale = 1f + Mathf.Max(0, wave - 1) * 0.08f;
         for (int i = 0; i < squadCount; i++)
         {

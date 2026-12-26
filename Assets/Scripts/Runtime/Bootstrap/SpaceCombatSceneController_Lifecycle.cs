@@ -248,10 +248,23 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         {
             if (enemy.Transform != null)
             {
-                Color dmgCol = result.AppliedShieldDamage > (result.AppliedArmorDamage + result.AppliedHullDamage)
-                    ? new Color(0.38f, 0.92f, 1f, 1f)
-                    : (totalDamage >= 80 ? new Color(1f, 0.85f, 0.25f, 1f) : Color.white);
-                FloatingTextService.Spawn(enemy.Transform.position, totalDamage.ToString(), dmgCol, totalDamage >= 80 ? 1.15f : 0.95f);
+                // Layer-coded floating damage numbers:
+                // Shield = cyan-blue, Armor = amber-yellow (matches Armor bar!), Hull = crimson-red.
+                float sDmg = result.AppliedShieldDamage;
+                float aDmg = result.AppliedArmorDamage;
+                float hDmg = result.AppliedHullDamage;
+                if (sDmg >= 2f && aDmg >= 2f)
+                {
+                    FloatingTextService.Spawn(enemy.Transform.position + new Vector3(-0.35f, 0.12f, 0f), Mathf.RoundToInt(sDmg).ToString(), new Color(0.28f, 0.78f, 1f, 1f), sDmg >= 80f ? 1.12f : 0.92f);
+                    FloatingTextService.Spawn(enemy.Transform.position + new Vector3(0.35f, -0.06f, 0f), Mathf.RoundToInt(aDmg).ToString(), new Color(1f, 0.80f, 0.16f, 1f), aDmg >= 80f ? 1.12f : 0.92f);
+                }
+                else
+                {
+                    Color dmgCol = (sDmg >= aDmg && sDmg >= hDmg)
+                        ? new Color(0.28f, 0.78f, 1f, 1f)
+                        : (aDmg >= hDmg ? new Color(1f, 0.80f, 0.16f, 1f) : new Color(1f, 0.30f, 0.28f, 1f));
+                    FloatingTextService.Spawn(enemy.Transform.position, totalDamage.ToString(), dmgCol, totalDamage >= 80 ? 1.15f : 0.95f);
+                }
             }
             string targetName = string.IsNullOrWhiteSpace(enemy.Type) ? enemy.Id : enemy.Type;
             if (info.SourceFaction == CombatFaction.Player)

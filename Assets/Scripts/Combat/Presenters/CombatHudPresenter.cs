@@ -962,6 +962,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
 
             SetFillWidth(overviewRows[i].ShieldFill, shieldPercent, 110f);
             SetFillWidth(overviewRows[i].ArmorFill, armorPercent, 110f);
+        if (overviewRows[i].ArmorFill != null) overviewRows[i].ArmorFill.color = new Color(0.96f, 0.76f, 0.18f, 1f);
             SetFillWidth(overviewRows[i].HullFill, hullPercent, 110f);
 
             Image background = overviewRows[i].RootTransform != null ? overviewRows[i].RootTransform.GetComponent<Image>() : null;
@@ -1652,6 +1653,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         targetDistanceText = FindText(target, "TargetDistance");
         targetShieldFill = FindIndexedFill(target, "BarBackground", 0);
         targetArmorFill = FindIndexedFill(target, "BarBackground", 1);
+        if (targetArmorFill != null) targetArmorFill.color = new Color(0.96f, 0.76f, 0.18f, 1f);
         targetHullFill = FindIndexedFill(target, "BarBackground", 2);
         targetShieldValueText = FindIndexedText(target, "Value", 0);
         targetArmorValueText = FindIndexedText(target, "Value", 1);
@@ -1959,6 +1961,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
 
         playerStatusBarMaxWidth = 176f;
+        if (playerArmorFill != null) playerArmorFill.color = new Color(0.96f, 0.76f, 0.18f, 1f);
+        if (targetArmorFill != null) targetArmorFill.color = new Color(0.96f, 0.76f, 0.18f, 1f);
         ConfigureStatusBarRow(panel, "ShieldLabel", "ShieldBg", isRu ? "Щит" : "Shield", -38f, playerShieldFill, ref shieldBarState);
         ConfigureStatusBarRow(panel, "ArmorLabel", "ArmorBg", isRu ? "Броня" : "Armor", -64f, playerArmorFill, ref armorBarState);
         ConfigureStatusBarRow(panel, "HullLabel", "HullBg", isRu ? "Корпус" : "Hull", -90f, playerHullFill, ref hullBarState);
@@ -2289,7 +2293,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         SetAnchoredRect(targetDistanceText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(8f, -34f), new Vector2(-8f, -52f));
 
         targetShieldFill = CreateBar(targetPanel.transform, new Vector2(8f, -62f), new Color(0.23f, 0.62f, 1f));
-        targetArmorFill = CreateBar(targetPanel.transform, new Vector2(8f, -78f), new Color(0.72f, 0.72f, 0.75f));
+        targetArmorFill = CreateBar(targetPanel.transform, new Vector2(8f, -78f), new Color(0.96f, 0.76f, 0.18f));
         targetHullFill = CreateBar(targetPanel.transform, new Vector2(8f, -94f), new Color(0.86f, 0.31f, 0.31f));
         targetShieldValueText = CreateBarValueText(targetShieldFill);
         targetArmorValueText = CreateBarValueText(targetArmorFill);
@@ -2379,7 +2383,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         SetAnchoredRect(playerLevelBadgeText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-94f, -8f), new Vector2(-12f, -28f));
 
         playerShieldFill = CreateLabeledBar(panel.transform, "Shield", new Vector2(12f, -40f), new Color(0.23f, 0.62f, 1f));
-        playerArmorFill = CreateLabeledBar(panel.transform, "Armor", new Vector2(12f, -64f), new Color(0.72f, 0.72f, 0.75f));
+        playerArmorFill = CreateLabeledBar(panel.transform, "Armor", new Vector2(12f, -64f), new Color(0.96f, 0.76f, 0.18f));
         playerHullFill = CreateLabeledBar(panel.transform, "Hull", new Vector2(12f, -88f), new Color(0.86f, 0.31f, 0.31f));
         playerExperienceFill = CreateLabeledBar(panel.transform, "XP", new Vector2(12f, -112f), new Color(0.58f, 0.42f, 1f));
         playerShieldValueText = CreateBarValueText(playerShieldFill);
@@ -2685,7 +2689,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
             RootTransform = rowRect,
             RootText = text,
             ShieldFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -22f), new Color(0.23f, 0.62f, 1f)),
-            ArmorFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -30f), new Color(0.72f, 0.72f, 0.75f)),
+            ArmorFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -30f), new Color(0.96f, 0.76f, 0.18f)),
             HullFill = CreateMiniBar(rowBackground.transform, new Vector2(132f, -38f), new Color(0.86f, 0.31f, 0.31f)),
             LockButtonRect = lockRect,
             LockButtonText = lockText

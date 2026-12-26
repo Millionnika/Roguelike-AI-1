@@ -14,8 +14,8 @@ public partial class SpaceCombatSceneController
     private TextMeshPro bossTestPortalLabel;
     private float bossTestPortalCountdownTimer = -1f;
 
-    private const int MaxSectorPatrolEnemies = 46;
-    private const int InitialSectorPatrolEnemies = 26;
+    private const int MaxSectorPatrolEnemies = 64;
+    private const int InitialSectorPatrolEnemies = 38;
     private const float SectorPatrolAggroRadius = 999f;
     private const float StationGuardAggroRadius = 26f;
     private const float SectorPatrolRadiusMin = 5.5f;
@@ -396,6 +396,50 @@ public partial class SpaceCombatSceneController
                     LogMessage(GameSettingsService.IsRussian
                         ? "Внимание: враги телепортируются к тайнику!"
                         : "Alert: enemies warping in on the cache!", "warning");
+                },
+                guardCenter =>
+                {
+                    // Dedicated guard squad orbiting the cache from sector start!
+                    SectorSpecialEventController evCtrl = EnsureSpecialEventController();
+                    int guardCount = UnityEngine.Random.Range(3, 5);
+                    for (int i = 0; i < guardCount; i++)
+                    {
+                        float a = (Mathf.PI * 2f * i) / guardCount;
+                        Vector3 gPos = guardCenter + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * UnityEngine.Random.Range(4.8f, 7.2f);
+                        int before = enemies.Count;
+                        SpawnSurvivalPackEnemy(gPos, scale, i == 0, false);
+                        if (enemies.Count > before)
+                        {
+                            EnemyShip g = enemies[enemies.Count - 1];
+                            if (g != null)
+                            {
+                                g.PatrolUntilAggro = true;
+                                g.AggroTriggered = false;
+                                g.PatrolCenter = guardCenter;
+                                g.PatrolRadius = UnityEngine.Random.Range(4.5f, 7.0f);
+                                g.PatrolAngle = a;
+                                g.PatrolAggroRadius = 19f;
+                                evCtrl.RegisterCacheGuard(g);
+                            }
+                        }
+                    }
+                    LogMessage(GameSettingsService.IsRussian
+                        ? "Тайник охраняется эскадрильей! Охрана может вызвать подкрепление."
+                        : "Cache guarded by an enemy squad!", "info");
+                },
+                reinforceCenter =>
+                {
+                    // Guards called warp-in reinforcements!
+                    int count = UnityEngine.Random.Range(2, 4);
+                    for (int i = 0; i < count; i++)
+                    {
+                        float a = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                        Vector3 spawnPos = reinforceCenter + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * UnityEngine.Random.Range(10f, 15f);
+                        SpawnSurvivalPackEnemy(spawnPos, scale, i == 0, false);
+                    }
+                    LogMessage(GameSettingsService.IsRussian
+                        ? "Охрана тайника вызывает подкрепление!"
+                        : "Cache guards called reinforcements!", "warning");
                 });
         }
         else if (effect == SectorEffectType.GoldenCourier)

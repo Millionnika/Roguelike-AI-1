@@ -87,6 +87,32 @@ public sealed class EncounterFlowController : MonoBehaviour
 
     public bool IsEncounterChoiceVisible => encounterChoicePresenter != null && encounterChoicePresenter.IsVisible;
     public bool IsSectorMapVisible => sectorMapPresenter != null && sectorMapPresenter.IsVisible;
+    public bool IsSectorMapPreviewVisible => sectorMapPresenter != null && sectorMapPresenter.IsVisible && sectorMapPresenter.IsReadOnlyPreview;
+
+    public bool ToggleSectorMapPreview()
+    {
+        EnsureSectorMapControllerReference();
+        EnsureSectorMapPresenterReference();
+        if (sectorMapController == null || sectorMapPresenter == null || sectorMapController.Nodes == null || sectorMapController.Nodes.Count == 0)
+        {
+            return false;
+        }
+
+        if (sectorMapPresenter.IsVisible)
+        {
+            if (sectorMapPresenter.IsReadOnlyPreview)
+            {
+                sectorMapPresenter.Hide();
+                return true;
+            }
+            // Don't interrupt active sector jump selection!
+            return false;
+        }
+
+        IReadOnlyList<SectorMapNode> reachableNodes = sectorMapController.GetReachableNextNodes();
+        sectorMapPresenter.ShowReadOnly(sectorMapController.Nodes, reachableNodes);
+        return true;
+    }
     public bool IsSectorWarpInProgress => sectorWarpController != null && sectorWarpController.IsWarping;
     public bool IsNonCombatVisible => nonCombatEncounterPresenter != null && nonCombatEncounterPresenter.IsVisible;
     public bool IsRewardChoiceVisible => rewardChoicePresenter != null && rewardChoicePresenter.IsVisible;

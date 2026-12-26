@@ -179,9 +179,26 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
     public bool HasPanel => panelObject != null;
     public bool IsVisible => panelObject != null && panelObject.activeSelf;
+    public bool IsReadOnlyPreview { get; private set; }
+
+    public void ShowReadOnly(IReadOnlyList<SectorMapNode> nodes, IReadOnlyList<SectorMapNode> reachableNodes)
+    {
+        IsReadOnlyPreview = true;
+        Show(nodes, reachableNodes, null);
+        bool isRu = GameSettingsService.IsRussian;
+        if (titleText != null)
+        {
+            titleText.text = isRu ? "КАРТА СЕКТОРОВ (ОБЗОР)" : "SECTOR MAP (PREVIEW)";
+        }
+        if (hintText != null)
+        {
+            hintText.text = isRu ? "ПРОСМОТР МАРШРУТА · НАЖМИТЕ [M] ИЛИ «ЗАКРЫТЬ»" : "ROUTE PREVIEW · PRESS [M] OR CLOSE";
+        }
+    }
 
     public void Show(IReadOnlyList<SectorMapNode> nodes, IReadOnlyList<SectorMapNode> reachableNodes, Action<SectorMapNode> onSelectedCallback)
     {
+        IsReadOnlyPreview = onSelectedCallback == null;
         EnsureUi();
         if (panelObject == null || mapRoot == null)
         {
@@ -239,6 +256,7 @@ public sealed class SectorMapPresenter : MonoBehaviour
         nodeAnchors.Clear();
         ClearHoverPreview();
         onSelected = null;
+        IsReadOnlyPreview = false;
         if (panelObject != null)
         {
             panelObject.SetActive(false);

@@ -21,7 +21,7 @@ MonoBehaviour:
   firingAngle: 140
   spreadAngle: 0
   aimTurnSpeed: 110
-  projectileRotationOffset: 90
+  projectileRotationOffset: 0
   projectilePrefab: {fileID: 2181152789226190945, guid: b4382602c615d7441a6ef46674d8b926, type: 3}
   projectileSpeed: 32
   projectileMaxDistance: 18
@@ -46,6 +46,7 @@ MonoBehaviour:
   slotSize: 2
   slotWidth: 1
   slotHeight: 2
+  isLShaped: 0
   icon: {fileID: -8401677765936095894, guid: 4a91575bc9e99b846a2ee317f10c1762, type: 3}
   visualPrefab: {fileID: 100000, guid: a1b2c3d4e5f6478899aabbccddeeff03, type: 3}
   enemyProjectileVisualPrefab: {fileID: 0}
