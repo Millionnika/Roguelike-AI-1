@@ -15,8 +15,8 @@ MonoBehaviour:
   fireMode: 3
   rarity: 0
   damageProfile: {fileID: 11400000, guid: 23f95f92bd4e4f4482a5d98bb2e0f002, type: 2}
-  damage: 88
-  cooldown: 0.58
+  damage: 66
+  cooldown: 0.66
   maxRange: 14
   firingAngle: 360
   spreadAngle: 0

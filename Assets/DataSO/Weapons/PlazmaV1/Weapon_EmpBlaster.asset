@@ -15,8 +15,8 @@ MonoBehaviour:
   fireMode: 0
   rarity: 2
   damageProfile: {fileID: 11400000, guid: 8961cd25c0570fa4f990d33bebd53d6d, type: 2}
-  damage: 58
-  cooldown: 0.78
+  damage: 84
+  cooldown: 0.62
   maxRange: 12.5
   firingAngle: 360
   spreadAngle: 0
@@ -40,14 +40,14 @@ MonoBehaviour:
   missileAimPauseSpeedMultiplier: 0.05
   missileBoostSpeedMultiplier: 2.8
   missileBoostAcceleration: 42
-  fireRate: 0.78
+  fireRate: 0.62
   capacitorPerShot: 3.8
   requiredClass: 0
   slotSize: 2
   slotWidth: 1
   slotHeight: 1
   isLShaped: 0
-  icon: {fileID: 0}
+  icon: {fileID: -5183278250602233240, guid: 5e01da890b5fcca478a948effa80ab20, type: 3}
   visualPrefab: {fileID: 658024884894187045, guid: 7f210feeba566b644b0afdcfceba0718, type: 3}
   enemyProjectileVisualPrefab: {fileID: 0}
   arcVisual:

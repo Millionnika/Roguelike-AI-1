@@ -183,7 +183,7 @@ public sealed class EnemySpawner : MonoBehaviour
             WarnNoCompatibleWeapons(shipData, enemyWeapon);
         }
 
-        const float EnemyDamageCurveMultiplier = 0.88f;
+        const float EnemyDamageCurveMultiplier = 0.82f;
         float enemyDamage = enemyWeapon != null
             ? Mathf.Max(1f, enemyWeapon.damage * Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale * EnemyDamageCurveMultiplier)
             : Mathf.Max(6f, 10f * sanitizedLevelScale);

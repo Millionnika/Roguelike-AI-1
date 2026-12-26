@@ -352,6 +352,7 @@ public sealed class ShipBayGridState
 
         int[] occ = BuildOccupancyMap(ignoreItemId);
         bool touchesWeaponZone = false;
+        bool allInWeaponZone = true;
         for (int i = 0; i < rel.Count; i++)
         {
             int c = col + rel[i].x;
@@ -373,13 +374,21 @@ public sealed class ShipBayGridState
                 return false;
             }
             if (WeaponZone[idx]) touchesWeaponZone = true;
+            else allInWeaponZone = false;
         }
 
-        if (candidate.Kind == BayItemKind.Weapon && !touchesWeaponZone)
+        if (candidate.Kind == BayItemKind.Weapon && !allInWeaponZone)
         {
             failReason = GameSettingsService.IsRussian
-                ? "Оружие — только в бирюзовые орудийные ячейки!"
-                : "Weapons require cyan weapon mount cells!";
+                ? "Оружие должно целиком стоять в бирюзовых ячейках с прицелом!"
+                : "Weapons must fit entirely inside cyan reticle cells!";
+            return false;
+        }
+        if (candidate.Kind == BayItemKind.Module && touchesWeaponZone)
+        {
+            failReason = GameSettingsService.IsRussian
+                ? "Модули ставятся только в тёмные ячейки (не в прицел)!"
+                : "Modules can only be placed in dark module cells!";
             return false;
         }
 

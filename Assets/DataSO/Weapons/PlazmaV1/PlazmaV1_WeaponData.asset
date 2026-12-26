@@ -47,7 +47,7 @@ MonoBehaviour:
   slotWidth: 1
   slotHeight: 1
   isLShaped: 0
-  icon: {fileID: 0}
+  icon: {fileID: 7344358909587399050, guid: 501e91041420f79488204619319331e9, type: 3}
   visualPrefab: {fileID: 658024884894187045, guid: 7f210feeba566b644b0afdcfceba0718, type: 3}
   enemyProjectileVisualPrefab: {fileID: 0}
   arcVisual:

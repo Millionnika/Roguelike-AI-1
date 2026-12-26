@@ -1,3 +1,20 @@
+## Иконки оружия Призрака/Плазмы, строгие рамки ячеек отсека и выравнивание баланса кораблей
+- Версия: v0.6.326-ghost-weapon-icons-strict-bay-frames-and-ship-balance
+- Что сделано:
+  - **Иконки оружия (`Weapon_EmpBlaster.asset`, `PlazmaV1_WeaponData.asset`)**: у обоих было `icon: {fileID: 0}` (из-за чего слоты `1x2` у Призрака выглядели пустыми). Назначены реальные sub-sprite через Unity `AssetDatabase`: `Icon_ChainLightning_0` и `Icon_PlasmaCutter_0`.
+  - **Строгие рамки отсека корабля (`ShipBayGridModel.cs`, `ShipBayGodOfWeaponsUI.cs`)**:
+    - В `CanPlace(...)` оружие теперь обязано **целиком** помещаться в бирюзовые орудийные ячейки с прицелом (`!allInWeaponZone` → запрет), а обычные модули — **только** в тёмные ячейки (`touchesWeaponZone` → запрет).
+    - В `RebuildCellPulseFlags()` при перетаскивании модуля больше не подсвечиваются бирюзовые орудийные клетки (`!bay.WeaponZone[idx]`).
+  - **Выровнен баланс стартовых кораблей без перекосов (`Weapon_*.asset`, `Ship_Ghost.asset`, `EnemySpawner.cs`)**:
+    - `Weapon_EmpBlaster` (Призрак ×2): `58 / 0.78` → **`84 / 0.62`** (`148 → 270 DPS`), броня Призрака `4200 → 5100`.
+    - `Weapon_LaserBlue` (Эксия ×2): `56 / 0.62` → **`76 / 0.56`** (`180 → 272 DPS`).
+    - `Missile` (Эгида ×3): `88 / 0.58` → **`66 / 0.66`** (`456 → 300 DPS`, убран 3-кратный перекос над остальными лёгкими).
+    - `Weapon_LaserGreen` (Центурион ×2): `48 / 0.56` → **`82 / 0.50`** (`172 → 328 DPS`).
+    - `EnemyDamageCurveMultiplier`: `0.88 → 0.82` для ровного темпа в 1–2 секторах.
+- Проверка:
+  - В Unity подтверждены реальные иконки: `EMP_SET=Icon_ChainLightning_0`, `PL_SET=Icon_PlasmaCutter_0`.
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `errors: []`.
+
 ## Объединены папки `Assets/Sprites` и `Assets/Art` с сохранением всех GUID
 - Версия: v0.6.325-merge-sprites-into-art-preserve-guids
 - Что сделано:

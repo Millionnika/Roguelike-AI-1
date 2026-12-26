@@ -372,7 +372,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                         if (bay.WeaponZone[idx] && occ[idx] < 0)
                             flag = wepCapBlocked ? (byte)2 : (byte)1;
                     }
-                    else if (occ[idx] < 0)
+                    else if (!bay.WeaponZone[idx] && occ[idx] < 0)
                     {
                         BayLinkKind? syn = bay.GetCellSynergyHint(holdingItem, c, r, holdingOriginId);
                         if (syn.HasValue)
