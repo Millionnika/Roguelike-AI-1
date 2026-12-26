@@ -1,3 +1,20 @@
+## GPU-пул сочных VFX (без GC/Instantiate), батчинг щитов и настройки 30 FPS / VSync / Графика
+- Версия: v0.6.331-gpu-vfx-pool-shield-batching-and-fps-vsync-graphics-settings
+- Что сделано:
+  - **Новый `CombatGpuVfxPool.cs`** (единый GPU-пул эффектов без аллокаций и `Instantiate`/`Destroy`):
+    - 5 общих `ParticleSystem` (`CoreFlashPS`, `FireballPS`, `SparkPS`, `SmokePS`, `ShockRingPS`) на 3 общих материалах (`AdditiveGlow2D` glow/ring и `Sprites/Default` smoke) + процедурные текстуры.
+    - Методы `EmitExplosion`, `EmitImpact`, `EmitMuzzle` с автоматическим урезанием числа частиц в режиме `Слабые устройства`.
+    - Подключено в **`CombatSpellAndVfxController.cs`** (`SpawnExplosion` → GPU-пул + 2 световых луча `FlashSweep`), **`CombatService.cs`** (`SpawnImpactVfx` → направленные искры по нормали `-direction`, исправлена ошибка `hitNormal`, и `SpawnProjectile` → вспышка дула) и **`ShipDeathExplosionVfx.cs`** (взрыв гибели кораблей).
+  - **Батчинг материалов щитов (`ShipShieldVisual.cs`)**: все щиты кораблей переведены на **1 общий материал** `SpaceMMO_EnergyShield2D` + `MaterialPropertyBlock` (вместо создания индивидуального `new Material` на каждый корабль).
+  - **Новые настройки производительности (`GameSettingsService.cs`, `SettingsPanelView.cs`, `SpacePointLight2D.cs`)**:
+    - В лимит FPS добавлен вариант **`30`** (`30 | 60 | 90 | 120 | 144`, индекс по умолчанию `3` = `120`).
+    - Добавлен переключатель **VSync** (`Выкл` / `Вкл`, управляет `QualitySettings.vSyncCount`).
+    - Добавлен пресет **Графика** (`Оригинал` / `Слабые устр.`): для слабых устройств выставляет `globalTextureMipmapLimit = 1`, `SpacePointLight2D.MaxEffectiveLights = 4`, отключает `renderPostProcessing` (Bloom) на основной камере и уменьшает плотность VFX.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Play Mode (`GameScene`): проверены `CombatGpuVfxPool` (`1` пул, `5` систем, `43` частицы на взрыв), переключение `LowEnd` (`mip=1`, `lights=4`, `camPP=False`) ↔ `Original` (`mip=0`, `lights=12`, `camPP=True`), `FPS=30` (`targetFrameRate=30`), `VSync=On` (`vSyncCount=1`), и общий `SpaceMMO_EnergyShield2D` на всех `127` компонентах `ShipShieldVisual` (в памяти редактора сохранились 126 старых `HideAndDontSave` материалов `EnergyShield2D_Instance` от предыдущего запуска до правки — уйдут после перезапуска Unity; новых ссылок на `EnergyShield2D_Instance` в коде нет).
+  - Нажатие кнопок VSync/Графика/30 FPS в UI панели настроек вручную не прокликивалось (проверен программный слой `GameSettingsService`).
+
 ## Исправлены ошибки консоли (`_SpaceLightPos`, `[SpacePointLightUpdater]`, 3 предупреждения врагов) и добавлено сенсорное управление / Android в настройки
 - Версия: v0.6.330-fix-light-array-errors-enemy-warnings-and-touch-android-settings
 - Что сделано:

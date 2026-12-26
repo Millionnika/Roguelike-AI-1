@@ -739,53 +739,21 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
 
     public void SpawnExplosion(Vector3 worldPos, Color color, float scale = 1f, int sparkCount = 10)
     {
-        // Bright additive fireball core so explosions read as fiery blasts, not just thin rings
-        if (activeSparks.Count < 65)
-        {
-            GameObject flashGo = new GameObject("VfxBlastFlash");
-            flashGo.transform.position = worldPos;
-            float fsz = Mathf.Max(0.65f, 1.35f * scale);
-            flashGo.transform.localScale = new Vector3(fsz, fsz, 1f);
-            SpriteRenderer fsr = flashGo.AddComponent<SpriteRenderer>();
-            fsr.sprite = GetSoftSparkSprite();
-            Color warmCore = Color.Lerp(color, new Color(1f, 0.56f, 0.08f, 0.85f), 0.65f);
-            warmCore.a = 0.82f;
-            fsr.color = warmCore;
-            fsr.sortingOrder = 19;
-            if (sharedExplosionAdditiveMat == null)
-            {
-                Shader addSh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
-                if (addSh != null)
-                {
-                    sharedExplosionAdditiveMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
-                    sharedExplosionAdditiveMat.SetFloat("_Intensity", 0.86f);
-                }
-            }
-            if (sharedExplosionAdditiveMat != null)
-            {
-                fsr.sharedMaterial = sharedExplosionAdditiveMat;
-            }
-            activeSparks.Add(new TransientSpark
-            {
-                Renderer = fsr,
-                Velocity = Vector3.zero,
-                Timer = 0f,
-                Duration = 0.22f,
-                BaseColor = warmCore
-            });
-            float bSweep = Mathf.Clamp(3.0f * scale, 2.5f, 6.2f);
-            float bAng = Random.Range(0f, Mathf.PI);
-            Vector3 bOff = new Vector3(Mathf.Cos(bAng) * bSweep, Mathf.Sin(bAng) * bSweep, 0f);
-            float bRad = Mathf.Clamp(4.5f * scale, 3.8f, 7.2f);
-            SpacePointLight2D.FlashSweep(worldPos, worldPos + bOff, warmCore, 1.35f, bRad, 0.22f);
-            SpacePointLight2D.FlashSweep(worldPos, worldPos - bOff, warmCore, 1.35f, bRad, 0.22f);
-        }
+        // Zero-alloc GPU ParticleSystem explosion (core flash + fiery puffs + stretched sparks + dark smoke + shock ring)!
+        bool isEpic = sparkCount >= 18 || scale >= 1.75f;
+        CombatGpuVfxPool.EmitExplosion(worldPos, color, scale, isEpic);
 
-        if (activeRings.Count < 24)
-        {
-            SpawnRing(worldPos, 0.2f * scale, 2.6f * scale, 0.34f, color);
-        }
+        Color warmCore = Color.Lerp(color, new Color(1f, 0.56f, 0.08f, 0.90f), 0.65f);
+        float bSweep = Mathf.Clamp(3.0f * scale, 2.5f, 6.2f);
+        float bAng = Random.Range(0f, Mathf.PI);
+        Vector3 bOff = new Vector3(Mathf.Cos(bAng) * bSweep, Mathf.Sin(bAng) * bSweep, 0f);
+        float bRad = Mathf.Clamp(4.5f * scale, 3.8f, 7.2f);
+        SpacePointLight2D.FlashSweep(worldPos, worldPos + bOff, warmCore, isEpic ? 1.65f : 1.30f, bRad, isEpic ? 0.34f : 0.22f);
+        SpacePointLight2D.FlashSweep(worldPos, worldPos - bOff, warmCore, isEpic ? 1.65f : 1.30f, bRad, isEpic ? 0.34f : 0.22f);
+    }
 
+    private void SpawnLegacyExplosionSparksUnused(Vector3 worldPos, Color color, float scale, int sparkCount)
+    {
         if (activeSparks.Count >= 55)
         {
             return;

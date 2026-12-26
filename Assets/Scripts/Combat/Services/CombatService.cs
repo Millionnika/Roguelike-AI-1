@@ -1181,6 +1181,8 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         else if (wn.IndexOf("Red", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(1.0f, 0.28f, 0.24f, 1f);
         else if (wn.IndexOf("Blue", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Lightning", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 0.88f, 1.0f, 1f);
         SpacePointLight2D.Flash(new Vector3(hitPoint.x, hitPoint.y, 0f), lightCol, 1.35f, 5.6f * Mathf.Clamp(weaponData.impactVfxScale, 0.6f, 1.6f), 0.15f);
+        Vector2 impactNormal = direction.sqrMagnitude > 0.0001f ? -direction : Vector2.up;
+        CombatGpuVfxPool.EmitImpact(hitPoint, impactNormal, lightCol, Mathf.Clamp(weaponData.impactVfxScale, 0.7f, 1.5f));
         CombatGlowUtility.AddGlow(
             effectObject.transform,
             "ImpactFlashLight",
@@ -1292,6 +1294,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
                     ? new Color(0.48f, 0.60f, 1.0f, 1f)
                     : new Color(1.0f, 0.84f, 0.45f, 1f)));
         SpacePointLight2D.Flash(origin, muzzleCol, 1.25f, 4.8f, 0.11f);
+        CombatGpuVfxPool.EmitMuzzle(origin, shotDirection, muzzleCol, 0.95f);
         projectileObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, shotDirection) *
                                               Quaternion.Euler(0f, 0f, weapon.Data.projectileRotationOffset);
         projectileObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weapon.Data.projectileVisualScale);

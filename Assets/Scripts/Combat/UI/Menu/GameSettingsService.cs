@@ -7,6 +7,12 @@ public enum ControlSchemeMode
     VirtualJoystick = 2
 }
 
+public enum GraphicsQualityMode
+{
+    Original = 0,
+    LowEnd = 1
+}
+
 /// <summary>
 /// Единый сервис хранения и применения настроек игры (язык, FPS, громкость, управление, выбранный корабль).
 /// Используется как в главном меню (MainMenuScene), так и в боевой сцене (GameScene).
@@ -18,8 +24,10 @@ public static class GameSettingsService
     public const string LanguagePrefKey = "space_language";
     public const string FpsPrefKey = "space_fps_index";
     public const string ControlModePrefKey = "space_control_mode";
+    public const string VSyncPrefKey = "space_vsync_enabled";
+    public const string GraphicsQualityPrefKey = "space_graphics_quality";
 
-    public static readonly int[] FpsOptions = { 60, 90, 120, 144 };
+    public static readonly int[] FpsOptions = { 30, 60, 90, 120, 144 };
 
     /// <summary>Флаг перехода из внешнего главного меню, чтобы GameScene не показывала стартовое меню повторно.</summary>
     public static bool LaunchedFromExternalMenu { get; set; }
@@ -36,7 +44,7 @@ public static class GameSettingsService
 
     public static int SelectedFpsIndex
     {
-        get => Mathf.Clamp(PlayerPrefs.GetInt(FpsPrefKey, 2), 0, FpsOptions.Length - 1);
+        get => Mathf.Clamp(PlayerPrefs.GetInt(FpsPrefKey, 3), 0, FpsOptions.Length - 1);
         set
         {
             int clamped = Mathf.Clamp(value, 0, FpsOptions.Length - 1);
@@ -45,6 +53,34 @@ public static class GameSettingsService
             ApplyPerformance();
         }
     }
+
+    public static bool VSyncEnabled
+    {
+        get => PlayerPrefs.GetInt(VSyncPrefKey, 0) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(VSyncPrefKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+            ApplyPerformance();
+        }
+    }
+
+    public static GraphicsQualityMode GraphicsQuality
+    {
+        get
+        {
+            int raw = PlayerPrefs.GetInt(GraphicsQualityPrefKey, 0);
+            return raw == 1 ? GraphicsQualityMode.LowEnd : GraphicsQualityMode.Original;
+        }
+        set
+        {
+            PlayerPrefs.SetInt(GraphicsQualityPrefKey, (int)value);
+            PlayerPrefs.Save();
+            ApplyGraphicsQuality();
+        }
+    }
+
+    public static bool IsLowEndGraphics => GraphicsQuality == GraphicsQualityMode.LowEnd;
 
     public static float MasterVolume
     {
@@ -98,13 +134,31 @@ public static class GameSettingsService
     public static void ApplyAll()
     {
         ApplyPerformance();
+        ApplyGraphicsQuality();
         ApplyAudio();
     }
 
     public static void ApplyPerformance()
     {
-        QualitySettings.vSyncCount = 0;
+        QualitySettings.vSyncCount = VSyncEnabled ? 1 : 0;
         Application.targetFrameRate = FpsOptions[SelectedFpsIndex];
+    }
+
+    public static void ApplyGraphicsQuality()
+    {
+        bool low = IsLowEndGraphics;
+        QualitySettings.globalTextureMipmapLimit = low ? 1 : 0;
+        SpacePointLight2D.MaxEffectiveLights = low ? 4 : 12;
+
+        Camera mainCam = Camera.main;
+        if (mainCam != null)
+        {
+            var urpData = mainCam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            if (urpData != null)
+            {
+                urpData.renderPostProcessing = !low;
+            }
+        }
     }
 
     public static bool SpellBrigadeMode

@@ -130,6 +130,7 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
 
         // Warp-style shockwave glint bursts sweeping outward (2 opposite rays keep FPS high in horde kills).
         Color blastCol = new Color(1f, 0.56f, 0.14f, 1f);
+        CombatGpuVfxPool.EmitExplosion(transform.position, blastCol, Mathf.Clamp(radius * 0.95f, 0.85f, 2.8f), epicExplosion);
         float sweepDist = Mathf.Clamp(radius * 3.6f, 3.2f, 8.5f);
         float sweepDur = epicExplosion ? 0.55f : 0.32f;
         float ba = Random.Range(0f, Mathf.PI);

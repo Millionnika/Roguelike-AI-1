@@ -21,6 +21,8 @@ public sealed class SpacePointLight2D : MonoBehaviour
     private static readonly List<SpacePointLight2D> ActiveLights = new List<SpacePointLight2D>(64);
     private const int ShaderArraySize = 12;
     private const int MaxShaderLights = 12;
+    /// <summary>Adjustable cap controlled by Graphics Quality preset (12 Original, 4 Low-End).</summary>
+    public static int MaxEffectiveLights = 12;
 
     // Zero-allocation ring pool for transient muzzle/impact/laser/explosion & sweeping flashes!
     private struct FlashLightEntry
@@ -256,7 +258,8 @@ public sealed class SpacePointLight2D : MonoBehaviour
         float invRad = 1f / Mathf.Max(0.1f, radius);
         float radSq = radius * radius;
 
-        if (chosen < MaxShaderLights)
+        int effectiveCap = Mathf.Clamp(MaxEffectiveLights, 0, MaxShaderLights);
+        if (chosen < effectiveCap)
         {
             LightPositions[chosen] = new Vector4(p.x, p.y, invRad, radSq);
             LightColors[chosen] = new Vector4(color.r, color.g, color.b, intensity);
@@ -264,10 +267,11 @@ public sealed class SpacePointLight2D : MonoBehaviour
             chosen++;
             return;
         }
+        if (effectiveCap <= 0) return;
 
         int worstIdx = 0;
         float worstScore = BestScores[0];
-        for (int j = 1; j < MaxShaderLights; j++)
+        for (int j = 1; j < effectiveCap; j++)
         {
             if (BestScores[j] < worstScore)
             {

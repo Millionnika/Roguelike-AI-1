@@ -24,6 +24,7 @@ public sealed class ShipShieldVisual : MonoBehaviour
     private static readonly int HitData2Id = Shader.PropertyToID("_HitData2");
 
     private static Material cachedSharedMaterial;
+    private MaterialPropertyBlock mpb;
     private static Sprite cachedUnitQuadSprite;
 
     [Header("References")]
@@ -111,17 +112,9 @@ public sealed class ShipShieldVisual : MonoBehaviour
         Material energyMat = ResolveSharedEnergyMaterial();
         if (energyMat != null)
         {
-            if (runtimeMaterial == null || runtimeMaterial.shader != energyMat.shader)
-            {
-                if (runtimeMaterial != null) Destroy(runtimeMaterial);
-                runtimeMaterial = new Material(energyMat)
-                {
-                    name = "EnergyShield2D_Instance",
-                    hideFlags = HideFlags.HideAndDontSave
-                };
-            }
-            shieldMaterial = runtimeMaterial;
-            shieldRenderer.sharedMaterial = runtimeMaterial;
+            // Single shared material + MaterialPropertyBlock across ALL shields (collapses 100+ leaked materials into 1!).
+            shieldMaterial = energyMat;
+            shieldRenderer.sharedMaterial = energyMat;
         }
         else if (material != null)
         {
@@ -311,27 +304,29 @@ public sealed class ShipShieldVisual : MonoBehaviour
 
     private void ApplyMaterialProperties(float shieldFraction, float breakFrac)
     {
-        Material targetMat = runtimeMaterial != null ? runtimeMaterial : shieldRenderer.sharedMaterial;
-        if (targetMat == null)
+        if (shieldRenderer == null)
         {
             return;
         }
+        if (mpb == null) mpb = new MaterialPropertyBlock();
 
-        targetMat.SetColor(ColorId, baseColor);
-        targetMat.SetColor(HitColorId, hitColor);
-        targetMat.SetFloat(RimPowerId, rimPower);
-        targetMat.SetFloat(IdleAlphaId, idleAlpha);
-        targetMat.SetFloat(CenterAlphaId, centerAlpha);
-        targetMat.SetFloat(HexScaleId, hexScale);
-        targetMat.SetFloat(ShieldFractionId, shieldFraction);
-        targetMat.SetFloat(BreakFlashId, breakFrac);
-        targetMat.SetFloat(PhaseOffsetId, pulseOffset);
-        targetMat.SetVector(HitDir0Id, new Vector4(hitDir0.x, hitDir0.y, hitDir0.z, 0f));
-        targetMat.SetVector(HitData0Id, new Vector4(hitAge0, hitStrength0, 0f, 0f));
-        targetMat.SetVector(HitDir1Id, new Vector4(hitDir1.x, hitDir1.y, hitDir1.z, 0f));
-        targetMat.SetVector(HitData1Id, new Vector4(hitAge1, hitStrength1, 0f, 0f));
-        targetMat.SetVector(HitDir2Id, new Vector4(hitDir2.x, hitDir2.y, hitDir2.z, 0f));
-        targetMat.SetVector(HitData2Id, new Vector4(hitAge2, hitStrength2, 0f, 0f));
+        shieldRenderer.GetPropertyBlock(mpb);
+        mpb.SetColor(ColorId, baseColor);
+        mpb.SetColor(HitColorId, hitColor);
+        mpb.SetFloat(RimPowerId, rimPower);
+        mpb.SetFloat(IdleAlphaId, idleAlpha);
+        mpb.SetFloat(CenterAlphaId, centerAlpha);
+        mpb.SetFloat(HexScaleId, hexScale);
+        mpb.SetFloat(ShieldFractionId, shieldFraction);
+        mpb.SetFloat(BreakFlashId, breakFrac);
+        mpb.SetFloat(PhaseOffsetId, pulseOffset);
+        mpb.SetVector(HitDir0Id, new Vector4(hitDir0.x, hitDir0.y, hitDir0.z, 0f));
+        mpb.SetVector(HitData0Id, new Vector4(hitAge0, hitStrength0, 0f, 0f));
+        mpb.SetVector(HitDir1Id, new Vector4(hitDir1.x, hitDir1.y, hitDir1.z, 0f));
+        mpb.SetVector(HitData1Id, new Vector4(hitAge1, hitStrength1, 0f, 0f));
+        mpb.SetVector(HitDir2Id, new Vector4(hitDir2.x, hitDir2.y, hitDir2.z, 0f));
+        mpb.SetVector(HitData2Id, new Vector4(hitAge2, hitStrength2, 0f, 0f));
+        shieldRenderer.SetPropertyBlock(mpb);
     }
 
     private void EnsureShieldSortingAboveShip()

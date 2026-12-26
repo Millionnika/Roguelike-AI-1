@@ -9,9 +9,12 @@ using UnityEngine.UI;
 /// </summary>
 internal sealed class SettingsPanelView
 {
-    private readonly UiButtonView[] fpsButtonViews = new UiButtonView[4];
+    private readonly UiButtonView[] fpsButtonViews = new UiButtonView[5];
     private readonly UiButtonView[] controlModeButtonViews = new UiButtonView[3];
+    private readonly UiButtonView[] vsyncButtonViews = new UiButtonView[2];
+    private readonly UiButtonView[] qualityButtonViews = new UiButtonView[2];
     private int[] fpsOptions = GameSettingsService.FpsOptions;
+    private bool lastIsRussian = true;
 
     private TMP_Text titleText;
     private TMP_Text subtitleText;
@@ -21,6 +24,8 @@ internal sealed class SettingsPanelView
     private TMP_Text fpsLabelText;
     private TMP_Text volumeLabelText;
     private TMP_Text volumeValueText;
+    private TMP_Text vsyncLabelText;
+    private TMP_Text qualityLabelText;
     private TMP_Text controlsLabelText;
     private TMP_Text controlsHintHeaderText;
     private TMP_Text controlsHintBodyText;
@@ -161,11 +166,11 @@ internal sealed class SettingsPanelView
                 "fps_" + fpsOptions[i],
                 fpsOptions[i].ToString(),
                 new Vector2(0f, 1f),
-                new Vector2(68f + i * 108f, -186f),
-                new Vector2(96f, 40f),
+                new Vector2(56f + i * 88f, -186f),
+                new Vector2(80f, 40f),
                 sprite,
                 false,
-                16);
+                15);
             MenuTheme.RebindClick(btn, () => OnFpsRequested?.Invoke(idx));
             fpsButtonViews[i] = btn;
         }
@@ -191,6 +196,54 @@ internal sealed class SettingsPanelView
         volumeValueText = MenuTheme.CreateText("MasterVolumeValue", audioLangFrame, "100%", 17, FontStyles.Bold, MenuTheme.TitleColor);
         volumeValueText.alignment = TextAlignmentOptions.Center;
         MenuTheme.SetAnchoredRect(volumeValueText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-68f, -264f), new Vector2(-12f, -300f));
+
+        // Вертикальная синхронизация (Вкл / Выкл)
+        vsyncLabelText = MenuTheme.CreateText("VSyncLabel", audioLangFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(vsyncLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -320f), new Vector2(-16f, -346f));
+        for (int v = 0; v < 2; v++)
+        {
+            bool enableVal = v == 1;
+            UiButtonView vb = MenuTheme.CreateButton(
+                audioLangFrame,
+                "vsync_" + v,
+                string.Empty,
+                new Vector2(0f, 1f),
+                new Vector2(88f + v * 154f, -372f),
+                new Vector2(140f, 38f),
+                sprite,
+                false,
+                15);
+            MenuTheme.RebindClick(vb, () =>
+            {
+                GameSettingsService.VSyncEnabled = enableVal;
+                RefreshExtraPerfButtons();
+            });
+            vsyncButtonViews[v] = vb;
+        }
+
+        // Пресет графики: Оригинал / Для очень слабых устройств
+        qualityLabelText = MenuTheme.CreateText("GraphicsQualityLabel", audioLangFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(qualityLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -408f), new Vector2(-16f, -434f));
+        for (int q = 0; q < 2; q++)
+        {
+            GraphicsQualityMode mode = (GraphicsQualityMode)q;
+            UiButtonView qb = MenuTheme.CreateButton(
+                audioLangFrame,
+                "quality_" + q,
+                string.Empty,
+                new Vector2(0f, 1f),
+                new Vector2(108f + q * 204f, -460f),
+                new Vector2(190f, 38f),
+                sprite,
+                false,
+                14);
+            MenuTheme.RebindClick(qb, () =>
+            {
+                GameSettingsService.GraphicsQuality = mode;
+                RefreshExtraPerfButtons();
+            });
+            qualityButtonViews[q] = qb;
+        }
 
         // Правая секция: управление и памятка клавиш (рамка StatsFrame).
         RectTransform controlsFrame = MenuTheme.CreateFrame(box, "ControlsFrame", MenuTheme.StatsFrameBg, MenuTheme.StatsFrameOutline, sprite);
@@ -277,6 +330,39 @@ internal sealed class SettingsPanelView
             suppressSliderCallback = true;
             volumeSlider.value = clampedPercent / 100f;
             suppressSliderCallback = false;
+        }
+
+        lastIsRussian = isRussian;
+        RefreshExtraPerfButtons();
+    }
+
+    private void RefreshExtraPerfButtons()
+    {
+        bool ru = lastIsRussian;
+        if (vsyncLabelText != null) vsyncLabelText.text = ru ? "Вертикальная синхронизация (VSync)" : "Vertical Sync (VSync)";
+        bool vsyncOn = GameSettingsService.VSyncEnabled;
+        if (vsyncButtonViews[0] != null)
+        {
+            if (vsyncButtonViews[0].Label != null) vsyncButtonViews[0].Label.text = ru ? "Выкл" : "Off";
+            MenuTheme.UpdateToggleButtonVisual(vsyncButtonViews[0], !vsyncOn, new Color(0.58f, 0.72f, 0.90f, 1f));
+        }
+        if (vsyncButtonViews[1] != null)
+        {
+            if (vsyncButtonViews[1].Label != null) vsyncButtonViews[1].Label.text = ru ? "Вкл" : "On";
+            MenuTheme.UpdateToggleButtonVisual(vsyncButtonViews[1], vsyncOn, new Color(0.32f, 0.94f, 0.62f, 1f));
+        }
+
+        if (qualityLabelText != null) qualityLabelText.text = ru ? "Качество графики" : "Graphics Quality";
+        bool lowEnd = GameSettingsService.IsLowEndGraphics;
+        if (qualityButtonViews[0] != null)
+        {
+            if (qualityButtonViews[0].Label != null) qualityButtonViews[0].Label.text = ru ? "Оригинал" : "Original";
+            MenuTheme.UpdateToggleButtonVisual(qualityButtonViews[0], !lowEnd, MenuTheme.AccentFrameOutline);
+        }
+        if (qualityButtonViews[1] != null)
+        {
+            if (qualityButtonViews[1].Label != null) qualityButtonViews[1].Label.text = ru ? "Слабые устр." : "Low-End";
+            MenuTheme.UpdateToggleButtonVisual(qualityButtonViews[1], lowEnd, new Color(1f, 0.76f, 0.30f, 1f));
         }
     }
 
