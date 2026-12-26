@@ -1,1 +1,1 @@
-v0.6.307-repair-sfx-isolated-player-speeds-collector-drone-beam-hangar
+v0.6.308-eve-shield-armor-hull-live-weapons-offer-lock-buffer-hive-mind

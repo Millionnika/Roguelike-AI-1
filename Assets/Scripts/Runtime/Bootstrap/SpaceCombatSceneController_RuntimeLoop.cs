@@ -156,10 +156,49 @@ public partial class SpaceCombatSceneController
         sectorObjectiveController?.Tick(deltaTime);
         convoyEscortController?.Tick(deltaTime, player != null ? player.Transform : null, enemies);
         specialEventController?.Tick(deltaTime, player != null ? player.Transform : null);
+        TickHiveMindRaiders(deltaTime);
         TryCompleteEncounter();
         backgroundController?.Tick();
         UpdateVisuals();
         UpdateHud();
+    }
+
+    private float hiveMindSpawnTimer = 11f;
+
+    private void TickHiveMindRaiders(float deltaTime)
+    {
+        if (player == null || player.Transform == null || !sectorUsesBaseObjective || activeEnemyBases == null || activeEnemyBases.Count == 0)
+            return;
+        if (GameSettingsService.SpellBrigadeMode) return;
+
+        bool hasAliveBase = false;
+        for (int i = 0; i < activeEnemyBases.Count; i++)
+        {
+            if (activeEnemyBases[i] != null && activeEnemyBases[i].IsAlive) { hasAliveBase = true; break; }
+        }
+        if (!hasAliveBase) return;
+
+        hiveMindSpawnTimer -= deltaTime;
+        if (hiveMindSpawnTimer > 0f) return;
+        hiveMindSpawnTimer = UnityEngine.Random.Range(13f, 18f);
+
+        int aliveCount = 0;
+        if (enemies != null)
+        {
+            for (int i = 0; i < enemies.Count; i++)
+                if (enemies[i] != null && enemies[i].IsAlive()) aliveCount++;
+        }
+        if (aliveCount >= 12) return;
+
+        int squadCount = UnityEngine.Random.Range(2, 4);
+        float scale = 1f + Mathf.Max(0, wave - 1) * 0.08f;
+        for (int i = 0; i < squadCount; i++)
+        {
+            float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            Vector3 sp = player.Transform.position + new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * UnityEngine.Random.Range(15f, 20f);
+            sp.z = 0f;
+            SpawnSurvivalPackEnemy(sp, scale, i == 0 && UnityEngine.Random.value < 0.25f, false);
+        }
     }
 
     private SpellBrigadeSurvivalDirector survivalDirector;

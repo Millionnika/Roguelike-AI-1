@@ -202,7 +202,9 @@ public sealed class EnemySpawner : MonoBehaviour
         {
             weaponCooldownMultiplier *= Mathf.Clamp(droneWeaponCooldownMultiplier, 0.25f, 1f);
         }
-        weaponCooldown *= weaponCooldownMultiplier;
+        // Slightly snappier, more aggressive combat dynamics across enemies!
+        enemyMoveSpeed *= 1.18f;
+        weaponCooldown *= weaponCooldownMultiplier * 0.90f;
         float weaponRange = enemyWeapon != null
             ? Mathf.Max(enemyWeapon.maxRange, enemyWeapon.projectileMaxDistance)
             : 5.2f;

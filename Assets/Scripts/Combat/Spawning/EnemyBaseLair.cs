@@ -164,14 +164,19 @@ public sealed class EnemyBaseLair : MonoBehaviour
 
     private void InitializeDurability()
     {
+        // Enemy stations are fortified mini-siege objectives (2.4x tougher than raw prefab values).
+        const float StationDurabilityMul = 2.4f;
+        float sMax = Mathf.Max(0f, maxShield) * StationDurabilityMul;
+        float aMax = Mathf.Max(0f, maxArmor) * StationDurabilityMul;
+        float hMax = Mathf.Max(1f, maxHull) * StationDurabilityMul;
         durabilityState = new ShipDurabilityState
         {
-            MaxShield = Mathf.Max(0f, maxShield),
-            Shield = Mathf.Max(0f, maxShield),
-            MaxArmor = Mathf.Max(0f, maxArmor),
-            Armor = Mathf.Max(0f, maxArmor),
-            MaxHull = Mathf.Max(1f, maxHull),
-            Hull = Mathf.Max(1f, maxHull)
+            MaxShield = sMax,
+            Shield = sMax,
+            MaxArmor = aMax,
+            Armor = aMax,
+            MaxHull = hMax,
+            Hull = hMax
         };
 
         initialTotalDurability = Mathf.Max(1f, durabilityState.MaxShield + durabilityState.MaxArmor + durabilityState.MaxHull);

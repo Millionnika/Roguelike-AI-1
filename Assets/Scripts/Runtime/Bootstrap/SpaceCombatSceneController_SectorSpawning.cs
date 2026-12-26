@@ -16,9 +16,10 @@ public partial class SpaceCombatSceneController
 
     private const int MaxSectorPatrolEnemies = 46;
     private const int InitialSectorPatrolEnemies = 26;
-    private const float SectorPatrolAggroRadius = 28f;
-    private const float SectorPatrolRadiusMin = 6.5f;
-    private const float SectorPatrolRadiusMax = 12f;
+    private const float SectorPatrolAggroRadius = 999f;
+    private const float StationGuardAggroRadius = 26f;
+    private const float SectorPatrolRadiusMin = 5.5f;
+    private const float SectorPatrolRadiusMax = 10.5f;
 
     private bool SpawnEnemyFromTimeline(ShipDataSO shipData, Vector3 position, float levelScale)
     {
@@ -645,8 +646,13 @@ public partial class SpaceCombatSceneController
             patrolPosition.z = 0f;
 
             float levelScale = timelineSpawnController != null ? timelineSpawnController.GetLevelScale() : 1f;
-            if (SpawnEnemyInternal(shipData, patrolPosition, levelScale, true))
+            bool isGuard = attempt < activeEnemyBases.Count; // First enemy per base guards it; rest hunt player (hive-mind)!
+            if (SpawnEnemyInternal(shipData, patrolPosition, levelScale, isGuard))
             {
+                if (isGuard && enemies.Count > 0 && enemies[enemies.Count - 1] != null)
+                {
+                    enemies[enemies.Count - 1].PatrolAggroRadius = StationGuardAggroRadius;
+                }
                 spawned++;
             }
         }

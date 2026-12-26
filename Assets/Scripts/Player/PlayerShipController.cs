@@ -516,6 +516,27 @@ public sealed class PlayerShipController : MonoBehaviour
         appliedAccelerationBonus = nextAccelerationBonus;
     }
 
+    public void SyncWeaponsFromBay()
+    {
+        if (player == null || player.Transform == null || equipmentState == null)
+        {
+            return;
+        }
+
+        int wepCount = equipmentState.InstalledWeapons != null ? equipmentState.InstalledWeapons.Count : 0;
+        if (wepCount > 0)
+        {
+            EnsureWeaponSlotCapacity(wepCount - 1);
+        }
+        RebuildWeaponSlots(Mathf.Max(wepCount, equipmentState.ShipData != null ? equipmentState.ShipData.weaponSlotCount : 1));
+        for (int i = 0; i < equipmentState.RuntimeWeapons.Count; i++)
+        {
+            RebuildRuntimeWeapon(i);
+        }
+        RefreshWeaponVisuals(equipmentState.InstalledWeapons, equipmentState.WeaponMuzzles);
+        RefreshInstalledModuleBonuses();
+    }
+
     private void EnsureWeaponSlotCapacity(int targetIndex)
     {
         if (equipmentState == null || targetIndex < 0)

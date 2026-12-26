@@ -134,13 +134,9 @@ public static class DamageService
             distribution = fallbackShares;
         }
 
-        for (int i = 0; i < distribution.Count; i++)
-        {
-            DamageLayerShare share = distribution[i];
-            float sharePercent = Mathf.Max(0f, share.percent) / normalizedSum;
-            float shareDamage = incomingDamage * sharePercent;
-            ApplyShareWithOverflow(ref state, ref result, share.layer, shareDamage);
-        }
+        // Strict sequential protection order: Shield FIRST -> overflow to Armor -> overflow to Hull LAST.
+        // Hull is the true final barrier so it never drops while Shield and Armor still hold!
+        ApplyShareWithOverflow(ref state, ref result, DamageLayerType.Shield, incomingDamage);
 
         ClampState(ref state);
         result.State = state;

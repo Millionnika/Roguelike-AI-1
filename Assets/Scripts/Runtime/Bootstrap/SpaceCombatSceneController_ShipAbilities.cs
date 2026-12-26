@@ -71,9 +71,9 @@ public partial class SpaceCombatSceneController
             if ((drones[i].transform.position - waveCenter).sqrMagnitude <= radiusSq)
             {
                 drones[i].HealFraction(
-                    Mathf.Max(0.14f, shieldFraction * 5f),
-                    Mathf.Max(0.10f, armorFraction * 5f),
-                    Mathf.Max(0.08f, hullFraction * 5f));
+                    Mathf.Max(0.28f, shieldFraction * 8f),
+                    Mathf.Max(0.24f, armorFraction * 8f),
+                    Mathf.Max(0.20f, hullFraction * 8f));
             }
         }
         AlliedRepairBase[] bases = FindObjectsByType<AlliedRepairBase>(FindObjectsSortMode.None);

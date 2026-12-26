@@ -19,8 +19,10 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     private const float CellSize = 46f;
     private const float CellGap = 2f;
     private const int RerollCost = 15;
+    private const int OfferLockCost = 10;
+    private const int StashSlotCount = 4;
     private const float WindowWidth = 1100f;
-    private const float WindowHeight = 600f;
+    private const float WindowHeight = 674f;
     private const float GridOriginX = 230f;
     private const float GridOriginY = 78f;
     private const float RightColX = 728f;
@@ -29,6 +31,12 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     private SpaceCombatSceneController sceneController;
     private readonly ShipBayGridState bay = new ShipBayGridState();
     private readonly List<PlacedBayItem> shopOffers = new List<PlacedBayItem>(5);
+    private PlacedBayItem lockedOffer;
+    private readonly PlacedBayItem[] stashItems = new PlacedBayItem[StashSlotCount];
+    private readonly Image[] stashSlotBgs = new Image[StashSlotCount];
+    private readonly Image[] stashSlotIcons = new Image[StashSlotCount];
+    private readonly TMP_Text[] stashSlotLabels = new TMP_Text[StashSlotCount];
+    private EncounterSO lastOfferEncounter;
 
     private GameObject panelRoot;
     private RectTransform windowBox;
@@ -68,6 +76,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
 
     private PlacedBayItem holdingItem;
     private bool holdingFromShop;
+    private bool holdingFromStash;
+    private int holdingStashIndex = -1;
     private int holdingOriginId = -1;
     private int holdRotSteps;
     private bool holdFlipX;
@@ -127,6 +137,13 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         if (open)
         {
             EnsureInitializedForCurrentShip();
+            // Auto-refresh shop offers whenever the player enters a new sector (keeps locked offer!).
+            EncounterSO currentEnc = ResolveCurrentEncounter();
+            if (currentEnc != null && currentEnc != lastOfferEncounter)
+            {
+                lastOfferEncounter = currentEnc;
+                RollOffers();
+            }
             RefreshAll();
             Time.timeScale = 0f;
         }
@@ -440,7 +457,10 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         int refund = Mathf.Max(10, GetOfferPrice(holdingItem) / 2);
         RunResources res = GetResources();
         if (res != null) res.AddScrap(refund);
-        bay.Items.Remove(holdingItem);
+        if (holdingFromStash && holdingStashIndex >= 0 && holdingStashIndex < StashSlotCount)
+            stashItems[holdingStashIndex] = null;
+        else
+            bay.Items.Remove(holdingItem);
         string soldName = GetReadableItemName(holdingItem);
         CancelHolding();
         bay.RecomputeLinks();
@@ -450,6 +470,89 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         SetHint(GameSettingsService.IsRussian
             ? $"Продано: {soldName} (+{refund} лома). Слот освобождён!"
             : $"Sold {soldName} (+{refund} scrap).");
+    }
+
+    private void DrawStashSlots()
+    {
+        for (int s = 0; s < StashSlotCount; s++)
+        {
+            Image bg = stashSlotBgs[s];
+            Image ico = stashSlotIcons[s];
+            TMP_Text lbl = stashSlotLabels[s];
+            if (bg == null) continue;
+            PlacedBayItem st = stashItems[s];
+            bool isEmpty = st == null;
+            bg.color = isEmpty ? new Color(0.04f, 0.08f, 0.13f, 0.90f) : new Color(0.10f, 0.20f, 0.30f, 0.96f);
+            Color bCol = (holdingItem != null && isEmpty)
+                ? new Color(0.32f, 1f, 0.62f, 0.92f)
+                : (!isEmpty ? (st.Kind == BayItemKind.Weapon ? new Color(0.28f, 0.94f, 1f, 0.95f) : MenuTheme.GoldAccentColor) : new Color(0.32f, 0.56f, 0.74f, 0.55f));
+            MenuTheme.EnsureBorder(bg.gameObject, bCol, (holdingItem != null && isEmpty) ? 1.8f : 1.1f);
+            foreach (Graphic g in bg.GetComponentsInChildren<Graphic>(true))
+                if (g != null && g != bg) g.raycastTarget = false;
+
+            if (ico != null)
+            {
+                ico.sprite = isEmpty ? null : st.Icon;
+                ico.enabled = !isEmpty && st.Icon != null;
+                if (!isEmpty)
+                {
+                    ico.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -st.RotationSteps * 90f);
+                    ico.rectTransform.localScale = new Vector3(st.FlipX ? -1f : 1f, 1f, 1f);
+                }
+            }
+            if (lbl != null)
+            {
+                lbl.text = isEmpty ? (GameSettingsService.IsRussian ? "пусто" : "empty") : st.SizeLabel;
+                lbl.color = isEmpty ? new Color(0.55f, 0.66f, 0.78f, 0.52f) : MenuTheme.GoldAccentColor;
+            }
+        }
+    }
+
+    private void OnStashSlotClicked(int idx)
+    {
+        if (idx < 0 || idx >= StashSlotCount) return;
+        bool ru = GameSettingsService.IsRussian;
+        PlacedBayItem existing = stashItems[idx];
+
+        // Park held bay item temporarily in stash buffer so player can reorganize & rotate!
+        if (holdingItem != null && !holdingFromShop && existing == null)
+        {
+            if (holdingFromStash && holdingStashIndex >= 0 && holdingStashIndex < StashSlotCount)
+                stashItems[holdingStashIndex] = null;
+            else
+                bay.Items.Remove(holdingItem);
+
+            holdingItem.RotationSteps = holdRotSteps;
+            holdingItem.FlipX = holdFlipX;
+            stashItems[idx] = holdingItem;
+            CancelHolding();
+            bay.RecomputeLinks();
+            ApplyBayToShip();
+            PickupAudioFeedback.PlayScrapClink();
+            RefreshAll();
+            SetHint(ru ? "Предмет в буфере переноса! Освободите место и заберите его обратно." : "Parked in swap buffer!");
+            return;
+        }
+
+        // Pick up parked item from stash buffer
+        if (holdingItem == null && existing != null)
+        {
+            holdingItem = existing;
+            holdingFromShop = false;
+            holdingFromStash = true;
+            holdingStashIndex = idx;
+            holdingOriginId = -1;
+            holdRotSteps = existing.RotationSteps;
+            holdFlipX = existing.FlipX;
+            grabPopTimer = 0.18f;
+            ghostInitialized = false;
+            HideTooltip();
+            RebuildCellPulseFlags();
+            ShowDefaultGuidanceHint();
+            DrawStashSlots();
+            RebuildCursorGhostVisual();
+            if (Mouse.current != null) UpdateCursorGhost(Mouse.current.position.ReadValue());
+        }
     }
 
     private Camera ResolveUiCamera()
@@ -618,33 +721,43 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         }
 
         var psc = sceneController.GetComponent<PlayerShipController>();
-        if (psc != null) psc.SendMessage("ApplyEquipmentBonuses", SendMessageOptions.DontRequireReceiver);
+        if (psc != null) psc.SyncWeaponsFromBay();
+    }
+
+    private EncounterSO ResolveCurrentEncounter()
+    {
+        if (sceneController == null) return null;
+        EncounterFlowController flow = sceneController.GetComponent<EncounterFlowController>();
+        return flow != null && flow.RunManager != null ? flow.RunManager.CurrentEncounter : null;
     }
 
     private void RollOffers()
     {
+        // Preserve the player's locked offer across both Reroll and new sectors!
+        PlacedBayItem preserved = lockedOffer != null && shopOffers.Contains(lockedOffer) ? lockedOffer : null;
         shopOffers.Clear();
+        if (preserved != null) shopOffers.Add(preserved);
+
         List<ModuleDataSO> modPool = new List<ModuleDataSO>(Resources.LoadAll<ModuleDataSO>("Modules"));
         List<WeaponDataSO> wepPool = new List<WeaponDataSO>(Resources.LoadAll<WeaponDataSO>("Weapons"));
 
         WeaponDataSO drumWep = wepPool.Find(w => w != null && w.isLShaped);
         ModuleDataSO cornerMod = modPool.Find(m => m != null && m.isLShaped);
 
-        if (drumWep != null) shopOffers.Add(new PlacedBayItem { Id = 1001, Kind = BayItemKind.Weapon, Weapon = drumWep });
-        else if (wepPool.Count > 0) shopOffers.Add(new PlacedBayItem { Id = 1001, Kind = BayItemKind.Weapon, Weapon = wepPool[Random.Range(0, wepPool.Count)] });
-
-        if (cornerMod != null) shopOffers.Add(new PlacedBayItem { Id = 1002, Kind = BayItemKind.Module, Module = cornerMod });
-        else if (modPool.Count > 0) shopOffers.Add(new PlacedBayItem { Id = 1002, Kind = BayItemKind.Module, Module = modPool[Random.Range(0, modPool.Count)] });
-
-        if (modPool.Count > 0) shopOffers.Add(new PlacedBayItem { Id = 1003, Kind = BayItemKind.Module, Module = modPool[Random.Range(0, modPool.Count)] });
-        if (wepPool.Count > 0) shopOffers.Add(new PlacedBayItem { Id = 1004, Kind = BayItemKind.Weapon, Weapon = wepPool[Random.Range(0, wepPool.Count)] });
-
-        // 5th offer slot: extra weapon or module (avoiding immediate repeat where possible)
-        bool pickWeapon = Random.value < 0.5f;
-        if (pickWeapon && wepPool.Count > 0)
-            shopOffers.Add(new PlacedBayItem { Id = 1005, Kind = BayItemKind.Weapon, Weapon = wepPool[Random.Range(0, wepPool.Count)] });
-        else if (modPool.Count > 0)
-            shopOffers.Add(new PlacedBayItem { Id = 1005, Kind = BayItemKind.Module, Module = modPool[Random.Range(0, modPool.Count)] });
+        int idSeq = 1001;
+        if (shopOffers.Count < 5 && drumWep != null) shopOffers.Add(new PlacedBayItem { Id = idSeq++, Kind = BayItemKind.Weapon, Weapon = drumWep });
+        if (shopOffers.Count < 5 && cornerMod != null) shopOffers.Add(new PlacedBayItem { Id = idSeq++, Kind = BayItemKind.Module, Module = cornerMod });
+        while (shopOffers.Count < 5)
+        {
+            bool pickWep = (shopOffers.Count % 2 == 0) ? (wepPool.Count > 0) : (modPool.Count == 0);
+            if (pickWep && wepPool.Count > 0)
+                shopOffers.Add(new PlacedBayItem { Id = idSeq++, Kind = BayItemKind.Weapon, Weapon = wepPool[Random.Range(0, wepPool.Count)] });
+            else if (modPool.Count > 0)
+                shopOffers.Add(new PlacedBayItem { Id = idSeq++, Kind = BayItemKind.Module, Module = modPool[Random.Range(0, modPool.Count)] });
+            else
+                break;
+        }
+        lastOfferEncounter = ResolveCurrentEncounter();
     }
 
     private RunResources GetResources()
@@ -719,6 +832,19 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                     });
                     shopOffers.Remove(holdingItem);
                     CombatJuiceAudio.PlayCrit();
+                }
+                else if (holdingFromStash)
+                {
+                    if (holdingStashIndex >= 0 && holdingStashIndex < StashSlotCount)
+                        stashItems[holdingStashIndex] = null;
+                    holdingItem.Col = col;
+                    holdingItem.Row = row;
+                    holdingItem.RotationSteps = holdRotSteps;
+                    holdingItem.FlipX = holdFlipX;
+                    holdingItem.Id = bay.NextItemId++;
+                    bay.Items.Add(holdingItem);
+                    placedId = holdingItem.Id;
+                    PickupAudioFeedback.PlayScrapClink();
                 }
                 else
                 {
@@ -795,6 +921,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     {
         holdingItem = null;
         holdingFromShop = false;
+        holdingFromStash = false;
+        holdingStashIndex = -1;
         holdingOriginId = -1;
         ghostVisualRoot = null;
         ghostInitialized = false;
@@ -875,28 +1003,28 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 {
                     bool frontier = bay.IsFrontierLockedCell(c, r);
                     bool hasToken = bay.PendingExpandTokens > 0;
-                    // Subtle dark grey + very translucent '+' cross (clear enough to understand, never busy!)
+                    // Ultra-calm transparent locked cells & faint borders so the unlocked core stands out cleanly!
                     Color baseCol = frontier
-                        ? new Color(0.08f, 0.10f, 0.13f, 0.80f)
-                        : new Color(0.05f, 0.06f, 0.09f, 0.62f);
+                        ? new Color(0.08f, 0.10f, 0.14f, 0.34f)
+                        : new Color(0.06f, 0.07f, 0.10f, 0.20f);
                     img.color = baseCol;
                     cellBaseColors[idx] = baseCol;
                     Color bCol = frontier
-                        ? (hasToken ? new Color(0.42f, 0.96f, 0.64f, 0.88f) : new Color(0.48f, 0.50f, 0.52f, 0.44f))
-                        : new Color(0.24f, 0.27f, 0.32f, 0.26f);
-                    MenuTheme.EnsureBorder(img.gameObject, bCol, frontier ? 1.2f : 0.8f);
+                        ? (hasToken ? new Color(0.42f, 0.96f, 0.64f, 0.72f) : new Color(0.55f, 0.60f, 0.68f, 0.22f))
+                        : new Color(0.42f, 0.46f, 0.54f, 0.12f);
+                    MenuTheme.EnsureBorder(img.gameObject, bCol, frontier ? 1.0f : 0.7f);
                     if (ret != null)
                     {
                         ret.sprite = GetPlusCrossSprite();
                         ret.enabled = true;
                         ret.color = frontier
-                            ? (hasToken ? new Color(0.42f, 1f, 0.68f, 0.72f) : new Color(0.78f, 0.82f, 0.88f, 0.13f))
-                            : new Color(0.74f, 0.78f, 0.84f, 0.09f);
+                            ? (hasToken ? new Color(0.42f, 1f, 0.68f, 0.66f) : new Color(0.80f, 0.84f, 0.90f, 0.09f))
+                            : new Color(0.76f, 0.80f, 0.86f, 0.06f);
                     }
                     if (lbl != null)
                     {
                         lbl.text = (frontier && !hasToken) ? $"{ShipBayGridState.ExpandScrapCost}" : string.Empty;
-                        lbl.color = new Color(0.88f, 0.78f, 0.46f, 0.72f);
+                        lbl.color = new Color(0.90f, 0.80f, 0.48f, 0.64f);
                     }
                 }
                 else if (bay.WeaponZone[idx])
@@ -930,6 +1058,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         ShowDefaultGuidanceHint();
         DrawPlacedItems();
         DrawAdjacencyLinks();
+        DrawStashSlots();
         DrawOffers();
         RefreshPreview();
     }
@@ -1493,15 +1622,18 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             PlacedBayItem offer = shopOffers[i];
             if (offer == null) continue;
             int price = GetOfferPrice(offer);
+            bool isLocked = lockedOffer == offer;
             bool blockedByCap = offer.Kind == BayItemKind.Weapon && wepCapReached;
             GameObject card = new GameObject($"Offer_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(EventTrigger));
             card.transform.SetParent(offersContainer, false);
             card.GetComponent<RectTransform>().sizeDelta = new Vector2(RightColW, 72f);
-            Color border = blockedByCap
-                ? new Color(1f, 0.34f, 0.34f, 0.95f)
-                : (offer.Kind == BayItemKind.Weapon ? new Color(0.26f, 0.94f, 1f, 1f) : MenuTheme.GoldAccentColor);
-            card.GetComponent<Image>().color = holdingItem == offer ? new Color(0.14f, 0.30f, 0.42f, 0.98f) : new Color(0.06f, 0.11f, 0.18f, 0.96f);
-            MenuTheme.EnsureBorder(card, border, holdingItem == offer ? 2.2f : 1.3f);
+            Color border = isLocked
+                ? new Color(1f, 0.84f, 0.20f, 1f)
+                : (blockedByCap
+                    ? new Color(1f, 0.34f, 0.34f, 0.95f)
+                    : (offer.Kind == BayItemKind.Weapon ? new Color(0.26f, 0.94f, 1f, 1f) : MenuTheme.GoldAccentColor));
+            card.GetComponent<Image>().color = holdingItem == offer ? new Color(0.14f, 0.30f, 0.42f, 0.98f) : (isLocked ? new Color(0.14f, 0.12f, 0.04f, 0.98f) : new Color(0.06f, 0.11f, 0.18f, 0.96f));
+            MenuTheme.EnsureBorder(card, border, (holdingItem == offer || isLocked) ? 2.2f : 1.3f);
             // Prevent border child graphics from flickering PointerEnter/Exit or stealing clicks!
             foreach (Graphic g in card.GetComponentsInChildren<Graphic>(true))
                 if (g != null && g != card.GetComponent<Image>()) g.raycastTarget = false;
@@ -1517,16 +1649,50 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             }
 
             string tag = offer.Kind == BayItemKind.Weapon ? (ru ? "ОРУЖИЕ" : "WEAPON") : (ru ? "МОДУЛЬ" : "MODULE");
-            string capWarn = blockedByCap ? (ru ? " <color=#ff6464>(ЛИМИТ)</color>" : " <color=#ff6464>(CAP)</color>") : string.Empty;
+            string capWarn = blockedByCap ? (ru ? " <color=#ff6464>(ЛИМИТ)</color>" : " <color=#ff6464>(CAP)</color>") : (isLocked ? (ru ? " <color=#ffd858>[ЗАМОК]</color>" : " <color=#ffd858>[LOCKED]</color>") : string.Empty);
             string tipLine = ShipBayGridState.GetSimplePlacementTip(offer, ru);
             TMP_Text t = MenuTheme.CreateText("Txt", card.transform,
                 $"{GetReadableItemName(offer)}{capWarn}\n<color=#a8cbe4>{tag} · {price} лома</color>\n<color=#64f0a8>{tipLine}</color>", 11, FontStyles.Bold, Color.white);
             t.alignment = TextAlignmentOptions.MidlineLeft;
             t.raycastTarget = false;
-            PinTopLeft(t.rectTransform, 64f, 6f, RightColW - 128f, 60f);
+            PinTopLeft(t.rectTransform, 64f, 6f, RightColW - 156f, 60f);
 
             // Visual mini-grid shape diagram right inside the card so ANY player immediately sees exact size & shape!
             DrawMiniShapePreview(card.transform, offer, RightColW - 58f, 12f, 48f, 48f);
+
+            // Compact Lock/Freeze offer button (10 scrap to freeze 1 item across Reroll & sector jumps!)
+            GameObject lockBtnGo = new GameObject("LockOfferBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+            lockBtnGo.transform.SetParent(card.transform, false);
+            PinTopLeft(lockBtnGo.GetComponent<RectTransform>(), RightColW - 88f, 22f, 26f, 28f);
+            Image lockBg = lockBtnGo.GetComponent<Image>();
+            lockBg.color = isLocked ? new Color(0.55f, 0.42f, 0.08f, 0.98f) : new Color(0.10f, 0.16f, 0.24f, 0.96f);
+            MenuTheme.EnsureBorder(lockBtnGo, isLocked ? new Color(1f, 0.86f, 0.28f, 1f) : new Color(0.45f, 0.58f, 0.72f, 0.65f), 1.0f);
+            foreach (Graphic lg in lockBtnGo.GetComponentsInChildren<Graphic>(true))
+                if (lg != null && lg != lockBg) lg.raycastTarget = false;
+            TMP_Text lockTxt = MenuTheme.CreateText("L", lockBtnGo.transform, isLocked ? "★" : "☆", 14, FontStyles.Bold, isLocked ? new Color(1f, 0.92f, 0.36f, 1f) : new Color(0.75f, 0.84f, 0.94f, 0.9f));
+            lockTxt.alignment = TextAlignmentOptions.Center;
+            lockTxt.raycastTarget = false;
+            PinTopLeft(lockTxt.rectTransform, 0f, 0f, 26f, 28f);
+            PlacedBayItem capturedOffer = offer;
+            lockBtnGo.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                if (lockedOffer == capturedOffer)
+                {
+                    lockedOffer = null;
+                    SetHint(ru ? "Заморозка снята." : "Offer unlocked.");
+                }
+                else if (TrySpendScrap(OfferLockCost))
+                {
+                    lockedOffer = capturedOffer;
+                    PickupAudioFeedback.PlayScrapClink();
+                    SetHint(ru ? $"★ Сохранено: {GetReadableItemName(capturedOffer)} (-{OfferLockCost} лома). Не пропадёт при обновлении и перелёте!" : "Offer locked!");
+                }
+                else
+                {
+                    SetHint(ru ? $"Нужно {OfferLockCost} лома, чтобы сохранить предмет." : $"Need {OfferLockCost} scrap to lock.");
+                }
+                RefreshAll();
+            });
 
             RectTransform cardRt = card.GetComponent<RectTransform>();
             card.GetComponent<Button>().onClick.AddListener(() =>
@@ -1834,13 +2000,13 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         shipClassText.alignment = TextAlignmentOptions.Center;
         PinTopLeft(shipClassText.rectTransform, 8f, 124f, 180f, 20f);
 
-        RectTransform statsCard = CreateCardPanel(windowBox, "StatsCard", 18f, 186f, 196f, 396f, new Color(0.04f, 0.09f, 0.14f, 0.98f), MenuTheme.PrimaryFrameOutline);
+        RectTransform statsCard = CreateCardPanel(windowBox, "StatsCard", 18f, 186f, 196f, 470f, new Color(0.04f, 0.09f, 0.14f, 0.98f), MenuTheme.PrimaryFrameOutline);
         TMP_Text statsHeader = MenuTheme.CreateText("Header", statsCard, ru ? "ХАРАКТЕРИСТИКИ" : "STATS", 13, FontStyles.Bold, Color.white);
         statsHeader.alignment = TextAlignmentOptions.Center;
         PinTopLeft(statsHeader.rectTransform, 8f, 12f, 180f, 26f);
         shipStatsText = MenuTheme.CreateText("Body", statsCard, string.Empty, 12, FontStyles.Normal, new Color(0.88f, 0.93f, 0.98f, 1f));
         shipStatsText.alignment = TextAlignmentOptions.TopLeft;
-        PinTopLeft(shipStatsText.rectTransform, 14f, 48f, 170f, 332f);
+        PinTopLeft(shipStatsText.rectTransform, 14f, 48f, 170f, 404f);
 
         // Header
         TMP_Text title = MenuTheme.CreateText("Title", windowBox, ru ? "ОТСЕК КОРАБЛЯ" : "SHIP BAY", 19, FontStyles.Bold, new Color(0.32f, 0.92f, 1f, 1f));
@@ -1938,7 +2104,42 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         PinTopLeft(linksSummaryText.rectTransform, GridOriginX, 534f, bw, 22f);
 
         statusHintText = MenuTheme.CreateText("StatusHint", windowBox, string.Empty, 11, FontStyles.Normal, new Color(0.84f, 0.90f, 0.96f, 0.95f));
-        PinTopLeft(statusHintText.rectTransform, GridOriginX, 558f, bw, 30f);
+        PinTopLeft(statusHintText.rectTransform, GridOriginX, 558f, bw, 28f);
+
+        // Compact 4-slot Stash / Swap Buffer shelf right below the grid for temporary parking & rotating items!
+        TMP_Text stashLbl = MenuTheme.CreateText("StashTitle", windowBox, ru ? "БУФЕР ПЕРЕНОСА (парковка для поворота):" : "SWAP BUFFER (park & rotate):", 10, FontStyles.Bold, new Color(0.75f, 0.88f, 1f, 0.90f));
+        stashLbl.alignment = TextAlignmentOptions.MidlineLeft;
+        PinTopLeft(stashLbl.rectTransform, GridOriginX, 588f, bw, 16f);
+
+        for (int s = 0; s < StashSlotCount; s++)
+        {
+            int idx = s;
+            GameObject slotGo = new GameObject($"Stash_{s}", typeof(RectTransform), typeof(Image), typeof(Button));
+            slotGo.transform.SetParent(windowBox, false);
+            PinTopLeft(slotGo.GetComponent<RectTransform>(), GridOriginX + s * 64f, 608f, 56f, 52f);
+            Image sbg = slotGo.GetComponent<Image>();
+            sbg.color = new Color(0.05f, 0.09f, 0.14f, 0.95f);
+            MenuTheme.EnsureBorder(slotGo, new Color(0.32f, 0.56f, 0.74f, 0.65f), 1.2f);
+            foreach (Graphic sg in slotGo.GetComponentsInChildren<Graphic>(true))
+                if (sg != null && sg != sbg) sg.raycastTarget = false;
+            stashSlotBgs[s] = sbg;
+
+            Image ico = new GameObject("Ico", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            ico.transform.SetParent(slotGo.transform, false);
+            ico.preserveAspect = true;
+            ico.raycastTarget = false;
+            ico.enabled = false;
+            PinTopLeft(ico.rectTransform, 6f, 4f, 44f, 34f);
+            stashSlotIcons[s] = ico;
+
+            TMP_Text sl = MenuTheme.CreateText("Sz", slotGo.transform, string.Empty, 9, FontStyles.Bold, MenuTheme.GoldAccentColor);
+            sl.alignment = TextAlignmentOptions.Bottom;
+            sl.raycastTarget = false;
+            PinTopLeft(sl.rectTransform, 2f, 36f, 52f, 14f);
+            stashSlotLabels[s] = sl;
+
+            slotGo.GetComponent<Button>().onClick.AddListener(() => OnStashSlotClicked(idx));
+        }
 
         // Right column: 5 Offers / Shop + single bottom row [REROLL] [TO PORTAL]
         TMP_Text shopTitle = MenuTheme.CreateText("ShopTitle", windowBox, ru ? "ПРЕДЛОЖЕНИЯ / ТРЮМ (5)" : "OFFERS / LOOT (5)", 13, FontStyles.Bold, new Color(0.95f, 0.80f, 0.30f, 1f));
