@@ -182,48 +182,100 @@ public sealed class ShipBayGridState
 
         MaxWeaponCount = ship != null ? Mathf.Clamp(ship.weaponSlotCount, 1, 8) : 4;
 
-        // Symmetric 10x8 bay core: exact center spine between col 4/5 and row 3/4.
-        // Generous unlocked space so 2x2 / 2x3 missile launchers and surrounding modules fit comfortably!
-        int colMin = MaxWeaponCount >= 3 ? 1 : 2;
-        int colMax = MaxWeaponCount >= 3 ? 8 : 7;
-        for (int r = 1; r <= 6; r++)
-        {
-            for (int c = colMin; c <= colMax; c++)
-            {
-                Unlocked[Index(c, r)] = true;
-            }
-        }
-        if (MaxWeaponCount >= 5)
-        {
-            Unlocked[Index(0, 3)] = true;
-            Unlocked[Index(0, 4)] = true;
-            Unlocked[Index(9, 3)] = true;
-            Unlocked[Index(9, 4)] = true;
-        }
-
-        // Clearly highlighted symmetric WEAPON MOUNT ZONES centered in the bay core.
-        // For 3 weapons (e.g. Aegis): c=2..7, r=2..3 -> holds THREE 2x2 launchers symmetrically side-by-side!
+        // Compact symmetric 10x8 bay core: exact dead center (cols 2..7, rows 2..5)!
+        // Leaves 50–64 locked outer cells so the player meaningfully expands the bay during the run!
         if (MaxWeaponCount <= 2)
         {
-            SetWeaponZoneRect(3, 2, 6, 3);
+            UnlockRect(3, 2, 6, 5); // 16 / 80 cells (20%)
+            SetWeaponZoneRect(3, 3, 6, 4); // 8 cells dead center
         }
         else if (MaxWeaponCount == 3)
         {
-            SetWeaponZoneRect(2, 2, 7, 3);
+            UnlockRect(2, 2, 7, 5); // 24 / 80 cells (30%) — 2 locked borders on ALL 4 sides!
+            SetWeaponZoneRect(2, 3, 7, 4); // 12 cells dead center -> fits 3x 2x2 launchers symmetrically!
         }
         else if (MaxWeaponCount == 4)
         {
-            SetWeaponZoneRect(2, 2, 7, 3);
-            SetWeaponZoneRect(4, 4, 5, 5);
+            UnlockRect(2, 2, 7, 5);
+            UnlockRect(1, 3, 1, 4);
+            UnlockRect(8, 3, 8, 4); // 28 / 80 cells (35%)
+            SetWeaponZoneRect(2, 3, 7, 4);
+            SetWeaponZoneRect(4, 2, 5, 2);
+            SetWeaponZoneRect(4, 5, 5, 5);
         }
         else
         {
-            SetWeaponZoneRect(2, 2, 7, 3);
-            SetWeaponZoneRect(3, 4, 6, 5);
+            UnlockRect(1, 2, 8, 5); // 32 / 80 cells (40%)
+            SetWeaponZoneRect(2, 3, 7, 4);
+            SetWeaponZoneRect(3, 2, 6, 2);
+            SetWeaponZoneRect(3, 5, 6, 5);
         }
 
         PendingExpandTokens = 0;
         RecomputeLinks();
+    }
+
+    private void UnlockRect(int cMin, int rMin, int cMax, int rMax)
+    {
+        for (int r = rMin; r <= rMax; r++)
+        {
+            for (int c = cMin; c <= cMax; c++)
+            {
+                if (c >= 0 && c < GridCols && r >= 0 && r < GridRows)
+                    Unlocked[Index(c, r)] = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Checks if placing the given module at cell (col, row) would create a synergy link with an orthogonal neighbor.
+    /// Used to highlight/pulse bonus cells so even a first-time player instantly sees the best spots!
+    /// </summary>
+    public BayLinkKind? GetCellSynergyHint(PlacedBayItem candidate, int col, int row, int ignoreItemId)
+    {
+        if (candidate == null || candidate.Kind != BayItemKind.Module || candidate.Module == null) return null;
+        if (col < 0 || col >= GridCols || row < 0 || row >= GridRows) return null;
+        int idx = Index(col, row);
+        if (!Unlocked[idx]) return null;
+
+        int[] occ = BuildOccupancyMap(ignoreItemId);
+        if (occ[idx] >= 0) return null;
+
+        Dictionary<int, PlacedBayItem> byId = new Dictionary<int, PlacedBayItem>(Items.Count);
+        for (int i = 0; i < Items.Count; i++)
+            if (Items[i] != null && Items[i].Id != ignoreItemId) byId[Items[i].Id] = Items[i];
+
+        int[] dc = { 1, -1, 0, 0 };
+        int[] dr = { 0, 0, 1, -1 };
+        for (int d = 0; d < 4; d++)
+        {
+            int nc = col + dc[d], nr = row + dr[d];
+            if (nc < 0 || nc >= GridCols || nr < 0 || nr >= GridRows) continue;
+            int otherId = occ[Index(nc, nr)];
+            if (otherId < 0 || !byId.TryGetValue(otherId, out PlacedBayItem other)) continue;
+            BayLinkKind? lk = EvaluatePairLink(candidate, other);
+            if (lk.HasValue) return lk;
+        }
+        return null;
+    }
+
+    /// <summary>Returns a short child-friendly Russian link hint describing what partner item gives a bonus.</summary>
+    public static string GetSimplePlacementTip(PlacedBayItem item, bool isRu)
+    {
+        if (item == null) return string.Empty;
+        if (item.Kind == BayItemKind.Weapon)
+            return isRu ? "→ в прицел (рядом реакт./двиг.)" : "→ cyan reticle mount";
+        ModuleDataSO m = item.Module;
+        if (m == null) return string.Empty;
+        if (m.capacitorFlatBonus > 0f || m.capacitorRechargeRateBonus > 0f)
+            return isRu ? "→ рядом с оружием (-10% эн.)" : "→ next to weapon (-10% en.)";
+        if (m.speedFlatBonus > 0f || m.accelerationFlatBonus > 0f)
+            return isRu ? "→ рядом с оружием (+9% скор.)" : "→ next to weapon (+9% ROF)";
+        if (m.shieldFlatBonus > 0f)
+            return isRu ? "→ рядом с бронёй (+12% защ.)" : "→ next to armor (+12% def.)";
+        if (m.armorFlatBonus > 0f || m.hullFlatBonus > 0f)
+            return isRu ? "→ рядом со щитом (+12% защ.)" : "→ next to shield (+12% def.)";
+        return isRu ? "→ в любую открытую клетку" : "→ any open cell";
     }
 
     private void SetWeaponZoneRect(int cMin, int rMin, int cMax, int rMax)

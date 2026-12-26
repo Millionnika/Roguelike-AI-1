@@ -90,6 +90,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     private readonly List<int> placedItemGroupIds = new List<int>(16);
     private readonly List<Image> linkBeamImages = new List<Image>(24);
     private readonly List<Color> linkBeamBaseColors = new List<Color>(24);
+    private readonly Color[] cellBaseColors = new Color[ShipBayGridState.TotalCells];
+    private readonly byte[] cellPulseFlags = new byte[ShipBayGridState.TotalCells]; // 0=none, 1=weaponOk, 2=weaponCapWarn, 3=modOk, 4=synReactor, 5=synShield, 6=synEngine, 7=expandToken
 
     public bool IsOpen => isOpen;
     public ShipBayGridState BayState => bay;
@@ -105,9 +107,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         bay.PendingExpandTokens += Mathf.Max(0, freeExpandTokens);
         RollOffers();
         SetOpen(true);
-        SetHint(GameSettingsService.IsRussian
-            ? $"Сектор зачищен! +{freeExpandTokens} клетки расширения. Перетаскивайте предметы, [R] — поворот."
-            : $"Sector cleared! +{freeExpandTokens} expand tokens. Drag items, [R] to rotate.");
+        RefreshAll();
     }
 
     public void Toggle()
@@ -280,6 +280,125 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 img.color = Color.Lerp(bc, Color.white, pulse * 0.55f * Mathf.Clamp01(linkPulseTimer / 0.55f));
             }
         }
+
+        // First-time-player visual guidance: blink/pulse valid target cells & synergy spots!
+        UpdateCellGuidancePulse();
+    }
+
+    private void UpdateCellGuidancePulse()
+    {
+        float pFast = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7.5f);
+        float pSoft = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.2f);
+        for (int i = 0; i < ShipBayGridState.TotalCells; i++)
+        {
+            Image img = cellImages[i];
+            if (img == null) continue;
+            byte flag = cellPulseFlags[i];
+            Color bc = cellBaseColors[i];
+            switch (flag)
+            {
+                case 1: // Holding weapon -> blink bright cyan-white weapon mounts!
+                    img.color = Color.Lerp(new Color(0.06f, 0.30f, 0.38f, 0.98f), new Color(0.32f, 0.98f, 1f, 0.98f), pFast * 0.65f);
+                    if (cellReticles[i] != null && cellReticles[i].enabled)
+                        cellReticles[i].color = Color.Lerp(new Color(0.32f, 0.95f, 1f, 0.65f), Color.white, pFast);
+                    break;
+                case 2: // Weapon limit reached -> gentle red warning pulse on weapon zone
+                    img.color = Color.Lerp(bc, new Color(0.95f, 0.20f, 0.22f, 0.95f), pFast * 0.55f);
+                    break;
+                case 3: // Holding module -> soft pulse on any valid empty cell
+                    img.color = Color.Lerp(bc, new Color(0.24f, 0.42f, 0.62f, 0.95f), pSoft * 0.42f);
+                    break;
+                case 4: // Module synergy: Reactor <-> Weapon (green!)
+                    img.color = Color.Lerp(new Color(0.08f, 0.32f, 0.18f, 0.98f), new Color(0.28f, 1f, 0.56f, 0.98f), pFast * 0.65f);
+                    break;
+                case 5: // Module synergy: Shield <-> Armor (cyan-blue!)
+                    img.color = Color.Lerp(new Color(0.08f, 0.28f, 0.44f, 0.98f), new Color(0.32f, 0.88f, 1f, 0.98f), pFast * 0.65f);
+                    break;
+                case 6: // Module synergy: Engine <-> Weapon (gold!)
+                    img.color = Color.Lerp(new Color(0.34f, 0.26f, 0.08f, 0.98f), new Color(1f, 0.86f, 0.28f, 0.98f), pFast * 0.65f);
+                    break;
+                case 7: // Free expand token -> emerald blinking [+] frontier cell!
+                    img.color = Color.Lerp(new Color(0.06f, 0.22f, 0.14f, 0.98f), new Color(0.22f, 0.82f, 0.48f, 0.98f), pFast * 0.55f);
+                    break;
+                default:
+                    img.color = bc;
+                    break;
+            }
+        }
+    }
+
+    private void RebuildCellPulseFlags()
+    {
+        int[] occ = holdingItem != null ? bay.BuildOccupancyMap(holdingOriginId) : bay.BuildOccupancyMap(-1);
+        bool wepCapBlocked = holdingItem != null && holdingItem.Kind == BayItemKind.Weapon && holdingOriginId < 0 && bay.CountInstalledWeapons() >= bay.MaxWeaponCount;
+
+        for (int r = 0; r < ShipBayGridState.GridRows; r++)
+        {
+            for (int c = 0; c < ShipBayGridState.GridCols; c++)
+            {
+                int idx = bay.Index(c, r);
+                byte flag = 0;
+                if (!bay.Unlocked[idx])
+                {
+                    if (holdingItem == null && bay.PendingExpandTokens > 0 && bay.IsFrontierLockedCell(c, r))
+                        flag = 7;
+                }
+                else if (holdingItem != null)
+                {
+                    if (holdingItem.Kind == BayItemKind.Weapon)
+                    {
+                        if (bay.WeaponZone[idx] && occ[idx] < 0)
+                            flag = wepCapBlocked ? (byte)2 : (byte)1;
+                    }
+                    else if (occ[idx] < 0)
+                    {
+                        BayLinkKind? syn = bay.GetCellSynergyHint(holdingItem, c, r, holdingOriginId);
+                        if (syn.HasValue)
+                            flag = syn.Value == BayLinkKind.ReactorWeapon ? (byte)4 : (syn.Value == BayLinkKind.ShieldArmor ? (byte)5 : (byte)6);
+                        else
+                            flag = 3;
+                    }
+                }
+                cellPulseFlags[idx] = flag;
+            }
+        }
+    }
+
+    private void ShowDefaultGuidanceHint()
+    {
+        bool ru = GameSettingsService.IsRussian;
+        if (holdingItem != null)
+        {
+            if (holdingItem.Kind == BayItemKind.Weapon)
+            {
+                bool cap = holdingOriginId < 0 && bay.CountInstalledWeapons() >= bay.MaxWeaponCount;
+                SetHint(cap
+                    ? (ru ? $"ЛИМИТ ОРУЖИЯ ({bay.MaxWeaponCount}/{bay.MaxWeaponCount})! Сначала нажмите на старую пушку → ПРОДАТЬ."
+                          : $"Weapon limit reached! Click an installed weapon -> SELL first.")
+                    : (ru ? "Поставьте оружие на мигающие БИРЮЗОВЫЕ клетки с ПРИЦЕЛОМ! [R] — поворот, ПКМ — отмена."
+                          : "Drop weapon on blinking CYAN reticle cells! [R] rotate, RMB cancel."));
+            }
+            else
+            {
+                SetHint(ru
+                    ? $"Подсвечены лучшие места! {ShipBayGridState.GetSimplePlacementTip(holdingItem, true)}"
+                    : $"Best spots are blinking! {ShipBayGridState.GetSimplePlacementTip(holdingItem, false)}");
+            }
+            return;
+        }
+
+        if (bay.PendingExpandTokens > 0)
+        {
+            SetHint(ru
+                ? $"Шаг 1: нажмите на мигающие зелёные [+] — откройте ещё {bay.PendingExpandTokens} кл.!"
+                : $"Step 1: click blinking green [+] cells to unlock {bay.PendingExpandTokens} more!");
+        }
+        else
+        {
+            SetHint(ru
+                ? "Нажмите на предмет в отсеке, чтобы переставить, или выберите новый справа!"
+                : "Click an item to move it, or pick a new offer on the right!");
+        }
     }
 
     private static void ComputeCenterAnchor(PlacedBayItem item, int rotSteps, bool flipX, out float centerCol, out float centerRow)
@@ -385,14 +504,14 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     {
         if (state == null) return;
 
-        // Place starter weapons STRICTLY in the CENTER weapon core of the 10x8 bay!
-        // For Aegis (3x 2x2 missiles): sits symmetrically at (2,2), (4,2), (6,2) with zero overlap!
+        // Place starter weapons STRICTLY in the DEAD VERTICAL & HORIZONTAL CENTER (rows 3..4) of the 10x8 bay!
+        // For Aegis (3x 2x2 missiles): sits symmetrically at (2,3), (4,3), (6,3) with 2 locked rows top & bottom!
         Vector2Int[] preferredWeaponSpots =
         {
-            new Vector2Int(4, 2), new Vector2Int(2, 2),
-            new Vector2Int(6, 2), new Vector2Int(4, 4),
-            new Vector2Int(2, 4), new Vector2Int(6, 4),
-            new Vector2Int(3, 2), new Vector2Int(5, 2)
+            new Vector2Int(4, 3), new Vector2Int(2, 3),
+            new Vector2Int(6, 3), new Vector2Int(3, 3),
+            new Vector2Int(5, 3), new Vector2Int(4, 2),
+            new Vector2Int(4, 4), new Vector2Int(2, 2)
         };
         int wIdx = 0;
         if (state.InstalledWeapons != null)
@@ -419,18 +538,17 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             }
         }
 
-        // Place starter modules wrapping right ABOVE (row 1) and BELOW (row 4..5) the weapon core for instant links!
+        // Place starter modules tightly wrapped ABOVE (row 2) and BELOW (row 5) the centered weapon row for instant links!
         Vector2Int[] preferredModuleSpots =
         {
-            new Vector2Int(2, 1), new Vector2Int(4, 1),
-            new Vector2Int(6, 1), new Vector2Int(3, 1),
-            new Vector2Int(5, 1), new Vector2Int(7, 1),
-            new Vector2Int(2, 4), new Vector2Int(4, 4),
-            new Vector2Int(6, 4), new Vector2Int(3, 4),
-            new Vector2Int(5, 4), new Vector2Int(7, 4),
-            new Vector2Int(1, 2), new Vector2Int(8, 2),
+            new Vector2Int(2, 2), new Vector2Int(4, 2),
+            new Vector2Int(6, 2), new Vector2Int(3, 2),
+            new Vector2Int(5, 2), new Vector2Int(7, 2),
+            new Vector2Int(2, 5), new Vector2Int(4, 5),
+            new Vector2Int(6, 5), new Vector2Int(3, 5),
+            new Vector2Int(5, 5), new Vector2Int(7, 5),
             new Vector2Int(1, 3), new Vector2Int(8, 3),
-            new Vector2Int(2, 5), new Vector2Int(4, 5)
+            new Vector2Int(1, 4), new Vector2Int(8, 4)
         };
         int mIdx = 0;
         if (state.InstalledModules != null)
@@ -629,9 +747,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 grabPopTimer = 0.18f;
                 ghostInitialized = false;
                 HideTooltip();
-                SetHint(GameSettingsService.IsRussian
-                    ? $"Перенос: {GetReadableItemName(hit)} ({hit.SizeLabel}). [R] — поворот | ПКМ — отмена | ЛКМ — поставить"
-                    : $"Moving: {GetReadableItemName(hit)}. [R] rotate | RMB cancel | LMB place");
+                RebuildCellPulseFlags();
+                ShowDefaultGuidanceHint();
                 DrawPlacedItems();
                 RebuildCursorGhostVisual();
                 RefreshPreview();
@@ -733,7 +850,9 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 if (!bay.Unlocked[idx])
                 {
                     bool frontier = bay.IsFrontierLockedCell(c, r);
-                    img.color = frontier ? new Color(0.06f, 0.09f, 0.13f, 0.96f) : new Color(0.03f, 0.04f, 0.06f, 0.85f);
+                    Color baseCol = frontier ? new Color(0.06f, 0.09f, 0.13f, 0.96f) : new Color(0.03f, 0.04f, 0.06f, 0.85f);
+                    img.color = baseCol;
+                    cellBaseColors[idx] = baseCol;
                     Color bCol = frontier
                         ? (bay.PendingExpandTokens > 0 ? new Color(0.45f, 1f, 0.68f, 0.95f) : new Color(0.86f, 0.78f, 0.56f, 0.78f))
                         : new Color(0.16f, 0.20f, 0.28f, 0.42f);
@@ -748,7 +867,9 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 else if (bay.WeaponZone[idx])
                 {
                     // Unmistakable WEAPON MOUNT cell: bright cyan-gold frame + crisp reticle background!
-                    img.color = new Color(0.05f, 0.22f, 0.28f, 0.96f);
+                    Color baseCol = new Color(0.05f, 0.22f, 0.28f, 0.96f);
+                    img.color = baseCol;
+                    cellBaseColors[idx] = baseCol;
                     MenuTheme.EnsureBorder(img.gameObject, new Color(0.28f, 0.96f, 1.0f, 1.0f), 2.3f);
                     if (ret != null)
                     {
@@ -759,7 +880,9 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 }
                 else
                 {
-                    img.color = new Color(0.07f, 0.11f, 0.18f, 0.92f);
+                    Color baseCol = new Color(0.07f, 0.11f, 0.18f, 0.92f);
+                    img.color = baseCol;
+                    cellBaseColors[idx] = baseCol;
                     MenuTheme.EnsureBorder(img.gameObject, new Color(0.24f, 0.38f, 0.54f, 0.58f), 1.0f);
                     if (ret != null) ret.enabled = false;
                     if (lbl != null) lbl.text = string.Empty;
@@ -767,6 +890,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             }
         }
 
+        RebuildCellPulseFlags();
+        ShowDefaultGuidanceHint();
         DrawPlacedItems();
         DrawAdjacencyLinks();
         DrawOffers();
@@ -1263,11 +1388,15 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
 
             string tag = offer.Kind == BayItemKind.Weapon ? (ru ? "ОРУЖИЕ" : "WEAPON") : (ru ? "МОДУЛЬ" : "MODULE");
             string capWarn = blockedByCap ? (ru ? " <color=#ff6464>(ЛИМИТ)</color>" : " <color=#ff6464>(CAP)</color>") : string.Empty;
+            string tipLine = ShipBayGridState.GetSimplePlacementTip(offer, ru);
             TMP_Text t = MenuTheme.CreateText("Txt", card.transform,
-                $"{GetReadableItemName(offer)}{capWarn}\n<color=#a8cbe4>{tag} · {offer.SizeLabel} · {price} лома</color>", 12, FontStyles.Bold, Color.white);
+                $"{GetReadableItemName(offer)}{capWarn}\n<color=#a8cbe4>{tag} · {price} лома</color>\n<color=#64f0a8>{tipLine}</color>", 11, FontStyles.Bold, Color.white);
             t.alignment = TextAlignmentOptions.MidlineLeft;
             t.raycastTarget = false;
-            PinTopLeft(t.rectTransform, 68f, 8f, RightColW - 78f, 56f);
+            PinTopLeft(t.rectTransform, 64f, 6f, RightColW - 128f, 60f);
+
+            // Visual mini-grid shape diagram right inside the card so ANY player immediately sees exact size & shape!
+            DrawMiniShapePreview(card.transform, offer, RightColW - 58f, 12f, 48f, 48f);
 
             RectTransform cardRt = card.GetComponent<RectTransform>();
             card.GetComponent<Button>().onClick.AddListener(() =>
@@ -1280,7 +1409,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 grabPopTimer = 0.18f;
                 ghostInitialized = false;
                 HideTooltip();
-                SetHint(ru ? $"Выбран: {GetReadableItemName(offer)} ({offer.SizeLabel}). [R] — поворот | ПКМ — отмена | ЛКМ — поставить." : $"Picked {GetReadableItemName(offer)}");
+                RebuildCellPulseFlags();
+                ShowDefaultGuidanceHint();
                 DrawOffers();
                 RebuildCursorGhostVisual();
                 if (Mouse.current != null) UpdateCursorGhost(Mouse.current.position.ReadValue());
@@ -1294,6 +1424,58 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             exit.callback.AddListener(_ => HideTooltip());
             trig.triggers.Add(exit);
         }
+    }
+
+    /// <summary>Draws a crisp mini-grid silhouette (1x1, 1x2, 2x1, 2x2, 2x3, L-3) directly inside an offer card.</summary>
+    private static void DrawMiniShapePreview(Transform parent, PlacedBayItem item, float x, float y, float boxW, float boxH)
+    {
+        if (item == null) return;
+        GameObject box = new GameObject("ShapePreview", typeof(RectTransform), typeof(Image));
+        box.transform.SetParent(parent, false);
+        RectTransform brt = box.GetComponent<RectTransform>();
+        PinTopLeft(brt, x, y, boxW, boxH);
+        Image bImg = box.GetComponent<Image>();
+        bImg.color = new Color(0.02f, 0.05f, 0.10f, 0.92f);
+        bImg.raycastTarget = false;
+        Color accent = item.Kind == BayItemKind.Weapon ? new Color(0.28f, 0.94f, 1f, 1f) : new Color(0.95f, 0.78f, 0.28f, 1f);
+        if (item.Rarity == ModuleRarity.Epic) accent = new Color(0.84f, 0.42f, 1f, 1f);
+        MenuTheme.EnsureBorder(box, new Color(accent.r, accent.g, accent.b, 0.45f), 1.0f);
+
+        List<Vector2Int> rel = new List<Vector2Int>(6);
+        ItemGridShapeHelper.GetRelativeCells(item.Width, item.Height, item.IsLShaped, 0, false, rel);
+        int maxC = 0, maxR = 0;
+        for (int i = 0; i < rel.Count; i++)
+        {
+            if (rel[i].x > maxC) maxC = rel[i].x;
+            if (rel[i].y > maxR) maxR = rel[i].y;
+        }
+        int cols = maxC + 1;
+        int rows = maxR + 1;
+        float gap = 2f;
+        float maxGrid = Mathf.Min(boxW - 8f, boxH - 14f);
+        float cellSz = Mathf.Floor(Mathf.Min((maxGrid - gap * (cols - 1)) / cols, (maxGrid - gap * (rows - 1)) / rows));
+        cellSz = Mathf.Clamp(cellSz, 6f, 14f);
+        float totalW = cols * cellSz + (cols - 1) * gap;
+        float totalH = rows * cellSz + (rows - 1) * gap;
+        float ox = (boxW - totalW) * 0.5f;
+        float oy = (boxH - 10f - totalH) * 0.5f + 2f;
+
+        for (int i = 0; i < rel.Count; i++)
+        {
+            GameObject sq = new GameObject($"C_{i}", typeof(RectTransform), typeof(Image));
+            sq.transform.SetParent(brt, false);
+            PinTopLeft(sq.GetComponent<RectTransform>(), ox + rel[i].x * (cellSz + gap), oy + rel[i].y * (cellSz + gap), cellSz, cellSz);
+            Image sqImg = sq.GetComponent<Image>();
+            sqImg.color = accent;
+            sqImg.raycastTarget = false;
+        }
+
+        TMP_Text lbl = MenuTheme.CreateText("Sz", brt, item.SizeLabel, 8, FontStyles.Bold, new Color(0.86f, 0.94f, 1f, 0.95f));
+        lbl.alignment = TextAlignmentOptions.Bottom;
+        lbl.raycastTarget = false;
+        PinTopLeft(lbl.rectTransform, 0f, boxH - 12f, boxW, 11f);
+        foreach (Graphic g in box.GetComponentsInChildren<Graphic>(true))
+            if (g != null) g.raycastTarget = false;
     }
 
     private void ShowItemTooltip(PlacedBayItem it, RectTransform sourceRt)
