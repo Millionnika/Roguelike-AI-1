@@ -447,8 +447,58 @@ public partial class SpaceCombatSceneController
         playerModuleController.BindModuleSlots(modulePanelRect);
     }
 
+    private static Sprite cachedJoystickRingSprite;
+    private static Sprite cachedJoystickKnobSprite;
+
+    private static void EnsureJoystickSprites()
+    {
+        if (cachedJoystickRingSprite == null)
+        {
+            const int sz = 128;
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            float half = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x, y), new Vector2(half, half)) / half;
+                if (d > 1f) { tex.SetPixel(x, y, Color.clear); continue; }
+                bool outerRing = d >= 0.90f && d <= 0.98f;
+                bool innerRing = d >= 0.44f && d <= 0.47f;
+                bool tick = (Mathf.Abs(x - half) < 1.5f || Mathf.Abs(y - half) < 1.5f) && d >= 0.72f && d <= 0.88f;
+                float a = outerRing ? 0.78f : (tick ? 0.48f : (innerRing ? 0.25f : 0.18f));
+                Color c = outerRing || tick ? new Color(0.32f, 0.88f, 1f, a) : new Color(0.06f, 0.14f, 0.22f, a);
+                tex.SetPixel(x, y, c);
+            }
+            tex.Apply();
+            cachedJoystickRingSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+            cachedJoystickRingSprite.hideFlags = HideFlags.HideAndDontSave;
+        }
+        if (cachedJoystickKnobSprite == null)
+        {
+            const int sz = 64;
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            float half = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x, y), new Vector2(half, half)) / half;
+                if (d > 1f) { tex.SetPixel(x, y, Color.clear); continue; }
+                float rim = d >= 0.80f ? 0.92f : 0.62f;
+                float core = Mathf.Clamp01(1f - d * 0.55f);
+                Color c = Color.Lerp(new Color(0.24f, 0.78f, 0.98f, rim), new Color(0.75f, 0.95f, 1f, rim), core * 0.55f);
+                tex.SetPixel(x, y, c);
+            }
+            tex.Apply();
+            cachedJoystickKnobSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 32f);
+            cachedJoystickKnobSprite.hideFlags = HideFlags.HideAndDontSave;
+        }
+    }
+
     private void CreateVirtualJoystick(Transform parent)
     {
+        if (joystickRootObject != null) return;
+        EnsureJoystickSprites();
+
         joystickRootObject = new GameObject("VirtualJoystick", typeof(RectTransform));
         joystickRootObject.transform.SetParent(parent, false);
         RectTransform root = joystickRootObject.GetComponent<RectTransform>();
@@ -457,25 +507,31 @@ public partial class SpaceCombatSceneController
         root.offsetMin = Vector2.zero;
         root.offsetMax = Vector2.zero;
 
-        Image baseImage = CreateImage("Base", joystickRootObject.transform, new Color(0.08f, 0.15f, 0.22f, 0.45f));
+        Image baseImage = CreateImage("Base", joystickRootObject.transform, Color.white);
+        baseImage.sprite = cachedJoystickRingSprite;
+        baseImage.preserveAspect = true;
         joystickAreaRect = baseImage.rectTransform;
         joystickAreaRect.anchorMin = new Vector2(0f, 0f);
         joystickAreaRect.anchorMax = new Vector2(0f, 0f);
         joystickAreaRect.pivot = new Vector2(0f, 0f);
-        joystickAreaRect.sizeDelta = new Vector2(170f, 170f);
-        joystickAreaRect.anchoredPosition = new Vector2(26f, 26f);
-        AddOutline(baseImage.gameObject, new Color(0.32f, 0.62f, 0.86f, 0.95f));
-        joystickKnobImage = CreateImage("Knob", baseImage.transform, new Color(0.62f, 0.86f, 1f, 0.8f));
+        joystickAreaRect.sizeDelta = new Vector2(168f, 168f);
+        joystickAreaRect.anchoredPosition = new Vector2(28f, 34f);
+
+        joystickKnobImage = CreateImage("Knob", baseImage.transform, Color.white);
+        joystickKnobImage.sprite = cachedJoystickKnobSprite;
+        joystickKnobImage.preserveAspect = true;
+        joystickKnobImage.raycastTarget = false;
         RectTransform knobRect = joystickKnobImage.rectTransform;
         knobRect.anchorMin = new Vector2(0.5f, 0.5f);
         knobRect.anchorMax = new Vector2(0.5f, 0.5f);
         knobRect.pivot = new Vector2(0.5f, 0.5f);
-        knobRect.sizeDelta = new Vector2(74f, 74f);
+        knobRect.sizeDelta = new Vector2(64f, 64f);
         knobRect.anchoredPosition = Vector2.zero;
 
-        joystickHintText = CreateText("Hint", baseImage.transform, Localize("joystick_hint"), 15, FontStyle.Bold, new Color(0.9f, 0.97f, 1f));
+        joystickHintText = CreateText("Hint", baseImage.transform, string.Empty, 12, FontStyle.Bold, new Color(0.66f, 0.92f, 1f, 0.72f));
         joystickHintText.alignment = TextAlignmentOptions.Center;
-        SetAnchoredRect(joystickHintText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -26f), new Vector2(0f, -46f));
+        joystickHintText.raycastTarget = false;
+        SetAnchoredRect(joystickHintText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -18f), new Vector2(0f, -36f));
     }
 
 private void CreateStatusLabel(Transform parent)

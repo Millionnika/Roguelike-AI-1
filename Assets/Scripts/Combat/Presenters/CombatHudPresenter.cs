@@ -2327,12 +2327,13 @@ public sealed class CombatHudPresenter : MonoBehaviour
             {
                 if (weaponsRow is RectTransform wr)
                 {
-                    wr.sizeDelta = new Vector2(wr.sizeDelta.x, 50f);
+                    wr.sizeDelta = new Vector2(wr.sizeDelta.x, 48f);
                 }
                 HorizontalLayoutGroup hlg = weaponsRow.GetComponent<HorizontalLayoutGroup>();
                 if (hlg != null)
                 {
-                    hlg.spacing = 8f;
+                    hlg.spacing = 6f;
+                    hlg.padding = new RectOffset(8, 8, 4, 4);
                     hlg.childControlWidth = false;
                     hlg.childControlHeight = false;
                     hlg.childForceExpandWidth = false;
@@ -2340,14 +2341,34 @@ public sealed class CombatHudPresenter : MonoBehaviour
                     hlg.childAlignment = TextAnchor.MiddleCenter;
                     hlg.reverseArrangement = false;
                 }
+                ContentSizeFitter wrFit = weaponsRow.GetComponent<ContentSizeFitter>();
+                if (wrFit == null) wrFit = weaponsRow.gameObject.AddComponent<ContentSizeFitter>();
+                wrFit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+                wrFit.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
             }
+
+            // Shrink-wrap EquipmentPanel cleanly around its active icons (eliminates wide empty black margins!).
+            HorizontalLayoutGroup eqHlg = equipmentPanel.GetComponent<HorizontalLayoutGroup>();
+            if (eqHlg == null) eqHlg = equipmentPanel.gameObject.AddComponent<HorizontalLayoutGroup>();
+            eqHlg.padding = new RectOffset(8, 8, 4, 4);
+            eqHlg.spacing = 6f;
+            eqHlg.childAlignment = TextAnchor.MiddleCenter;
+            eqHlg.childControlWidth = false;
+            eqHlg.childControlHeight = false;
+            eqHlg.childForceExpandWidth = false;
+            eqHlg.childForceExpandHeight = false;
+
+            ContentSizeFitter eqFit = equipmentPanel.GetComponent<ContentSizeFitter>();
+            if (eqFit == null) eqFit = equipmentPanel.gameObject.AddComponent<ContentSizeFitter>();
+            eqFit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            eqFit.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
 
             Image eqBg = equipmentPanel.GetComponent<Image>();
             if (eqBg != null)
             {
-                eqBg.color = MenuTheme.WindowBg;
+                eqBg.color = new Color(0.03f, 0.08f, 0.14f, 0.78f);
             }
-            MenuTheme.EnsureBorder(equipmentPanel.gameObject, MenuTheme.AccentFrameOutline, 1.3f);
+            MenuTheme.EnsureBorder(equipmentPanel.gameObject, new Color(0.24f, 0.84f, 1f, 0.58f), 1.0f);
         }
 
         Transform modulePanel = uiRoot != null ? uiRoot.Find("ModulePanel") : null;

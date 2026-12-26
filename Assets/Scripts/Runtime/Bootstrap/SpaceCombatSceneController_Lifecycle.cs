@@ -214,6 +214,16 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     {
         GameSettingsService.ControlMode = (ControlSchemeMode)Mathf.Clamp(modeIndex, 0, 2);
         useVirtualJoystick = GameSettingsService.ShouldUseVirtualJoystick(platformService);
+        if (useVirtualJoystick && joystickRootObject == null)
+        {
+            Transform hudParent = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
+                ? combatSceneReferences.HudCanvas.transform
+                : ResolveInspectorUiRoot();
+            if (hudParent != null)
+            {
+                CreateVirtualJoystick(hudParent);
+            }
+        }
         if (joystickRootObject != null)
         {
             joystickRootObject.SetActive(useVirtualJoystick);

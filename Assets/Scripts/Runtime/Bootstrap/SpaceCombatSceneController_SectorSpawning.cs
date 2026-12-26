@@ -447,12 +447,49 @@ public partial class SpaceCombatSceneController
             Sprite courierSprite = ResolveFriendlyHullVisual(out Quaternion courierBodyRot);
             EnsureSpecialEventController().BeginGoldenCourier(worldRoot, player.Transform.position, courierSprite, courierBodyRot, pos =>
             {
-                if (encounterFlowController != null && encounterFlowController.RunManager != null && encounterFlowController.RunManager.Resources != null)
-                    encounterFlowController.RunManager.Resources.AddScrap(130);
-                AddExternalExperience(240);
+                // Burst out a real physical fountain of golden scrap shards + glowing XP orbs in space!
+                RunResources resources = encounterFlowController != null && encounterFlowController.RunManager != null
+                    ? encounterFlowController.RunManager.Resources
+                    : null;
+                CombatGpuVfxPool.EmitExplosion(pos, new Color(1f, 0.84f, 0.20f, 1f), 2.1f, true);
+                FloatingTextService.Spawn(
+                    pos,
+                    GameSettingsService.IsRussian ? "ДЖЕКПОТ! +130 лома" : "JACKPOT! +130 scrap",
+                    new Color(1f, 0.88f, 0.24f, 1f),
+                    1.5f);
+
+                for (int i = 0; i < 10; i++)
+                {
+                    float a = (Mathf.PI * 2f * i) / 10f + UnityEngine.Random.Range(-0.22f, 0.22f);
+                    float dist = UnityEngine.Random.Range(1.0f, 4.4f);
+                    SpawnHybridXpPickup(pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * dist, null, 24);
+                }
+                if (resources != null)
+                {
+                    for (int i = 0; i < 10; i++)
+                    {
+                        float a = (Mathf.PI * 2f * i) / 10f + UnityEngine.Random.Range(-0.25f, 0.25f);
+                        float dist = UnityEngine.Random.Range(1.2f, 4.8f);
+                        GameObject scrapGo = new GameObject("CourierScrapPickup");
+                        scrapGo.transform.SetParent(worldRoot, true);
+                        scrapGo.transform.position = pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * dist;
+                        SpriteRenderer ssr = scrapGo.AddComponent<SpriteRenderer>();
+                        ssr.color = new Color(1f, 0.86f, 0.25f, 1f);
+                        ssr.sortingOrder = 10;
+                        ScrapPickupBehaviour sp = scrapGo.AddComponent<ScrapPickupBehaviour>();
+                        sp.Initialize(
+                            13,
+                            resources,
+                            player != null ? player.Transform : null,
+                            (collected, total) => LogMessage(
+                                GameSettingsService.IsRussian ? $"Лом курьера: +{collected} (всего: {total})" : $"Courier scrap: +{collected} (total: {total})",
+                                "info"),
+                            player != null ? player.BonusPickupRange : 0f);
+                    }
+                }
                 LogMessage(GameSettingsService.IsRussian
-                    ? "Золотой курьер уничтожен! Джекпот: +130 лома, +опыт!"
-                    : "Golden Courier destroyed! Jackpot: +130 scrap, +XP!", "warning");
+                    ? "Золотой курьер уничтожен! Джекпот рассыпан в космосе!"
+                    : "Golden Courier destroyed! Jackpot scattered in space!", "warning");
             });
         }
     }

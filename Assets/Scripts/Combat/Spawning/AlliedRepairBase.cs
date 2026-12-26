@@ -29,6 +29,9 @@ public sealed class AlliedRepairBase : MonoBehaviour
     private ShipDurabilityState durabilityState;
     private ShipDamageReceiver damageReceiver;
     private ShipShieldVisual shieldVisual;
+    private Transform radarRingTransform;
+    private static Material sharedDockRingMat;
+    private static Vector3[] cachedUnitRing;
 
     private float nextHealTime;
 
@@ -124,6 +127,47 @@ public sealed class AlliedRepairBase : MonoBehaviour
         Color stationLightCol = new Color(0.20f, 0.98f, 0.58f, 1f);
         SpaceLightSweeper2D.CreateOrbiting(transform, "StationRimSweep_A", Vector3.zero, 3.9f, 1.35f, 0f, stationLightCol, 1.15f, 10.5f, 0.72f, 2.3f);
         SpaceLightSweeper2D.CreateOrbiting(transform, "StationRimSweep_B", Vector3.zero, 3.9f, -1.05f, Mathf.PI, stationLightCol, 0.92f, 9.5f, 0.76f, 2.9f);
+        EnsureStationRadarRing();
+    }
+
+    private void EnsureStationRadarRing()
+    {
+        if (transform.Find("StationRadarRing") != null) return;
+        if (cachedUnitRing == null)
+        {
+            cachedUnitRing = new Vector3[36];
+            for (int i = 0; i < 36; i++)
+            {
+                float a = i * Mathf.PI * 2f / 36f;
+                cachedUnitRing[i] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+            }
+        }
+        if (sharedDockRingMat == null)
+        {
+            Shader sh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (sh == null) sh = Shader.Find("Sprites/Default");
+            if (sh != null)
+            {
+                sharedDockRingMat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+                if (sh.name.Contains("AdditiveGlow2D")) sharedDockRingMat.SetFloat("_Intensity", 1.15f);
+            }
+        }
+        GameObject ringGo = new GameObject("StationRadarRing");
+        ringGo.transform.SetParent(transform, false);
+        ringGo.transform.localScale = new Vector3(3.35f, 3.35f, 1f);
+        LineRenderer lr = ringGo.AddComponent<LineRenderer>();
+        lr.useWorldSpace = false;
+        lr.loop = false;
+        lr.positionCount = 26;
+        for (int i = 0; i < 26; i++) lr.SetPosition(i, cachedUnitRing[i]);
+        lr.startWidth = 0.08f;
+        lr.endWidth = 0.02f;
+        lr.sortingOrder = 1;
+        Color c = new Color(0.22f, 0.96f, 0.62f, 0.48f);
+        lr.startColor = c;
+        lr.endColor = new Color(c.r, c.g, c.b, 0.04f);
+        if (sharedDockRingMat != null) lr.sharedMaterial = sharedDockRingMat;
+        radarRingTransform = ringGo.transform;
     }
 
     private void EnsureStationBeacons()
@@ -172,6 +216,11 @@ public sealed class AlliedRepairBase : MonoBehaviour
             {
                 transform.Rotate(0f, 0f, spin, Space.Self);
             }
+        }
+
+        if (radarRingTransform != null)
+        {
+            radarRingTransform.Rotate(0f, 0f, 42f * Time.deltaTime, Space.Self);
         }
 
         if (shieldVisual != null)

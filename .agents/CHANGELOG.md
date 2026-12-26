@@ -1,3 +1,23 @@
+## Тактическая миникарта-радар, физический лут с Золотого курьера, анимации станций, круглый сенсорный стик и компактная панель экипировки
+- Версия: v0.6.336-radar-minimap-courier-loot-station-anims-joystick-and-compact-hud
+- Что сделано:
+  - **Миникарта-радар ([MinimapController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/MinimapController.cs))**:
+    - Включена и улучшена сетка `RadarGridOverlay` (3 концентрических кольца + перекрестие с засечками), добавлен плавный вращающийся луч радара `RadarSweepOverlay` (на слабых устройствах отключается), бирюзовая рамка и бейдж масштаба `RadarRangeBadge` (напр. `20m`). Частота рендера камеры оставлена `5 Гц` (`1.5 Гц` на слабых устройствах).
+  - **Золотой курьер теперь реально рассыпает лут ([SpaceCombatSceneController_SectorSpawning.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_SectorSpawning.cs))**:
+    - Раньше курьер начислял лом и опыт молча без объектов в космосе. Теперь при гибели вылетает фонтан из **10 физических осколков лома** (`ScrapPickupBehaviour`, по `13`), **10 сфер опыта**, золотой GPU-взрыв и баннер `ДЖЕКПОТ! +130 лома`.
+  - **Визуал и анимации станций ([AlliedRepairBase.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Spawning/AlliedRepairBase.cs), [EnemyBaseLair.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Spawning/EnemyBaseLair.cs))**:
+    - Союзным станциям добавлена вращающаяся голографическая радар-дуга (`StationRadarRing`, общий материал `AdditiveGlow2D`).
+    - Вражеским базам добавлены: ядро `EnemyStationCoreGlow`, 2 орбитальных световых прожектора `SpaceLightSweeper2D`, 4 мигающих предупреждающих маяка `NavigationBeacon2D` и вращающееся оранжевое кольцо `EnemyRadarRing`.
+  - **Визуальный круглый сенсорный стик ([SpaceCombatSceneController_UI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_UI.cs), [SpaceCombatSceneController_Lifecycle.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs))**:
+    - `CreateVirtualJoystick` теперь рисует круглый полупрозрачный стик с засечками и светящийся круглый бегунок (вместо квадратного блока).
+    - При переключении режима в настройках на **`Сенсор`** (`SetControlMode(2)`) стик автоматически создаётся и сразу появляется, даже если на старте был режим ПК.
+  - **Компактная панель `EquipmentPanel` ([CombatHudPresenter.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs))**:
+    - Добавлен `ContentSizeFitter` (`PreferredSize`) + аккуратные отступы, приглушённый фон и тонкая бирюзовая рамка — панель больше не растягивается пустым чёрным прямоугольником вокруг 2 иконок.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Play Mode (`GameScene`, стартовое меню): проверено `SetControlMode(2)` → `VirtualJoystick` создан, активен, имеет круглый спрайт (`vjFound=True active=True baseSprite=True`).
+  - Не проверялось вручную в живом бою: радар миникарты, фонтан лута с курьера, анимации вражеской базы и компактная ширина `EquipmentPanel` (инициализируются при старте забега).
+
 ## Тактический сонар-скан, фикс разворота налево у домашнего портала, убраны лишние объекты взрывов/поиска и смягчён баланс старта
 - Версия: v0.6.335-sonar-scan-rings-home-portal-angle-death-vfx-cleanup-and-early-balance
 - Что сделано:

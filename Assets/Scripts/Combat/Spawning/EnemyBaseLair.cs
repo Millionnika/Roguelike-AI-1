@@ -71,6 +71,9 @@ public sealed class EnemyBaseLair : MonoBehaviour
 
     private ShipDamageReceiver damageReceiver;
     private ShipShieldVisual shieldVisual;
+    private Transform radarRingTransform;
+    private static Material sharedEnemyRingMat;
+    private static Vector3[] cachedEnemyUnitRing;
     private ShipDurabilityState durabilityState;
     private float initialTotalDurability;
     private bool spawnTriggered;
@@ -90,6 +93,7 @@ public sealed class EnemyBaseLair : MonoBehaviour
         EnsureDamageReceiver();
         EnsureDefenseBattery();
         EnsureStationShieldVisual();
+        EnsureEnemyStationVisuals();
         NormalizeStationSortingOrder();
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Station);
         ResolveSceneController();
@@ -142,8 +146,74 @@ public sealed class EnemyBaseLair : MonoBehaviour
         shieldVisual.Initialize(auraSr, null, null, new Color(1.0f, 0.42f, 0.16f, 1f), 0.7f);
     }
 
+    private void EnsureEnemyStationVisuals()
+    {
+        if (transform.Find("EnemyStationCoreGlow") == null)
+        {
+            Color crimson = new Color(1.0f, 0.30f, 0.14f, 0.34f);
+            CombatGlowUtility.AddGlow(transform, "EnemyStationCoreGlow", Vector3.zero, crimson, 5.2f, -1, 0f, 0f);
+            SpaceLightSweeper2D.CreateOrbiting(transform, "EnemyRimSweep_A", Vector3.zero, 3.8f, 1.15f, 0f, new Color(1f, 0.36f, 0.14f, 1f), 1.05f, 9.5f, 0.7f, 2.4f);
+            SpaceLightSweeper2D.CreateOrbiting(transform, "EnemyRimSweep_B", Vector3.zero, 3.8f, -0.95f, Mathf.PI, new Color(1f, 0.62f, 0.16f, 1f), 0.85f, 9.0f, 0.72f, 3.0f);
+        }
+
+        if (transform.Find("EnemyBeacon_N") == null)
+        {
+            float r = 2.4f;
+            Color red = new Color(1f, 0.24f, 0.18f, 1f);
+            Color amber = new Color(1f, 0.68f, 0.16f, 1f);
+            NavigationBeacon2D.Create(transform, "EnemyBeacon_N", new Vector3(0f, r, 0f), red, 2.4f, 0f, 0.25f, 1.2f, 4);
+            NavigationBeacon2D.Create(transform, "EnemyBeacon_S", new Vector3(0f, -r, 0f), red, 2.4f, 1.5f, 0.25f, 1.2f, 4);
+            NavigationBeacon2D.Create(transform, "EnemyBeacon_E", new Vector3(r, 0f, 0f), amber, 2.4f, 0.75f, 0.25f, 1.2f, 4);
+            NavigationBeacon2D.Create(transform, "EnemyBeacon_W", new Vector3(-r, 0f, 0f), amber, 2.4f, 2.25f, 0.25f, 1.2f, 4);
+        }
+
+        if (transform.Find("EnemyRadarRing") == null)
+        {
+            if (cachedEnemyUnitRing == null)
+            {
+                cachedEnemyUnitRing = new Vector3[36];
+                for (int i = 0; i < 36; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 36f;
+                    cachedEnemyUnitRing[i] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                }
+            }
+            if (sharedEnemyRingMat == null)
+            {
+                Shader sh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+                if (sh == null) sh = Shader.Find("Sprites/Default");
+                if (sh != null)
+                {
+                    sharedEnemyRingMat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+                    if (sh.name.Contains("AdditiveGlow2D")) sharedEnemyRingMat.SetFloat("_Intensity", 1.2f);
+                }
+            }
+            GameObject ringGo = new GameObject("EnemyRadarRing");
+            ringGo.transform.SetParent(transform, false);
+            ringGo.transform.localScale = new Vector3(3.25f, 3.25f, 1f);
+            LineRenderer lr = ringGo.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.loop = false;
+            lr.positionCount = 22;
+            for (int i = 0; i < 22; i++) lr.SetPosition(i, cachedEnemyUnitRing[i]);
+            lr.startWidth = 0.08f;
+            lr.endWidth = 0.02f;
+            lr.sortingOrder = 1;
+            Color c = new Color(1f, 0.36f, 0.16f, 0.52f);
+            lr.startColor = c;
+            lr.endColor = new Color(c.r, c.g, c.b, 0.04f);
+            if (sharedEnemyRingMat != null) lr.sharedMaterial = sharedEnemyRingMat;
+            radarRingTransform = ringGo.transform;
+        }
+    }
+
     private void Update()
     {
+        if (radarRingTransform != null)
+        {
+            radarRingTransform.Rotate(0f, 0f, -38f * Time.deltaTime, Space.Self);
+        }
+
         if (shieldVisual != null)
         {
             float pct = durabilityState.MaxShield > 0.01f ? Mathf.Clamp01(durabilityState.Shield / durabilityState.MaxShield) : 0f;

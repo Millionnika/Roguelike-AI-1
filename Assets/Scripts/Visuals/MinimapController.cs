@@ -108,6 +108,14 @@ public void Tick()
         minimapCamera.transform.position = new Vector3(playerPosition.x, playerPosition.y, -40f);
         minimapCamera.transform.rotation = Quaternion.identity;
 
+        // Smooth lightweight radar sweep arm rotation (paused on Low-End).
+        if (radarSweepRect != null)
+        {
+            bool showSweep = !GameSettingsService.IsLowEndGraphics;
+            if (radarSweepRect.gameObject.activeSelf != showSweep) radarSweepRect.gameObject.SetActive(showSweep);
+            if (showSweep) radarSweepRect.Rotate(0f, 0f, -82f * Time.unscaledDeltaTime);
+        }
+
         // Render minimap camera & move UI markers at ~5 Hz (Original) or ~1.5 Hz (Low-End) with zero post-processing.
         if (Time.unscaledTime >= nextMinimapRefreshTime)
         {
@@ -115,10 +123,17 @@ public void Tick()
             if (minimapCamera.enabled) minimapCamera.enabled = false;
             minimapCamera.Render();
             UpdateMarkers(playerPosition);
+            if (radarRangeText != null)
+            {
+                radarRangeText.text = Mathf.RoundToInt(minimapOrthoSize) + "m";
+            }
         }
     }
 
     private float nextMinimapRefreshTime;
+    private RectTransform radarSweepRect;
+    private TMP_Text radarRangeText;
+    private static Sprite radarSweepSprite;
 
     public void ZoomIn()
     {
@@ -255,10 +270,12 @@ public void Tick()
         {
             minimapRawImage.texture = minimapRenderTexture;
             minimapRawImage.raycastTarget = false;
-            Transform oldOverlay = minimapRawImage.transform.Find("RadarGridOverlay");
-            if (oldOverlay != null) oldOverlay.gameObject.SetActive(false);
+            EnsureRadarGridOverlay(minimapRawImage.transform);
+            EnsureRadarSweepOverlay(minimapRawImage.transform);
         }
 
+        EnsureRadarRangeBadge(minimapPanel);
+        MenuTheme.EnsureBorder(minimapPanel.gameObject, new Color(0.24f, 0.84f, 1f, 0.85f), 1.6f);
         EnsureZoomUi(minimapPanel);
         Transform border = minimapPanel.Find("ReadableBorder");
         if (border != null)
@@ -279,27 +296,34 @@ public void Tick()
     private static Sprite radarOverlaySprite;
     private static void EnsureRadarGridOverlay(Transform parent)
     {
-        if (parent == null || parent.Find("RadarGridOverlay") != null) return;
+        Transform existingOverlay = parent.Find("RadarGridOverlay");
+        if (existingOverlay != null)
+        {
+            existingOverlay.gameObject.SetActive(true);
+            return;
+        }
 
         if (radarOverlaySprite == null)
         {
             const int sz = 128;
-            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
             Vector2 c = new Vector2(sz * 0.5f, sz * 0.5f);
             for (int y = 0; y < sz; y++)
             {
                 for (int x = 0; x < sz; x++)
                 {
                     float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c);
-                    bool ring1 = Mathf.Abs(d - 28f) < 0.8f;
-                    bool ring2 = Mathf.Abs(d - 52f) < 0.8f;
-                    bool axis = (Mathf.Abs(x - 63.5f) < 0.6f || Mathf.Abs(y - 63.5f) < 0.6f) && ((x + y) % 4 < 2);
-                    float a = (ring1 || ring2) ? 0.28f : (axis ? 0.16f : 0f);
-                    tex.SetPixel(x, y, a > 0f ? new Color(0.32f, 0.85f, 1f, a) : Color.clear);
+                    bool ring1 = Mathf.Abs(d - 20f) < 0.75f;
+                    bool ring2 = Mathf.Abs(d - 40f) < 0.75f;
+                    bool ring3 = Mathf.Abs(d - 58f) < 0.9f;
+                    bool axis = (Mathf.Abs(x - 63.5f) < 0.6f || Mathf.Abs(y - 63.5f) < 0.6f) && ((x + y) % 5 < 2) && d < 59f;
+                    float a = ring3 ? 0.42f : ((ring1 || ring2) ? 0.28f : (axis ? 0.20f : 0f));
+                    tex.SetPixel(x, y, a > 0f ? new Color(0.28f, 0.88f, 1f, a) : Color.clear);
                 }
             }
             tex.Apply();
             radarOverlaySprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+            radarOverlaySprite.hideFlags = HideFlags.HideAndDontSave;
         }
 
         GameObject go = new GameObject("RadarGridOverlay", typeof(RectTransform), typeof(Image));
@@ -312,6 +336,69 @@ public void Tick()
         Image img = go.GetComponent<Image>();
         img.sprite = radarOverlaySprite;
         img.raycastTarget = false;
+    }
+
+    private void EnsureRadarSweepOverlay(Transform parent)
+    {
+        if (parent == null) return;
+        Transform existing = parent.Find("RadarSweepOverlay");
+        if (existing != null)
+        {
+            radarSweepRect = existing as RectTransform;
+            return;
+        }
+
+        if (radarSweepSprite == null)
+        {
+            const int sz = 128;
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            float half = sz * 0.5f;
+            for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = x + 0.5f - half;
+                float dy = y + 0.5f - half;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d > 58f || d < 2f) { tex.SetPixel(x, y, Color.clear); continue; }
+                float ang = Mathf.Atan2(dy, dx);
+                // Crisp trailing wedge pointing +Y (0..~50 deg behind leading edge)
+                float delta = Mathf.Repeat(Mathf.PI * 0.5f - ang, Mathf.PI * 2f);
+                if (delta > 0.85f) { tex.SetPixel(x, y, Color.clear); continue; }
+                float trail = Mathf.Pow(1f - delta / 0.85f, 2.2f);
+                float edge = delta < 0.045f ? 0.42f : 0f;
+                float a = Mathf.Clamp01(trail * 0.22f + edge) * Mathf.Clamp01(d / 10f);
+                tex.SetPixel(x, y, new Color(0.24f, 0.94f, 1f, a));
+            }
+            tex.Apply();
+            radarSweepSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+            radarSweepSprite.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        GameObject go = new GameObject("RadarSweepOverlay", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        radarSweepRect = go.GetComponent<RectTransform>();
+        radarSweepRect.anchorMin = Vector2.zero;
+        radarSweepRect.anchorMax = Vector2.one;
+        radarSweepRect.offsetMin = Vector2.zero;
+        radarSweepRect.offsetMax = Vector2.zero;
+        Image img = go.GetComponent<Image>();
+        img.sprite = radarSweepSprite;
+        img.raycastTarget = false;
+    }
+
+    private void EnsureRadarRangeBadge(Transform minimapPanel)
+    {
+        if (minimapPanel == null) return;
+        Transform existing = minimapPanel.Find("RadarRangeBadge");
+        if (existing != null)
+        {
+            radarRangeText = existing.GetComponent<TMP_Text>();
+            return;
+        }
+        radarRangeText = MenuTheme.CreateText("RadarRangeBadge", minimapPanel, Mathf.RoundToInt(minimapOrthoSize) + "m", 10, FontStyles.Bold, new Color(0.42f, 0.92f, 1f, 0.9f));
+        radarRangeText.alignment = TextAlignmentOptions.BottomRight;
+        radarRangeText.raycastTarget = false;
+        MenuTheme.SetAnchoredRect(radarRangeText.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-56f, 4f), new Vector2(-6f, 20f));
     }
 
     private RectTransform EnsureMarkerLayer(Transform minimapPanel, RawImage raw)
