@@ -20,6 +20,7 @@ public sealed class FloatingTextService : MonoBehaviour
 
     private readonly Queue<TextMeshPro> pool = new Queue<TextMeshPro>();
     private readonly List<ActiveEntry> active = new List<ActiveEntry>();
+    private Material sharedOutlineMaterial;
     private const int MaxActiveTexts = 45;
 
     public static void Spawn(Vector3 worldPos, string label, Color color, float scale = 1f)
@@ -82,6 +83,17 @@ public sealed class FloatingTextService : MonoBehaviour
         tmp.fontSize = 3.2f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        if (sharedOutlineMaterial == null && tmp.fontSharedMaterial != null)
+        {
+            sharedOutlineMaterial = new Material(tmp.fontSharedMaterial) { hideFlags = HideFlags.HideAndDontSave };
+            sharedOutlineMaterial.EnableKeyword("OUTLINE_ON");
+            sharedOutlineMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.24f);
+            sharedOutlineMaterial.SetColor(ShaderUtilities.ID_OutlineColor, new Color(0.02f, 0.03f, 0.06f, 0.98f));
+        }
+        if (sharedOutlineMaterial != null)
+        {
+            tmp.fontSharedMaterial = sharedOutlineMaterial;
+        }
         MeshRenderer mr = tmp.GetComponent<MeshRenderer>();
         if (mr != null) mr.sortingOrder = 40;
         return tmp;

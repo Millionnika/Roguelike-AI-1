@@ -1,1 +1,1 @@
-v0.6.311-armor-bar-contrast-alpha-3d-turquoise-xp-orbs-sized
+v0.6.312-hud-bar-soft-backdrop-outline-damage-number-outline

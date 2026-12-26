@@ -2041,14 +2041,47 @@ public sealed class CombatHudPresenter : MonoBehaviour
             }
         }
 
-        ApplyBarValueReadability(playerShieldValueText);
-        ApplyArmorBarValueReadability(playerArmorValueText);
-        ApplyBarValueReadability(playerHullValueText);
-        ApplyBarValueReadability(playerExperienceValueText);
-        ApplyArmorBarValueReadability(targetArmorValueText);
+        ApplyBarValueReadability(playerShieldValueText, false);
+        ApplyBarValueReadability(playerArmorValueText, true);
+        ApplyBarValueReadability(playerHullValueText, false);
+        ApplyBarValueReadability(playerExperienceValueText, false);
+        ApplyBarValueReadability(targetShieldValueText, false);
+        ApplyBarValueReadability(targetArmorValueText, true);
+        ApplyBarValueReadability(targetHullValueText, false);
     }
 
-    private static void ApplyArmorBarValueReadability(TMP_Text valueText)
+    private static Sprite cachedSoftPillSprite;
+
+    private static Sprite GetSoftPillSprite()
+    {
+        if (cachedSoftPillSprite != null) return cachedSoftPillSprite;
+        const int w = 64;
+        const int h = 24;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        for (int y = 0; y < h; y++)
+        {
+            float ny = Mathf.Abs((y + 0.5f) / h * 2f - 1f);
+            float vy = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((ny - 0.52f) / 0.48f));
+            for (int x = 0; x < w; x++)
+            {
+                float nx = Mathf.Abs((x + 0.5f) / w * 2f - 1f);
+                float vx = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((nx - 0.58f) / 0.42f));
+                float a = vx * vy;
+                tex.SetPixel(x, y, new Color(0.01f, 0.02f, 0.04f, a));
+            }
+        }
+        tex.Apply(false, true);
+        cachedSoftPillSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 24f);
+        cachedSoftPillSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedSoftPillSprite;
+    }
+
+    private static void ApplyBarValueReadability(TMP_Text valueText, bool strongBackdrop)
     {
         if (valueText == null)
         {
@@ -2058,26 +2091,47 @@ public sealed class CombatHudPresenter : MonoBehaviour
         valueText.fontSize = 11.5f;
         valueText.fontStyle = FontStyles.Bold;
         valueText.color = Color.white;
-        valueText.outlineWidth = 0.30f;
-        valueText.outlineColor = new Color(0.04f, 0.02f, 0.0f, 1.0f);
+        valueText.outlineWidth = strongBackdrop ? 0.30f : 0.24f;
+        valueText.outlineColor = new Color(0.02f, 0.02f, 0.04f, 1.0f);
+
         Shadow sh = valueText.GetComponent<Shadow>();
         if (sh == null) sh = valueText.gameObject.AddComponent<Shadow>();
-        sh.effectColor = new Color(0f, 0f, 0f, 0.94f);
-        sh.effectDistance = new Vector2(1.2f, -1.2f);
-    }
+        sh.effectColor = new Color(0f, 0f, 0f, strongBackdrop ? 0.96f : 0.88f);
+        sh.effectDistance = new Vector2(1.1f, -1.1f);
 
-    private static void ApplyBarValueReadability(TMP_Text valueText)
-    {
-        if (valueText == null)
+        // Soft feathered dark pill strictly behind the digits so text never blends into bright yellow/blue bars!
+        Transform parent = valueText.transform.parent;
+        if (parent != null)
         {
-            return;
+            Transform existingBg = parent.Find("ValueSoftBg");
+            Image bgImg;
+            if (existingBg != null)
+            {
+                bgImg = existingBg.GetComponent<Image>();
+            }
+            else
+            {
+                GameObject bgGo = new GameObject("ValueSoftBg", typeof(RectTransform), typeof(Image));
+                bgGo.transform.SetParent(parent, false);
+                bgImg = bgGo.GetComponent<Image>();
+            }
+            if (bgImg != null)
+            {
+                bgImg.sprite = GetSoftPillSprite();
+                bgImg.color = new Color(0.01f, 0.02f, 0.04f, strongBackdrop ? 0.58f : 0.38f);
+                bgImg.raycastTarget = false;
+                RectTransform bgRt = bgImg.rectTransform;
+                bgRt.anchorMin = new Vector2(0.5f, 0.5f);
+                bgRt.anchorMax = new Vector2(0.5f, 0.5f);
+                bgRt.pivot = new Vector2(0.5f, 0.5f);
+                bgRt.anchoredPosition = Vector2.zero;
+                bgRt.sizeDelta = new Vector2(strongBackdrop ? 114f : 104f, 18f);
+                // Place strictly right behind valueText (and above bar fills!)
+                int textIdx = valueText.transform.GetSiblingIndex();
+                int bgIdx = bgRt.GetSiblingIndex();
+                bgRt.SetSiblingIndex(bgIdx > textIdx ? textIdx : Mathf.Max(0, textIdx - 1));
+            }
         }
-
-        valueText.fontSize = 11.5f;
-        valueText.fontStyle = FontStyles.Bold;
-        valueText.color = Color.white;
-        valueText.outlineWidth = 0.16f;
-        valueText.outlineColor = new Color(0.02f, 0.04f, 0.08f, 0.96f);
     }
 
     private void ConfigureStatusBarRow(
