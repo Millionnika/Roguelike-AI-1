@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using NUnit.Framework;
 
 public sealed class DamageServiceTests
@@ -58,3 +59,4 @@ public sealed class DamageServiceTests
         Assert.That(result.AppliedShieldDamage + result.AppliedArmorDamage + result.AppliedHullDamage, Is.EqualTo(50f).Within(0.001f));
     }
 }
+#endif
