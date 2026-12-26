@@ -108,10 +108,10 @@ public void Tick()
         minimapCamera.transform.position = new Vector3(playerPosition.x, playerPosition.y, -40f);
         minimapCamera.transform.rotation = Quaternion.identity;
 
-        // Render minimap camera & move UI markers at ~10 Hz instead of every frame (huge CPU/Canvas win!).
+        // Render minimap camera & move UI markers at ~5 Hz with zero post-processing (kills 3.7ms URP Bloom spike!).
         if (Time.unscaledTime >= nextMinimapRefreshTime)
         {
-            nextMinimapRefreshTime = Time.unscaledTime + 0.10f;
+            nextMinimapRefreshTime = Time.unscaledTime + 0.20f;
             if (minimapCamera.enabled) minimapCamera.enabled = false;
             minimapCamera.Render();
             UpdateMarkers(playerPosition);
@@ -240,7 +240,17 @@ public void Tick()
         }
 
         minimapCamera.targetTexture = minimapRenderTexture;
-        minimapCamera.enabled = false; // Manually rendered at ~10 Hz in Tick() instead of every frame!
+        minimapCamera.enabled = false; // Manually rendered at ~5 Hz in Tick() instead of every frame!
+        minimapCamera.allowHDR = false;
+        minimapCamera.allowMSAA = false;
+        var urpCamData = minimapCamera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        if (urpCamData == null) urpCamData = minimapCamera.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+        if (urpCamData != null)
+        {
+            urpCamData.renderPostProcessing = false;
+            urpCamData.renderShadows = false;
+            urpCamData.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.None;
+        }
         if (minimapRawImage != null)
         {
             minimapRawImage.texture = minimapRenderTexture;

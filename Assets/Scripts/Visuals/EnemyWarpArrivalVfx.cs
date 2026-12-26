@@ -23,6 +23,9 @@ public sealed class EnemyWarpArrivalVfx : MonoBehaviour
     private static Sprite crossFlareSprite;
     private static Sprite sharpRingSprite;
     private static Sprite unitQuadSprite;
+    private static Material sharedRiftMaterial;
+    private static Material sharedArrivalParticleMaterial;
+    private static MaterialPropertyBlock sharedRiftMpb;
 
     private Vector3 targetScale = Vector3.one;
     private Vector3 targetPosition;
@@ -240,11 +243,20 @@ public sealed class EnemyWarpArrivalVfx : MonoBehaviour
                     riftSr = rift.GetComponent<SpriteRenderer>();
                     if (portalShader != null)
                     {
-                        Material riftMat = new Material(portalShader) { hideFlags = HideFlags.HideAndDontSave };
-                        riftMat.SetColor("_CoreColor", Color.Lerp(Color.white, color, 0.35f));
-                        riftMat.SetColor("_InnerDiskColor", color);
-                        riftMat.SetColor("_OuterDiskColor", new Color(color.r * 0.55f, color.g * 0.3f, Mathf.Max(0.65f, color.b), 1f));
-                        riftSr.sharedMaterial = riftMat;
+                        if (sharedRiftMaterial == null)
+                        {
+                            sharedRiftMaterial = new Material(portalShader) { hideFlags = HideFlags.HideAndDontSave };
+                        }
+                        if (sharedRiftMpb == null)
+                        {
+                            sharedRiftMpb = new MaterialPropertyBlock();
+                        }
+                        riftSr.sharedMaterial = sharedRiftMaterial;
+                        riftSr.GetPropertyBlock(sharedRiftMpb);
+                        sharedRiftMpb.SetColor("_CoreColor", Color.Lerp(Color.white, color, 0.35f));
+                        sharedRiftMpb.SetColor("_InnerDiskColor", color);
+                        sharedRiftMpb.SetColor("_OuterDiskColor", new Color(color.r * 0.55f, color.g * 0.3f, Mathf.Max(0.65f, color.b), 1f));
+                        riftSr.SetPropertyBlock(sharedRiftMpb);
                     }
 
                     ringA = CreateLayer("RiftPulse", GetSharpRingSprite(), new Color(0.9f, 0.96f, 1f, 0.8f), 15);
@@ -437,9 +449,12 @@ public sealed class EnemyWarpArrivalVfx : MonoBehaviour
         Shader sh = Shader.Find("Sprites/Default");
         if (sh != null)
         {
-            Material mat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
-            mat.mainTexture = GetSoftCircleSprite().texture;
-            psr.material = mat;
+            if (sharedArrivalParticleMaterial == null)
+            {
+                sharedArrivalParticleMaterial = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+                sharedArrivalParticleMaterial.mainTexture = GetSoftCircleSprite().texture;
+            }
+            psr.sharedMaterial = sharedArrivalParticleMaterial;
         }
         ps.Play();
     }

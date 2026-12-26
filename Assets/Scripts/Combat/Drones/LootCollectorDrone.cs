@@ -200,8 +200,22 @@ public sealed class LootCollectorDrone : MonoBehaviour
         tractorBeam.endWidth = 0.06f * pulse;
     }
 
+    private float nextScrapScanTime;
+    private Transform cachedScrapTarget;
+
     private Transform FindNearestScrap()
     {
+        if (cachedScrapTarget != null && !cachedScrapTarget.gameObject.activeInHierarchy)
+        {
+            cachedScrapTarget = null;
+        }
+        if (Time.unscaledTime < nextScrapScanTime)
+        {
+            return cachedScrapTarget;
+        }
+        // Throttle full-scene ScrapPickupBehaviour scan to ~4.5 Hz instead of every frame!
+        nextScrapScanTime = Time.unscaledTime + 0.22f;
+
         ScrapPickupBehaviour[] all = FindObjectsByType<ScrapPickupBehaviour>(FindObjectsSortMode.None);
         Transform best = null;
         float bestSq = 45f * 45f;
@@ -216,6 +230,7 @@ public sealed class LootCollectorDrone : MonoBehaviour
                 best = p.transform;
             }
         }
+        cachedScrapTarget = best;
         return best;
     }
 

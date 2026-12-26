@@ -241,8 +241,22 @@ public sealed class BaseDefenseBattery : MonoBehaviour
         }
     }
 
+    private float nextBatteryScanTime;
+    private Transform cachedBatteryTarget;
+
     private Transform FindNearestHostileTarget()
     {
+        if (cachedBatteryTarget != null && (!cachedBatteryTarget.gameObject.activeInHierarchy || !IsCandidateAlive(cachedBatteryTarget)))
+        {
+            cachedBatteryTarget = null;
+        }
+        if (Time.unscaledTime < nextBatteryScanTime)
+        {
+            return cachedBatteryTarget;
+        }
+        // Throttle full-scene TeamMember scan to ~4 Hz (staggered per battery) instead of every frame!
+        nextBatteryScanTime = Time.unscaledTime + 0.25f + ((GetInstanceID() & 7) * 0.025f);
+
         TeamMember[] allMembers = FindObjectsByType<TeamMember>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         Vector2 origin = transform.position;
         Transform best = null;
@@ -278,6 +292,8 @@ public sealed class BaseDefenseBattery : MonoBehaviour
                 best = member.transform;
             }
         }
+        cachedBatteryTarget = best;
+        return best;
 
         return best;
     }

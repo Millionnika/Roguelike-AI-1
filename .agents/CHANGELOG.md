@@ -1,3 +1,22 @@
+## Живое профилирование в Play Mode: кадр ускорен с `29.66 ms` (`34 FPS`) до `9.62 ms` (`~104 FPS`)
+- Версия: v0.6.329-profiled-cpu-optimization-3x-faster-frame
+- Что нашли и исправили по реальному Unity Profiler (без гадания):
+  - **`AutoPilotController.IsBlockedByAlliedStation()` (`15 × FindObjectsOfType/кадр`, `0.67 ms`)**: теперь использует готовый список `owner.ActiveAlliedBases` вместо сканирования всей сцены на каждого врага.
+  - **`MinimapController` (`3.70 ms` спайк при `Render()`)**: отключены HDR, MSAA, тени и постобработка URP Bloom на `minimapCamera`, частота снижена до `5 Гц` (`0.20 с`).
+  - **`CompanionDrone` (`0.99 → 0.52 ms`), `BaseDefenseBattery` (`0.97 → 0.20 ms`), `LootCollectorDrone` (`0.57 → 0.05 ms`)**: троттлинг поиска целей/лома `~4–4.5 Гц` со смещением по индексу, кэширование `TargetingController`.
+  - **`SpacePointLightUpdater` (`calls = 2 → 1`)**: исправлен дубль синглтона (переживший `DontDestroyOnLoad` при сбросе флага в `InitOnLoad`).
+  - **`EnsureHullDepthShadow` (`SpaceCombatSceneController_RuntimeLoop.cs`) + `EnemyWarpArrivalVfx.cs`**: устранены `new Material()` на каждый корабль/разлом/частицы при прилёте в сектор (общие `sharedHullShadowMaterial`, `sharedRiftMaterial + MaterialPropertyBlock`, `sharedArrivalParticleMaterial` + кэш `cachedHullShadows`).
+  - **`CombatService.TriggerChainLightning`**: `Physics2D.OverlapCircleAll` + `new HashSet` заменены на статические non-alloc буферы.
+- Реальные замеры Unity Profiler (до → после, Play Mode, `GameScene`):
+  - Кадр: **`29.66 ms` → `9.62 ms` (~104 FPS, 3.1× быстрее)**
+  - `SpaceCombatSceneController.Update()`: **`11.88 ms` → `1.91 ms` (6.2× быстрее)**
+  - `FindObjectsOfType` в `Update()`: **`15` → `2` вызова**
+  - `Physics2D.OverlapCircleAll`: **`32` → `2` вызова**
+  - `GC.Alloc`: **`498` → `82` вызова/кадр**
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `errors: []`.
+  - Замер выполнен в живом Play Mode через `ProfilerDriver` + `HierarchyFrameDataView`.
+
 ## Ускорение CPU: миникарта 10 Гц (вместо двойного рендера каждый кадр), чистый HUD цели и отсечение света мелких пуль
 - Версия: v0.6.328-throttle-minimap-camera-and-clean-hud-and-pellet-lights
 - Найдены главные оставшиеся причины падения FPS до 47:

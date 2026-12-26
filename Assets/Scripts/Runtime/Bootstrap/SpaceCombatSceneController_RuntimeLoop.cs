@@ -2564,6 +2564,10 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         moveCommandVisualController?.Tick();
     }
 
+    private static Material sharedHullShadowMaterial;
+    private static readonly Dictionary<SpriteRenderer, SpriteRenderer> cachedHullShadows = new Dictionary<SpriteRenderer, SpriteRenderer>(64);
+    private static int hullShadowPruneCounter;
+
     private static void EnsureHullDepthShadow(SpriteRenderer body)
     {
         if (body == null || body.sprite == null)
@@ -2571,40 +2575,61 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
             return;
         }
 
-        Transform existing = body.transform.Find("HullDepthShadow");
-        SpriteRenderer shadowSr;
-        if (existing == null)
+        if (++hullShadowPruneCounter >= 600)
         {
-            GameObject shadowGo = new GameObject("HullDepthShadow");
-            shadowGo.transform.SetParent(body.transform, false);
-            shadowGo.transform.localRotation = Quaternion.identity;
-            shadowGo.transform.localScale = new Vector3(1.02f, 1.02f, 1f);
-            shadowSr = shadowGo.AddComponent<SpriteRenderer>();
-            shadowSr.sprite = body.sprite;
-            shadowSr.sortingLayerID = body.sortingLayerID;
-            shadowSr.sortingOrder = Mathf.Max(0, body.sortingOrder - 5);
-            shadowSr.color = new Color(0.01f, 0.02f, 0.04f, 0.17f);
-            Shader unlitSh = Shader.Find("Sprites/Default");
-            if (unlitSh != null)
-            {
-                shadowSr.sharedMaterial = new Material(unlitSh) { hideFlags = HideFlags.HideAndDontSave };
-            }
-            existing = shadowGo.transform;
+            hullShadowPruneCounter = 0;
+            if (cachedHullShadows.Count > 128) cachedHullShadows.Clear();
         }
-        else
+
+        if (!cachedHullShadows.TryGetValue(body, out SpriteRenderer shadowSr) || shadowSr == null)
         {
-            shadowSr = existing.GetComponent<SpriteRenderer>();
-            if (shadowSr != null)
+            Transform existing = body.transform.Find("HullDepthShadow");
+            if (existing == null)
             {
-                if (shadowSr.sprite != body.sprite) shadowSr.sprite = body.sprite;
+                GameObject shadowGo = new GameObject("HullDepthShadow");
+                shadowGo.transform.SetParent(body.transform, false);
+                shadowGo.transform.localRotation = Quaternion.identity;
+                shadowGo.transform.localScale = new Vector3(1.02f, 1.02f, 1f);
+                shadowSr = shadowGo.AddComponent<SpriteRenderer>();
+                shadowSr.sprite = body.sprite;
+                shadowSr.sortingLayerID = body.sortingLayerID;
                 shadowSr.sortingOrder = Mathf.Max(0, body.sortingOrder - 5);
                 shadowSr.color = new Color(0.01f, 0.02f, 0.04f, 0.17f);
+                if (sharedHullShadowMaterial == null)
+                {
+                    Shader unlitSh = Shader.Find("Sprites/Default");
+                    if (unlitSh != null)
+                    {
+                        sharedHullShadowMaterial = new Material(unlitSh) { hideFlags = HideFlags.HideAndDontSave };
+                    }
+                }
+                if (sharedHullShadowMaterial != null)
+                {
+                    shadowSr.sharedMaterial = sharedHullShadowMaterial;
+                }
+            }
+            else
+            {
+                shadowSr = existing.GetComponent<SpriteRenderer>();
+                if (shadowSr != null && sharedHullShadowMaterial != null && shadowSr.sharedMaterial != sharedHullShadowMaterial)
+                {
+                    shadowSr.sharedMaterial = sharedHullShadowMaterial;
+                }
+            }
+            if (shadowSr != null)
+            {
+                cachedHullShadows[body] = shadowSr;
             }
         }
 
+        if (shadowSr == null) return;
+        if (shadowSr.sprite != body.sprite) shadowSr.sprite = body.sprite;
+        int wantOrder = Mathf.Max(0, body.sortingOrder - 5);
+        if (shadowSr.sortingOrder != wantOrder) shadowSr.sortingOrder = wantOrder;
+
         // Keep drop shadow subtle, beneath hull/thrusters/shields, and consistently bottom-right (+X, -Y)
         Vector3 worldShadowPos = body.transform.position + new Vector3(0.11f, -0.11f, 0f);
-        existing.position = worldShadowPos;
+        shadowSr.transform.position = worldShadowPos;
     }
 
     private void ApplyShieldVisual(SpriteRenderer renderer, Color baseColor, float shieldPercent, float hitFlash, float pulseOffset)

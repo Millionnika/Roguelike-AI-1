@@ -440,13 +440,13 @@ internal sealed class AutoPilotController
 
     private bool IsBlockedByAlliedStation(Vector2 from, Vector2 to)
     {
-        AlliedRepairBase[] stations = UnityEngine.Object.FindObjectsByType<AlliedRepairBase>(FindObjectsSortMode.None);
-        if (stations == null || stations.Length == 0) return false;
+        var stations = owner != null ? owner.ActiveAlliedBases : null;
+        if (stations == null || stations.Count == 0) return false;
         Vector2 ab = to - from;
         float len = ab.magnitude;
         if (len < 1f) return false;
         Vector2 dir = ab / len;
-        for (int i = 0; i < stations.Length; i++)
+        for (int i = 0; i < stations.Count; i++)
         {
             AlliedRepairBase st = stations[i];
             if (st == null || !st.IsAlive) continue;

@@ -92,7 +92,7 @@ public sealed class SpacePointLight2D : MonoBehaviour
     private static readonly int LightPosProp = Shader.PropertyToID("_SpaceLightPos");
     private static readonly int LightColorProp = Shader.PropertyToID("_SpaceLightColor");
     private static Camera cachedMainCam;
-    private static bool updaterSpawned;
+    private static SpacePointLightUpdater updaterInstance;
 
     public static SpacePointLight2D Attach(GameObject target, Color lightColor, float lightIntensity, float lightRadius)
     {
@@ -144,18 +144,23 @@ public sealed class SpacePointLight2D : MonoBehaviour
 
     private static void EnsureUpdater()
     {
-        if (updaterSpawned || !Application.isPlaying) return;
-        updaterSpawned = true;
+        if (!Application.isPlaying) return;
+        if (updaterInstance != null) return;
+        SpacePointLightUpdater existing = Object.FindAnyObjectByType<SpacePointLightUpdater>();
+        if (existing != null)
+        {
+            updaterInstance = existing;
+            return;
+        }
         GameObject go = new GameObject("[SpacePointLightUpdater]");
         Object.DontDestroyOnLoad(go);
         go.hideFlags = HideFlags.HideInHierarchy;
-        go.AddComponent<SpacePointLightUpdater>();
+        updaterInstance = go.AddComponent<SpacePointLightUpdater>();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void InitOnLoad()
     {
-        updaterSpawned = false;
         Shader.SetGlobalFloat(LightCountProp, 0f);
         EnsureUpdater();
     }
@@ -280,8 +285,19 @@ public sealed class SpacePointLight2D : MonoBehaviour
 
     private sealed class SpacePointLightUpdater : MonoBehaviour
     {
+        private void Awake()
+        {
+            if (updaterInstance != null && updaterInstance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            updaterInstance = this;
+        }
+
         private void LateUpdate()
         {
+            if (updaterInstance != this) return;
             if (cachedMainCam == null || !cachedMainCam.isActiveAndEnabled)
             {
                 cachedMainCam = Camera.main;

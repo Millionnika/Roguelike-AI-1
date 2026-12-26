@@ -731,8 +731,27 @@ public sealed class CompanionDrone : MonoBehaviour
         CombatLayerUtility.ApplyProjectileLayer(projectileObject, CombatFaction.Player);
     }
 
+    private float nextHostileScanTime;
+    private Transform cachedHostileTarget;
+    private TargetingController cachedTargetingController;
+
     private Transform FindNearestHostileTarget()
     {
+        if (cachedHostileTarget != null && (!cachedHostileTarget.gameObject.activeInHierarchy))
+        {
+            cachedHostileTarget = null;
+        }
+        if (cachedHostileTarget != null && Time.unscaledTime < nextHostileScanTime)
+        {
+            return cachedHostileTarget;
+        }
+        if (Time.unscaledTime < nextHostileScanTime)
+        {
+            return null;
+        }
+        // Throttle full-scene TeamMember scan to ~4 Hz (staggered per drone) instead of every frame!
+        nextHostileScanTime = Time.unscaledTime + 0.25f + (orbitIndex & 3) * 0.04f;
+
         TeamMember[] members = FindObjectsByType<TeamMember>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         Vector2 origin = transform.position;
         float maxRange = Mathf.Max(14f, ResolveMaxWeaponRange() * 1.6f);
@@ -758,8 +777,8 @@ public sealed class CompanionDrone : MonoBehaviour
         // Общее обнаружение с игроком: если рядом нет отдельного врага, подхватываем цель игрока
         if (best == null && playerTransform != null)
         {
-            TargetingController tc = FindAnyObjectByType<TargetingController>();
-            if (tc != null && tc.TryGetCurrentTargetTransform(out Transform sharedTarget) && sharedTarget != null)
+            if (cachedTargetingController == null) cachedTargetingController = FindAnyObjectByType<TargetingController>();
+            if (cachedTargetingController != null && cachedTargetingController.TryGetCurrentTargetTransform(out Transform sharedTarget) && sharedTarget != null)
             {
                 TeamMember tm = sharedTarget.GetComponentInParent<TeamMember>();
                 if (tm != null && tm.Faction == CombatFaction.Enemy &&
@@ -770,6 +789,7 @@ public sealed class CompanionDrone : MonoBehaviour
             }
         }
 
+        cachedHostileTarget = best;
         return best;
     }
 

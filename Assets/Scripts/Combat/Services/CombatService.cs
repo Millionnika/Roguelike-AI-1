@@ -1561,6 +1561,9 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         return false;
     }
 
+    private static readonly Collider2D[] ChainOverlapBuffer = new Collider2D[32];
+    private static readonly HashSet<TeamMember> ChainHitSet = new HashSet<TeamMember>();
+
     private static void TriggerChainLightning(
         CombatUpdateContext context,
         WeaponInstance weapon,
@@ -1572,23 +1575,23 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
     {
         if (maxJumps <= 0 || chainDamage <= 0f) return;
 
-        Collider2D[] nearby = Physics2D.OverlapCircleAll(originPoint, 6.0f);
+        int hitCount = Physics2D.OverlapCircleNonAlloc(originPoint, 6.0f, ChainOverlapBuffer);
         Vector2 currentOrigin = originPoint;
         int jumps = 0;
-        var hitSet = new HashSet<TeamMember>();
-        if (primaryTarget != null) hitSet.Add(primaryTarget);
+        ChainHitSet.Clear();
+        if (primaryTarget != null) ChainHitSet.Add(primaryTarget);
 
-        for (int i = 0; i < nearby.Length && jumps < maxJumps; i++)
+        for (int i = 0; i < hitCount && jumps < maxJumps; i++)
         {
-            Collider2D col = nearby[i];
+            Collider2D col = ChainOverlapBuffer[i];
             if (col == null || IsOwnedCollider(col, weapon.OwnerObject)) continue;
             TeamMember tm = ResolveTeamMember(col);
-            if (tm == null || hitSet.Contains(tm)) continue;
+            if (tm == null || ChainHitSet.Contains(tm)) continue;
             if (ownerFaction != CombatFaction.Neutral && tm.Faction == ownerFaction) continue;
             IDamageable dmg = ResolveDamageable(col);
             if (dmg == null) continue;
 
-            hitSet.Add(tm);
+            ChainHitSet.Add(tm);
             Vector2 targetPt = col.bounds.center;
             Vector2 dir = (targetPt - currentOrigin).sqrMagnitude > 0.001f ? (targetPt - currentOrigin).normalized : Vector2.up;
             dmg.TakeDamage(BuildDamageInfo(chainDamage, ownerFaction, weapon.OwnerObject, weapon.Data, targetPt, dir));
