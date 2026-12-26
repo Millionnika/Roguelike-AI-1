@@ -252,6 +252,13 @@ public partial class SpaceCombatSceneController
 
     private void HandleEquipmentMenuInput()
     {
+        if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame && GetComponent<ShipBayGodOfWeaponsUI>() == null)
+        {
+            ShipBayGodOfWeaponsUI bay = gameObject.AddComponent<ShipBayGodOfWeaponsUI>();
+            bay.Initialize(this);
+            bay.SetOpen(true);
+            return;
+        }
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.iKey.wasPressedThisFrame)
         {
@@ -770,9 +777,22 @@ private void BeginCurrentEncounterObjective()
         if (gateHintText != null && gateHintText.transform.parent != null)
         {
             gateHintText.transform.parent.gameObject.SetActive(true);
-            gateHintText.text = encounterFlowController.IsCurrentSectorFinish()
-                ? "Босс уничтожен. [I] Снаряжение перед возвратом или летите в портал."
-                : "Локация очищена! [I] Снаряжение / Объединение модулей или летите в портал.";
+            bool isFinish = encounterFlowController.IsCurrentSectorFinish();
+            gateHintText.text = isFinish
+                ? "Босс уничтожен. [G] Отсек / [I] РПГ-инвентарь или летите в портал."
+                : "Локация очищена! [G] Отсек (+2 клетки) / [I] РПГ-инвентарь или в портал.";
+        }
+
+        // Open God-of-Weapons Bay after clearing an intermediate sector (+2 free cell unlock tokens!)
+        if (!encounterFlowController.IsCurrentSectorFinish())
+        {
+            ShipBayGodOfWeaponsUI bayUi = GetComponent<ShipBayGodOfWeaponsUI>();
+            if (bayUi == null)
+            {
+                bayUi = gameObject.AddComponent<ShipBayGodOfWeaponsUI>();
+                bayUi.Initialize(this);
+            }
+            bayUi.OpenAfterSectorClear(2);
         }
     }
 

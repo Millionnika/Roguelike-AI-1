@@ -21,7 +21,7 @@ public static class PickupAudioFeedback
     {
         AudioSource src = EnsureSource();
         if (src == null) return;
-        if (xpChimeClip == null) xpChimeClip = BuildXpChimeClip();
+        if (xpChimeClip == null) xpChimeClip = Resources.Load<AudioClip>("Audio/SFX/sfx_pickup_xp") ?? BuildXpChimeClip();
 
         float now = Time.unscaledTime;
         if (now - lastXpTime <= 0.85f)
@@ -30,23 +30,24 @@ public static class PickupAudioFeedback
             rapidXpStreak = 0;
         lastXpTime = now;
 
-        float semitone = PentatonicSemitones[rapidXpStreak];
+        // Subtle pitch rise capped smoothly so rapid streaks stay classy and never squeak!
+        float semitone = Mathf.Min(7f, PentatonicSemitones[rapidXpStreak] * 0.5f);
         src.pitch = Mathf.Pow(2f, semitone / 12f);
-        src.PlayOneShot(xpChimeClip, 0.34f);
+        src.PlayOneShot(xpChimeClip, 0.28f);
     }
 
     public static void PlayScrapClink()
     {
         AudioSource src = EnsureSource();
         if (src == null) return;
-        if (scrapClinkClip == null) scrapClinkClip = BuildScrapClinkClip();
+        if (scrapClinkClip == null) scrapClinkClip = Resources.Load<AudioClip>("Audio/SFX/sfx_pickup_scrap") ?? BuildScrapClinkClip();
 
         float now = Time.unscaledTime;
-        if (now - lastScrapTime < 0.045f) return;
+        if (now - lastScrapTime < 0.055f) return;
         lastScrapTime = now;
 
-        src.pitch = Random.Range(0.92f, 1.12f);
-        src.PlayOneShot(scrapClinkClip, 0.22f);
+        src.pitch = Random.Range(0.90f, 1.08f);
+        src.PlayOneShot(scrapClinkClip, 0.28f);
     }
 
     private static AudioSource EnsureSource()

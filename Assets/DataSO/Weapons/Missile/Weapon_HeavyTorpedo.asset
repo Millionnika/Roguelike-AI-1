@@ -46,6 +46,7 @@ MonoBehaviour:
   slotSize: 4
   slotWidth: 2
   slotHeight: 2
+  isLShaped: 0
   icon: {fileID: -2832079960314585316, guid: 2093b58bfb365544d8cf4a954741003e, type: 3}
   visualPrefab: {fileID: 2610444728062856946, guid: 3b755526923535040bcc79ab2ab09b21, type: 3}
   enemyProjectileVisualPrefab: {fileID: 0}
@@ -73,4 +74,4 @@ MonoBehaviour:
   muzzleVfxPrefab: {fileID: 914153613977497305, guid: 972c6b5b1297f3a43a9561c556a52ade, type: 3}
   muzzleVfxLifetime: 0.22
   muzzleVfxScale: 1
-  fireSound: {fileID: 8300000, guid: 38699dd076daac540b3ff787ba7fb39a, type: 3}
+  fireSound: {fileID: 8300000, guid: 1dc308eedb23d214087d737146de4992, type: 3}

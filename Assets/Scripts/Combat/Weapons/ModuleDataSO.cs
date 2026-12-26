@@ -31,9 +31,12 @@ public sealed class ModuleDataSO : ScriptableObject
     [Tooltip("Высота модуля в ячейках сетки (строки, до 2). Например, 1x2 или 2x2.")]
     [Min(1)] public int slotHeight = 1;
 
+    [Tooltip("Г-образная форма (3 клетки углом) — поддерживает поворот (R) и зеркало (F).")]
+    public bool isLShaped = false;
+
     public int SlotWidth => Mathf.Clamp(slotWidth, 1, 3);
     public int SlotHeight => Mathf.Clamp(slotHeight, 1, 2);
-    public int TotalSlotCount => SlotWidth * SlotHeight;
+    public int TotalSlotCount => isLShaped ? 3 : SlotWidth * SlotHeight;
 
     [Header("Runtime Bonuses")]
     [Tooltip("Плоский бонус к максимальному объему энергии корабля.")]

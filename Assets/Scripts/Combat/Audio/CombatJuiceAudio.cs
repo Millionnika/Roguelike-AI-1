@@ -28,9 +28,9 @@ public sealed class CombatJuiceAudio : MonoBehaviour
         lastHitTime = now;
         AudioSource src = EnsureSource();
         if (src == null) return;
-        if (hitClip == null) hitClip = BuildHitClip();
-        src.pitch = Random.Range(0.90f, 1.15f);
-        src.PlayOneShot(hitClip, 0.16f);
+        if (hitClip == null) hitClip = Resources.Load<AudioClip>("Audio/SFX/sfx_hit_impact") ?? BuildHitClip();
+        src.pitch = Random.Range(0.90f, 1.12f);
+        src.PlayOneShot(hitClip, 0.22f);
     }
 
     public static void PlayCrit()
@@ -40,9 +40,9 @@ public sealed class CombatJuiceAudio : MonoBehaviour
         lastCritTime = now;
         AudioSource src = EnsureSource();
         if (src == null) return;
-        if (critClip == null) critClip = BuildCritClip();
-        src.pitch = Random.Range(0.98f, 1.10f);
-        src.PlayOneShot(critClip, 0.30f);
+        if (critClip == null) critClip = Resources.Load<AudioClip>("Audio/SFX/sfx_hit_crit") ?? BuildCritClip();
+        src.pitch = Random.Range(0.94f, 1.06f);
+        src.PlayOneShot(critClip, 0.34f);
     }
 
     public static void PlayExplosion(bool big)
@@ -54,15 +54,15 @@ public sealed class CombatJuiceAudio : MonoBehaviour
         if (src == null) return;
         if (big)
         {
-            if (explosionBigClip == null) explosionBigClip = BuildExplosionClip(0.38f, 0.08f);
-            src.pitch = Random.Range(0.86f, 1.02f);
-            src.PlayOneShot(explosionBigClip, 0.42f);
+            if (explosionBigClip == null) explosionBigClip = Resources.Load<AudioClip>("Audio/SFX/sfx_explosion_big") ?? BuildExplosionClip(0.38f, 0.08f);
+            src.pitch = Random.Range(0.88f, 1.02f);
+            src.PlayOneShot(explosionBigClip, 0.56f);
         }
         else
         {
-            if (explosionSmallClip == null) explosionSmallClip = BuildExplosionClip(0.20f, 0.18f);
-            src.pitch = Random.Range(0.90f, 1.16f);
-            src.PlayOneShot(explosionSmallClip, 0.24f);
+            if (explosionSmallClip == null) explosionSmallClip = Resources.Load<AudioClip>("Audio/SFX/sfx_explosion_small") ?? BuildExplosionClip(0.20f, 0.18f);
+            src.pitch = Random.Range(0.90f, 1.12f);
+            src.PlayOneShot(explosionSmallClip, 0.34f);
         }
     }
 
@@ -70,9 +70,9 @@ public sealed class CombatJuiceAudio : MonoBehaviour
     {
         AudioSource src = EnsureSource();
         if (src == null) return;
-        if (levelUpClip == null) levelUpClip = BuildLevelUpClip();
+        if (levelUpClip == null) levelUpClip = Resources.Load<AudioClip>("Audio/SFX/sfx_level_up") ?? BuildLevelUpClip();
         src.pitch = 1f;
-        src.PlayOneShot(levelUpClip, 0.38f);
+        src.PlayOneShot(levelUpClip, 0.44f);
     }
 
     public static void PlaySkillActivate()

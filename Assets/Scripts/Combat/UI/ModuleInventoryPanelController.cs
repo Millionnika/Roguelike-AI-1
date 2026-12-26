@@ -419,7 +419,7 @@ public void Bind(SpaceCombatSceneController controller)
 
         if (inventoryFrameLabel != null)
         {
-            inventoryFrameLabel.text = shipSelectionMode ? "ВЫБОР КОРАБЛЯ" : "ИНВЕНТАРЬ";
+            inventoryFrameLabel.text = shipSelectionMode ? "ВЫБОР КОРАБЛЯ" : "ИНВЕНТАРЬ [РПГ-РЕЖИМ]";
         }
 
         if (mergeModulesButton != null)
@@ -1776,6 +1776,33 @@ public void Bind(SpaceCombatSceneController controller)
             false,
             11);
         mergeModulesButton = bv != null && bv.Rect != null ? bv.Rect.GetComponent<Button>() : null;
+        if (invFrame.Find("OpenBayModeButton") == null)
+        {
+            UiButtonView bayBv = MenuTheme.CreateButton(
+                invFrame,
+                "OpenBayModeButton",
+                GameSettingsService.IsRussian ? "ОТСЕК [G]" : "BAY [G]",
+                new Vector2(1f, 1f),
+                new Vector2(-248f, -18f),
+                new Vector2(118f, 26f),
+                null,
+                true,
+                11);
+            MenuTheme.RebindClick(bayBv, () =>
+            {
+                SetVisible(false);
+                if (sceneController != null)
+                {
+                    ShipBayGodOfWeaponsUI bay = sceneController.GetComponent<ShipBayGodOfWeaponsUI>();
+                    if (bay == null)
+                    {
+                        bay = sceneController.gameObject.AddComponent<ShipBayGodOfWeaponsUI>();
+                        bay.Initialize(sceneController);
+                    }
+                    bay.SetOpen(true);
+                }
+            });
+        }
         if (mergeModulesButton != null)
         {
             mergeModulesButton.onClick.RemoveAllListeners();

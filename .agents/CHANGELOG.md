@@ -1,3 +1,26 @@
+## Отсек корабля в стиле God of Weapons (`[G]`), Г-образные фигуры с авто-симметрией и взрослые sci-fi звуки
+- Версия: v0.6.291-god-of-weapons-bay-l-shape-symmetry-adult-sfx
+- Что сделано:
+  - **Новые плотные, взрослые sci-fi звуки вместо «комичных» пищалок (`Assets/Resources/Audio/SFX/`, `CombatJuiceAudio.cs`, `PickupAudioFeedback.cs`)**:
+    - Сгенерированы 10 многослойных 44.1 kHz `.wav` (суб-бас, фильтрованный шум, транзиенты, лёгкий реверб, без голых пищащих синусов): `sfx_heavy_torpedo`, `sfx_swarm_missile`, `sfx_hit_impact`, `sfx_hit_crit`, `sfx_explosion_small`, `sfx_explosion_big`, `sfx_level_up`, `sfx_pickup_xp`, `sfx_pickup_scrap`, `sfx_autocannon_shot`.
+    - Переведены `CombatJuiceAudio.cs` (удары, криты, взрывы, level up) и `PickupAudioFeedback.cs` (опыт, лом — мягкий шаг питча без визга) на эти `.wav`.
+    - Перепривязаны `Weapon_HeavyTorpedo.asset` и `Weapon_SwarmMissile.asset` (в `Assets/DataSO/Weapons/Missile/` и `Assets/Resources/Weapons/`) со старых синтезаторных клипов на новые.
+  - **Единый отсек в стиле God of Weapons (`ShipBayGridModel.cs`, `ShipBayGodOfWeaponsUI.cs`)**:
+    - **Цветная симметричная сетка `6×5`**: бирюзовые орудийные зоны слева/справа + жёсткий лимит `ОРУЖИЕ: X / MAX` (невозможно набрать лишние пушки сверх лимита корпуса).
+    - **Расширение сетки**: `+2` бесплатных жетона за каждый зачищенный сектор (или открытие клетки за `35` лома).
+    - **Г-образные 3-клеточные фигуры (`isLShaped`)** в `ModuleDataSO.cs` и `WeaponDataSO.cs`: поддержка поворота **`[R]`**, зеркального отражения **`[F]`** и **авто-симметрии** (слева/справа барабан/уголок зеркалится автоматически наружу!).
+    - **Живые неоновые линии-связи** между физически соседними клетками (`Реактор ↔ Оружие: -10% эн.`, `Щит ↔ Броня: +12% защ.`, `Двигатель ↔ Оружие: +9% скор.`). Реальная защита применяется в `PlayerShipController.ApplyModuleBonuses()`.
+    - **Лоток предложений / магазин** с кнопкой обновления (`15` лома), кнопкой `В ПОРТАЛ` и переключением на сохранённый РПГ-инвентарь.
+    - **Открывается автоматически после зачистки обычного сектора** и по клавише **`[G]`** (`SpaceCombatSceneController_RuntimeLoop.cs`).
+  - **Новые Г-образные ассеты (`Assets/DataSO/` + `Assets/Resources/`)**:
+    - `Weapon_DrumAutocannon_L.asset` — штурмовая автопушка с боковым барабаном (`L-3`, Rare, анти-корпус, новый звук `sfx_autocannon_shot.wav`).
+    - `Module_CornerReactor_L.asset` — угловой реактор (`L-3`, Rare, `+580` эн., `+1.05` реген, `+260` броня, `+180` корпус).
+  - **Старая RPG-схема инвентаря (`[I]`) полностью сохранена**: `ModuleInventoryPanelController.cs` не удалён, подписан как `ИНВЕНТАРЬ [РПГ-РЕЖИМ]` и получил кнопку `ОТСЕК [G]` для быстрого переключения между режимами.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - `CreateLShapeItemsAndBindAudio.Run`: `diagnostics: []`.
+  - Аудиофайлы `sfx_heavy_torpedo.wav`, `sfx_level_up.wav`, `sfx_autocannon_shot.wav` прослушаны напрямую (плотные, без детских пищалок).
+
 ## Чистый однослойный варп, точная ориентация конвоя/курьера, единая 2D-сетка 1×1/1×2/2×1/2×2 для модулей и оружия
 - Версия: v0.6.290-warp-single-sparse-convoy-body-rot-unified-multislot-grid
 - Что сделано:

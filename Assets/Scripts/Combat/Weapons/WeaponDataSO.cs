@@ -101,11 +101,14 @@ public sealed class WeaponDataSO : ScriptableObject
     [Min(1)] public int slotWidth = 1;
     [Tooltip("Высота оружия в ячейках сетки (строки, до 2). Например, 2x2 или 1x2 (вертикально).")]
     [Min(1)] public int slotHeight = 1;
+    [Tooltip("Г-образная форма (3 клетки: ствол 2x1 + боковая обойма/барабан). Поддерживает авто-симметрию, поворот (R) и зеркало (F).")]
+    public bool isLShaped = false;
 
     public int SlotWidth
     {
         get
         {
+            if (isLShaped) return 2;
             if (slotWidth <= 1 && slotHeight <= 1 && slotSize == 4) return 2;
             return Mathf.Clamp(slotWidth, 1, 6);
         }
@@ -115,12 +118,13 @@ public sealed class WeaponDataSO : ScriptableObject
     {
         get
         {
+            if (isLShaped) return 2;
             if (slotWidth <= 1 && slotHeight <= 1 && slotSize >= 2) return 2;
             return Mathf.Clamp(slotHeight, 1, 2);
         }
     }
 
-    public int TotalSlotCount => SlotWidth * SlotHeight;
+    public int TotalSlotCount => isLShaped ? 3 : SlotWidth * SlotHeight;
 
     [Header("Визуал")]
     [Tooltip("Иконка оружия для интерфейса.")]
