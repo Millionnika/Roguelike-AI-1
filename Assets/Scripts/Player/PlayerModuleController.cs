@@ -21,7 +21,9 @@ public sealed class PlayerModuleController : MonoBehaviour
     private Action<ModuleState> updateModuleVisual;
     private Action refreshEquipmentUi;
     private Func<ModuleState, bool> activateShipAbility;
+#pragma warning disable CS0414
     private bool autopilotCombatModulesEnabled;
+#pragma warning restore CS0414
 
     internal List<ModuleState> Modules => modules;
     internal IReadOnlyList<ModuleState> ReadOnlyModules => modules;

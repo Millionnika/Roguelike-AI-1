@@ -1,3 +1,19 @@
+## Добавлены фонари на палубе, светящиеся баки, окна жилого модуля и вращающиеся прожекторы в `ShipDock.prefab`
+- Версия: v0.6.340-dock-extra-lights-windows-projectors-and-warning-cleanup
+- Что сделано:
+  - Создан лёгкий скрипт плавного покачивания луча [SimpleOscillateAngle.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/SimpleOscillateAngle.cs) и ассеты прожекторного конуса `Assets/Art/Effects/DockProjectorBeam.png` + `Assets/Materials/DockProjectorBeam.mat`.
+  - В [ShipDock.prefab](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Prefabs/Bases/ShipDock.prefab) под аккуратной группой **`DockVisualRoot/DockExtraLights`** добавлены **24 редактируемых элемента**:
+    - 6 бирюзовых полос посадочной палубы (`FloorStrip_*`);
+    - 2 светящихся криобака (`TankGlow_L/R`);
+    - 4 жёлтых фонаря на углах фермы (`TrussAmber_*`) + 2 бирюзовых захвата (`DockingClamp_W/E`);
+    - 8 дышащих светящихся окон коридора и жилого модуля (`WindowGlow_*`, тёплые и бирюзовые);
+    - 2 медленно покачивающихся прожекторных луча (`DockProjector_NW`, `DockProjector_SE`).
+  - Почищены предупреждения компилятора в [ShipDock.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Spawning/ShipDock.cs) (`FindFirstObjectByType → FindAnyObjectByType`) и [PlayerModuleController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Player/PlayerModuleController.cs) (`CS0414` на `autopilotCombatModulesEnabled`).
+- Проверка:
+  - `unity recompile`: `success: true`, `errors: []`.
+  - Сохранение в `ShipDock.prefab`: `SAVED DockExtraLights count=24`.
+  - Ошибки `ObjectDisposedException` и `SerializedObjectNotCreatableException` в логе владельца были разовыми от перезагрузки скриптов во время открытого Prefab Mode/Pipeline-запроса, а не от игрового кода; остальные `CS0618` / `CS0162` — предупреждения устаревших API Unity 6 (0 ошибок компиляции).
+
 ## Все лампочки, угловые огни и боковые прожекторы порта перенесены прямо в `ShipDock.prefab`
 - Версия: v0.6.339-bake-all-dock-beacons-and-lights-into-shipdock-prefab
 - Что сделано:

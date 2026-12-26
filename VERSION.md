@@ -1,1 +1,1 @@
-v0.6.339-bake-all-dock-beacons-and-lights-into-shipdock-prefab
+v0.6.340-dock-extra-lights-windows-projectors-and-warning-cleanup

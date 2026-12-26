@@ -45,7 +45,7 @@ public sealed class ShipDock : MonoBehaviour
 
     private void Awake()
     {
-        sceneController = FindFirstObjectByType<SpaceCombatSceneController>();
+        sceneController = FindAnyObjectByType<SpaceCombatSceneController>();
         Transform prompt = transform.Find("Prompt");
         if (prompt != null)
         {
@@ -67,7 +67,7 @@ public sealed class ShipDock : MonoBehaviour
 
         if (sceneController == null)
         {
-            sceneController = FindFirstObjectByType<SpaceCombatSceneController>();
+            sceneController = FindAnyObjectByType<SpaceCombatSceneController>();
         }
 
         PlayerShip player = sceneController != null ? sceneController.GetPlayerShipForExternalSystems() : null;
