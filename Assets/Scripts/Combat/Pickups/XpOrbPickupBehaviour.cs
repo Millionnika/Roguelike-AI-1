@@ -29,12 +29,12 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
     private Action<int> onXpCollected;
     private Action onMagnetSurgeTriggered;
 
-    private static Sprite cachedSphereQuadSprite;
-    private static Material cachedSmallXpMat;
-    private static Material cachedMediumXpMat;
-    private static Material cachedEliteXpMat;
-    private static Material cachedMagnetMat;
-    private static Material cachedRepairMat;
+    private static Sprite cachedSmallXpSprite;
+    private static Sprite cachedMediumXpSprite;
+    private static Sprite cachedEliteXpSprite;
+    private static Sprite cachedMagnetSprite;
+    private static Sprite cachedRepairSprite;
+    private static Material cachedAlphaSpriteMaterial;
     private float spawnPopTimer = 0.28f;
     private const float SpawnPopDuration = 0.28f;
     private Vector3 spawnStartPos;
@@ -94,77 +94,75 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         go.transform.position = originPos;
 
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = GetSphereQuadSprite();
         sr.sortingOrder = 22;
         sr.color = Color.white;
+        if (cachedAlphaSpriteMaterial == null)
+        {
+            Shader defaultSh = Shader.Find("Sprites/Default");
+            if (defaultSh != null)
+                cachedAlphaSpriteMaterial = new Material(defaultSh) { hideFlags = HideFlags.HideAndDontSave };
+        }
+        if (cachedAlphaSpriteMaterial != null) sr.sharedMaterial = cachedAlphaSpriteMaterial;
 
-        // Compact, saturated turquoise / sky-blue 3D plasma spheres.
-        // Kept below bloom blowout threshold so they read clearly blue/cyan instead of pure white!
-        Material mat;
+        // True alpha-blended 3D-shaded spheres (NEVER additive blowout -> NEVER turns white on bright/purple backgrounds!).
+        // Clearly scaled by BOTH OrbKind AND actual XP reward amount (elites drop noticeably larger glowing orbs!).
+        Sprite sphereSprite;
         Color haloColor;
-        float scale;
+        float baseSize;
         float haloDiameter;
         switch (orbKind)
         {
             case OrbKind.MediumXp:
-                mat = GetOrCreateOrbMaterial(ref cachedMediumXpMat,
-                    new Color(0.45f, 0.98f, 1.0f, 1f),
-                    new Color(0.02f, 0.72f, 0.96f, 1f),
-                    new Color(0.0f, 0.34f, 0.86f, 1f),
-                    4.4f, 0.92f);
-                haloColor = new Color(0.06f, 0.76f, 1f, 0.32f);
-                scale = 0.34f;
-                haloDiameter = 1.70f;
+                sphereSprite = GetOrCreate3DSphereSprite(ref cachedMediumXpSprite,
+                    new Color(0.0f, 0.42f, 0.62f, 1f),
+                    new Color(0.0f, 0.84f, 0.92f, 1f),
+                    new Color(0.42f, 1.0f, 0.96f, 1f));
+                haloColor = new Color(0.0f, 0.78f, 0.90f, 0.28f);
+                baseSize = 0.46f;
+                haloDiameter = 1.65f;
                 break;
             case OrbKind.EliteXp:
-                mat = GetOrCreateOrbMaterial(ref cachedEliteXpMat,
-                    new Color(0.58f, 1.0f, 0.98f, 1f),
-                    new Color(0.06f, 0.84f, 1.0f, 1f),
-                    new Color(0.02f, 0.40f, 0.92f, 1f),
-                    5.4f, 1.02f);
-                haloColor = new Color(0.14f, 0.88f, 1f, 0.38f);
-                scale = 0.44f;
+                sphereSprite = GetOrCreate3DSphereSprite(ref cachedEliteXpSprite,
+                    new Color(0.02f, 0.46f, 0.74f, 1f),
+                    new Color(0.08f, 0.92f, 1.0f, 1f),
+                    new Color(0.56f, 1.0f, 1.0f, 1f));
+                haloColor = new Color(0.04f, 0.86f, 1.0f, 0.34f);
+                baseSize = 0.68f;
                 haloDiameter = 1.85f;
                 break;
             case OrbKind.MagnetSurge:
-                mat = GetOrCreateOrbMaterial(ref cachedMagnetMat,
-                    new Color(0.86f, 0.62f, 1.0f, 1f),
-                    new Color(0.56f, 0.16f, 0.96f, 1f),
-                    new Color(0.28f, 0.04f, 0.76f, 1f),
-                    5.2f, 0.98f);
-                haloColor = new Color(0.68f, 0.24f, 1f, 0.36f);
-                scale = 0.40f;
-                haloDiameter = 1.78f;
-                break;
-            case OrbKind.NanoRepair:
-                mat = GetOrCreateOrbMaterial(ref cachedRepairMat,
-                    new Color(0.52f, 1.0f, 0.68f, 1f),
-                    new Color(0.08f, 0.86f, 0.34f, 1f),
-                    new Color(0.02f, 0.50f, 0.18f, 1f),
-                    3.4f, 0.92f);
-                haloColor = new Color(0.16f, 0.94f, 0.42f, 0.34f);
-                scale = 0.36f;
+                sphereSprite = GetOrCreate3DSphereSprite(ref cachedMagnetSprite,
+                    new Color(0.28f, 0.04f, 0.56f, 1f),
+                    new Color(0.66f, 0.22f, 0.98f, 1f),
+                    new Color(0.88f, 0.62f, 1.0f, 1f));
+                haloColor = new Color(0.58f, 0.16f, 0.96f, 0.30f);
+                baseSize = 0.54f;
                 haloDiameter = 1.72f;
                 break;
+            case OrbKind.NanoRepair:
+                sphereSprite = GetOrCreate3DSphereSprite(ref cachedRepairSprite,
+                    new Color(0.02f, 0.36f, 0.14f, 1f),
+                    new Color(0.10f, 0.86f, 0.36f, 1f),
+                    new Color(0.52f, 1.0f, 0.68f, 1f));
+                haloColor = new Color(0.08f, 0.84f, 0.34f, 0.28f);
+                baseSize = 0.48f;
+                haloDiameter = 1.66f;
+                break;
             default:
-                mat = GetOrCreateOrbMaterial(ref cachedSmallXpMat,
-                    new Color(0.36f, 0.92f, 1.0f, 1f),
-                    new Color(0.0f, 0.62f, 0.94f, 1f),
-                    new Color(0.0f, 0.28f, 0.78f, 1f),
-                    3.8f, 0.84f);
-                haloColor = new Color(0.04f, 0.70f, 0.98f, 0.28f);
-                scale = 0.28f;
-                haloDiameter = 1.55f;
+                sphereSprite = GetOrCreate3DSphereSprite(ref cachedSmallXpSprite,
+                    new Color(0.0f, 0.34f, 0.56f, 1f),
+                    new Color(0.0f, 0.72f, 0.92f, 1f),
+                    new Color(0.32f, 0.94f, 1.0f, 1f));
+                haloColor = new Color(0.0f, 0.68f, 0.90f, 0.22f);
+                baseSize = 0.30f;
+                haloDiameter = 1.50f;
                 break;
         }
-        if (mat != null)
-        {
-            sr.sharedMaterial = mat;
-        }
-        else
-        {
-            sr.color = new Color(haloColor.r, haloColor.g, haloColor.b, 1f);
-        }
+        sr.sprite = sphereSprite;
+        float xpBonusScale = (orbKind == OrbKind.SmallXp || orbKind == OrbKind.MediumXp || orbKind == OrbKind.EliteXp)
+            ? Mathf.Clamp((xp - 15f) / 140f, 0f, 0.20f)
+            : 0f;
+        float scale = baseSize + xpBonusScale;
         go.transform.localScale = Vector3.one * 0.05f;
         CombatGlowUtility.AddGlow(go.transform, "XpHalo", Vector3.zero, haloColor, haloDiameter, 21, 0f, 0f);
 
@@ -324,41 +322,66 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         }
     }
 
-    private static Material GetOrCreateOrbMaterial(ref Material cache, Color core, Color mid, Color rim, float spinSpeed, float intensity)
+    private static Sprite GetOrCreate3DSphereSprite(ref Sprite cache, Color darkRim, Color bodyColor, Color specColor)
     {
         if (cache != null) return cache;
-        Shader shader = Shader.Find("SpaceFrontier/PlasmaSphere3D");
-        if (shader == null) return null;
-        Material mat = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
-        mat.SetColor("_CoreColor", core);
-        mat.SetColor("_MidColor", mid);
-        mat.SetColor("_RimColor", rim);
-        mat.SetFloat("_SpinSpeed", spinSpeed);
-        mat.SetFloat("_Intensity", intensity);
-        cache = mat;
-        return cache;
-    }
 
-    private static Sprite GetSphereQuadSprite()
-    {
-        if (cachedSphereQuadSprite != null)
-        {
-            return cachedSphereQuadSprite;
-        }
-
-        // Full opaque white quad so PlasmaSphere3D UVs render an unclipped glowing 3D sphere + corona halo.
-        Texture2D tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
+        const int size = 64;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
         {
             hideFlags = HideFlags.HideAndDontSave,
             wrapMode = TextureWrapMode.Clamp,
             filterMode = FilterMode.Bilinear
         };
-        Color32[] pixels = new Color32[16];
-        for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 255);
-        tex.SetPixels32(pixels);
+
+        Vector3 lightDir = new Vector3(-0.42f, 0.56f, 0.71f).normalized;
+        Vector3 viewDir = Vector3.forward;
+        float half = (size - 1) * 0.5f;
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float nx = (x - half) / (half * 0.92f);
+                float ny = (y - half) / (half * 0.92f);
+                float r2 = nx * nx + ny * ny;
+                if (r2 > 1f)
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                    continue;
+                }
+
+                float r = Mathf.Sqrt(r2);
+                float nz = Mathf.Sqrt(Mathf.Max(0f, 1f - r2));
+                Vector3 n = new Vector3(nx, ny, nz).normalized;
+
+                // Soft anti-aliased sphere edge
+                float alpha = Mathf.Clamp01((1f - r) * 14f);
+
+                // 3D Phong lighting: deep rim contrast -> vivid saturated turquoise body -> crisp aqua glint
+                float ndl = Mathf.Clamp01(Vector3.Dot(n, lightDir));
+                float wrapDiff = Mathf.Clamp01(ndl * 0.85f + 0.15f);
+                float fresnel = Mathf.Pow(1f - nz, 2.1f);
+                Vector3 halfVec = (lightDir + viewDir).normalized;
+                float spec = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(n, halfVec)), 18f);
+                // Crisp inner glowing aqua core offset slightly down-right for jewel depth
+                float subGlow = Mathf.Pow(Mathf.Clamp01(1f - Vector2.Distance(new Vector2(nx, ny), new Vector2(0.18f, -0.22f)) * 0.9f), 2.4f);
+
+                Color c = Color.Lerp(darkRim, bodyColor, wrapDiff);
+                c = Color.Lerp(c, specColor, Mathf.Clamp01(subGlow * 0.35f + spec * 0.88f));
+                // Subtle luminous teal rim band separates the 3D ball cleanly from dark space
+                c = Color.Lerp(c, bodyColor * 1.15f, fresnel * 0.35f);
+                c.r = Mathf.Clamp01(c.r);
+                c.g = Mathf.Clamp01(c.g);
+                c.b = Mathf.Clamp01(c.b);
+                c.a = alpha;
+                tex.SetPixel(x, y, c);
+            }
+        }
+
         tex.Apply(false, true);
-        cachedSphereQuadSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
-        cachedSphereQuadSprite.hideFlags = HideFlags.HideAndDontSave;
-        return cachedSphereQuadSprite;
+        cache = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        cache.hideFlags = HideFlags.HideAndDontSave;
+        return cache;
     }
 }
