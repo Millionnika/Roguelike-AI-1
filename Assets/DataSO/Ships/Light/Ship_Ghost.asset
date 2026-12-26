@@ -21,8 +21,8 @@ MonoBehaviour:
     Ship Factory."
   shipClass: 0
   allowedWeaponMode: 0
-  maxSpeed: 12.75
-  acceleration: 21.5
+  maxSpeed: 15.81
+  acceleration: 27.09
   rotationSpeed: 9.18
   drag: 2.65
   enemyBehaviorPreset: 2
@@ -57,6 +57,10 @@ MonoBehaviour:
   startingWeapons:
   - {fileID: 11400000, guid: 36aa469b2fdaca94282f8a420fad6e7d, type: 2}
   - {fileID: 11400000, guid: 36aa469b2fdaca94282f8a420fad6e7d, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   startingModules:
   - {fileID: 11400000, guid: 0f5baf3d946847bfa06d0675ce0a7419, type: 2}
   - {fileID: 11400000, guid: 86deb6aaa00c43d5a1bc955cef82b135, type: 2}

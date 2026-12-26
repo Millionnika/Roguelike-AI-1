@@ -9,6 +9,7 @@ public sealed class CombatJuiceAudio : MonoBehaviour
 {
     private static CombatJuiceAudio instance;
     private static AudioSource sfxSource;
+    private static AudioSource skillSource; // Dedicated pitch-locked (1.0) source so hits/crits NEVER warp skill/repair audio!
     private static AudioClip hitClip;
     private static AudioClip critClip;
     private static AudioClip explosionSmallClip;
@@ -68,7 +69,7 @@ public sealed class CombatJuiceAudio : MonoBehaviour
 
     public static void PlayLevelUp()
     {
-        AudioSource src = EnsureSource();
+        AudioSource src = EnsureSkillSource();
         if (src == null) return;
         if (levelUpClip == null) levelUpClip = Resources.Load<AudioClip>("Audio/SFX/sfx_level_up") ?? BuildLevelUpClip();
         src.pitch = 1f;
@@ -82,7 +83,7 @@ public sealed class CombatJuiceAudio : MonoBehaviour
 
     public static void PlaySkill(ShipAbilityType ability)
     {
-        AudioSource src = EnsureSource();
+        AudioSource src = EnsureSkillSource();
         if (src == null) return;
         string resPath = ability switch
         {
@@ -98,13 +99,13 @@ public sealed class CombatJuiceAudio : MonoBehaviour
             AudioClip clip = Resources.Load<AudioClip>(resPath);
             if (clip != null)
             {
-                src.pitch = Random.Range(0.97f, 1.03f);
+                src.pitch = 1f;
                 src.PlayOneShot(clip, 0.55f);
                 return;
             }
         }
         if (skillClip == null) skillClip = BuildSkillClip();
-        src.pitch = Random.Range(0.96f, 1.04f);
+        src.pitch = 1f;
         src.PlayOneShot(skillClip, 0.28f);
     }
 
@@ -142,6 +143,13 @@ public sealed class CombatJuiceAudio : MonoBehaviour
         sfxSource.playOnAwake = false;
         sfxSource.spatialBlend = 0f;
         sfxSource.ignoreListenerPause = true;
+
+        skillSource = host.AddComponent<AudioSource>();
+        skillSource.playOnAwake = false;
+        skillSource.spatialBlend = 0f;
+        skillSource.ignoreListenerPause = true;
+        skillSource.pitch = 1f;
+
         AudioLowPassFilter lpf = host.AddComponent<AudioLowPassFilter>();
         lpf.cutoffFrequency = 12500f;
         lpf.lowpassResonanceQ = 1f;
@@ -151,6 +159,12 @@ public sealed class CombatJuiceAudio : MonoBehaviour
     {
         EnsureInstance();
         return sfxSource;
+    }
+
+    private static AudioSource EnsureSkillSource()
+    {
+        EnsureInstance();
+        return skillSource;
     }
 
     private static AudioClip BuildHitClip()

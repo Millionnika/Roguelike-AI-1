@@ -225,6 +225,11 @@ public sealed class SectorWarpController : MonoBehaviour
         {
             if (drones[i] != null) drones[i].RecallToHangar(recall);
         }
+        LootCollectorDrone[] collectors = FindObjectsByType<LootCollectorDrone>(FindObjectsSortMode.None);
+        for (int i = 0; i < collectors.Length; i++)
+        {
+            if (collectors[i] != null) collectors[i].RecallToHangar(recall);
+        }
     }
 
     private float EvaluateSpeedMultiplier(Vector3 current)
