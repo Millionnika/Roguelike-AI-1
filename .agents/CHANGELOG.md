@@ -1,3 +1,18 @@
+## Жёсткий snap камеры при варпе (фикс смещения) и случайная кротовая нора с космической червоточиной
+- Версия: v0.6.313-warp-camera-snap-sync-random-wormhole-vortex
+- Что сделано:
+  - **Исправлены камера и смещение корабля после варпа (`CombatCameraController.cs`, `SectorWarpController.cs`, `EncounterFlowController.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - В `CombatCameraController` добавлены `ForceWarpCameraLock` и `SnapToTarget()`: во время всего перелёта (независимо от скорости) камера намертво центрируется на корабле без `lookAhead`/тряски/лага.
+    - В `SectorWarpController` синхронизируется `Rigidbody2D.position` вместе с `Transform.position`, а после прибытия и завершения callback (`StartRun(false)` / док / нора) вызывается `SnapToTarget()`.
+    - В `EncounterFlowController.OnSectorNodeSelected` исправлен баг с устаревшим `node`: после входа в нору перелёт теперь идёт к фактическому `sectorMapController.CurrentNode`, а не к старой точке входа.
+    - В `TrySnapPlayerToCurrentSector()` сбрасываются `Rigidbody2D`, `movementService.ResetState()` и камера мгновенно привязывается к центру корабля.
+  - **Случайная кротовая нора и визуальная червоточина (`SectorMapController.cs`, `EncounterFlowController.cs`, `SectorMapPresenter.cs`, `SpaceCombatSceneController_WorldSetup.cs`, `SpaceCombatSceneController_RuntimeLoop.cs`)**:
+    - Нора теперь переносит в **случайный** непосещённый сектор (предпочитая узлы впереди по карте).
+    - В секторе-норе на фоне крутится большая **фиолетово-розовая спиральная червоточина** (`WormholeBackdropVortex`, `sortingOrder = -2`), а после зачистки выходной портал перекрашивается в **яркий пурпурный** (`1.26×`) с подсказкой *«Кротовая нора открыта! Подлетите для случайного прыжка.»*.
+    - Вход в зачищенный портал норы сразу запускает случайный прыжок (`TryJumpRandomWormhole()`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Размытая тёмная подложка + плотная обводка шрифта на полосках HUD и цифрах урона
 - Версия: v0.6.312-hud-bar-soft-backdrop-outline-damage-number-outline
 - Что сделано:

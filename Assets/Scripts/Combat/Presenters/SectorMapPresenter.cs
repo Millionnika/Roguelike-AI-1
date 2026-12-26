@@ -1238,11 +1238,11 @@ public sealed class SectorMapPresenter : MonoBehaviour
         }
         else if (node.isWormhole)
         {
-            title = GameSettingsService.IsRussian ? "КРОТОВАЯ НОРА" : "WORMHOLE SHORTCUT";
+            title = GameSettingsService.IsRussian ? "КРОТОВАЯ НОРА" : "WORMHOLE RIFT";
             description = GameSettingsService.IsRussian
-                ? $"Редкая пространственная аномалия! Позволяет перепрыгнуть дальше по маршруту ({node.wormholeTarget.x},{node.wormholeTarget.y}). " +
+                ? "Редкая пространственная аномалия! После зачистки переносит в СЛУЧАЙНЫЙ сектор на карте. " +
                   node.sectorEffect.GetDescription()
-                : $"Rare spatial rift jumping ahead to ({node.wormholeTarget.x},{node.wormholeTarget.y}).";
+                : "Rare spatial rift! Teleports you to a RANDOM sector on the map.";
             accent = new Color(0.86f, 0.42f, 1f, 1f);
         }
         else if (node.isFinish)

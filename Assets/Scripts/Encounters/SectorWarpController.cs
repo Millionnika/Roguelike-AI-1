@@ -61,6 +61,14 @@ public sealed class SectorWarpController : MonoBehaviour
             ClearPlayerVelocity(player);
         }
 
+        CombatCameraController startCam = FindAnyObjectByType<CombatCameraController>();
+        if (startCam != null)
+        {
+            startCam.SetTarget(player.Transform);
+            startCam.ForceWarpCameraLock = true;
+            startCam.SnapToTarget();
+        }
+
         SpawnWarpVfxIfNeeded();
         if (tunnelOverlay == null)
         {
@@ -100,6 +108,8 @@ public sealed class SectorWarpController : MonoBehaviour
         float step = Mathf.Max(0.01f, warpSpeed * speedMultiplier) * Time.deltaTime;
         Vector3 nextPosition = Vector3.MoveTowards(current, targetPosition, step);
         activePlayer.Transform.position = nextPosition;
+        Rigidbody2D warpBody = activePlayer.Transform.GetComponent<Rigidbody2D>();
+        if (warpBody != null) warpBody.position = nextPosition;
 
         Vector2 dir = distance > 0.001f ? ((Vector2)toTarget).normalized : Vector2.zero;
         activePlayer.Velocity = dir * Mathf.Max(0.01f, warpSpeed * speedMultiplier);
@@ -255,6 +265,13 @@ public sealed class SectorWarpController : MonoBehaviour
         if (activePlayer != null && activePlayer.Transform != null)
         {
             activePlayer.Transform.position = targetPosition;
+            Rigidbody2D finishBody = activePlayer.Transform.GetComponent<Rigidbody2D>();
+            if (finishBody != null)
+            {
+                finishBody.position = targetPosition;
+                finishBody.linearVelocity = Vector2.zero;
+                finishBody.angularVelocity = 0f;
+            }
             if (clearVelocityOnArrival)
             {
                 ClearPlayerVelocity(activePlayer);
@@ -263,14 +280,6 @@ public sealed class SectorWarpController : MonoBehaviour
             {
                 // Сбрасываем только линейную скорость, сохраняя текущий поворот
                 activePlayer.Velocity = Vector2.zero;
-                if (activePlayer.Transform != null)
-                {
-                    Rigidbody2D body = activePlayer.Transform.GetComponent<Rigidbody2D>();
-                    if (body != null)
-                    {
-                        body.linearVelocity = Vector2.zero;
-                    }
-                }
             }
         }
 
@@ -289,6 +298,18 @@ public sealed class SectorWarpController : MonoBehaviour
         }
 
         callback?.Invoke();
+
+        // Always release warp lock & snap camera dead-center onto final ship position (even if callback jumped to dock or wormhole!)
+        CombatCameraController endCam = FindAnyObjectByType<CombatCameraController>();
+        if (endCam != null)
+        {
+            endCam.ForceWarpCameraLock = false;
+            if (finishedPlayer != null && finishedPlayer.Transform != null)
+            {
+                endCam.SetTarget(finishedPlayer.Transform);
+            }
+            endCam.SnapToTarget();
+        }
     }
 
     private void SpawnWarpVfxIfNeeded()

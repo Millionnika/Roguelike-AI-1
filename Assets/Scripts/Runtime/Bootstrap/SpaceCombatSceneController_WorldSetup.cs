@@ -216,4 +216,112 @@ public partial class SpaceCombatSceneController
 
         combatSceneReferences?.CacheWorldRoots(mainCamera, worldRoot, enemyRoot, projectileRoot, baseRoot, gateTransform);
     }
+
+    private GameObject wormholeBackdropGo;
+    private static Sprite cachedWormholeSprite;
+
+    private void UpdateWormholeSectorVisuals(bool isWormholeSector)
+    {
+        if (worldRoot == null) return;
+        if (isWormholeSector)
+        {
+            if (wormholeBackdropGo == null)
+            {
+                wormholeBackdropGo = new GameObject("WormholeBackdropVortex");
+                wormholeBackdropGo.transform.SetParent(worldRoot, false);
+                SpriteRenderer sr = wormholeBackdropGo.AddComponent<SpriteRenderer>();
+                sr.sprite = GetWormholeSpiralSprite();
+                sr.sortingOrder = -2;
+                sr.color = new Color(0.84f, 0.36f, 1.0f, 0.42f);
+                wormholeBackdropGo.transform.localScale = Vector3.one * 26f;
+                wormholeBackdropGo.AddComponent<WormholeBackdropSpinner>();
+            }
+            if (player != null && player.Transform != null)
+            {
+                wormholeBackdropGo.transform.position = new Vector3(player.Transform.position.x, player.Transform.position.y, 0f);
+            }
+            wormholeBackdropGo.SetActive(true);
+        }
+        else if (wormholeBackdropGo != null)
+        {
+            wormholeBackdropGo.SetActive(false);
+        }
+    }
+
+    private void ApplyGateVisualStyle(bool isWormholeExit)
+    {
+        if (gateTransform == null) return;
+        gateTransform.localScale = isWormholeExit ? new Vector3(1.26f, 1.26f, 1f) : Vector3.one;
+        Transform coreGlow = gateTransform.Find("PortalCoreGlow");
+        if (coreGlow != null && coreGlow.GetComponent<SpriteRenderer>() is SpriteRenderer glowSr)
+        {
+            glowSr.color = isWormholeExit
+                ? new Color(0.86f, 0.24f, 1f, 0.72f)
+                : new Color(0.20f, 0.80f, 1f, 0.42f);
+        }
+        Transform vortex = gateTransform.Find("PortalVortex");
+        if (vortex != null && vortex.GetComponent<SpriteRenderer>() is SpriteRenderer vSr)
+        {
+            vSr.color = isWormholeExit ? new Color(0.95f, 0.42f, 1f, 1f) : Color.white;
+        }
+        SpacePointLight2D light = gateTransform.GetComponentInChildren<SpacePointLight2D>(true);
+        if (light != null)
+        {
+            light.color = isWormholeExit
+                ? new Color(0.88f, 0.28f, 1f, 1f)
+                : new Color(0.22f, 0.82f, 1f, 1f);
+        }
+    }
+
+    private static Sprite GetWormholeSpiralSprite()
+    {
+        if (cachedWormholeSprite != null) return cachedWormholeSprite;
+        const int sz = 256;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        float half = (sz - 1) * 0.5f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = (x - half) / half;
+                float dy = (y - half) / half;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                if (r >= 1f)
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                    continue;
+                }
+                float angle = Mathf.Atan2(dy, dx);
+                float spiral = 0.5f + 0.5f * Mathf.Sin(angle * 4f - r * 14f);
+                float spiral2 = 0.5f + 0.5f * Mathf.Sin(angle * 2f + r * 9f);
+                float ringMask = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((r - 0.14f) / 0.20f)) * Mathf.Pow(1f - r, 1.35f);
+                float coreMask = Mathf.Exp(-r * r * 18f);
+                float a = Mathf.Clamp01((spiral * 0.65f + spiral2 * 0.35f) * ringMask + coreMask * 0.55f);
+                Color col = Color.Lerp(new Color(0.32f, 0.08f, 0.72f, 1f), new Color(0.95f, 0.42f, 1f, 1f), spiral);
+                col = Color.Lerp(col, new Color(0.28f, 0.88f, 1f, 1f), spiral2 * 0.28f);
+                col = Color.Lerp(col, new Color(0.04f, 0.01f, 0.08f, 1f), coreMask * 0.92f);
+                col.a = a;
+                tex.SetPixel(x, y, col);
+            }
+        }
+        tex.Apply(false, true);
+        cachedWormholeSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
+        cachedWormholeSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedWormholeSprite;
+    }
+
+    private sealed class WormholeBackdropSpinner : MonoBehaviour
+    {
+        private void Update()
+        {
+            transform.Rotate(0f, 0f, -14f * Time.deltaTime);
+            float pulse = 25.5f + Mathf.Sin(Time.time * 1.1f) * 1.8f;
+            transform.localScale = new Vector3(pulse, pulse, 1f);
+        }
+    }
 }

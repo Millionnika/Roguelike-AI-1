@@ -436,6 +436,7 @@ public partial class SpaceCombatSceneController
 
         TrySnapPlayerToCurrentSector();
         bool isHomeSector = IsHomeSectorActive();
+        UpdateWormholeSectorVisuals(encounterFlowController != null && encounterFlowController.IsCurrentSectorWormhole());
         SpawnSectorBases();
 
         CombatSpellAndVfxController spellCtrl = GetComponent<CombatSpellAndVfxController>();
@@ -762,7 +763,8 @@ private void BeginCurrentEncounterObjective()
                 {
                     gateTransform.position = new Vector3(player.Transform.position.x, player.Transform.position.y + 8f, 0f);
                 }
-                gateTransform.gameObject.SetActive(true);
+                ApplyGateVisualStyle(encounterFlowController != null && encounterFlowController.IsCurrentSectorWormhole());
+            gateTransform.gameObject.SetActive(true);
             }
             if (postCombatPortalOpen && gateHintText != null && gateHintText.transform.parent != null && gateTransform != null && gateTransform.gameObject.activeSelf)
             {
@@ -770,10 +772,14 @@ private void BeginCurrentEncounterObjective()
                 gateHintText.text = GameSettingsService.IsRussian
                     ? (encounterFlowController.IsCurrentSectorFinish()
                         ? "Босс уничтожен. Подлетите к порталу, чтобы вернуться домой."
-                        : "Локация очищена. Подлетите к порталу для перехода.")
+                        : (encounterFlowController.IsCurrentSectorWormhole()
+                            ? "Кротовая нора открыта! Подлетите для случайного прыжка."
+                            : "Локация очищена. Подлетите к порталу для перехода."))
                     : (encounterFlowController.IsCurrentSectorFinish()
                         ? "Boss defeated. Approach the portal to return home."
-                        : "Sector cleared. Approach the warp gate to jump.");
+                        : (encounterFlowController.IsCurrentSectorWormhole()
+                            ? "Wormhole open! Approach for a random jump."
+                            : "Sector cleared. Approach the warp gate to jump."));
             }
             return;
         }
@@ -832,6 +838,7 @@ private void BeginCurrentEncounterObjective()
                 gateTransform.position = new Vector3(gateTransform.position.x, gateTransform.position.y, 0f);
             }
 
+            ApplyGateVisualStyle(encounterFlowController != null && encounterFlowController.IsCurrentSectorWormhole());
             gateTransform.gameObject.SetActive(true);
             ParticleSystem[] gateParticles = gateTransform.GetComponentsInChildren<ParticleSystem>(true);
             for (int i = 0; i < gateParticles.Length; i++)
@@ -955,8 +962,18 @@ private void BeginCurrentEncounterObjective()
 
         Vector3 target = new Vector3(sectorPosition.x, sectorPosition.y, player.Transform.position.z);
         player.Transform.position = target;
+        Rigidbody2D rb = player.Transform.GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.position = target;
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+        }
         player.Velocity = Vector2.zero;
         player.MoveCommandActive = false;
+        movementService?.ResetState();
+        combatCameraController?.SetTarget(player.Transform);
+        combatCameraController?.SnapToTarget();
     }
 
     private void ReturnToMainMenu()
@@ -1574,6 +1591,19 @@ private void BeginCurrentEncounterObjective()
 
             postCombatPortalOpen = false;
             homePortalCountdownTimer = -1f;
+            return;
+        }
+
+        if (postCombatPortalOpen && encounterFlowController.IsCurrentSectorWormhole())
+        {
+            homePortalTransitionTriggered = true;
+            homePortalCountdownTimer = -1f;
+            postCombatPortalOpen = false;
+            encounterFlowController.TryCompleteCombatEncounter(context);
+            if (!encounterFlowController.TryJumpRandomWormhole())
+            {
+                Debug.LogWarning("SpaceCombatSceneController: кротовая нора не нашла случайный сектор.");
+            }
             return;
         }
 

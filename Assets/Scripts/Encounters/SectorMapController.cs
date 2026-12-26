@@ -133,11 +133,11 @@ public sealed class SectorMapController : MonoBehaviour
             currentNode.reachable = false;
         }
 
-        // Entering a wormhole immediately shortcuts the player to its far-ahead destination closer to Boss!
+        // Entering a wormhole jumps the player to a RANDOM unvisited sector on the map!
         if (node.isWormhole)
         {
-            SectorMapNode jumpTarget = GetNode(node.wormholeTarget);
-            if (jumpTarget != null && !jumpTarget.visited && !jumpTarget.completed && !jumpTarget.locked && jumpTarget.encounter != null)
+            SectorMapNode jumpTarget = PickRandomWormholeDestination(node);
+            if (jumpTarget != null)
             {
                 node.visited = true;
                 node.completed = true;
@@ -154,6 +154,63 @@ public sealed class SectorMapController : MonoBehaviour
         }
 
         return true;
+    }
+
+    public bool TryJumpRandomWormhole(out SectorMapNode destination)
+    {
+        destination = null;
+        if (currentNode == null)
+        {
+            return false;
+        }
+
+        SectorMapNode jumpTarget = PickRandomWormholeDestination(currentNode);
+        if (jumpTarget == null)
+        {
+            return false;
+        }
+
+        currentNode.visited = true;
+        currentNode.completed = true;
+        currentNode.current = false;
+        currentNode.reachable = false;
+        jumpTarget.revealedByScanner = true;
+        SetCurrent(jumpTarget);
+        if (!jumpTarget.isFinish)
+        {
+            UpdateReachableNodes();
+        }
+        destination = jumpTarget;
+        return true;
+    }
+
+    private SectorMapNode PickRandomWormholeDestination(SectorMapNode fromNode)
+    {
+        List<SectorMapNode> ahead = new List<SectorMapNode>();
+        List<SectorMapNode> any = new List<SectorMapNode>();
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            SectorMapNode cand = nodes[i];
+            if (cand == null || cand == fromNode || cand == currentNode || cand.visited || cand.completed || cand.locked || cand.isHome || cand.encounter == null)
+            {
+                continue;
+            }
+            any.Add(cand);
+            if (fromNode == null || cand.y > fromNode.y)
+            {
+                ahead.Add(cand);
+            }
+        }
+
+        if (ahead.Count > 0)
+        {
+            return ahead[Random.Range(0, ahead.Count)];
+        }
+        if (any.Count > 0)
+        {
+            return any[Random.Range(0, any.Count)];
+        }
+        return fromNode != null ? GetNode(fromNode.wormholeTarget) : null;
     }
 
     public void MarkCurrentCompleted()

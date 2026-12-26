@@ -43,6 +43,18 @@ public sealed class CombatCameraController : MonoBehaviour
     private float targetOrthographicSize;
 
     public Camera CurrentCamera => targetCamera;
+    public bool ForceWarpCameraLock { get; set; }
+
+    public void SnapToTarget()
+    {
+        if (target == null || targetCamera == null)
+        {
+            return;
+        }
+        explosionShakeTimer = 0f;
+        explosionShakeImpulse = Vector2.zero;
+        targetCamera.transform.position = new Vector3(target.position.x, target.position.y, -10f);
+    }
 
     private void Awake()
     {
@@ -119,7 +131,7 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
         }
 
         Vector3 current = target.position;
-        bool inWarpFlight = targetVelocity.sqrMagnitude > 520f; // > ~23 u/s warp transit
+        bool inWarpFlight = ForceWarpCameraLock || targetVelocity.sqrMagnitude > 520f; // > ~23 u/s warp transit
         // During warp keep camera locked cleanly behind/centered on the ship (never pushing past nose and flipping arrival illusion!)
         Vector3 lookAhead = inWarpFlight
             ? Vector3.zero

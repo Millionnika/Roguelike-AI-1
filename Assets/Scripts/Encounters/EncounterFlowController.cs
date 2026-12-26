@@ -573,8 +573,40 @@ public sealed class EncounterFlowController : MonoBehaviour
             return;
         }
 
+        // Always warp to the ACTUAL resolved current node (handles random Wormhole destinations cleanly!).
+        SectorMapNode resolvedNode = sectorMapController.CurrentNode != null ? sectorMapController.CurrentNode : node;
+        bool wasWormhole = node.isWormhole && resolvedNode != node;
+        if (wasWormhole)
+        {
+            Log(GameSettingsService.IsRussian
+                ? "Кротовая нора перенесла вас в случайный сектор!"
+                : "Wormhole warped you to a random sector!", "warning");
+        }
         HideSectorMap();
-        StartSectorTravelOrImmediate(node);
+        StartSectorTravelOrImmediate(resolvedNode);
+    }
+
+    public bool IsCurrentSectorWormhole()
+    {
+        return sectorMapController != null &&
+               sectorMapController.CurrentNode != null &&
+               sectorMapController.CurrentNode.isWormhole;
+    }
+
+    public bool TryJumpRandomWormhole()
+    {
+        EnsureReferences();
+        if (sectorMapController == null || !sectorMapController.TryJumpRandomWormhole(out SectorMapNode dest) || dest == null || dest.encounter == null)
+        {
+            return false;
+        }
+
+        Log(GameSettingsService.IsRussian
+            ? "Кротовая нора перенесла вас в случайный сектор!"
+            : "Wormhole warped you to a random sector!", "warning");
+        HideSectorMap();
+        StartSectorTravelOrImmediate(dest);
+        return true;
     }
 
     private void StartSectorTravelOrImmediate(SectorMapNode node)
