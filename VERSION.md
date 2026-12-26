@@ -1,1 +1,1 @@
-v0.6.337-fix-equipment-panel-layoutgroup-nre
+v0.6.338-bake-dock-holo-field-into-shipdock-prefab

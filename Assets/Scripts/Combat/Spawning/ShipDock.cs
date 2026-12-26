@@ -248,7 +248,9 @@ public sealed class ShipDock : MonoBehaviour
         Color amber = new Color(1f, 0.58f, 0.06f, 1f);
 
         // Чистое прозрачное бирюзовое голографическое поле во весь синий проём порта (без белого крестика!).
-        if (FindChild(visualRoot, "DockHoloBayField") == null)
+        // Если DockHoloBayField уже сохранён в префабе ShipDock.prefab — сохраняем его позицию/размер/материал как настроил владелец.
+        Transform bayField = FindChild(visualRoot, "DockHoloBayField");
+        if (bayField == null)
         {
             Shader holoShader = Shader.Find("SpaceFrontier/DockHoloField2D");
             if (holoShader != null)
@@ -265,11 +267,20 @@ public sealed class ShipDock : MonoBehaviour
                 holoMat.SetColor("_Color", new Color(0.08f, 0.84f, 1.0f, 0.34f));
                 holoMat.SetColor("_EdgeColor", new Color(0.24f, 0.95f, 1.0f, 0.70f));
                 baySr.sharedMaterial = holoMat;
+                bayField = bayGo.transform;
             }
-            // Warp-style gliding turquoise flank sweepers along the bay walls (no static center under-hull light!).
-            float railHalf = Mathf.Max(1.0f, holoBaySize.y * 0.44f);
-            SpaceLightSweeper2D.CreateRail(visualRoot, "DockBayRim_L", new Vector3(holoBayOffset.x - holoBaySize.x * 0.50f, holoBayOffset.y, 0f), Vector3.up, railHalf, 1.25f, 0f, cyan, 0.88f, 8.2f, 0.72f, 2.1f);
-            SpaceLightSweeper2D.CreateRail(visualRoot, "DockBayRim_R", new Vector3(holoBayOffset.x + holoBaySize.x * 0.50f, holoBayOffset.y, 0f), Vector3.up, railHalf, -1.05f, Mathf.PI * 0.65f, cyan, 0.88f, 8.2f, 0.72f, 2.5f);
+        }
+
+        // Gliding turquoise flank sweepers follow the authored DockHoloBayField position & size!
+        if (FindChild(visualRoot, "DockBayRim_L") == null)
+        {
+            Vector3 bayCenter = bayField != null ? bayField.localPosition : new Vector3(holoBayOffset.x, holoBayOffset.y, 0f);
+            Vector2 baySize = bayField != null
+                ? new Vector2(Mathf.Abs(bayField.localScale.x), Mathf.Abs(bayField.localScale.y))
+                : new Vector2(Mathf.Max(0.2f, holoBaySize.x), Mathf.Max(0.2f, holoBaySize.y));
+            float railHalf = Mathf.Max(1.0f, baySize.y * 0.44f);
+            SpaceLightSweeper2D.CreateRail(visualRoot, "DockBayRim_L", new Vector3(bayCenter.x - baySize.x * 0.50f, bayCenter.y, 0f), Vector3.up, railHalf, 1.25f, 0f, cyan, 0.88f, 8.2f, 0.72f, 2.1f);
+            SpaceLightSweeper2D.CreateRail(visualRoot, "DockBayRim_R", new Vector3(bayCenter.x + baySize.x * 0.50f, bayCenter.y, 0f), Vector3.up, railHalf, -1.05f, Mathf.PI * 0.65f, cyan, 0.88f, 8.2f, 0.72f, 2.5f);
         }
 
         if (FindChild(visualRoot, "DockBeacon_NW") == null)

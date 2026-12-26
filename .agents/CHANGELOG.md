@@ -1,3 +1,14 @@
+## Голограмма дока `DockHoloBayField` сохранена прямо в префабе `ShipDock.prefab`
+- Версия: v0.6.338-bake-dock-holo-field-into-shipdock-prefab
+- Что сделано:
+  - Раньше `DockHoloBayField` создавался только в рантайме (`ShipDock.cs`), поэтому в Prefab Mode его нельзя было увидеть и подогнать по размеру.
+  - Созданы постоянные ассеты: `Assets/Art/Effects/DockHoloUnitQuad.png` (белый 4×4 спрайт, PPU=4 → точный квадрат `1×1`) и `Assets/Materials/DockHoloField2D_Bay.mat` (`SpaceFrontier/DockHoloField2D`).
+  - В [ShipDock.prefab](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Prefabs/Bases/ShipDock.prefab) под `DockVisualRoot` добавлен редактируемый объект **`DockHoloBayField`** (`pos=(-0.006, 0.105, 0)`, `scale=(2.56, 5.55, 1)`, `sortingOrder=-15`).
+  - В [ShipDock.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Spawning/ShipDock.cs) сохраняется позиция/размер/материал авторенного `DockHoloBayField`, а боковые бегущие прожекторы `DockBayRim_L/R` автоматически подстраиваются под его реальные размеры и положение.
+- Проверка:
+  - `unity recompile`: `status: up_to_date`, `errors: []`.
+  - Сохранение через `PrefabUtility.SaveAsPrefabAsset`: `SAVED DockHoloBayField pos=(-0.01, 0.11, 0.00) scale=(2.56, 5.55, 1.00) sprite=True mat=True`.
+
 ## Исправлен конфликт `VerticalLayoutGroup`/`HorizontalLayoutGroup` и `NullReferenceException` на `EquipmentPanel`
 - Версия: v0.6.337-fix-equipment-panel-layoutgroup-nre
 - Что сделано:
