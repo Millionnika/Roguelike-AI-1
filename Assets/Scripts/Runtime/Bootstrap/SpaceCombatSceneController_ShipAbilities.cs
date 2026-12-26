@@ -152,7 +152,19 @@ public partial class SpaceCombatSceneController
         {
             Destroy(waveGo);
         }
-        SpacePointLight2D.CreateChild(waveGo.transform, "HealWaveLight", Vector3.zero, pulseColor, 0.65f, Mathf.Clamp(radius * 0.65f, 8f, 14f));
+        float sweepR = Mathf.Clamp(radius * 0.72f, 4.5f, 11f);
+        Vector3 waveOrigin = waveGo.transform.position;
+        for (int hi = 0; hi < 2; hi++)
+        {
+            float ha = hi * Mathf.PI;
+            SpacePointLight2D.FlashSweep(
+                waveOrigin + new Vector3(Mathf.Cos(ha) * 1.2f, Mathf.Sin(ha) * 1.2f, 0f),
+                waveOrigin + new Vector3(Mathf.Cos(ha) * sweepR, Mathf.Sin(ha) * sweepR, 0f),
+                pulseColor,
+                0.95f,
+                7.2f,
+                0.85f);
+        }
     }
 
     private sealed class HealWaveAnimator : MonoBehaviour

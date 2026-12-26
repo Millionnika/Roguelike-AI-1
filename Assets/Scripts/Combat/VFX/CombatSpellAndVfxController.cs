@@ -763,7 +763,11 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
                 Duration = 0.22f,
                 BaseColor = warmCore
             });
-            SpacePointLight2D.CreateChild(flashGo.transform, "BlastLight", Vector3.zero, warmCore, 0.85f, Mathf.Clamp(5.5f * scale, 4.5f, 9f));
+            SpacePointLight2D.Flash(worldPos, warmCore, 1.35f, Mathf.Clamp(4.6f * scale, 3.8f, 7.6f), 0.18f);
+            float bSweep = Mathf.Clamp(3.0f * scale, 2.5f, 6.2f);
+            float bAng = Random.Range(0f, Mathf.PI);
+            SpacePointLight2D.FlashSweep(worldPos, worldPos + new Vector3(Mathf.Cos(bAng) * bSweep, Mathf.Sin(bAng) * bSweep, 0f), warmCore, 1.15f, Mathf.Clamp(4.5f * scale, 3.8f, 7.2f), 0.24f);
+            SpacePointLight2D.FlashSweep(worldPos, worldPos - new Vector3(Mathf.Cos(bAng) * bSweep, Mathf.Sin(bAng) * bSweep, 0f), warmCore, 1.15f, Mathf.Clamp(4.5f * scale, 3.8f, 7.2f), 0.24f);
         }
 
         if (activeRings.Count < 24)

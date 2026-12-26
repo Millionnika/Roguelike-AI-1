@@ -199,25 +199,25 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         if (isEmpBolt)
         {
             projLightCol = new Color(0.46f, 0.62f, 1.0f, 1f);
-            projLightInt = 0.92f;
-            projLightRad = 6.2f;
+            projLightInt = 1.35f;
+            projLightRad = 5.8f;
         }
         else if (isMissile)
         {
             projLightCol = new Color(1.0f, 0.56f, 0.16f, 1f);
-            projLightInt = 0.88f;
-            projLightRad = 6.0f;
+            projLightInt = 1.30f;
+            projLightRad = 5.6f;
         }
         else if (wn.IndexOf("Plasma", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Plazma", System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
             projLightCol = new Color(0.18f, 0.88f, 1.0f, 1f);
-            projLightInt = 0.90f;
-            projLightRad = 5.8f;
+            projLightInt = 1.35f;
+            projLightRad = 5.4f;
         }
         else if (wn.IndexOf("Green", System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
             projLightCol = new Color(0.28f, 1.0f, 0.45f, 1f);
-            projLightInt = 0.72f;
+            projLightInt = 1.08f;
             projLightRad = 4.8f;
         }
         else
@@ -225,8 +225,8 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             projLightCol = ownerFaction == CombatFaction.Enemy
                 ? new Color(1.0f, 0.34f, 0.22f, 1f)
                 : new Color(1.0f, 0.84f, 0.44f, 1f);
-            projLightInt = 0.62f;
-            projLightRad = 4.5f;
+            projLightInt = 0.95f;
+            projLightRad = 4.4f;
         }
         if (projectileLight == null) projectileLight = SpacePointLight2D.Attach(gameObject, projLightCol, projLightInt, projLightRad);
         else
@@ -235,6 +235,12 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             projectileLight.intensity = projLightInt;
             projectileLight.radius = projLightRad;
             projectileLight.enabled = true;
+        }
+        if (projectileLight != null)
+        {
+            projectileLight.pulseSpeed = isEmpBolt ? 24f : (isMissile ? 19f : 14f);
+            projectileLight.pulseAmount = isEmpBolt ? 0.42f : (isMissile ? 0.30f : 0.20f);
+            projectileLight.pulsePhase = (GetInstanceID() & 1023) * 0.13f;
         }
         if (EnableWeaponDebugLogs)
         {
@@ -914,7 +920,7 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         activeProjectile = false;
         if (projectileLight != null)
         {
-            SpacePointLight2D.Flash(transform.position, projectileLight.color, isMissile ? 1.55f : 0.88f, isMissile ? 8.0f : 5.0f, isMissile ? 0.22f : 0.12f);
+            SpacePointLight2D.Flash(transform.position, projectileLight.color, isMissile ? 1.85f : 1.18f, isMissile ? 7.2f : 4.6f, isMissile ? 0.20f : 0.11f);
             projectileLight.enabled = false;
         }
         CleanupProjectileTrail(allowTrailDetach);

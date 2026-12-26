@@ -1180,7 +1180,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         else if (wn.IndexOf("Green", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 1.0f, 0.45f, 1f);
         else if (wn.IndexOf("Red", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(1.0f, 0.28f, 0.24f, 1f);
         else if (wn.IndexOf("Blue", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Lightning", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 0.88f, 1.0f, 1f);
-        SpacePointLight2D.Flash(new Vector3(hitPoint.x, hitPoint.y, 0f), lightCol, 1.05f, 6.2f * Mathf.Clamp(weaponData.impactVfxScale, 0.6f, 1.6f), 0.16f);
+        SpacePointLight2D.Flash(new Vector3(hitPoint.x, hitPoint.y, 0f), lightCol, 1.35f, 5.6f * Mathf.Clamp(weaponData.impactVfxScale, 0.6f, 1.6f), 0.15f);
         CombatGlowUtility.AddGlow(
             effectObject.transform,
             "ImpactFlashLight",
@@ -1291,7 +1291,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
                 : (weapon.Data.name != null && weapon.Data.name.IndexOf("Emp", System.StringComparison.OrdinalIgnoreCase) >= 0
                     ? new Color(0.48f, 0.60f, 1.0f, 1f)
                     : new Color(1.0f, 0.84f, 0.45f, 1f)));
-        SpacePointLight2D.Flash(origin, muzzleCol, 0.95f, 5.2f, 0.12f);
+        SpacePointLight2D.Flash(origin, muzzleCol, 1.25f, 4.8f, 0.11f);
         projectileObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, shotDirection) *
                                               Quaternion.Euler(0f, 0f, weapon.Data.projectileRotationOffset);
         projectileObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weapon.Data.projectileVisualScale);
@@ -1628,10 +1628,12 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         Material addMat = GetAdditiveBeamMaterial();
         if (addMat != null) lr.sharedMaterial = addMat;
 
-        // Localized dynamic flashes at beam start, mid, and hit point so nearby ship hulls glint!
-        Color beamLightCol = isLightning ? new Color(0.32f, 0.90f, 1f, 1f) : new Color(0.24f, 0.86f, 1f, 1f);
-        SpacePointLight2D.Flash(new Vector3(start.x, start.y, 0f), beamLightCol, isLightning ? 1.15f : 0.82f, 5.5f, 0.13f);
-        SpacePointLight2D.Flash(new Vector3(end.x, end.y, 0f), beamLightCol, isLightning ? 1.35f : 0.95f, 6.8f, 0.15f);
+        // Warp-style travelling glints racing from muzzle -> target along every beam & lightning bolt!
+        Color beamLightCol = isLightning ? new Color(0.32f, 0.92f, 1f, 1f) : new Color(0.24f, 0.88f, 1f, 1f);
+        Vector3 bStart = new Vector3(start.x, start.y, 0f);
+        Vector3 bEnd = new Vector3(end.x, end.y, 0f);
+        SpacePointLight2D.FlashSweep(bStart, bEnd, beamLightCol, isLightning ? 1.55f : 1.15f, 6.2f, isLightning ? 0.16f : 0.18f);
+        SpacePointLight2D.Flash(bEnd, beamLightCol, isLightning ? 1.45f : 1.05f, 6.4f, 0.14f);
         go.transform.position = Vector3.zero;
         if (isLightning)
         {

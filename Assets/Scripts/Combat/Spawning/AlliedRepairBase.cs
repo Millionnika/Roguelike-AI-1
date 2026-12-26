@@ -98,7 +98,10 @@ public sealed class AlliedRepairBase : MonoBehaviour
             sortingOrder: -1,
             lightIntensity: 0f,
             lightRange: 0f);
-        SpacePointLight2D.CreateChild(transform, "StationCorePointLight", Vector3.zero, new Color(0.20f, 0.98f, 0.58f, 1f), 1.05f, 26f);
+        // Warp-style orbiting emerald glancing rim lights (replaces giant static center blob!).
+        Color stationLightCol = new Color(0.20f, 0.98f, 0.58f, 1f);
+        SpaceLightSweeper2D.CreateOrbiting(transform, "StationRimSweep_A", Vector3.zero, 3.9f, 1.35f, 0f, stationLightCol, 1.15f, 10.5f, 0.72f, 2.3f);
+        SpaceLightSweeper2D.CreateOrbiting(transform, "StationRimSweep_B", Vector3.zero, 3.9f, -1.05f, Mathf.PI, stationLightCol, 0.92f, 9.5f, 0.76f, 2.9f);
     }
 
     private void EnsureStationBeacons()

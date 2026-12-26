@@ -150,8 +150,9 @@ public partial class SpaceCombatSceneController
             sortingOrder: 0,
             lightIntensity: 0f,
             lightRange: 0f);
-        SpacePointLight2D.CreateChild(gateTransform, "PortalRimLight_L", new Vector3(-3.1f, 0f, 0f), new Color(0.22f, 0.82f, 1f, 1f), 0.30f, 7.5f);
-        SpacePointLight2D.CreateChild(gateTransform, "PortalRimLight_R", new Vector3(3.1f, 0f, 0f), new Color(0.22f, 0.82f, 1f, 1f), 0.30f, 7.5f);
+        Color portalRimCol = new Color(0.22f, 0.82f, 1f, 1f);
+        SpaceLightSweeper2D.CreateOrbiting(gateTransform, "PortalRimLight_A", Vector3.zero, 3.25f, 1.85f, 0f, portalRimCol, 0.92f, 8.5f, 0.74f, 2.7f);
+        SpaceLightSweeper2D.CreateOrbiting(gateTransform, "PortalRimLight_B", Vector3.zero, 3.25f, 1.85f, Mathf.PI, portalRimCol, 0.78f, 8.0f, 0.78f, 3.3f);
 
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);

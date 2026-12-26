@@ -221,30 +221,30 @@ Shader "SpaceFrontier/VolumetricSprite2D"
                 float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
                 float dist = length(dxy);
                 float radius = max(0.1, _SpaceLightPos[li].w);
-                // Sharp, 3D-like directional shading: facing side lights up, rear side stays shaded!
-                float att = pow(saturate(1.0 - dist / radius), 2.25);
+                // Warp-style glancing 3D relief: tight grazing elevation, crisp lit bevels, deep shadow side!
+                float att = pow(saturate(1.0 - dist / radius), 2.35);
                 if (att > 0.001)
                 {
-                    float3 toLight = float3(dxy, max(0.55, radius * 0.09));
+                    float3 toLight = float3(dxy, max(0.45, radius * 0.065));
                     half3 lDir = normalize(half3(toLight));
-                    half lNdotL = pow(saturate(dot(worldNormal, lDir) * 0.94h + 0.06h), 1.85h);
+                    half lNdotL = pow(saturate(dot(worldNormal, lDir) * 0.96h + 0.04h), 2.15h);
                     half3 lHalf = normalize(lDir + viewDir);
-                    half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(16.0h, _SpecularPower * 1.05h));
+                    half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(16.0h, _SpecularPower * 1.12h));
                     // Damp fake overhead bullseye when a light sits directly under the hull center (dxy ~ 0).
                     half centerDamp = (half)lerp(0.16, 1.0, smoothstep(0.0, 1.35, dist));
                     half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
                     dynDiffuse += lCol * (lNdotL * lerp(0.35h, 1.0h, centerDamp));
-                    dynSpec += lCol * (lSpec * 1.15h * centerDamp);
+                    dynSpec += lCol * (lSpec * 1.45h * centerDamp);
                 }
             }
-            dynDiffuse = (dynDiffuse / (1.0h + dynDiffuse * 1.25h)) * localLightMask;
-            dynSpec = (dynSpec / (1.0h + dynSpec * 1.15h)) * localLightMask;
+            dynDiffuse = (dynDiffuse / (1.0h + dynDiffuse * 1.35h)) * localLightMask;
+            dynSpec = (dynSpec / (1.0h + dynSpec * 1.05h)) * localLightMask;
         }
 
         half3 finalRgb = col.rgb * litFactor * _BrightnessBoost
             + col.rgb * selfEmissive
-            + col.rgb * dynDiffuse * 0.90h
-            + dynSpec * (0.58h + baseLuma * 0.42h)
+            + col.rgb * dynDiffuse * 0.78h
+            + dynSpec * (0.68h + baseLuma * 0.32h)
             + _KeyColor.rgb * (specKey * (0.34h + baseLuma * 0.66h))
             + _TopLightColor.rgb * (specMirror * (0.22h + baseLuma * 0.42h))
             + _RimColor.rgb * rim;
