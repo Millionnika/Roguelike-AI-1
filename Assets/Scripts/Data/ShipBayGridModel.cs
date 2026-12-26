@@ -162,17 +162,18 @@ public sealed class ShipBayGridState
             }
         }
 
-        // Clearly highlighted, symmetric WEAPON MOUNT ZONES radiating outward around the center core
+        // Clearly highlighted, symmetric WEAPON MOUNT ZONES centered in the heart of the ship bay!
+        // Modules naturally wrap around the weapon core for reactor/engine/armor adjacency links.
         Vector2Int[] symWeaponCoords =
         {
+            new Vector2Int(3, 1), new Vector2Int(4, 1),
+            new Vector2Int(3, 2), new Vector2Int(4, 2),
+            new Vector2Int(3, 3), new Vector2Int(4, 3),
             new Vector2Int(2, 1), new Vector2Int(5, 1),
             new Vector2Int(2, 2), new Vector2Int(5, 2),
+            new Vector2Int(2, 3), new Vector2Int(5, 3),
             new Vector2Int(1, 1), new Vector2Int(6, 1),
             new Vector2Int(1, 2), new Vector2Int(6, 2),
-            new Vector2Int(3, 1), new Vector2Int(4, 1),
-            new Vector2Int(2, 3), new Vector2Int(5, 3),
-            new Vector2Int(1, 3), new Vector2Int(6, 3),
-            new Vector2Int(3, 2), new Vector2Int(4, 2),
         };
         int weaponCellsTarget = Mathf.Clamp(MaxWeaponCount * 3, 6, symWeaponCoords.Length);
         for (int i = 0; i < weaponCellsTarget; i++)

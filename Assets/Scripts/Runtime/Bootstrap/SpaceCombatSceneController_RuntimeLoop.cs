@@ -905,6 +905,14 @@ private void BeginCurrentEncounterObjective()
             return;
         }
 
+        if (IsEquipmentMenuOpen())
+        {
+            activePlayer.MoveCommandActive = false;
+            activePlayer.Velocity = Vector2.zero;
+            suppressPointerMovementUntilRelease = true;
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
         UpdateVirtualJoystick();
         if (combatCameraController != null)
@@ -1941,7 +1949,7 @@ private void BeginCurrentEncounterObjective()
             player != null ? player.Transform : null,
             (collectedAmount, total) => LogMessage("Scrap +" + collectedAmount + " (всего: " + total + ")", "warning"),
             player != null ? player.BonusPickupRange : 0f);
-        TrySpawnGuaranteedModulePickup(position);
+        // Module & weapon drops from enemies disabled — players acquire/arrange gear in the Ship Bay!
     }
 
 private void TrySpawnGuaranteedModulePickup(Vector3 position)

@@ -119,7 +119,7 @@ public sealed class WeaponDataSO : ScriptableObject
         get
         {
             if (isLShaped) return 2;
-            if (slotWidth <= 1 && slotHeight <= 1 && slotSize >= 2) return 2;
+            if (slotWidth <= 1 && slotHeight <= 1) return 2; // Every weapon occupies at least 1x2 cells!
             return Mathf.Clamp(slotHeight, 1, 2);
         }
     }

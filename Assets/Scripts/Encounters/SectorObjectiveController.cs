@@ -151,7 +151,9 @@ public sealed class SectorObjectiveController : MonoBehaviour
         switch (objective.objectiveType)
         {
             case SectorObjectiveType.CollectContainers:
-                SpawnCollectibles();
+                // Legacy Container_1..4 objective disabled — complete silently without spawning old orange placeholders.
+                IsObjectiveCompleted = true;
+                completionRewardGranted = true;
                 break;
             case SectorObjectiveType.HoldZone:
                 SpawnObjectiveMarker("HoldZone", holdZoneColor);

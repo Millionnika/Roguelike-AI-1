@@ -1260,21 +1260,21 @@ public sealed class SectorMapPresenter : MonoBehaviour
         rt.anchorMin = new Vector2(0.5f, 0f);
         rt.anchorMax = new Vector2(0.5f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.sizeDelta = new Vector2(580f, 80f);
-        rt.anchoredPosition = new Vector2(0f, 14f);
+        rt.sizeDelta = new Vector2(700f, 126f);
+        rt.anchoredPosition = new Vector2(0f, 12f);
         MenuTheme.EnsureBorder(panel.gameObject, accent, 1.4f);
         panel.transform.SetAsLastSibling();
         hoverPreviewObjects.Add(panel.gameObject);
 
         TMP_Text titleText = CreateText("EffectTitle", panel.transform, title, 20, FontStyle.Bold, accent);
         titleText.alignment = TextAlignmentOptions.Center;
-        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -34f), new Vector2(-14f, -6f));
+        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -34f), new Vector2(-16f, -6f));
         hoverPreviewObjects.Add(titleText.gameObject);
 
-        TMP_Text descriptionText = CreateText("EffectDescription", panel.transform, description, 16, FontStyle.Normal, MenuTheme.BodyTextColor);
+        TMP_Text descriptionText = CreateText("EffectDescription", panel.transform, description, 15, FontStyle.Normal, MenuTheme.BodyTextColor);
         descriptionText.textWrappingMode = TextWrappingModes.Normal;
         descriptionText.alignment = TextAlignmentOptions.Top;
-        SetRect(descriptionText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(14f, 6f), new Vector2(-14f, -36f));
+        SetRect(descriptionText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(18f, 10f), new Vector2(-18f, -38f));
         hoverPreviewObjects.Add(descriptionText.gameObject);
     }
 

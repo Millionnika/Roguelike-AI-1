@@ -119,9 +119,12 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
         }
 
         Vector3 current = target.position;
-        Vector3 lookAhead = new Vector3(targetVelocity.x, targetVelocity.y, 0f) * velocityLookAhead;
+        bool inWarpFlight = targetVelocity.sqrMagnitude > 520f; // > ~23 u/s warp transit
+        Vector3 lookAhead = inWarpFlight
+            ? Vector3.ClampMagnitude(new Vector3(targetVelocity.x, targetVelocity.y, 0f) * (velocityLookAhead * 0.25f), 1.6f)
+            : new Vector3(targetVelocity.x, targetVelocity.y, 0f) * velocityLookAhead;
         Vector3 combatLookAhead = Vector3.zero;
-        if (combatTarget != null && combatTarget != target && combatTarget.gameObject.activeInHierarchy)
+        if (!inWarpFlight && combatTarget != null && combatTarget != target && combatTarget.gameObject.activeInHierarchy)
         {
             Vector2 toCombatTarget = (Vector2)combatTarget.position - (Vector2)current;
             float targetDistance = toCombatTarget.magnitude;
@@ -132,8 +135,8 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
             }
         }
 
-        Vector3 targetPosition = new Vector3(current.x, current.y, -10f) + new Vector3(lookAhead.x, lookAhead.y, 0f) + combatLookAhead;
-        if (explosionShakeTimer > 0f)
+        Vector3 targetPosition = new Vector3(current.x, current.y, -10f) + lookAhead + combatLookAhead;
+        if (explosionShakeTimer > 0f && !inWarpFlight)
         {
             float falloff = Mathf.Clamp01(explosionShakeTimer / Mathf.Max(0.01f, explosionShakeDuration));
             Vector2 noise = new Vector2(
@@ -145,10 +148,12 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
             explosionShakeImpulse = Vector2.Lerp(explosionShakeImpulse, Vector2.zero, Mathf.Clamp01(deltaTime * 12f));
         }
 
-        targetCamera.transform.position = Vector3.Lerp(
-            targetCamera.transform.position,
-            targetPosition,
-            (cameraMovementSmoothing + combatTargetOffsetSmoothing * (combatLookAhead.sqrMagnitude > 0.001f ? 1f : 0.5f)) * Mathf.Max(0f, deltaTime));
+        // Exponential damping (never overshoots or snaps during warp transitions or frame spikes!)
+        float followRate = inWarpFlight
+            ? 8.5f
+            : (cameraMovementSmoothing + combatTargetOffsetSmoothing * (combatLookAhead.sqrMagnitude > 0.001f ? 1f : 0.5f));
+        float damp = 1f - Mathf.Exp(-Mathf.Max(0.5f, followRate) * Mathf.Max(0f, deltaTime));
+        targetCamera.transform.position = Vector3.Lerp(targetCamera.transform.position, targetPosition, damp);
     }
 
     public void ResetCamera()

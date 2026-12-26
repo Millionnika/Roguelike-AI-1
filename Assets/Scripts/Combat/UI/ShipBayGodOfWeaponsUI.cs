@@ -160,13 +160,13 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     {
         if (state == null) return;
 
-        // Place starter weapons STRICTLY centered/symmetric inside weapon mount cells!
+        // Place starter weapons STRICTLY in the CENTER weapon core (min 1x2)!
         Vector2Int[] preferredWeaponSpots =
         {
             new Vector2Int(3, 1), new Vector2Int(4, 1),
             new Vector2Int(2, 1), new Vector2Int(5, 1),
-            new Vector2Int(2, 2), new Vector2Int(5, 2),
-            new Vector2Int(1, 1), new Vector2Int(6, 1)
+            new Vector2Int(3, 2), new Vector2Int(4, 2),
+            new Vector2Int(2, 2), new Vector2Int(5, 2)
         };
         int wIdx = 0;
         if (state.InstalledWeapons != null)
@@ -193,10 +193,11 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             }
         }
 
-        // Place starter modules symmetrically below/around the centered weapon core
+        // Place starter modules wrapping AROUND the central weapon core!
         Vector2Int[] preferredModuleSpots =
         {
-            new Vector2Int(3, 2), new Vector2Int(4, 2),
+            new Vector2Int(2, 1), new Vector2Int(5, 1),
+            new Vector2Int(2, 2), new Vector2Int(5, 2),
             new Vector2Int(3, 3), new Vector2Int(4, 3),
             new Vector2Int(2, 3), new Vector2Int(5, 3),
             new Vector2Int(3, 4), new Vector2Int(4, 4)
@@ -1019,8 +1020,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             if (holdingItem != null) RotateHeldItem();
         });
         TMP_Text legend = MenuTheme.CreateText("Legend", windowBox,
-            ru ? "<color=#44f2ff>◈ ПРИЦЕЛ</color> — ячейки оружия   |   <color=#7ef59e>[+]</color> — расширить"
-               : "<color=#44f2ff>◈ RETICLE</color> — weapon cells   |   <color=#7ef59e>[+]</color> — unlock",
+            ru ? "<color=#44f2ff>ПРИЦЕЛ</color> — ячейки оружия (мин. 1x2)   |   <color=#7ef59e>[+]</color> — расширить"
+               : "<color=#44f2ff>RETICLE</color> — weapon cells (min 1x2)   |   <color=#7ef59e>[+]</color> — unlock",
             10, FontStyles.Normal, new Color(0.82f, 0.90f, 0.96f, 0.90f));
         legend.alignment = TextAlignmentOptions.MidlineLeft;
         PinTopLeft(legend.rectTransform, 384f, 418f, 280f, 30f);

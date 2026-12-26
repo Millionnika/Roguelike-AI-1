@@ -1,3 +1,18 @@
+## Тултип карты, плавная камера варпа, убраны контейнеры и дроп модулей, блок кликов отсека, оружие в центре от 1×2
+- Версия: v0.6.295-map-tooltip-warp-cam-no-containers-no-drops-min-1x2-weapons
+- Что сделано:
+  - **Тултип карты секторов (`SectorMapPresenter.cs`)**: увеличен блок `SectorEffectTooltip` (`580×80 → 700×126`, шрифт `16 → 15`, внутренние отступы), чтобы длинное описание `КРОТОВАЯ НОРА` и событий не вылезало за рамку.
+  - **Камера при варпе (`CombatCameraController.cs`)**: при высокой скорости варпа (`>23 u/s`) ограничивается `lookAhead`, отключается `combatLookAhead` и тряска, а сглаживание переведено на безусловно стабильную экспоненту `1 - exp(-rate * dt)` — камера больше не скачет.
+  - **Убраны старые контейнеры `Container_1..4` (`SectorObjectiveController.cs`)**: цель `CollectContainers` больше не спавнит старые оранжевые объекты и тихо помечается выполненной.
+  - **Отключён дроп модулей/оружия с врагов (`SpaceCombatSceneController_RuntimeLoop.cs`)**: убран вызов `TrySpawnGuaranteedModulePickup` — с врагов падают только лом и сферы опыта.
+  - **Блокировка кликов движения при открытом отсеке (`SpaceCombatSceneController_RuntimeLoop.cs`)**: добавлен ранний выход `if (IsEquipmentMenuOpen())` в `HandleInput()` со сбросом `MoveCommandActive` и `Velocity`.
+  - **Оружие минимум `1×2` и строго в центре (`WeaponDataSO.cs`, `ShipBayGridModel.cs`, `ShipBayGodOfWeaponsUI.cs`)**:
+    - `WeaponDataSO.SlotHeight`: любое оружие (кроме `L-3`) занимает минимум **`1×2`** (исключает перегрузку сетки мелкими `1×1` пушками).
+    - Орудийные ячейки с прицелом перенесены в самый **центр** сетки (`col 3..4`), стартовое оружие ставится в центр, модули — вокруг него.
+    - Убран отсутствующий глиф `\u25C8` из легенды (`EVE_Sans SDF`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Блокировка движения корабля за мышкой при открытом окне «ОТСЕК КОРАБЛЯ»
 - Версия: v0.6.294-block-ship-movement-while-bay-open
 - Что сделано:

@@ -1,1 +1,1 @@
-v0.6.294-block-ship-movement-while-bay-open
+v0.6.295-map-tooltip-warp-cam-no-containers-no-drops-min-1x2-weapons
