@@ -1,3 +1,11 @@
+## Блокировка движения корабля за мышкой при открытом окне «ОТСЕК КОРАБЛЯ»
+- Версия: v0.6.294-block-ship-movement-while-bay-open
+- Что сделано:
+  - `SpaceCombatSceneController_Loadout.cs`: `IsEquipmentMenuOpen()` теперь учитывает `ShipBayGodOfWeaponsUI.IsOpen`; `SetEquipmentMenuOpenState(open)` ставит `suppressPointerMovementUntilRelease = true` и при открытии сбрасывает `player.MoveCommandActive = false` и `player.Velocity = Vector2.zero`.
+  - `ShipBayGodOfWeaponsUI.cs`: `SetOpen(open)` уведомляет `sceneController.SetEquipmentMenuOpenState(open)`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Исправленная вёрстка отсека, прицелы на ячейках оружия, тултипы, единый поворот, металлические осколки лома и быстрые орбитальные дроны
 - Версия: v0.6.293-bay-layout-reticles-tooltip-rotation-fix-scrap-shards-drone-orbit
 - Что сделано:

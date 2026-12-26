@@ -495,12 +495,27 @@ public bool TryDestroyInstalledModule(int slotIndex)
 
     public bool IsEquipmentMenuOpen()
     {
+        ShipBayGodOfWeaponsUI bay = GetComponent<ShipBayGodOfWeaponsUI>();
+        if (bay != null && bay.IsOpen) return true;
         return equipmentMenuOpen;
     }
 
     public void SetEquipmentMenuOpenState(bool open)
     {
         equipmentMenuOpen = open;
+        if (open)
+        {
+            suppressPointerMovementUntilRelease = true;
+            if (player != null)
+            {
+                player.MoveCommandActive = false;
+                player.Velocity = Vector2.zero;
+            }
+        }
+        else
+        {
+            suppressPointerMovementUntilRelease = true;
+        }
     }
 
     private static int FindFirstEmptyModuleSlot(ShipEquipmentState state)

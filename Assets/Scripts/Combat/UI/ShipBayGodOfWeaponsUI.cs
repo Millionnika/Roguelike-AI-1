@@ -94,6 +94,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     {
         EnsureUi();
         isOpen = open;
+        sceneController?.SetEquipmentMenuOpenState(open);
         if (panelRoot != null) panelRoot.SetActive(open);
         if (open)
         {
