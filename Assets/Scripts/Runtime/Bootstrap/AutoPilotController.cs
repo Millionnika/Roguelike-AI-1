@@ -212,22 +212,32 @@ internal sealed class AutoPilotController
 
         if (IsLiveHostileTargetSelected())
         {
-            // Переключаемся на более близкую цель только после выдержки MinTargetHoldSeconds
-            // и если она существенно ближе (меньше 55% текущей дистанции, т.е. dist^2 < 0.30).
-            if (autoPilotSwitchCooldown <= 0f &&
-                targetingController.TryGetPlayerTargetPosition(out Vector3 currentTargetPos) &&
+            // Switch promptly if the current target is OUT of weapon range and a closer hostile exists,
+            // or after MinTargetHoldSeconds if another target is clearly closer (< ~69% distance).
+            if (targetingController.TryGetPlayerTargetPosition(out Vector3 currentTargetPos) &&
                 TrySelectNearestHostile(activePlayer, out EnemyShip closerEnemy, out EnemyBaseLair closerBase))
             {
-                float curDistSqr = ((Vector2)currentTargetPos - (Vector2)activePlayer.Transform.position).sqrMagnitude;
+                Transform curTf = targetingController.TargetEnemy != null
+                    ? targetingController.TargetEnemy.Transform
+                    : (targetingController.TargetBase != null ? targetingController.TargetBase.transform : null);
                 Transform bestTf = closerEnemy != null ? closerEnemy.Transform : (closerBase != null ? closerBase.transform : null);
-                if (bestTf != null)
+                if (bestTf != null && bestTf != curTf)
                 {
-                    float bestDistSqr = ((Vector2)bestTf.position - (Vector2)activePlayer.Transform.position).sqrMagnitude;
-                    if (bestDistSqr < curDistSqr * 0.30f)
+                    Vector2 pPos = activePlayer.Transform.position;
+                    float curDistSqr = ((Vector2)currentTargetPos - pPos).sqrMagnitude;
+                    float bestDistSqr = ((Vector2)bestTf.position - pPos).sqrMagnitude;
+                    bool curInRange = curTf != null && targetingController.IsTargetInsideWeaponEnvelope(curTf);
+                    bool bestInRange = targetingController.IsTargetInsideWeaponEnvelope(bestTf);
+
+                    bool urgentSwap = (!curInRange && bestInRange && autoPilotSwitchCooldown <= 0.35f)
+                        || (!curInRange && !bestInRange && bestDistSqr < curDistSqr * 0.56f && autoPilotSwitchCooldown <= 0f)
+                        || (curInRange && bestInRange && bestDistSqr < curDistSqr * 0.48f && autoPilotSwitchCooldown <= 0f);
+
+                    if (urgentSwap)
                     {
                         if (closerEnemy != null) targetingController.TrySelectFromOverview(closerEnemy, false);
                         else if (closerBase != null) targetingController.TrySelectFromOverview(closerBase, false);
-                        autoPilotSwitchCooldown = MinTargetHoldSeconds;
+                        autoPilotSwitchCooldown = urgentSwap && !curInRange && bestInRange ? 0.6f : MinTargetHoldSeconds;
                     }
                 }
             }
@@ -468,9 +478,13 @@ internal sealed class AutoPilotController
                 }
 
                 float distanceSqr = ((Vector2)enemy.Transform.position - playerPosition).sqrMagnitude;
+                if (owner.TargetingControllerRuntime != null && owner.TargetingControllerRuntime.IsTargetInsideWeaponEnvelope(enemy.Transform))
+                {
+                    distanceSqr *= 0.80f; // Favor targets already inside firing range!
+                }
                 if (IsBlockedByAlliedStation(playerPosition, enemy.Transform.position))
                 {
-                    distanceSqr *= 4.5f; // Strongly prefer clear unobstructed targets over ones behind allied stations
+                    distanceSqr *= 1.45f; // Gentle tie-breaker (~1.2x dist), never skips a nearby threat!
                 }
                 if (distanceSqr < bestDistanceSqr)
                 {

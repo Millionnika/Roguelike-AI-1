@@ -674,7 +674,7 @@ private EnemyShip FindNearestEnemyInRange(float rangeSqr)
         return best;
     }
 
-    private bool IsTargetInsideWeaponEnvelope(Transform targetTransform)
+    internal bool IsTargetInsideWeaponEnvelope(Transform targetTransform)
     {
         if (targetTransform == null || equipmentState == null || player == null || player.Transform == null)
         {

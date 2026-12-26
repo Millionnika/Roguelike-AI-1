@@ -1,3 +1,14 @@
+## Автопилот больше не зацикливается на далёких целях вне радиуса стрельбы
+- Версия: v0.6.314-autopilot-prefer-in-range-targets
+- Что сделано:
+  - **Приоритет целей в радиусе огня (`AutoPilotController.cs`, `TargetingController.cs`)**:
+    - Открыт `internal bool IsTargetInsideWeaponEnvelope(Transform)`.
+    - Если текущая цель **вне радиуса оружия**, а рядом есть враг **в зоне поражения** — автопилот переключается почти сразу (cooldown `0.35с` вместо ожидания `1.6с` и строгого порога `< 55%` дистанции).
+    - Внутри `TrySelectNearestHostile` цели в зоне огня получают бонус `×0.80` к эффективной `distanceSqr`.
+    - Снижен штраф за союзную станцию на линии (`4.5× → 1.45×` по `distanceSqr`), чтобы автопилот не игнорировал ближнего врага и не улетал за далёким.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Жёсткий snap камеры при варпе (фикс смещения) и случайная кротовая нора с космической червоточиной
 - Версия: v0.6.313-warp-camera-snap-sync-random-wormhole-vortex
 - Что сделано:

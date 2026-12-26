@@ -1,1 +1,1 @@
-v0.6.313-warp-camera-snap-sync-random-wormhole-vortex
+v0.6.314-autopilot-prefer-in-range-targets
