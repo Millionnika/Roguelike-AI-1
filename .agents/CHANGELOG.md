@@ -1,3 +1,11 @@
+## Создан единый стандарт качества `.agents/PRODUCTION_STANDARDS.md` и закреплён в `AGENTS.md`
+- Версия: v0.6.342-docs-production-standards
+- Что сделано:
+  - Создан [PRODUCTION_STANDARDS.md](file:///e:/Unity/Projects/Rogulike%20AI%201/.agents/PRODUCTION_STANDARDS.md) — единая инструкция для всех будущих правок: цветовая палитра (включая отделение фиолетово-золотой «Цепной молнии» от циановой тесла-пушки), таблица `sortingOrder`, GPU-пул `CombatGpuVfxPool`, скользящее освещение, звук и game feel, анимации, правила префабов, оптимизация под `Слабые устр.` и предкоммитный чек-лист.
+  - В [AGENTS.md](file:///e:/Unity/Projects/Rogulike%20AI%201/AGENTS.md) добавлены ссылка в карту документации, правило **10** и шаг **2** в чек-листе подключения агента.
+- Проверка:
+  - Только документация (код не менялся, компиляция не требуется).
+
 ## Обновлён визуал навыка «Цепная молния» (фиолетово-золотая штормовая дуга) и всех заклинаний под современный стиль
 - Версия: v0.6.341-modern-storm-chain-lightning-and-spell-vfx-upgrade
 - Что сделано ([CombatSpellAndVfxController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/VFX/CombatSpellAndVfxController.cs)):

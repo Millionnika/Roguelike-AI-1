@@ -40,6 +40,7 @@
 |---|---|
 | `AGENTS.md` (этот файл) | Шлюз: стек, правила, как подключиться. |
 | `.agents/PROJECT_PLAN.md` | Живой roadmap по столпам Wielders + чек-лист со статусами. **Смотри сюда, чтобы понять «что делать дальше».** |
+| `.agents/PRODUCTION_STANDARDS.md` | **Единый стандарт качества (VFX, свет, звук, анимации, слои, производительность, чек-лист). Читай перед любой новой фичей/эффектом.** |
 | `.agents/PROJECT_TREE.md` | Карта классов и ключевых runtime-систем. **Сюда — чтобы быстро сориентироваться в коде.** |
 | `.agents/CHANGELOG.md` | Память изменений по версиям (сверху — самые свежие). |
 | `.agents/KNOWN_ISSUES.md` | Журнал игровых проблем: симптомы, найденные причины, статусы и места в коде. |
@@ -81,13 +82,15 @@
    - Новые двигатели — только `SpaceThruster_*` (не `RockingProjects`, на него осталось 77 старых GUID-ссылок).
    - `PolygonCollider2D`: всегда `m_UseDelaunayMesh: 0`.
    - Массовый рефакторинг старых 17 префабов, `ProjectileSO`, чистку `_Recovery`/`FX_Hit_Collection`/`RockingProjects` и `ContentBuilderWindow` **не начинать без явной команды владельца**.
+10. **Единый стандарт качества (зафиксировано 2026-12-26).** Все новые эффекты, свет, звук, анимации, UI и оптимизации делай строго по `.agents/PRODUCTION_STANDARDS.md` (палитра, таблица `sortingOrder`, `CombatGpuVfxPool`, `AdditiveGlow2D`, `sharedMaterial + MaterialPropertyBlock`, поддержка `Слабые устр.`, префабы как источник истины).
 
 ## Чек-лист подключения нового агента
 1. Прочитать `VERSION.md` (текущая версия) и верхушку `.agents/CHANGELOG.md` (последние шаги).
-2. Открыть `.agents/PROJECT_PLAN.md` — выбрать ближайшую незакрытую задачу по приоритету.
-3. Для ориентира в коде открыть `.agents/PROJECT_TREE.md`.
-4. Убедиться, что Unity MCP подключён (`manage_editor` → `telemetry_ping`).
-5. Сделать бекап → правка → проверка через MCP → `VERSION.md` + запись в `CHANGELOG.md`.
+2. Прочитать `.agents/PRODUCTION_STANDARDS.md` (обязательный стандарт VFX/света/звука/анимаций/оптимизации).
+3. Открыть `.agents/PROJECT_PLAN.md` — выбрать ближайшую незакрытую задачу по приоритету.
+4. Для ориентира в коде открыть `.agents/PROJECT_TREE.md`.
+5. Убедиться, что Unity MCP подключён (`manage_editor` → `telemetry_ping`).
+6. Сделать бекап → правка → проверка через MCP → `VERSION.md` + запись в `CHANGELOG.md`.
 
 ## равила экономии токенов (Unity CLI)
 - сегда запускай команды Unity CLI с флагами: --json --no-banner --quiet.
