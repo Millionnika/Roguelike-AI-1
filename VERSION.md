@@ -1,1 +1,1 @@
-v0.6.332-fix-settings-panel-bind-rebuild-and-gpu-vfx-layer-order
+v0.6.333-fix-valkyrie-extra-hardpoints-and-multicell-bay-highlight

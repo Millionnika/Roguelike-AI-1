@@ -351,37 +351,77 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
 
     private void RebuildCellPulseFlags()
     {
+        System.Array.Clear(cellPulseFlags, 0, cellPulseFlags.Length);
         int[] occ = holdingItem != null ? bay.BuildOccupancyMap(holdingOriginId) : bay.BuildOccupancyMap(-1);
         bool wepCapBlocked = holdingItem != null && holdingItem.Kind == BayItemKind.Weapon && holdingOriginId < 0 && bay.CountInstalledWeapons() >= bay.MaxWeaponCount;
 
-        for (int r = 0; r < ShipBayGridState.GridRows; r++)
+        if (holdingItem == null)
         {
-            for (int c = 0; c < ShipBayGridState.GridCols; c++)
+            if (bay.PendingExpandTokens > 0)
             {
-                int idx = bay.Index(c, r);
-                byte flag = 0;
-                if (!bay.Unlocked[idx])
+                for (int r = 0; r < ShipBayGridState.GridRows; r++)
+                    for (int c = 0; c < ShipBayGridState.GridCols; c++)
+                        if (!bay.Unlocked[bay.Index(c, r)] && bay.IsFrontierLockedCell(c, r))
+                            cellPulseFlags[bay.Index(c, r)] = 7;
+            }
+            return;
+        }
+
+        if (holdingItem.Kind == BayItemKind.Weapon)
+        {
+            for (int r = 0; r < ShipBayGridState.GridRows; r++)
+            {
+                for (int c = 0; c < ShipBayGridState.GridCols; c++)
                 {
-                    if (holdingItem == null && bay.PendingExpandTokens > 0 && bay.IsFrontierLockedCell(c, r))
-                        flag = 7;
+                    int idx = bay.Index(c, r);
+                    if (bay.Unlocked[idx] && bay.WeaponZone[idx] && occ[idx] < 0)
+                        cellPulseFlags[idx] = wepCapBlocked ? (byte)2 : (byte)1;
                 }
-                else if (holdingItem != null)
+            }
+            return;
+        }
+
+        // For modules (including multi-cell 1x2 / 2x2 / L-3 shapes), evaluate ALL valid placements
+        // so every cell belonging to a legal synergy placement (e.g. the outer corner of an L-3 reactor)
+        // blinks in the synergy color, and unreachable single holes don't mislead the player!
+        List<Vector2Int> rel = new List<Vector2Int>(6);
+        List<BayAdjacencyLink> pLinks = new List<BayAdjacencyLink>(8);
+        int maxRot = (holdingItem.IsLShaped || holdingItem.Width != holdingItem.Height) ? 4 : 1;
+        int maxFlip = holdingItem.IsLShaped ? 2 : 1;
+
+        for (int flipIdx = 0; flipIdx < maxFlip; flipIdx++)
+        {
+            bool flip = flipIdx == 1;
+            for (int rot = 0; rot < maxRot; rot++)
+            {
+                ItemGridShapeHelper.GetRelativeCells(holdingItem.Width, holdingItem.Height, holdingItem.IsLShaped, rot, flip, rel);
+                for (int r = 0; r < ShipBayGridState.GridRows; r++)
                 {
-                    if (holdingItem.Kind == BayItemKind.Weapon)
+                    for (int c = 0; c < ShipBayGridState.GridCols; c++)
                     {
-                        if (bay.WeaponZone[idx] && occ[idx] < 0)
-                            flag = wepCapBlocked ? (byte)2 : (byte)1;
-                    }
-                    else if (!bay.WeaponZone[idx] && occ[idx] < 0)
-                    {
-                        BayLinkKind? syn = bay.GetCellSynergyHint(holdingItem, c, r, holdingOriginId);
-                        if (syn.HasValue)
-                            flag = syn.Value == BayLinkKind.ReactorWeapon ? (byte)4 : (syn.Value == BayLinkKind.ShieldArmor ? (byte)5 : (byte)6);
-                        else
-                            flag = 3;
+                        if (!bay.CanPlace(holdingItem, c, r, rot, flip, holdingOriginId, out _))
+                            continue;
+
+                        bay.PreviewLinksAt(holdingItem, c, r, rot, flip, holdingOriginId, pLinks);
+                        byte flag = 3;
+                        if (pLinks.Count > 0)
+                        {
+                            BayLinkKind lk = pLinks[0].Kind;
+                            flag = lk == BayLinkKind.ReactorWeapon ? (byte)4 : (lk == BayLinkKind.ShieldArmor ? (byte)5 : (byte)6);
+                        }
+
+                        for (int k = 0; k < rel.Count; k++)
+                        {
+                            int tc = c + rel[k].x;
+                            int tr = r + rel[k].y;
+                            if (tc < 0 || tc >= ShipBayGridState.GridCols || tr < 0 || tr >= ShipBayGridState.GridRows) continue;
+                            int idx = bay.Index(tc, tr);
+                            // Upgrade empty/generic (0 or 3) to synergy color (4/5/6); never overwrite synergy with generic.
+                            if (cellPulseFlags[idx] == 0 || (cellPulseFlags[idx] == 3 && flag >= 4))
+                                cellPulseFlags[idx] = flag;
+                        }
                     }
                 }
-                cellPulseFlags[idx] = flag;
             }
         }
     }

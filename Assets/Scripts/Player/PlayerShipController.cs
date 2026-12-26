@@ -1125,17 +1125,19 @@ public sealed class PlayerShipController : MonoBehaviour
     {
         switch (index)
         {
-            case 3: return new Vector3(0.00f, 0.20f, 0f);
-            case 4: return new Vector3(-0.48f, 0.24f, 0f);
-            case 5: return new Vector3(0.48f, 0.24f, 0f);
-            case 6: return new Vector3(-0.54f, -0.06f, 0f);
-            case 7: return new Vector3(0.54f, -0.06f, 0f);
-            case 8: return new Vector3(0.00f, 0.50f, 0f);
-            case 9: return new Vector3(0.00f, -0.18f, 0f);
+            case 1: return new Vector3(-0.46f, 0.85f, 0f);
+            case 2: return new Vector3( 0.46f, 0.85f, 0f);
+            case 3: return new Vector3(-0.56f, 0.15f, 0f);
+            case 4: return new Vector3( 0.56f, 0.15f, 0f);
+            case 5: return new Vector3(-0.58f, -0.35f, 0f);
+            case 6: return new Vector3( 0.58f, -0.35f, 0f);
+            case 7: return new Vector3( 0.00f, 0.55f, 0f);
+            case 8: return new Vector3(-0.34f, -0.60f, 0f);
+            case 9: return new Vector3( 0.34f, -0.60f, 0f);
             default:
-                int pair = (index - 10) / 2;
+                int pair = Mathf.Max(0, (index - 10) / 2);
                 float side = (index % 2 == 0) ? -1f : 1f;
-                return new Vector3(side * (0.40f + pair * 0.14f), -0.45f - pair * 0.15f, 0f);
+                return new Vector3(side * (0.44f + pair * 0.16f), -0.48f - pair * 0.18f, 0f);
         }
     }
 
