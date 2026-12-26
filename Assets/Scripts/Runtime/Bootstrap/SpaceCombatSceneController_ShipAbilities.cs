@@ -781,7 +781,8 @@ internal sealed class RingPulseVfx2D : MonoBehaviour
     private MeshRenderer fillMr;
     private Material mat;
     private Material fillMat;
-    private Mesh fillMesh;
+    private static Mesh cachedDiscMesh;
+    private static Shader cachedDefaultShader;
     private Color baseColor;
     private float targetRadius;
     private float duration;
@@ -797,8 +798,8 @@ internal sealed class RingPulseVfx2D : MonoBehaviour
         duration = Mathf.Max(0.15f, dur);
         sustainZone = sustain;
 
-        Shader shader = Shader.Find("Sprites/Default");
-        mat = new Material(shader) { color = color };
+        if (cachedDefaultShader == null) cachedDefaultShader = Shader.Find("Sprites/Default");
+        mat = new Material(cachedDefaultShader) { color = color };
         lr = gameObject.AddComponent<LineRenderer>();
         lr.useWorldSpace = false;
         lr.loop = true;
@@ -814,25 +815,28 @@ internal sealed class RingPulseVfx2D : MonoBehaviour
             lr.SetPosition(i, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f));
         }
 
-        fillMesh = new Mesh();
-        Vector3[] verts = new Vector3[Segments + 1];
-        int[] tris = new int[Segments * 3];
-        verts[0] = Vector3.zero;
-        for (int i = 0; i < Segments; i++)
+        if (cachedDiscMesh == null)
         {
-            float a = i * Mathf.PI * 2f / Segments;
-            verts[i + 1] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
-            tris[i * 3] = 0;
-            tris[i * 3 + 1] = i + 1;
-            tris[i * 3 + 2] = (i + 1) % Segments + 1;
+            cachedDiscMesh = new Mesh { hideFlags = HideFlags.HideAndDontSave };
+            Vector3[] verts = new Vector3[Segments + 1];
+            int[] tris = new int[Segments * 3];
+            verts[0] = Vector3.zero;
+            for (int i = 0; i < Segments; i++)
+            {
+                float a = i * Mathf.PI * 2f / Segments;
+                verts[i + 1] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                tris[i * 3] = 0;
+                tris[i * 3 + 1] = i + 1;
+                tris[i * 3 + 2] = (i + 1) % Segments + 1;
+            }
+            cachedDiscMesh.vertices = verts;
+            cachedDiscMesh.triangles = tris;
+            cachedDiscMesh.RecalculateBounds();
         }
-        fillMesh.vertices = verts;
-        fillMesh.triangles = tris;
-        fillMesh.RecalculateBounds();
         GameObject fillGo = new GameObject("Fill");
         fillGo.transform.SetParent(transform, false);
-        fillGo.AddComponent<MeshFilter>().sharedMesh = fillMesh;
-        fillMat = new Material(shader) { color = new Color(color.r, color.g, color.b, sustain ? 0.22f : 0.14f) };
+        fillGo.AddComponent<MeshFilter>().sharedMesh = cachedDiscMesh;
+        fillMat = new Material(cachedDefaultShader) { color = new Color(color.r, color.g, color.b, sustain ? 0.22f : 0.14f) };
         fillMr = fillGo.AddComponent<MeshRenderer>();
         fillMr.sharedMaterial = fillMat;
         fillMr.sortingOrder = 1;
@@ -863,10 +867,19 @@ internal sealed class RingPulseVfx2D : MonoBehaviour
 
         if (t >= 1f)
         {
-            if (mat != null) Destroy(mat);
-            if (fillMat != null) Destroy(fillMat);
-            if (fillMesh != null) Destroy(fillMesh);
+            ReleaseMaterials();
             Destroy(gameObject);
         }
+    }
+
+    private void OnDestroy()
+    {
+        ReleaseMaterials();
+    }
+
+    private void ReleaseMaterials()
+    {
+        if (mat != null) { Destroy(mat); mat = null; }
+        if (fillMat != null) { Destroy(fillMat); fillMat = null; }
     }
 }

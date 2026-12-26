@@ -1459,4 +1459,4 @@ PolygonCollider2D:
       - {x: -0.435, y: -0.465}
       - {x: -0.545, y: -0.565}
       - {x: -0.53499997, y: -0.565}
-  m_UseDelaunayMesh: 1
+  m_UseDelaunayMesh: 0

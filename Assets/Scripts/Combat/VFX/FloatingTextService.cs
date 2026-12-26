@@ -133,4 +133,14 @@ public sealed class FloatingTextService : MonoBehaviour
             pool.Enqueue(e.Text);
         }
     }
+
+    private void OnDestroy()
+    {
+        if (instance == this) instance = null;
+        if (sharedOutlineMaterial != null)
+        {
+            Destroy(sharedOutlineMaterial);
+            sharedOutlineMaterial = null;
+        }
+    }
 }

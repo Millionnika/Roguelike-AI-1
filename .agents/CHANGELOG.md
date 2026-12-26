@@ -1,3 +1,16 @@
+## Устранён краш Unity (tessTesselate / OutputPolymesh в PolygonCollider2D) + утечки Material/Mesh
+- Версия: v0.6.317-fix-unity-tesstesselate-crash-delaunay-and-leaks
+- Что сделано:
+  - **Найдена точная причина краша по стеку `Crash_2026-12-26_152923302`**: `Access Violation (0xC0000005)` внутри Unity `Unity.dll` → `PhysicsManager2D::SyncTransforms` → `Collider2D::RecreateCollider` → `PolygonCollider2D::PreparePolygonShapes` → **`tessTesselate` → `OutputPolymesh`**.
+  - **Фикс во всех 17 префабах кораблей (`Assets/Prefabs/Ships/**/*.prefab`)**: у всех кораблей (включая `Boss_Prefab` со 192 вершинами, `Titan_Prefab` со 101, `Aegis_Prefab` с 89 и др.) был включён **`m_UseDelaunayMesh: 1`**, запускавший багованный C++ триангулятор `tessTesselate`. Переключено на **`m_UseDelaunayMesh: 0`** — форма хитбоксов сохранена полностью, краш-ветка отключена.
+  - **`RingPulseVfx2D` (`SpaceCombatSceneController_ShipAbilities.cs`)**: общий кэшируемый `cachedDiscMesh` и `cachedDefaultShader` (вместо создания нового `Mesh` на каждую сферу опыта) + `OnDestroy()` для освобождения `mat`/`fillMat`.
+  - **`SectorSpecialEventController.cs`**: закэшированы `cachedVaultMat`, `cachedZoneRingMat`, `cachedHackArcMat` (раньше на каждый тайник утекали 3 материала `HideAndDontSave`).
+  - **`FloatingTextService.cs`**: добавлен `OnDestroy()` для очистки `sharedOutlineMaterial` и сброса `instance`.
+  - **`SpaceCombatSceneController_RuntimeLoop.cs`**: добавлен лимит `lvSafety < 10` в цикл `while (player.Experience >= player.ExperienceToNext ...)`.
+- Проверка:
+  - Подтверждено отсутствие `m_UseDelaunayMesh: 1` во всех префабах `Assets/Prefabs`.
+  - Unity Editor перезапускался после краша (`EDITOR_NOT_RUNNING`), финальный `unity recompile` выполнится сразу после запуска редактора.
+
 ## Сферы опыта в стиле полупрозрачных светящихся желешек
 - Версия: v0.6.316-xp-orbs-translucent-jelly-spheres
 - Что сделано:

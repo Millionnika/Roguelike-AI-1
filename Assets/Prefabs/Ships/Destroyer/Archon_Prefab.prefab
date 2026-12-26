@@ -307,7 +307,7 @@ PolygonCollider2D:
       - {x: -0.095, y: -0.78499997}
       - {x: -0.055, y: -0.715}
       - {x: -0.114999995, y: -0.685}
-  m_UseDelaunayMesh: 1
+  m_UseDelaunayMesh: 0
 --- !u!1 &1179317360483980067
 GameObject:
   m_ObjectHideFlags: 0

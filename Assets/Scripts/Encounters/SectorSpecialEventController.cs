@@ -113,13 +113,16 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         Shader plasmaSh = Shader.Find("SpaceFrontier/PlasmaSphere3D");
         if (plasmaSh != null)
         {
-            Material vaultMat = new Material(plasmaSh) { hideFlags = HideFlags.HideAndDontSave };
-            vaultMat.SetColor("_CoreColor", new Color(1f, 0.96f, 0.72f, 1f));
-            vaultMat.SetColor("_MidColor", new Color(1f, 0.70f, 0.12f, 1f));
-            vaultMat.SetColor("_RimColor", new Color(0.95f, 0.42f, 0.06f, 1f));
-            vaultMat.SetFloat("_SpinSpeed", 1.8f);
-            vaultMat.SetFloat("_Intensity", 1.55f);
-            coreSr.sharedMaterial = vaultMat;
+            if (cachedVaultMat == null)
+            {
+                cachedVaultMat = new Material(plasmaSh) { hideFlags = HideFlags.HideAndDontSave };
+                cachedVaultMat.SetColor("_CoreColor", new Color(1f, 0.96f, 0.72f, 1f));
+                cachedVaultMat.SetColor("_MidColor", new Color(1f, 0.70f, 0.12f, 1f));
+                cachedVaultMat.SetColor("_RimColor", new Color(0.95f, 0.42f, 0.06f, 1f));
+                cachedVaultMat.SetFloat("_SpinSpeed", 1.8f);
+                cachedVaultMat.SetFloat("_Intensity", 1.55f);
+            }
+            coreSr.sharedMaterial = cachedVaultMat;
         }
 
         GameObject ringGo = new GameObject("CacheRing");
@@ -134,10 +137,13 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         Shader addSh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
         if (addSh != null)
         {
-            Material mat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
-            mat.SetColor("_Color", new Color(1f, 0.80f, 0.22f, 0.85f));
-            mat.SetFloat("_Intensity", 1.25f);
-            zoneRing.sharedMaterial = mat;
+            if (cachedZoneRingMat == null)
+            {
+                cachedZoneRingMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
+                cachedZoneRingMat.SetColor("_Color", new Color(1f, 0.80f, 0.22f, 0.85f));
+                cachedZoneRingMat.SetFloat("_Intensity", 1.25f);
+            }
+            zoneRing.sharedMaterial = cachedZoneRingMat;
         }
 
         GameObject innerGo = new GameObject("CacheHackArc");
@@ -151,10 +157,13 @@ public sealed class SectorSpecialEventController : MonoBehaviour
         innerHackRing.sortingOrder = 3;
         if (addSh != null)
         {
-            Material mat2 = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
-            mat2.SetColor("_Color", new Color(0.28f, 1f, 0.56f, 0.95f));
-            mat2.SetFloat("_Intensity", 1.45f);
-            innerHackRing.sharedMaterial = mat2;
+            if (cachedHackArcMat == null)
+            {
+                cachedHackArcMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
+                cachedHackArcMat.SetColor("_Color", new Color(0.28f, 1f, 0.56f, 0.95f));
+                cachedHackArcMat.SetFloat("_Intensity", 1.45f);
+            }
+            innerHackRing.sharedMaterial = cachedHackArcMat;
         }
         spawnGuardsCb?.Invoke(cachePos);
     }
@@ -352,6 +361,9 @@ public sealed class SectorSpecialEventController : MonoBehaviour
     }
 
     private static Sprite cachedVaultSprite;
+    private static Material cachedVaultMat;
+    private static Material cachedZoneRingMat;
+    private static Material cachedHackArcMat;
     private static Sprite GetVaultSprite()
     {
         if (cachedVaultSprite != null) return cachedVaultSprite;

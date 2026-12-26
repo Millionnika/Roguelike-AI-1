@@ -2066,7 +2066,8 @@ private void BeginCurrentEncounterObjective()
             {
                 if (player == null) return;
                 player.AddExperience(amt);
-                while (player.Experience >= player.ExperienceToNext && player.ExperienceToNext > 0 && !IsLevelUpPending())
+                int lvSafety = 0;
+                while (player.Experience >= player.ExperienceToNext && player.ExperienceToNext > 0 && !IsLevelUpPending() && lvSafety++ < 10)
                 {
                     playerProgressionController?.HandleLevelUpRequested();
                     if (IsLevelUpPending()) break;
