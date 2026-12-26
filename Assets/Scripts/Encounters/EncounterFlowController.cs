@@ -908,7 +908,7 @@ public sealed class EncounterFlowController : MonoBehaviour
             return false;
         }
 
-        sectorMapController.Initialize(activePreset.sectorMapConfig, activePreset);
+        sectorMapController.Initialize(activePreset.sectorMapConfig, activePreset, forceRegenerate: true);
         if (sectorMapController.CurrentEncounter == null)
         {
             Debug.LogWarning("EncounterFlowController: карта сектора не смогла выбрать стартовый узел. Используется старый старт локации.", this);

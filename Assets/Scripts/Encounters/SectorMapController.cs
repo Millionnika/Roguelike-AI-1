@@ -33,13 +33,13 @@ public sealed class SectorMapController : MonoBehaviour
     public IReadOnlyList<SectorMapNode> Nodes => nodes;
     public int ActiveSeed => activeSeed;
 
-    public void Initialize(SectorMapConfigSO mapConfig, RunPresetSO preset)
+    public void Initialize(SectorMapConfigSO mapConfig, RunPresetSO preset, bool forceRegenerate = false)
     {
         bool configChanged = config != mapConfig || runPreset != preset;
         config = mapConfig;
         runPreset = preset;
 
-        if (nodes.Count == 0 || currentNode == null || configChanged)
+        if (forceRegenerate || nodes.Count == 0 || currentNode == null || configChanged)
         {
             GenerateMap();
         }

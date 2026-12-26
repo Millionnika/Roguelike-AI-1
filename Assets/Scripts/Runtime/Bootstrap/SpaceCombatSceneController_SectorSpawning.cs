@@ -775,9 +775,10 @@ public partial class SpaceCombatSceneController
             cachedExtraEnemies = Resources.LoadAll<ShipDataSO>("Enemies");
         }
 
-        if (cachedExtraEnemies != null && cachedExtraEnemies.Length > 0 && attempt % 2 == 1)
+        // Mix ALL available enemy archetypes heavily (~70% from Resources/Enemies pool including drones, flankers, snipers, EMP!)
+        if (cachedExtraEnemies != null && cachedExtraEnemies.Length > 0 && attempt % 3 != 0)
         {
-            ShipDataSO extra = cachedExtraEnemies[attempt % cachedExtraEnemies.Length];
+            ShipDataSO extra = cachedExtraEnemies[UnityEngine.Random.Range(0, cachedExtraEnemies.Length)];
             if (extra != null && extra.shipPrefab != null)
             {
                 return extra;

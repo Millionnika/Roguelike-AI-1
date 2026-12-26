@@ -21,9 +21,11 @@ public sealed class EnemySpawner : MonoBehaviour
 
     [Header("Настройка ролей врагов")]
     [Range(0f, 1f)]
-    [SerializeField] private float droneKamikazeChance = 0.35f;
+    [SerializeField] private float droneKamikazeChance = 0.58f;
     [Range(0f, 1f)]
-    [SerializeField] private float eliteChance = 0.12f;
+    [SerializeField] private float raiderKamikazeChance = 0.28f;
+    [Range(0f, 1f)]
+    [SerializeField] private float eliteChance = 0.16f;
     [Min(1f)]
     [SerializeField] private float eliteDurabilityMultiplier = 1.6f;
     [Min(1f)]
@@ -123,7 +125,9 @@ public sealed class EnemySpawner : MonoBehaviour
 
         string typeName = string.IsNullOrEmpty(shipData.displayName) ? shipData.name : shipData.displayName;
         bool droneFlight = IsDroneShip(shipData);
-        bool isKamikazeVariant = droneFlight && Random.value < Mathf.Clamp01(droneKamikazeChance);
+        bool isLightRaider = !droneFlight && !shipData.isBoss && shipData.shipClass == ShipClass.Light;
+        bool isKamikazeVariant = (droneFlight && Random.value < Mathf.Clamp01(droneKamikazeChance))
+                              || (isLightRaider && Random.value < Mathf.Clamp01(raiderKamikazeChance));
         bool isElite = Random.value < Mathf.Clamp01(eliteChance);
         GameObject enemyPrefab = ResolveElitePrefab(shipData, shipData.shipPrefab, isElite);
         GameObject enemyObject = poolService.Get(enemyPrefab, enemyRoot);
@@ -242,6 +246,42 @@ public sealed class EnemySpawner : MonoBehaviour
                 reengageDistance = Mathf.Max(weaponRange * 0.98f, preferredDistance + 0.3f);
             }
             distanceTolerance = isKamikazeVariant ? 0.18f : Mathf.Max(0.18f, shipData.enemyDistanceTolerance);
+        }
+        else if (isKamikazeVariant)
+        {
+            enemyMoveSpeed *= 1.50f;
+            preferredDistance = 0.9f;
+            retreatDistance = 0.5f;
+            reengageDistance = 1.0f;
+            distanceTolerance = 0.22f;
+        }
+        else if (!shipData.isBoss)
+        {
+            // Assign distinct tactical behavior archetypes so every sector feels dynamic & varied!
+            int archetype = Random.Range(0, 3);
+            if (archetype == 0)
+            {
+                // Aggressive flanker: fast tight orbit + jittery strafe
+                enemyMoveSpeed *= 1.24f;
+                preferredDistance = Mathf.Max(3.8f, preferredDistance * 0.72f);
+                weaponCooldown *= 0.88f;
+                strafeJitterAmplitude *= 1.35f;
+                strafeJitterFrequency *= 1.25f;
+            }
+            else if (archetype == 1)
+            {
+                // Sniper / artillery kiter: holds far edge, heavier slower volleys
+                preferredDistance = Mathf.Max(preferredDistance, weaponRange * 0.98f);
+                retreatDistance = Mathf.Max(retreatDistance, preferredDistance * 0.78f);
+                enemyDamage *= 1.22f;
+                weaponCooldown *= 1.28f;
+            }
+            else
+            {
+                // Suppressor: steady circle, rapid light fire
+                weaponCooldown *= 0.74f;
+                enemyDamage *= 0.84f;
+            }
         }
         EnemyShip enemy = new EnemyShip
         {
