@@ -214,24 +214,33 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         int lightCount = (int)_SpaceLightCount;
         if (localLightMask > 0.01h && lightCount > 0)
         {
-            [unroll]
-            for (int li = 0; li < 16; li++)
+            [loop]
+            for (int li = 0; li < lightCount; li++)
             {
-                if (li >= lightCount) break;
                 float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
-                float dist = length(dxy);
-                float radius = max(0.1, _SpaceLightPos[li].w);
-                // Warp-style glancing 3D relief: tight grazing elevation, crisp lit bevels, deep shadow side!
-                float att = pow(saturate(1.0 - dist / radius), 2.35);
-                if (att > 0.001)
+                float distSq = dot(dxy, dxy);
+                // Packed on CPU: .z = 1/radius, .w = radius*radius (early reject with zero sqrt/pow!)
+                float radSq = _SpaceLightPos[li].w;
+                if (distSq >= radSq) continue;
+
+                float invRad = _SpaceLightPos[li].z;
+                float dist = sqrt(distSq);
+                float u = saturate(1.0 - dist * invRad);
+                float att = u * u * (0.40 + 0.60 * u);
+                if (att > 0.002)
                 {
-                    float3 toLight = float3(dxy, max(0.45, radius * 0.065));
-                    half3 lDir = normalize(half3(toLight));
-                    half lNdotL = pow(saturate(dot(worldNormal, lDir) * 0.96h + 0.04h), 2.15h);
+                    float z = max(0.45, (radSq * invRad) * 0.065);
+                    half3 lDir = normalize(half3(half(dxy.x), half(dxy.y), half(z)));
+                    half lNdotL = saturate(dot(worldNormal, lDir) * 0.96h + 0.04h);
+                    lNdotL *= lNdotL;
                     half3 lHalf = normalize(lDir + viewDir);
-                    half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(16.0h, _SpecularPower * 1.12h));
+                    half s = saturate(dot(worldNormal, lHalf));
+                    half s2 = s * s;
+                    half s4 = s2 * s2;
+                    half s8 = s4 * s4;
+                    half lSpec = s8 * s8;
                     // Damp fake overhead bullseye when a light sits directly under the hull center (dxy ~ 0).
-                    half centerDamp = (half)lerp(0.16, 1.0, smoothstep(0.0, 1.35, dist));
+                    half centerDamp = (half)lerp(0.16, 1.0, saturate(dist * 0.74));
                     half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
                     dynDiffuse += lCol * (lNdotL * lerp(0.35h, 1.0h, centerDamp));
                     dynSpec += lCol * (lSpec * 1.45h * centerDamp);

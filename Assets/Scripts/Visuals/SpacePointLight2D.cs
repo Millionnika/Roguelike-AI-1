@@ -19,7 +19,8 @@ public sealed class SpacePointLight2D : MonoBehaviour
     public float pulsePhase = 0f;
 
     private static readonly List<SpacePointLight2D> ActiveLights = new List<SpacePointLight2D>(64);
-    private const int MaxShaderLights = 16;
+    private const int ShaderArraySize = 16;
+    private const int MaxShaderLights = 12;
 
     // Zero-allocation ring pool for transient muzzle/impact/laser/explosion & sweeping flashes!
     private struct FlashLightEntry
@@ -85,11 +86,12 @@ public sealed class SpacePointLight2D : MonoBehaviour
         flashCursor = (flashCursor + 1) % MaxFlashLights;
     }
 
-    private static readonly Vector4[] LightPositions = new Vector4[MaxShaderLights];
-    private static readonly Vector4[] LightColors = new Vector4[MaxShaderLights];
+    private static readonly Vector4[] LightPositions = new Vector4[ShaderArraySize];
+    private static readonly Vector4[] LightColors = new Vector4[ShaderArraySize];
     private static readonly int LightCountProp = Shader.PropertyToID("_SpaceLightCount");
     private static readonly int LightPosProp = Shader.PropertyToID("_SpaceLightPos");
     private static readonly int LightColorProp = Shader.PropertyToID("_SpaceLightColor");
+    private static Camera cachedMainCam;
     private static bool updaterSpawned;
 
     public static SpacePointLight2D Attach(GameObject target, Color lightColor, float lightIntensity, float lightRadius)
@@ -223,7 +225,7 @@ public sealed class SpacePointLight2D : MonoBehaviour
             ConsiderLight(pos, FlashPool[fi].Color, curInt, FlashPool[fi].Radius, focusWorldPos, ref chosen);
         }
 
-        for (int i = chosen; i < MaxShaderLights; i++)
+        for (int i = chosen; i < ShaderArraySize; i++)
         {
             LightPositions[i] = Vector4.zero;
             LightColors[i] = Vector4.zero;
@@ -238,12 +240,18 @@ public sealed class SpacePointLight2D : MonoBehaviour
     {
         float dx = p.x - focusWorldPos.x;
         float dy = p.y - focusWorldPos.y;
-        float dist = Mathf.Sqrt(dx * dx + dy * dy);
-        float score = intensity * Mathf.Clamp01(1.35f - dist / (radius + 24f));
+        float distSq = dx * dx + dy * dy;
+        float maxDist = radius + 24f;
+        if (distSq >= maxDist * maxDist) return;
+
+        float dist = Mathf.Sqrt(distSq);
+        float score = intensity * Mathf.Clamp01(1.35f - dist / maxDist);
+        float invRad = 1f / Mathf.Max(0.1f, radius);
+        float radSq = radius * radius;
 
         if (chosen < MaxShaderLights)
         {
-            LightPositions[chosen] = new Vector4(p.x, p.y, p.z, radius);
+            LightPositions[chosen] = new Vector4(p.x, p.y, invRad, radSq);
             LightColors[chosen] = new Vector4(color.r, color.g, color.b, intensity);
             BestScores[chosen] = score;
             chosen++;
@@ -263,7 +271,7 @@ public sealed class SpacePointLight2D : MonoBehaviour
         if (score > worstScore)
         {
             BestScores[worstIdx] = score;
-            LightPositions[worstIdx] = new Vector4(p.x, p.y, p.z, radius);
+            LightPositions[worstIdx] = new Vector4(p.x, p.y, invRad, radSq);
             LightColors[worstIdx] = new Vector4(color.r, color.g, color.b, intensity);
         }
     }
@@ -274,8 +282,11 @@ public sealed class SpacePointLight2D : MonoBehaviour
     {
         private void LateUpdate()
         {
-            Camera cam = Camera.main;
-            Vector3 focus = cam != null ? cam.transform.position : Vector3.zero;
+            if (cachedMainCam == null || !cachedMainCam.isActiveAndEnabled)
+            {
+                cachedMainCam = Camera.main;
+            }
+            Vector3 focus = cachedMainCam != null ? cachedMainCam.transform.position : Vector3.zero;
             UploadClosestLights(focus);
         }
     }

@@ -1,3 +1,15 @@
+## Оптимизация динамического света в бою (убраны `pow`/`sqrt`/`[unroll]` из цикла шейдера + раннее отсечение)
+- Версия: v0.6.322-optimize-dynamic-lighting-shader-and-culling
+- Что сделано:
+  - **Шейдер (`SpaceVolumetricSprite2D.shader`)**:
+    - Заменён `[unroll] for (li < 16)` на динамический `[loop] for (li < lightCount)` — не тратит время на пустые итерации.
+    - Упакованы `.z = 1/radius`, `.w = radius²` на CPU: ранний `if (distSq >= radSq) continue;` отсекает дальние огни до `sqrt`.
+    - Из цикла полностью убраны дорогие `pow()`, `length()` и `smoothstep()` — заменены на быстрые умножения (`u * u * (0.4 + 0.6 * u)`, `lNdotL * lNdotL`, `s^16` через 4 умножения, `saturate(dist * 0.74)`).
+  - **Пул света (`SpacePointLight2D.cs`)**: активный лимит источников снижен `16 → 12` (массив в шейдере оставлен `[16]` для совместимости), добавлено кэширование `Camera.main` и ранний `distSq`-фильтр без `Mathf.Sqrt` для далёких снарядов.
+  - **Взрывы (`ShipDeathExplosionVfx.cs`, `CombatSpellAndVfxController.cs`)**: при массовых убийствах орды взрыв теперь запускает **2 встречных диагональных `FlashSweep`** вместо 4 (и убран лишний дублирующий `Flash` в центре заклинания).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `errors: []`, `warnings: []`.
+
 ## Единый принцип «скользящего» света (как в варпе) для всех объектов, снарядов, лучей и взрывов
 - Версия: v0.6.321-warp-style-sweeping-glint-lighting-worldwide
 - Что сделано:

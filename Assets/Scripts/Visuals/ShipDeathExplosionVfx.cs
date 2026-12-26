@@ -128,16 +128,16 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
             shockwaveRing.SetPosition(s, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * (radius * 0.35f));
         }
 
-        // Warp-style shockwave glint bursts sweeping outward across nearby ship armor!
+        // Warp-style shockwave glint bursts sweeping outward (2 opposite rays keep FPS high in horde kills).
         Color blastCol = new Color(1f, 0.56f, 0.14f, 1f);
         float sweepDist = Mathf.Clamp(radius * 3.6f, 3.2f, 8.5f);
         float sweepDur = epicExplosion ? 0.55f : 0.32f;
-        for (int bi = 0; bi < 4; bi++)
-        {
-            float ba = (bi * 90f + Random.Range(-14f, 14f)) * Mathf.Deg2Rad;
-            Vector3 endPt = transform.position + new Vector3(Mathf.Cos(ba), Mathf.Sin(ba), 0f) * sweepDist;
-            SpacePointLight2D.FlashSweep(transform.position, endPt, blastCol, epicExplosion ? 1.75f : 1.35f, Mathf.Clamp(radius * 4.4f, 5.5f, 9.5f), sweepDur);
-        }
+        float ba = Random.Range(0f, Mathf.PI);
+        Vector3 bDir = new Vector3(Mathf.Cos(ba), Mathf.Sin(ba), 0f) * sweepDist;
+        float sweepRad = Mathf.Clamp(radius * 4.4f, 5.5f, 9.5f);
+        float sweepInt = epicExplosion ? 1.75f : 1.35f;
+        SpacePointLight2D.FlashSweep(transform.position, transform.position + bDir, blastCol, sweepInt, sweepRad, sweepDur);
+        SpacePointLight2D.FlashSweep(transform.position, transform.position - bDir, blastCol, sweepInt, sweepRad, sweepDur);
 
         // Focused warm orange core flash (tighter radius so it never flattens distant hulls)
         flashLightBaseIntensity = epicExplosion ? 1.85f : 1.35f;
