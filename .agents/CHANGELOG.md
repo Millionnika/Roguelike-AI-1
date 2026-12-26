@@ -1,3 +1,17 @@
+## Устранён главный тормоз CPU (падение FPS до 30 из-за HUD Обзора) и переделан спрайт «Веерного залпа»
+- Версия: v0.6.327-fix-cpu-overview-rebuild-fps-and-arcane-barrage-darts
+- Причина просадки FPS (подтверждена окном Statistics: `GPU 2.7 ms`, `CPU Main Thread 91.7% / 27.3 ms`):
+  - Видеокарта почти простаивала; **главный поток CPU** съедала панель **Обзора** (`CombatHudPresenter.UpdateOverviewRows`), которая **каждый кадр** для всех 15–30 врагов вызывала `string.Format` → пересборку меша TMP, `MenuTheme.EnsureBorder`, `MenuTheme.ApplyTextStyle`, `SetFillWidth` и `SetActive`, перестраивая весь Canvas.
+- Что сделано:
+  - **HUD Обзора (`CombatHudPresenter.cs`)**:
+    - Обновление `UpdateOverviewRows` переведено на троттлинг **`0.16 с` (~6 Гц)** с мгновенным обновлением при смене цели, числа врагов или фильтра.
+    - Добавлен `SetTextIfChanged` для `levelText`, `experienceText`, `scoreText`, `waveText`, `overviewEventsBodyText` и `RootText` — TMP больше не перестраивается при неизменном тексте.
+    - `MenuTheme.EnsureBorder` и `MenuTheme.ApplyTextStyle` вызываются только при реальной смене стиля/выбора/замка строки (`overviewRowVisualKey`), а `SetActive` — только при смене состояния.
+  - **Кэш `CombatSpellAndVfxController` (`SpaceCombatSceneController_RuntimeLoop.cs`)**: убран повторный `GetComponent<CombatSpellAndVfxController>()` в каждом кадре через `EnsureSpellController()`.
+  - **«Веерный залп» (`CombatSpellAndVfxController.cs`)**: вместо размытой растянутой точки `GetSoftSparkSprite()` добавлен процедурный **64×24 спрайт светящейся плазменной стрелы (`GetArcaneBoltSprite()`)** — острый бело-лавандовый сердечник, фиолетовый плазменный ореол, сужающийся хвост + аддитивный материал `SpaceFrontier/AdditiveGlow2D`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Иконки оружия Призрака/Плазмы, строгие рамки ячеек отсека и выравнивание баланса кораблей
 - Версия: v0.6.326-ghost-weapon-icons-strict-bay-frames-and-ship-balance
 - Что сделано:

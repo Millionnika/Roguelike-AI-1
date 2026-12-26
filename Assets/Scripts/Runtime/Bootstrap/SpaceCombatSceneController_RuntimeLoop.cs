@@ -294,6 +294,21 @@ public partial class SpaceCombatSceneController
         }
     }
 
+    private CombatSpellAndVfxController cachedSpellController;
+
+    private CombatSpellAndVfxController EnsureSpellController()
+    {
+        if (cachedSpellController == null)
+        {
+            cachedSpellController = GetComponent<CombatSpellAndVfxController>();
+            if (cachedSpellController == null)
+            {
+                cachedSpellController = gameObject.AddComponent<CombatSpellAndVfxController>();
+            }
+        }
+        return cachedSpellController;
+    }
+
     private void UpdateSurvivalMode(float deltaTime)
     {
         EnsureLootCollectorDrone();
@@ -305,7 +320,7 @@ public partial class SpaceCombatSceneController
             this,
             player,
             enemies,
-            GetComponent<CombatSpellAndVfxController>(),
+            EnsureSpellController(),
             hudCanvas,
             deltaTime);
     }
@@ -2018,11 +2033,7 @@ private void BeginCurrentEncounterObjective()
         };
 
         CombatUpdateResult result = combatService.UpdateFrame(context, deltaTime);
-        CombatSpellAndVfxController spellController = GetComponent<CombatSpellAndVfxController>();
-        if (spellController == null)
-        {
-            spellController = gameObject.AddComponent<CombatSpellAndVfxController>();
-        }
+        CombatSpellAndVfxController spellController = EnsureSpellController();
         spellController.Tick(this, player, enemies, deltaTime);
         if (targetingController != null)
         {

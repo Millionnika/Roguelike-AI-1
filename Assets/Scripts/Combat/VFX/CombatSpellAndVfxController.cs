@@ -535,7 +535,16 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         float spread = Mathf.Min(75f, 24f + rank * 8f);
         float dmg = (30f + rank * 11f + player.Level * 6f) * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier() * player.DamageMultiplier;
 
-        Sprite boltSprite = GetSoftSparkSprite();
+        Sprite boltSprite = GetArcaneBoltSprite();
+        if (sharedExplosionAdditiveMat == null)
+        {
+            Shader addSh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (addSh != null)
+            {
+                sharedExplosionAdditiveMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
+                sharedExplosionAdditiveMat.SetFloat("_Intensity", 1.15f);
+            }
+        }
         for (int i = 0; i < boltCount; i++)
         {
             float t = boltCount <= 1 ? 0.5f : (float)i / (boltCount - 1);
@@ -543,12 +552,13 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
             Vector3 dir = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f);
 
             GameObject go = new GameObject("SpellArcaneBolt");
-            go.transform.position = origin + dir * 0.6f;
-            go.transform.localScale = new Vector3(0.55f, 0.28f, 1f);
+            go.transform.position = origin + dir * 0.65f;
+            go.transform.localScale = new Vector3(0.95f, 0.40f, 1f);
             go.transform.rotation = Quaternion.FromToRotation(Vector3.right, dir);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = boltSprite;
-            sr.color = new Color(0.86f, 0.42f, 1f, 0.98f);
+            sr.color = new Color(0.92f, 0.58f, 1f, 1f);
+            if (sharedExplosionAdditiveMat != null) sr.sharedMaterial = sharedExplosionAdditiveMat;
             sr.sortingOrder = 19;
 
             activeArcaneBolts.Add(new ArcaneBoltProjectile
@@ -1009,6 +1019,44 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         tex.Apply();
         softRingSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 24f);
         return softRingSprite;
+    }
+
+    private static Sprite arcaneBoltSprite;
+
+    /// <summary>Procedural 64x24 luminous plasma-dart sprite pointing +X for Arcane Barrage.</summary>
+    private static Sprite GetArcaneBoltSprite()
+    {
+        if (arcaneBoltSprite != null) return arcaneBoltSprite;
+        const int w = 64, h = 24;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+        for (int y = 0; y < h; y++)
+        {
+            float ny = (y + 0.5f) / h * 2f - 1f; // -1..+1
+            float ay = Mathf.Abs(ny);
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f) / w; // 0 (tail) -> 1 (tip)
+                // Tapered diamond-spear envelope: sharp nose at u=0.82, long fading plasma tail to u=0
+                float halfWidth = u >= 0.78f
+                    ? Mathf.Clamp01((1f - u) / 0.22f) * 0.85f
+                    : Mathf.Pow(Mathf.Clamp01(u / 0.78f), 0.72f) * 0.85f;
+                float edge = Mathf.Clamp01(1f - ay / Mathf.Max(0.05f, halfWidth));
+                float halo = Mathf.Exp(-ay * ay * 3.8f) * Mathf.Clamp01(u * 1.45f) * Mathf.Clamp01((1.03f - u) * 5f);
+                float core = Mathf.Clamp01(edge * edge * 1.35f) * Mathf.SmoothStep(0.18f, 0.88f, u) * Mathf.Clamp01((1.0f - u) * 9f);
+                float a = Mathf.Clamp01(core * 1.0f + halo * 0.78f);
+                Color outerCol = new Color(0.66f, 0.22f, 1.0f, 1f);
+                Color coreCol = new Color(1.0f, 0.94f, 1.0f, 1f);
+                Color col = Color.Lerp(outerCol, coreCol, Mathf.Clamp01(core * 1.25f));
+                col.a = a;
+                tex.SetPixel(x, y, col);
+            }
+        }
+        tex.Apply(false, true);
+        arcaneBoltSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.72f, 0.5f), 40f);
+        arcaneBoltSprite.hideFlags = HideFlags.HideAndDontSave;
+        return arcaneBoltSprite;
     }
 
     private static Sprite GetSoftSparkSprite()

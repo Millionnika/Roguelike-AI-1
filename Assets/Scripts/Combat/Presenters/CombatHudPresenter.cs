@@ -107,6 +107,25 @@ public sealed class CombatHudPresenter : MonoBehaviour
     private readonly Button[] overviewFilterButtons = new Button[3];
     private readonly Image[] overviewFilterImages = new Image[3];
     private readonly TMP_Text[] overviewFilterLabels = new TMP_Text[3];
+    private float nextOverviewRefreshTime;
+    private int lastOverviewEnemyCount = -1;
+    private Transform lastOverviewTarget;
+    private OverviewFilterMode lastOverviewFilter = OverviewFilterMode.All;
+    private bool lastOverviewEventLocked;
+    private string lastOverviewEventText;
+    private int lastLevelValue = -1;
+    private int lastXpValue = -1;
+    private int lastXpNext = -1;
+    private int lastWaveValue = -1;
+    private readonly Dictionary<int, int> overviewRowVisualKey = new Dictionary<int, int>();
+
+    private static void SetTextIfChanged(TMP_Text label, string value)
+    {
+        if (label != null && !string.Equals(label.text, value, StringComparison.Ordinal))
+        {
+            label.text = value;
+        }
+    }
 
     public void SetSurvivalModeHud(bool survivalActive)
     {
@@ -252,24 +271,29 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 {
                     if (overviewEventsHeaderText != null)
                     {
-                        overviewEventsHeaderText.text = GameSettingsService.IsRussian ? "★ АКТИВНОЕ СОБЫТИЕ" : "★ ACTIVE EVENT";
+                        SetTextIfChanged(overviewEventsHeaderText, GameSettingsService.IsRussian ? "★ АКТИВНОЕ СОБЫТИЕ" : "★ ACTIVE EVENT");
                     }
-                    if (overviewEventsBodyText != null)
+                    if (overviewEventsBodyText != null && !string.Equals(lastOverviewEventText, context.ObjectiveProgressText, StringComparison.Ordinal))
                     {
+                        lastOverviewEventText = context.ObjectiveProgressText;
                         overviewEventsBodyText.text = context.ObjectiveProgressText;
                         overviewEventsBodyText.color = new Color(1f, 0.90f, 0.48f, 1f);
                     }
                     if (cachedSceneCtrl == null) cachedSceneCtrl = FindAnyObjectByType<SpaceCombatSceneController>();
                     bool evLocked = cachedSceneCtrl != null && cachedSceneCtrl.EventPriorityLocked;
-                    if (overviewEventLockIcon != null)
+                    if (lastOverviewEventLocked != evLocked || lastOverviewEventActive != showObjective)
                     {
-                        overviewEventLockIcon.sprite = GetLockIconSprite(evLocked);
-                        overviewEventLockIcon.color = evLocked ? new Color(0.76f, 1f, 0.80f, 1f) : new Color(0.75f, 0.84f, 0.94f, 0.92f);
-                    }
-                    Image lockBg = overviewEventLockButton != null ? overviewEventLockButton.GetComponent<Image>() : null;
-                    if (lockBg != null)
-                    {
-                        lockBg.color = evLocked ? new Color(0.10f, 0.48f, 0.24f, 1f) : new Color(0.12f, 0.16f, 0.22f, 0.95f);
+                        lastOverviewEventLocked = evLocked;
+                        if (overviewEventLockIcon != null)
+                        {
+                            overviewEventLockIcon.sprite = GetLockIconSprite(evLocked);
+                            overviewEventLockIcon.color = evLocked ? new Color(0.76f, 1f, 0.80f, 1f) : new Color(0.75f, 0.84f, 0.94f, 0.92f);
+                        }
+                        Image lockBg = overviewEventLockButton != null ? overviewEventLockButton.GetComponent<Image>() : null;
+                        if (lockBg != null)
+                        {
+                            lockBg.color = evLocked ? new Color(0.10f, 0.48f, 0.24f, 1f) : new Color(0.12f, 0.16f, 0.22f, 0.95f);
+                        }
                     }
                 }
                 if (lastOverviewEventActive != showObjective)
@@ -281,17 +305,43 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 }
             }
         }
-        if (levelText != null) levelText.text = Localize("level_label") + context.Player.Level;
-        if (experienceText != null) experienceText.text = Localize("xp_label") + context.Player.Experience + " / " + context.Player.ExperienceToNext;
+        if (lastLevelValue != context.Player.Level)
+        {
+            lastLevelValue = context.Player.Level;
+            SetTextIfChanged(levelText, Localize("level_label") + context.Player.Level);
+        }
+        if (lastXpValue != context.Player.Experience || lastXpNext != context.Player.ExperienceToNext)
+        {
+            lastXpValue = context.Player.Experience;
+            lastXpNext = context.Player.ExperienceToNext;
+            SetTextIfChanged(experienceText, Localize("xp_label") + context.Player.Experience + " / " + context.Player.ExperienceToNext);
+            SetTextIfChanged(scoreText, context.Player.Experience.ToString());
+        }
 
         UpdateTargetPanel(context.Player, targetEnemy, targetBase, context.TargetingController);
         UpdatePlayerBars(context.Player);
         UpdateDroneRespawnIcon();
-        UpdateOverviewRows(context.Player, context.Enemies, context.EnemyBases, context.AlliedBases, context.PortalTransform, context.TargetingController);
+
+        int curEnemyCount = context.Enemies != null ? context.Enemies.Count : 0;
+        Transform curTargetTf = null;
+        if (context.TargetingController != null) context.TargetingController.TryGetCurrentTargetTransform(out curTargetTf);
+        bool forceOverviewRefresh = curEnemyCount != lastOverviewEnemyCount ||
+                                    curTargetTf != lastOverviewTarget ||
+                                    overviewFilterMode != lastOverviewFilter;
+        if (forceOverviewRefresh || Time.unscaledTime >= nextOverviewRefreshTime)
+        {
+            lastOverviewEnemyCount = curEnemyCount;
+            lastOverviewTarget = curTargetTf;
+            lastOverviewFilter = overviewFilterMode;
+            nextOverviewRefreshTime = Time.unscaledTime + 0.16f;
+            UpdateOverviewRows(context.Player, context.Enemies, context.EnemyBases, context.AlliedBases, context.PortalTransform, context.TargetingController);
+        }
+
         UpdateStatus(context);
 
         if (lastIsRussian != GameSettingsService.IsRussian)
         {
+            nextOverviewRefreshTime = 0f;
             RefreshLocalizedTexts();
         }
 
@@ -301,8 +351,11 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
 
         if (healthBar != null) healthBar.value = context.Player.HullPercent;
-        if (scoreText != null) scoreText.text = context.Player.Experience.ToString();
-        if (waveText != null) waveText.text = context.CurrentWave.ToString();
+        if (lastWaveValue != context.CurrentWave)
+        {
+            lastWaveValue = context.CurrentWave;
+            SetTextIfChanged(waveText, context.CurrentWave.ToString());
+        }
     }
 
     internal void RefreshLocalizedTexts()
@@ -905,7 +958,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         for (int i = 0; i < overviewRows.Count; i++)
         {
             bool active = i < overviewEntries.Count;
-            if (overviewRows[i].RootTransform != null)
+            if (overviewRows[i].RootTransform != null && overviewRows[i].RootTransform.gameObject.activeSelf != active)
             {
                 overviewRows[i].RootTransform.gameObject.SetActive(active);
             }
@@ -917,7 +970,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 overviewRows[i].AlliedBase = null;
                 overviewRows[i].TargetTransform = null;
                 overviewRows[i].DisplayName = string.Empty;
-                if (overviewRows[i].LockButtonRect != null)
+                if (overviewRows[i].LockButtonRect != null && overviewRows[i].LockButtonRect.gameObject.activeSelf)
                 {
                     overviewRows[i].LockButtonRect.gameObject.SetActive(false);
                 }
@@ -933,7 +986,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
             overviewRows[i].DisplayName = SpaceCombatLocalizationService.TranslateDisplayName(GetCompactOverviewDisplayName(entry), GameSettingsService.IsRussian);
             if (overviewRows[i].RootText != null)
             {
-                overviewRows[i].RootText.text = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", overviewRows[i].DisplayName, GetOverviewTypeLabel(entry), entry.Distance);
+                string rowText = string.Format("{0,-7}  {1,-11}  {2,4:0.0}km", overviewRows[i].DisplayName, GetOverviewTypeLabel(entry), entry.Distance);
+                SetTextIfChanged(overviewRows[i].RootText, rowText);
             }
 
             float shieldPercent = 0f;
@@ -981,23 +1035,29 @@ public sealed class CombatHudPresenter : MonoBehaviour
                     ((entry.Kind == OverviewRowKind.AlliedBase || entry.Kind == OverviewRowKind.Portal) && genericSelected);
 
                 bool locked = targetingController != null && targetingController.IsPriorityLockedTarget(entry.TargetTransform);
-                Color baseRowCol = GetOverviewRowColor(entry);
-                if (!selected && i % 2 == 1)
+                int visualKey = ((int)entry.Kind << 3) | (selected ? 2 : 0) | (locked ? 1 : 0) | ((i & 1) << 2);
+                bool styleChanged = !overviewRowVisualKey.TryGetValue(i, out int prevKey) || prevKey != visualKey;
+                if (styleChanged)
                 {
-                    baseRowCol = new Color(baseRowCol.r + 0.015f, baseRowCol.g + 0.022f, baseRowCol.b + 0.03f, baseRowCol.a);
-                }
-                background.color = selected
-                    ? (locked ? new Color(0.08f, 0.36f, 0.24f, 0.98f) : new Color(0.10f, 0.28f, 0.42f, 0.98f))
-                    : baseRowCol;
+                    overviewRowVisualKey[i] = visualKey;
+                    Color baseRowCol = GetOverviewRowColor(entry);
+                    if (!selected && i % 2 == 1)
+                    {
+                        baseRowCol = new Color(baseRowCol.r + 0.015f, baseRowCol.g + 0.022f, baseRowCol.b + 0.03f, baseRowCol.a);
+                    }
+                    background.color = selected
+                        ? (locked ? new Color(0.08f, 0.36f, 0.24f, 0.98f) : new Color(0.10f, 0.28f, 0.42f, 0.98f))
+                        : baseRowCol;
 
-                Color rowBorderCol = selected
-                    ? (locked ? new Color(0.28f, 0.92f, 0.54f, 0.95f) : MenuTheme.AccentFrameOutline)
-                    : new Color(0.14f, 0.28f, 0.40f, 0.55f);
-                MenuTheme.EnsureBorder(background.gameObject, rowBorderCol, selected ? 1.25f : 0.85f);
+                    Color rowBorderCol = selected
+                        ? (locked ? new Color(0.28f, 0.92f, 0.54f, 0.95f) : MenuTheme.AccentFrameOutline)
+                        : new Color(0.14f, 0.28f, 0.40f, 0.55f);
+                    MenuTheme.EnsureBorder(background.gameObject, rowBorderCol, selected ? 1.25f : 0.85f);
 
-                if (overviewRows[i].RootText != null)
-                {
-                    MenuTheme.ApplyTextStyle(overviewRows[i].RootText);
+                    if (overviewRows[i].RootText != null)
+                    {
+                        MenuTheme.ApplyTextStyle(overviewRows[i].RootText);
+                    }
                 }
 
                 if (overviewRows[i].LockButtonRect != null)
