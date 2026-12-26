@@ -1,1 +1,1 @@
-v0.6.331-gpu-vfx-pool-shield-batching-and-fps-vsync-graphics-settings
+v0.6.332-fix-settings-panel-bind-rebuild-and-gpu-vfx-layer-order

@@ -141,7 +141,7 @@
             case "settings_controls": return ru ? "Режим управления" : "Control Mode";
             case "controls_auto": return ru ? "Авто" : "Auto";
             case "controls_desktop": return ru ? "ПК (мышь)" : "PC (Mouse)";
-            case "controls_mobile": return ru ? "Сенсор (Android)" : "Touch (Android)";
+            case "controls_mobile": return ru ? "Сенсор" : "Touch";
             case "controls_summary":
                 return ru
                     ? "ПК: WASD / ЛКМ — движение, 1-4 — модули, 6 — навык\nЛКМ по врагу/списку — захват, I — отсек, M — карта\nE — база/док, G — варп-гейт, Esc — пауза\nСенсор / Android: левый джойстик — полёт, тап — цель\nДва пальца (щипок) — масштаб камеры, кнопки на экране"

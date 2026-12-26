@@ -104,6 +104,17 @@ internal sealed class SettingsPanelView
 
         Transform controlsFrame = box.Find("ControlsFrame");
         Transform controlsSearch = controlsFrame != null ? controlsFrame : searchRoot;
+
+        // If the authored prefab/scene hierarchy is missing any of the new settings controls (30 FPS, VSync, Quality),
+        // return false so the caller cleanly rebuilds the Settings page with the complete layout.
+        if (searchRoot.Find("fps_30") == null ||
+            searchRoot.Find("vsync_0") == null ||
+            searchRoot.Find("quality_0") == null ||
+            controlsSearch.Find("control_mode_2") == null)
+        {
+            return false;
+        }
+
         controlsLabelText = FindText(controlsSearch, "ControlsLabel");
         for (int i = 0; i < controlModeButtonViews.Length; i++)
         {
@@ -147,16 +158,16 @@ internal sealed class SettingsPanelView
         MenuTheme.SetAnchoredRect(audioLangFrame, new Vector2(0f, 0f), new Vector2(0.54f, 1f), new Vector2(0f, 0f), new Vector2(-8f, 0f));
         audioLangHeaderText = MenuTheme.CreateFrameHeader(audioLangFrame, "СИСТЕМА И ЗВУК", MenuTheme.AccentFrameOutline);
 
-        languageLabelText = MenuTheme.CreateText("LanguageLabel", audioLangFrame, string.Empty, 16, FontStyles.Bold, MenuTheme.TitleColor);
-        MenuTheme.SetAnchoredRect(languageLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -42f), new Vector2(-16f, -68f));
+        languageLabelText = MenuTheme.CreateText("LanguageLabel", audioLangFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(languageLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -36f), new Vector2(-16f, -58f));
 
-        languageRuButton = MenuTheme.CreateButton(audioLangFrame, "lang_ru", "RU", new Vector2(0f, 1f), new Vector2(88f, -96f), new Vector2(140f, 40f), sprite, false, 16);
+        languageRuButton = MenuTheme.CreateButton(audioLangFrame, "lang_ru", "RU", new Vector2(0f, 1f), new Vector2(88f, -78f), new Vector2(140f, 34f), sprite, false, 15);
         MenuTheme.RebindClick(languageRuButton, () => OnLanguageRequested?.Invoke(0));
-        languageEngButton = MenuTheme.CreateButton(audioLangFrame, "lang_eng", "ENG", new Vector2(0f, 1f), new Vector2(242f, -96f), new Vector2(140f, 40f), sprite, false, 16);
+        languageEngButton = MenuTheme.CreateButton(audioLangFrame, "lang_eng", "ENG", new Vector2(0f, 1f), new Vector2(242f, -78f), new Vector2(140f, 34f), sprite, false, 15);
         MenuTheme.RebindClick(languageEngButton, () => OnLanguageRequested?.Invoke(1));
 
-        fpsLabelText = MenuTheme.CreateText("FpsLabel", audioLangFrame, string.Empty, 16, FontStyles.Bold, MenuTheme.TitleColor);
-        MenuTheme.SetAnchoredRect(fpsLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -132f), new Vector2(-16f, -158f));
+        fpsLabelText = MenuTheme.CreateText("FpsLabel", audioLangFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(fpsLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -104f), new Vector2(-16f, -126f));
 
         for (int i = 0; i < fpsOptions.Length && i < fpsButtonViews.Length; i++)
         {
@@ -166,19 +177,20 @@ internal sealed class SettingsPanelView
                 "fps_" + fpsOptions[i],
                 fpsOptions[i].ToString(),
                 new Vector2(0f, 1f),
-                new Vector2(56f + i * 88f, -186f),
-                new Vector2(80f, 40f),
+                new Vector2(56f + i * 84f, -146f),
+                new Vector2(78f, 34f),
                 sprite,
                 false,
-                15);
+                14);
+            ConfigureAutoSizeLabel(btn, 10f, 14f);
             MenuTheme.RebindClick(btn, () => OnFpsRequested?.Invoke(idx));
             fpsButtonViews[i] = btn;
         }
 
-        volumeLabelText = MenuTheme.CreateText("MasterVolumeLabel", audioLangFrame, string.Empty, 16, FontStyles.Bold, MenuTheme.TitleColor);
-        MenuTheme.SetAnchoredRect(volumeLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -226f), new Vector2(-16f, -252f));
+        volumeLabelText = MenuTheme.CreateText("MasterVolumeLabel", audioLangFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
+        MenuTheme.SetAnchoredRect(volumeLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -172f), new Vector2(-16f, -194f));
 
-        volumeDownButton = MenuTheme.CreateButton(audioLangFrame, "volume_down", "-", new Vector2(0f, 1f), new Vector2(40f, -282f), new Vector2(48f, 38f), sprite, false, 18);
+        volumeDownButton = MenuTheme.CreateButton(audioLangFrame, "volume_down", "-", new Vector2(0f, 1f), new Vector2(40f, -214f), new Vector2(46f, 32f), sprite, false, 18);
         MenuTheme.RebindClick(volumeDownButton, () => OnVolumeStepRequested?.Invoke(-1));
 
         volumeSlider = MenuTheme.CreateSlider(audioLangFrame, "MasterVolumeSlider", sprite);
@@ -186,20 +198,20 @@ internal sealed class SettingsPanelView
         sliderRect.anchorMin = new Vector2(0f, 1f);
         sliderRect.anchorMax = new Vector2(1f, 1f);
         sliderRect.pivot = new Vector2(0.5f, 0.5f);
-        sliderRect.offsetMin = new Vector2(74f, -296f);
-        sliderRect.offsetMax = new Vector2(-132f, -268f);
+        sliderRect.offsetMin = new Vector2(74f, -228f);
+        sliderRect.offsetMax = new Vector2(-132f, -200f);
         WireSlider();
 
-        volumeUpButton = MenuTheme.CreateButton(audioLangFrame, "volume_up", "+", new Vector2(1f, 1f), new Vector2(-98f, -282f), new Vector2(48f, 38f), sprite, false, 18);
+        volumeUpButton = MenuTheme.CreateButton(audioLangFrame, "volume_up", "+", new Vector2(1f, 1f), new Vector2(-98f, -214f), new Vector2(46f, 32f), sprite, false, 18);
         MenuTheme.RebindClick(volumeUpButton, () => OnVolumeStepRequested?.Invoke(1));
 
-        volumeValueText = MenuTheme.CreateText("MasterVolumeValue", audioLangFrame, "100%", 17, FontStyles.Bold, MenuTheme.TitleColor);
+        volumeValueText = MenuTheme.CreateText("MasterVolumeValue", audioLangFrame, "100%", 16, FontStyles.Bold, MenuTheme.TitleColor);
         volumeValueText.alignment = TextAlignmentOptions.Center;
-        MenuTheme.SetAnchoredRect(volumeValueText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-68f, -264f), new Vector2(-12f, -300f));
+        MenuTheme.SetAnchoredRect(volumeValueText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-68f, -198f), new Vector2(-12f, -230f));
 
         // Вертикальная синхронизация (Вкл / Выкл)
         vsyncLabelText = MenuTheme.CreateText("VSyncLabel", audioLangFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
-        MenuTheme.SetAnchoredRect(vsyncLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -320f), new Vector2(-16f, -346f));
+        MenuTheme.SetAnchoredRect(vsyncLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -240f), new Vector2(-16f, -262f));
         for (int v = 0; v < 2; v++)
         {
             bool enableVal = v == 1;
@@ -208,11 +220,12 @@ internal sealed class SettingsPanelView
                 "vsync_" + v,
                 string.Empty,
                 new Vector2(0f, 1f),
-                new Vector2(88f + v * 154f, -372f),
-                new Vector2(140f, 38f),
+                new Vector2(88f + v * 154f, -282f),
+                new Vector2(140f, 34f),
                 sprite,
                 false,
-                15);
+                14);
+            ConfigureAutoSizeLabel(vb, 10f, 14f);
             MenuTheme.RebindClick(vb, () =>
             {
                 GameSettingsService.VSyncEnabled = enableVal;
@@ -223,7 +236,7 @@ internal sealed class SettingsPanelView
 
         // Пресет графики: Оригинал / Для очень слабых устройств
         qualityLabelText = MenuTheme.CreateText("GraphicsQualityLabel", audioLangFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
-        MenuTheme.SetAnchoredRect(qualityLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -408f), new Vector2(-16f, -434f));
+        MenuTheme.SetAnchoredRect(qualityLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -308f), new Vector2(-16f, -330f));
         for (int q = 0; q < 2; q++)
         {
             GraphicsQualityMode mode = (GraphicsQualityMode)q;
@@ -232,11 +245,12 @@ internal sealed class SettingsPanelView
                 "quality_" + q,
                 string.Empty,
                 new Vector2(0f, 1f),
-                new Vector2(108f + q * 204f, -460f),
-                new Vector2(190f, 38f),
+                new Vector2(106f + q * 194f, -350f),
+                new Vector2(180f, 34f),
                 sprite,
                 false,
                 14);
+            ConfigureAutoSizeLabel(qb, 10f, 14f);
             MenuTheme.RebindClick(qb, () =>
             {
                 GameSettingsService.GraphicsQuality = mode;
@@ -251,7 +265,7 @@ internal sealed class SettingsPanelView
         controlsHeaderText = MenuTheme.CreateFrameHeader(controlsFrame, "УПРАВЛЕНИЕ", MenuTheme.SubtitleColor);
 
         controlsLabelText = MenuTheme.CreateText("ControlsLabel", controlsFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.TitleColor);
-        MenuTheme.SetAnchoredRect(controlsLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -42f), new Vector2(-16f, -66f));
+        MenuTheme.SetAnchoredRect(controlsLabelText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -36f), new Vector2(-16f, -58f));
 
         for (int i = 0; i < controlModeButtonViews.Length; i++)
         {
@@ -261,22 +275,23 @@ internal sealed class SettingsPanelView
                 "control_mode_" + i,
                 string.Empty,
                 new Vector2(0f, 1f),
-                new Vector2(72f + i * 138f, -96f),
-                new Vector2(130f, 38f),
+                new Vector2(75f + i * 126f, -78f),
+                new Vector2(118f, 34f),
                 sprite,
                 false,
                 13);
+            ConfigureAutoSizeLabel(btn, 9f, 13f);
             MenuTheme.RebindClick(btn, () => OnControlModeRequested?.Invoke(modeIndex));
             controlModeButtonViews[i] = btn;
         }
 
         controlsHintHeaderText = MenuTheme.CreateText("ControlsCheatTitle", controlsFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.GoldAccentColor);
-        MenuTheme.SetAnchoredRect(controlsHintHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -136f), new Vector2(-16f, -162f));
+        MenuTheme.SetAnchoredRect(controlsHintHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -118f), new Vector2(-16f, -142f));
 
         controlsHintBodyText = MenuTheme.CreateText("ControlsCheatBody", controlsFrame, string.Empty, 14, FontStyles.Normal, MenuTheme.BodyTextColor);
         controlsHintBodyText.alignment = TextAlignmentOptions.TopLeft;
         controlsHintBodyText.textWrappingMode = TextWrappingModes.Normal;
-        MenuTheme.SetAnchoredRect(controlsHintBodyText.rectTransform, Vector2.zero, Vector2.one, new Vector2(16f, 14f), new Vector2(-16f, -168f));
+        MenuTheme.SetAnchoredRect(controlsHintBodyText.rectTransform, Vector2.zero, Vector2.one, new Vector2(16f, 14f), new Vector2(-16f, -148f));
 
         backButton = MenuTheme.CreateButton(settingsRoot, "settings_back", Localize("back"), new Vector2(0.5f, 0f), new Vector2(0f, 38f), new Vector2(240f, 48f), sprite, false, 18);
         MenuTheme.RebindClick(backButton, () => OnBackRequested?.Invoke());
@@ -403,6 +418,16 @@ internal sealed class SettingsPanelView
     private string Localize(string key)
     {
         return localize != null ? localize(key) : key;
+    }
+
+    private static void ConfigureAutoSizeLabel(UiButtonView btn, float minSize, float maxSize)
+    {
+        if (btn == null || btn.Label == null) return;
+        btn.Label.enableAutoSizing = true;
+        btn.Label.fontSizeMin = minSize;
+        btn.Label.fontSizeMax = maxSize;
+        btn.Label.textWrappingMode = TextWrappingModes.NoWrap;
+        btn.Label.margin = new Vector4(6f, 2f, 6f, 2f);
     }
 
     private static TMP_Text FindText(Transform root, string path)

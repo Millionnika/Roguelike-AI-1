@@ -72,39 +72,39 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
     {
         EnsureTexturesAndMaterials();
 
-        coreFlashPs = CreateSystem("CoreFlashPS", sharedAdditiveMat, 22, 160, ParticleSystemRenderMode.Billboard);
+        coreFlashPs = CreateSystem("CoreFlashPS", sharedAdditiveMat, 5210, 160, ParticleSystemRenderMode.Billboard);
         ApplySizeOverLifetime(coreFlashPs, new AnimationCurve(
-            new Keyframe(0f, 0.35f), new Keyframe(0.18f, 1.0f), new Keyframe(1f, 0.15f)));
+            new Keyframe(0f, 0.45f), new Keyframe(0.16f, 1.15f), new Keyframe(1f, 0.12f)));
         ApplyFadeOverLifetime(coreFlashPs, 1f, 0f);
 
-        fireballPs = CreateSystem("FireballPS", sharedAdditiveMat, 20, 420, ParticleSystemRenderMode.Billboard);
+        fireballPs = CreateSystem("FireballPS", sharedAdditiveMat, 5205, 420, ParticleSystemRenderMode.Billboard);
         ApplySizeOverLifetime(fireballPs, new AnimationCurve(
-            new Keyframe(0f, 0.45f), new Keyframe(0.32f, 1.15f), new Keyframe(1f, 1.45f)));
-        ApplyFadeOverLifetime(fireballPs, 0.92f, 0f);
+            new Keyframe(0f, 0.50f), new Keyframe(0.30f, 1.25f), new Keyframe(1f, 1.55f)));
+        ApplyFadeOverLifetime(fireballPs, 0.96f, 0f);
         var fbLimit = fireballPs.limitVelocityOverLifetime;
         fbLimit.enabled = true;
         fbLimit.dampen = 0.08f;
-        fbLimit.limit = 12f;
+        fbLimit.limit = 14f;
 
-        sparkPs = CreateSystem("SparkPS", sharedAdditiveMat, 23, 750, ParticleSystemRenderMode.Stretch);
+        sparkPs = CreateSystem("SparkPS", sharedAdditiveMat, 5215, 750, ParticleSystemRenderMode.Stretch);
         var sparkRend = sparkPs.GetComponent<ParticleSystemRenderer>();
-        sparkRend.lengthScale = 2.6f;
-        sparkRend.velocityScale = 0.16f;
+        sparkRend.lengthScale = 3.8f;
+        sparkRend.velocityScale = 0.22f;
         ApplyFadeOverLifetime(sparkPs, 1f, 0f);
         var spLimit = sparkPs.limitVelocityOverLifetime;
         spLimit.enabled = true;
         spLimit.dampen = 0.06f;
-        spLimit.limit = 28f;
+        spLimit.limit = 32f;
 
-        smokePs = CreateSystem("SmokePS", sharedSmokeMat, 17, 260, ParticleSystemRenderMode.Billboard);
+        smokePs = CreateSystem("SmokePS", sharedSmokeMat, 5190, 260, ParticleSystemRenderMode.Billboard);
         ApplySizeOverLifetime(smokePs, new AnimationCurve(
-            new Keyframe(0f, 0.55f), new Keyframe(0.55f, 1.25f), new Keyframe(1f, 1.75f)));
-        ApplyFadeOverLifetime(smokePs, 0.58f, 0f);
+            new Keyframe(0f, 0.65f), new Keyframe(0.55f, 1.35f), new Keyframe(1f, 1.95f)));
+        ApplyFadeOverLifetime(smokePs, 0.72f, 0f);
 
-        shockRingPs = CreateSystem("ShockRingPS", sharedRingMat, 21, 96, ParticleSystemRenderMode.Billboard);
+        shockRingPs = CreateSystem("ShockRingPS", sharedRingMat, 5195, 96, ParticleSystemRenderMode.Billboard);
         ApplySizeOverLifetime(shockRingPs, new AnimationCurve(
-            new Keyframe(0f, 0.18f), new Keyframe(0.35f, 0.85f), new Keyframe(1f, 1.35f)));
-        ApplyFadeOverLifetime(shockRingPs, 0.95f, 0f);
+            new Keyframe(0f, 0.16f), new Keyframe(0.35f, 0.92f), new Keyframe(1f, 1.48f)));
+        ApplyFadeOverLifetime(shockRingPs, 1f, 0f);
     }
 
     private ParticleSystem CreateSystem(string psName, Material mat, int sortingOrder, int maxParticles, ParticleSystemRenderMode mode)
@@ -170,8 +170,8 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
         {
             position = p,
             velocity = Vector3.zero,
-            startSize = (isEpic ? 4.4f : 2.2f) * s,
-            startLifetime = isEpic ? 0.32f : 0.18f,
+            startSize = (isEpic ? 5.4f : 2.8f) * s,
+            startLifetime = isEpic ? 0.36f : 0.22f,
             startColor = coreCol
         };
         pool.coreFlashPs.Emit(ep, 1);
@@ -181,25 +181,25 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
         {
             position = p,
             velocity = Vector3.zero,
-            startSize = (isEpic ? 6.2f : 3.2f) * s,
-            startLifetime = isEpic ? 0.56f : 0.34f,
-            startColor = Color.Lerp(tint, new Color(1f, 0.68f, 0.24f, 0.95f), 0.5f)
+            startSize = (isEpic ? 7.6f : 3.9f) * s,
+            startLifetime = isEpic ? 0.62f : 0.38f,
+            startColor = Color.Lerp(tint, new Color(1f, 0.72f, 0.28f, 1f), 0.5f)
         };
         pool.shockRingPs.Emit(rp, 1);
 
         // 3. Turbulent fiery plasma puffs
-        int fbCount = low ? (isEpic ? 4 : 2) : (isEpic ? 10 : 5);
+        int fbCount = low ? (isEpic ? 5 : 3) : (isEpic ? 12 : 7);
         for (int i = 0; i < fbCount; i++)
         {
             Vector2 rnd = Random.insideUnitCircle;
-            float spd = Random.Range(0.4f, isEpic ? 3.2f : 1.9f) * s;
-            Color fc = Color.Lerp(new Color(1f, 0.36f, 0.08f, 0.92f), Color.Lerp(tint, new Color(1f, 0.78f, 0.24f, 0.92f), 0.65f), Random.value);
+            float spd = Random.Range(0.6f, isEpic ? 3.8f : 2.4f) * s;
+            Color fc = Color.Lerp(new Color(1f, 0.34f, 0.06f, 0.96f), Color.Lerp(tint, new Color(1f, 0.84f, 0.28f, 0.96f), 0.68f), Random.value);
             var fp = new ParticleSystem.EmitParams
             {
-                position = p + new Vector3(rnd.x, rnd.y, 0f) * (0.28f * s),
+                position = p + new Vector3(rnd.x, rnd.y, 0f) * (0.32f * s),
                 velocity = new Vector3(rnd.x, rnd.y, 0f).normalized * spd,
-                startSize = Random.Range(0.9f, 1.85f) * s * (isEpic ? 1.4f : 1f),
-                startLifetime = Random.Range(0.32f, isEpic ? 0.85f : 0.55f),
+                startSize = Random.Range(1.3f, 2.45f) * s * (isEpic ? 1.45f : 1f),
+                startLifetime = Random.Range(0.38f, isEpic ? 0.92f : 0.62f),
                 rotation = Random.Range(0f, 360f),
                 angularVelocity = Random.Range(-90f, 90f),
                 startColor = fc
@@ -208,18 +208,18 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
         }
 
         // 4. Velocity-stretched incandescent hot sparks
-        int spCount = low ? (isEpic ? 8 : 4) : (isEpic ? 24 : 11);
+        int spCount = low ? (isEpic ? 10 : 5) : (isEpic ? 28 : 14);
         for (int i = 0; i < spCount; i++)
         {
             float ang = Random.Range(0f, Mathf.PI * 2f);
-            float spd = Random.Range(4.5f, isEpic ? 15f : 10.5f) * Mathf.Clamp(s, 0.7f, 1.6f);
-            Color sc = Color.Lerp(tint, new Color(1f, 0.88f, 0.54f, 1f), Random.Range(0.45f, 0.9f));
+            float spd = Random.Range(5.5f, isEpic ? 18f : 12.5f) * Mathf.Clamp(s, 0.7f, 1.6f);
+            Color sc = Color.Lerp(tint, new Color(1f, 0.92f, 0.60f, 1f), Random.Range(0.45f, 0.92f));
             var sp = new ParticleSystem.EmitParams
             {
                 position = p,
                 velocity = new Vector3(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd, 0f),
-                startSize = Random.Range(0.11f, 0.24f) * Mathf.Clamp(s, 0.8f, 1.4f),
-                startLifetime = Random.Range(0.22f, isEpic ? 0.62f : 0.42f),
+                startSize = Random.Range(0.16f, 0.32f) * Mathf.Clamp(s, 0.85f, 1.45f),
+                startLifetime = Random.Range(0.26f, isEpic ? 0.68f : 0.46f),
                 startColor = sc
             };
             pool.sparkPs.Emit(sp, 1);
@@ -375,13 +375,13 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
         {
             sharedAdditiveMat = new Material(addSh != null ? addSh : defSh) { hideFlags = HideFlags.HideAndDontSave };
             sharedAdditiveMat.mainTexture = softGlowTex;
-            if (addSh != null) sharedAdditiveMat.SetFloat("_Intensity", 1.25f);
+            if (addSh != null) sharedAdditiveMat.SetFloat("_Intensity", 1.65f);
         }
         if (sharedRingMat == null)
         {
             sharedRingMat = new Material(addSh != null ? addSh : defSh) { hideFlags = HideFlags.HideAndDontSave };
             sharedRingMat.mainTexture = crispRingTex;
-            if (addSh != null) sharedRingMat.SetFloat("_Intensity", 1.35f);
+            if (addSh != null) sharedRingMat.SetFloat("_Intensity", 1.85f);
         }
         if (sharedSmokeMat == null)
         {

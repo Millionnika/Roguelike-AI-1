@@ -211,7 +211,7 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     }
     private readonly List<EnemyShip> enemies = new List<EnemyShip>();
     private readonly ShipEquipmentState equipmentState = new ShipEquipmentState();
-    private readonly int[] fpsOptions = { 60, 90, 120, 144 };
+    private readonly int[] fpsOptions = GameSettingsService.FpsOptions;
     private const string MasterVolumePrefKey = "space_master_volume";
     private IPlatformService platformService;
     private IInputService inputService;

@@ -1,3 +1,20 @@
+## Исправлен показ новых настроек (`30 FPS`, `VSync`, `Графика`, кнопки управления) и подняты слои GPU-VFX
+- Версия: v0.6.332-fix-settings-panel-bind-rebuild-and-gpu-vfx-layer-order
+- Что сделано:
+  - **Почему не были видны `30 FPS`, `VSync`, `Графика` и вылезала подпись `Сенсор (Android)`**:
+    - В [SettingsPanelView.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/Menu/SettingsPanelView.cs) метод `Bind(...)` цеплялся к старой иерархии `UnifiedGameMenu.prefab` (где не было `fps_30`, `vsync_0`, `quality_0`), поэтому новые элементы из `Build(...)` не появлялись. Теперь `Bind(...)` возвращает `false`, если новых кнопок нет — и `StartMenuPresenter` / `PauseMenuPresenter` автоматически пересобирают страницу настроек со всеми новыми контролами.
+    - Пересчитаны отступы в `Build(...)` под высоту окна паузы (`SettingsBox = 412 px`, раньше `quality_0/1` уходил ниже на `-460 px`!). Теперь все 5 строк (Язык, 5 кнопок FPS `30/60/90/120/144`, Громкость, VSync, Графика) помещаются с запасом `45 px` снизу.
+    - В `ControlsFrame` (`413 px`) 3 кнопки режима управления (`Авто`, `ПК (мышь)`, `Сенсор`) получили ширину `118 px` + `enableAutoSizing` (`9–13 pt`, `NoWrap`, поля `6 px`). В [SpaceCombatTextCatalog.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Data/SpaceCombatTextCatalog.cs) подпись сокращена с `Сенсор (Android)` до `Сенсор` (подсказка ниже по-прежнему подробно описывает Android/сенсор).
+    - В [SpaceCombatSceneController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController.cs) убран последний захардкоженный массив `{ 60, 90, 120, 144 }` → `GameSettingsService.FpsOptions`.
+  - **Почему не были заметны новые эффекты `CombatGpuVfxPool`**:
+    - В [CombatGpuVfxPool.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/VFX/CombatGpuVfxPool.cs) `sortingOrder` был **`17–23`**, из-за чего частицы прятались **под** старыми вспышками `ShipDeathExplosionVfx` (`5200–5203`) и `CombatGlowUtility` (`5000`). Слои подняты до **`5190–5215`** (`SmokePS 5190`, `ShockRingPS 5195`, `FireballPS 5205`, `CoreFlashPS 5210`, `SparkPS 5215`), усилена яркость `_Intensity` (`1.65 / 1.85`), размеры огненных клубов и длина искр (`lengthScale 2.6 → 3.8`, `velocityScale 0.16 → 0.22`).
+    - В [CombatService.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/CombatService.cs) `CombatGpuVfxPool.EmitImpact(...)` вынесен **до** раннего выхода `if (weaponData.impactVfxPrefab == null)`, чтобы **любое** попадание любого оружия давало направленные искры.
+    - В [ShipDeathExplosionVfx.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/ShipDeathExplosionVfx.cs) старая плоская оранжевая подложка опущена на слои `5196 / 5198` с меньшей прозрачностью (`0.38 / 0.55`), чтобы не перекрывать многослойный GPU-взрыв.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Play Mode (`GameScene`): проверены обе страницы (`PauseMenu.PauseSettingsPage` и `StartMenu.SettingsPanel`) — присутствуют `fps_30..fps_144`, `vsync_0/1`, `quality_0/1`, `control_mode_0..2` (`'Авто'`, `'ПК (мышь)'`, `'Сенсор'`, `autoSize=True`). Все координаты внутри рамок (`quality_1 yMin=-367` при `H=412`, `fps_144 right=431` при `W=486.64`, `control_mode_2 right=386` при `W=413.36`). `CombatGpuVfxPool`: `1` пул, 5 слоёв с `order 5190..5215`, `49` частиц на эпический взрыв.
+  - Не проверялось: визуальный скриншот экрана настроек и взрывов в реальном бою (нужна визуальная проверка владельца).
+
 ## GPU-пул сочных VFX (без GC/Instantiate), батчинг щитов и настройки 30 FPS / VSync / Графика
 - Версия: v0.6.331-gpu-vfx-pool-shield-batching-and-fps-vsync-graphics-settings
 - Что сделано:

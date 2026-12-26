@@ -1152,7 +1152,25 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
     }
     private static void SpawnImpactVfx(WeaponDataSO weaponData, Vector2 hitPoint, Vector2 direction)
     {
-        if (weaponData == null || weaponData.impactVfxPrefab == null)
+        if (weaponData == null)
+        {
+            return;
+        }
+
+        // Always emit crisp zero-alloc GPU impact sparks + dynamic hull flash (even if impactVfxPrefab is empty!).
+        Color impactTint = new Color(1f, 0.82f, 0.5f, 0.7f);
+        string wn = weaponData.name ?? string.Empty;
+        Color lightCol = impactTint;
+        if (wn.IndexOf("Emp", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.46f, 0.62f, 1.0f, 1f);
+        else if (wn.IndexOf("Plasma", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Plazma", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.18f, 0.90f, 1.0f, 1f);
+        else if (wn.IndexOf("Green", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 1.0f, 0.45f, 1f);
+        else if (wn.IndexOf("Red", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(1.0f, 0.28f, 0.24f, 1f);
+        else if (wn.IndexOf("Blue", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Lightning", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 0.88f, 1.0f, 1f);
+        SpacePointLight2D.Flash(new Vector3(hitPoint.x, hitPoint.y, 0f), lightCol, 1.35f, 5.6f * Mathf.Clamp(weaponData.impactVfxScale, 0.6f, 1.6f), 0.15f);
+        Vector2 impactNormal = direction.sqrMagnitude > 0.0001f ? -direction : Vector2.up;
+        CombatGpuVfxPool.EmitImpact(hitPoint, impactNormal, lightCol, Mathf.Clamp(weaponData.impactVfxScale, 0.85f, 1.65f));
+
+        if (weaponData.impactVfxPrefab == null)
         {
             return;
         }
@@ -1171,18 +1189,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
 
         effectObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weaponData.impactVfxScale);
 
-        // Brief additive emissive flash + dynamic normal-map hull illumination on every impact!
-        Color impactTint = new Color(1f, 0.82f, 0.5f, 0.7f);
-        string wn = weaponData.name ?? string.Empty;
-        Color lightCol = impactTint;
-        if (wn.IndexOf("Emp", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.46f, 0.62f, 1.0f, 1f);
-        else if (wn.IndexOf("Plasma", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Plazma", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.18f, 0.90f, 1.0f, 1f);
-        else if (wn.IndexOf("Green", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 1.0f, 0.45f, 1f);
-        else if (wn.IndexOf("Red", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(1.0f, 0.28f, 0.24f, 1f);
-        else if (wn.IndexOf("Blue", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Lightning", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 0.88f, 1.0f, 1f);
-        SpacePointLight2D.Flash(new Vector3(hitPoint.x, hitPoint.y, 0f), lightCol, 1.35f, 5.6f * Mathf.Clamp(weaponData.impactVfxScale, 0.6f, 1.6f), 0.15f);
-        Vector2 impactNormal = direction.sqrMagnitude > 0.0001f ? -direction : Vector2.up;
-        CombatGpuVfxPool.EmitImpact(hitPoint, impactNormal, lightCol, Mathf.Clamp(weaponData.impactVfxScale, 0.7f, 1.5f));
+        // Brief additive emissive flash on authored prefab impact!
         CombatGlowUtility.AddGlow(
             effectObject.transform,
             "ImpactFlashLight",

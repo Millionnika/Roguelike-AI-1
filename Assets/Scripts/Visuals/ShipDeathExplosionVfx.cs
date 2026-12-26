@@ -95,8 +95,8 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         flashRenderer.sprite = sprite;
         if (expl3DMat != null) flashRenderer.sharedMaterial = expl3DMat;
         else if (addMat != null) flashRenderer.sharedMaterial = addMat;
-        flashRenderer.color = Color.white;
-        flashRenderer.sortingOrder = 5201;
+        flashRenderer.color = new Color(1f, 1f, 1f, 0.55f);
+        flashRenderer.sortingOrder = 5198;
         flashObject.transform.localScale = Vector3.one * radius * 2.15f;
 
         // Intense additive outer plasma blast halo
@@ -105,9 +105,9 @@ public sealed class ShipDeathExplosionVfx : MonoBehaviour
         outerFlareRenderer = flareObject.AddComponent<SpriteRenderer>();
         outerFlareRenderer.sprite = sprite;
         if (addMat != null) outerFlareRenderer.sharedMaterial = addMat;
-        outerFlareRenderer.color = new Color(1f, 0.42f, 0.06f, 0.85f);
-        outerFlareRenderer.sortingOrder = 5200;
-        flareObject.transform.localScale = Vector3.one * radius * 3.05f;
+        outerFlareRenderer.color = new Color(1f, 0.42f, 0.06f, 0.38f);
+        outerFlareRenderer.sortingOrder = 5196;
+        flareObject.transform.localScale = Vector3.one * radius * 2.85f;
 
         // Expanding shockwave ring for clear kinetic impact animation
         GameObject ringGo = new GameObject("ShockwaveRing");
