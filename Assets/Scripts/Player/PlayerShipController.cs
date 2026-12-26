@@ -890,7 +890,7 @@ public sealed class PlayerShipController : MonoBehaviour
             }
         }
         if (thruster != null) thruster.sortingOrder = 6;
-        if (aura != null) aura.sortingOrder = 12;
+        if (aura != null) aura.sortingOrder = 13;
         player.VisualRoot = playerVisualInstance.transform;
         player.BodyRenderer = body;
         player.AuraRenderer = aura;
@@ -1204,9 +1204,10 @@ public sealed class PlayerShipController : MonoBehaviour
         SpriteRenderer[] visualRenderers = visual.GetComponentsInChildren<SpriteRenderer>(true);
         for (int r = 0; r < visualRenderers.Length; r++)
         {
-            if (visualRenderers[r] != null && visualRenderers[r].sortingOrder < 11)
+            if (visualRenderers[r] != null && visualRenderers[r].sortingOrder < 12)
             {
-                visualRenderers[r].sortingOrder = 11;
+                // Leave room at 11 for WeaponDropShadow2D strictly above player hull (10).
+                visualRenderers[r].sortingOrder = visualRenderers[r].name == "WeaponShadow" ? 11 : 12;
             }
         }
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(visual, VolumetricSpritePreset.Ship);

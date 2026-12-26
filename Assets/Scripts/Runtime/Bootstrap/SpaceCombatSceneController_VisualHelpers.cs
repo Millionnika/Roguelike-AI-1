@@ -66,6 +66,31 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         visual.transform.localPosition = prefabPose != null ? prefabPose.LocalPosition : Vector3.zero;
         visual.transform.localRotation = weapon.visualPrefab.transform.localRotation;
         visual.transform.localScale = prefabPose != null ? prefabPose.LocalScale : Vector3.one;
+
+        // Always place mounted weapons strictly ABOVE the parent ship's hull body (with room for drop shadow at bodyOrder + 1).
+        int bodyOrder = 7;
+        Transform shipRoot = mountTransform.root;
+        if (shipRoot != null)
+        {
+            SpriteRenderer[] hostSrs = shipRoot.GetComponentsInChildren<SpriteRenderer>(true);
+            for (int hi = 0; hi < hostSrs.Length; hi++)
+            {
+                SpriteRenderer h = hostSrs[hi];
+                if (h != null && h.name.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0 && h.sortingOrder > bodyOrder)
+                {
+                    bodyOrder = h.sortingOrder;
+                }
+            }
+        }
+        int minWeaponOrder = bodyOrder + 2;
+        SpriteRenderer[] wSrs = visual.GetComponentsInChildren<SpriteRenderer>(true);
+        for (int wi = 0; wi < wSrs.Length; wi++)
+        {
+            if (wSrs[wi] != null)
+            {
+                wSrs[wi].sortingOrder = wSrs[wi].name == "WeaponShadow" ? minWeaponOrder - 1 : Mathf.Max(wSrs[wi].sortingOrder, minWeaponOrder);
+            }
+        }
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(visual, VolumetricSpritePreset.Ship);
     }
 

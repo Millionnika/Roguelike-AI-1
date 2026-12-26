@@ -463,24 +463,64 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(enemyObject, VolumetricSpritePreset.Ship);
-        // Ensure every enemy ship hull AND its mounted weapons render TOGETHER strictly ABOVE stations (<= 4)!
+        // Normalize enemy ship layering deterministically by role:
+        // Stations (<= 4) < Engine flames (6) < Hull Body (7) < WeaponShadow (8) < Weapons (9) < Shield Aura (10) < Projectiles (14).
         SpriteRenderer[] enemySrs = enemyObject.GetComponentsInChildren<SpriteRenderer>(true);
-        int minEnemyOrder = int.MaxValue;
         for (int sri = 0; sri < enemySrs.Length; sri++)
         {
-            if (enemySrs[sri] != null && enemySrs[sri].sortingOrder < minEnemyOrder)
-                minEnemyOrder = enemySrs[sri].sortingOrder;
-        }
-        if (minEnemyOrder < 6)
-        {
-            int boost = 6 - minEnemyOrder;
-            for (int sri = 0; sri < enemySrs.Length; sri++)
+            SpriteRenderer sr = enemySrs[sri];
+            if (sr == null) continue;
+            if (IsWeaponVisualRenderer(sr.transform, enemyObject.transform))
             {
-                if (enemySrs[sri] != null) enemySrs[sri].sortingOrder += boost;
+                sr.sortingOrder = sr.name == "WeaponShadow" ? 8 : 9;
+            }
+            else if (IsEngineVisualName(sr.name))
+            {
+                sr.sortingOrder = 6;
+            }
+            else if (sr.name.IndexOf("Aura", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     sr.name.IndexOf("Shield", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                sr.sortingOrder = 10;
+            }
+            else if (sr.name.IndexOf("Role", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     sr.name.IndexOf("Shadow", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                sr.sortingOrder = 6;
+            }
+            else
+            {
+                sr.sortingOrder = 7;
             }
         }
         EnemyWarpArrivalVfx.TriggerArrival(enemyObject, isElite, enemy.IsBoss, shipData.accentColor);
         return enemy;
+    }
+
+    private static bool IsWeaponVisualRenderer(Transform tr, Transform root)
+    {
+        Transform cur = tr;
+        while (cur != null && cur != root)
+        {
+            string n = cur.name;
+            if (n.IndexOf("WeaponVisual", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("WeaponMount", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Turret", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+            cur = cur.parent;
+        }
+        return false;
+    }
+
+    private static bool IsEngineVisualName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        return name.IndexOf("Booster", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Flame", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Thruster", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+               name.IndexOf("Engine", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private GameObject ResolveElitePrefab(ShipDataSO shipData, GameObject fallbackPrefab, bool isElite)

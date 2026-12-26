@@ -41,6 +41,8 @@ public sealed class CombatCameraController : MonoBehaviour
 
     private Transform combatTarget;
     private float targetOrthographicSize;
+    private Vector3 smoothedCombatLookAhead;
+    private Vector3 combatLookAheadVelocity;
 
     public Camera CurrentCamera => targetCamera;
     public bool ForceWarpCameraLock { get; set; }
@@ -53,6 +55,8 @@ public sealed class CombatCameraController : MonoBehaviour
         }
         explosionShakeTimer = 0f;
         explosionShakeImpulse = Vector2.zero;
+        smoothedCombatLookAhead = Vector3.zero;
+        combatLookAheadVelocity = Vector3.zero;
         targetCamera.transform.position = new Vector3(target.position.x, target.position.y, -10f);
     }
 
@@ -136,19 +140,39 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
         Vector3 lookAhead = inWarpFlight
             ? Vector3.zero
             : new Vector3(targetVelocity.x, targetVelocity.y, 0f) * velocityLookAhead;
-        Vector3 combatLookAhead = Vector3.zero;
+        Vector3 desiredCombatLookAhead = Vector3.zero;
         if (!inWarpFlight && combatTarget != null && combatTarget != target && combatTarget.gameObject.activeInHierarchy)
         {
             Vector2 toCombatTarget = (Vector2)combatTarget.position - (Vector2)current;
             float targetDistance = toCombatTarget.magnitude;
-            if (targetDistance > 0.05f)
+            // Ignore ultra-close swarming enemies (e.g. kamikaze drones <= 2u) so they never whip the camera around!
+            if (targetDistance > 2.0f)
             {
-                float distanceInfluence = Mathf.Clamp01(targetDistance / 2.5f);
-                combatLookAhead = (Vector3)(toCombatTarget / targetDistance) * combatTargetOffset * distanceInfluence;
+                float distanceInfluence = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.0f, 6.5f, targetDistance));
+                desiredCombatLookAhead = (Vector3)(toCombatTarget / targetDistance) * combatTargetOffset * distanceInfluence;
             }
         }
 
-        Vector3 targetPosition = new Vector3(current.x, current.y, -10f) + lookAhead + combatLookAhead;
+        if (inWarpFlight)
+        {
+            smoothedCombatLookAhead = Vector3.zero;
+            combatLookAheadVelocity = Vector3.zero;
+        }
+        else
+        {
+            // Dedicated heavy SmoothDamp for target-assist bias: rapid target switches in dense hordes glide butter-smooth!
+            float assistSmoothTime = Mathf.Clamp(1.1f / Mathf.Max(0.4f, combatTargetOffsetSmoothing * 0.35f), 0.55f, 1.35f);
+            float maxAssistSpeed = Mathf.Max(1.8f, combatTargetOffset * 1.4f);
+            smoothedCombatLookAhead = Vector3.SmoothDamp(
+                smoothedCombatLookAhead,
+                desiredCombatLookAhead,
+                ref combatLookAheadVelocity,
+                assistSmoothTime,
+                maxAssistSpeed,
+                Mathf.Max(0.0001f, deltaTime));
+        }
+
+        Vector3 targetPosition = new Vector3(current.x, current.y, -10f) + lookAhead + smoothedCombatLookAhead;
         if (explosionShakeTimer > 0f && !inWarpFlight)
         {
             float falloff = Mathf.Clamp01(explosionShakeTimer / Mathf.Max(0.01f, explosionShakeDuration));
@@ -168,9 +192,9 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
             return;
         }
 
-        // Exponential damping during normal flight/combat (never overshoots or snaps on frame spikes!)
-        float followRate = cameraMovementSmoothing + combatTargetOffsetSmoothing * (combatLookAhead.sqrMagnitude > 0.001f ? 1f : 0.5f);
-        float damp = 1f - Mathf.Exp(-Mathf.Max(0.5f, followRate) * Mathf.Max(0f, deltaTime));
+        // Steady exponential damping during normal flight/combat (never speeds up abruptly on target switches!)
+        float followRate = Mathf.Max(0.5f, cameraMovementSmoothing + followSmoothing * 0.45f);
+        float damp = 1f - Mathf.Exp(-followRate * Mathf.Max(0f, deltaTime));
         targetCamera.transform.position = Vector3.Lerp(targetCamera.transform.position, targetPosition, damp);
     }
 
@@ -182,6 +206,8 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
         }
 
         targetCamera.orthographic = true;
+        smoothedCombatLookAhead = Vector3.zero;
+        combatLookAheadVelocity = Vector3.zero;
         targetOrthographicSize = Mathf.Clamp(defaultOrthographicSize, minOrthographicSize, maxOrthographicSize);
         targetCamera.orthographicSize = targetOrthographicSize;
         targetCamera.clearFlags = CameraClearFlags.SolidColor;
