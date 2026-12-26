@@ -107,8 +107,18 @@ public void Tick()
         Vector3 playerPosition = player.Transform.position;
         minimapCamera.transform.position = new Vector3(playerPosition.x, playerPosition.y, -40f);
         minimapCamera.transform.rotation = Quaternion.identity;
-        UpdateMarkers(playerPosition);
+
+        // Render minimap camera & move UI markers at ~10 Hz instead of every frame (huge CPU/Canvas win!).
+        if (Time.unscaledTime >= nextMinimapRefreshTime)
+        {
+            nextMinimapRefreshTime = Time.unscaledTime + 0.10f;
+            if (minimapCamera.enabled) minimapCamera.enabled = false;
+            minimapCamera.Render();
+            UpdateMarkers(playerPosition);
+        }
     }
+
+    private float nextMinimapRefreshTime;
 
     public void ZoomIn()
     {
@@ -230,6 +240,7 @@ public void Tick()
         }
 
         minimapCamera.targetTexture = minimapRenderTexture;
+        minimapCamera.enabled = false; // Manually rendered at ~10 Hz in Tick() instead of every frame!
         if (minimapRawImage != null)
         {
             minimapRawImage.texture = minimapRenderTexture;

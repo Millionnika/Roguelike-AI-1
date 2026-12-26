@@ -1,3 +1,16 @@
+## Ускорение CPU: миникарта 10 Гц (вместо двойного рендера каждый кадр), чистый HUD цели и отсечение света мелких пуль
+- Версия: v0.6.328-throttle-minimap-camera-and-clean-hud-and-pellet-lights
+- Найдены главные оставшиеся причины падения FPS до 47:
+  1. **`MinimapController` рендерил ВСЮ сцену второй камерой (`cullingMask = ~0`) каждый кадр** + каждый кадр двигал все UI-маркеры миникарты внутри основного Canvas, удваивая culling, сортировку и draw calls.
+  2. **`CombatHudPresenter.UpdateTargetPanel`, `UpdateStatus` и `SetFillWidth`** каждый кадр пересобирали тексты цели/статуса и перезаписывали `sizeDelta` даже без изменений.
+  3. **`ProjectileBehaviour`** держал живой `SpacePointLight2D` на каждой мелкой обычной пуле в толпе.
+- Что сделано:
+  - **`MinimapController.cs`**: `minimapCamera.enabled = false` + ручной `minimapCamera.Render()` и `UpdateMarkers()` раз в **`0.10 с` (10 Гц)** вместо каждого кадра.
+  - **`CombatHudPresenter.cs`**: добавлен `SetTextIfChanged` в `UpdateTargetPanel` и `UpdateStatus`, `targetDistanceText` обновляется раз в `0.12 с`, `activeSelf`-проверка перед `SetActive`, ранний выход из `SetFillWidth` при изменении ширины `< 0.35 px`.
+  - **`ProjectileBehaviour.cs`**: живой `SpacePointLight2D` оставлен для ярких снарядов (ЭМИ, ракеты, плазма, зелёные), а обычные мелкие пули освещают броню вспышками выстрела и попадания (`Flash`).
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Устранён главный тормоз CPU (падение FPS до 30 из-за HUD Обзора) и переделан спрайт «Веерного залпа»
 - Версия: v0.6.327-fix-cpu-overview-rebuild-fps-and-arcane-barrage-darts
 - Причина просадки FPS (подтверждена окном Statistics: `GPU 2.7 ms`, `CPU Main Thread 91.7% / 27.3 ms`):

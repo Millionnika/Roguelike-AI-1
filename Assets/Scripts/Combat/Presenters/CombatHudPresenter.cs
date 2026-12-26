@@ -117,6 +117,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
     private int lastXpValue = -1;
     private int lastXpNext = -1;
     private int lastWaveValue = -1;
+    private float nextTargetTextRefreshTime;
     private readonly Dictionary<int, int> overviewRowVisualKey = new Dictionary<int, int>();
 
     private static void SetTextIfChanged(TMP_Text label, string value)
@@ -676,7 +677,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
         }
         if (targetPanel != null)
         {
-            targetPanel.gameObject.SetActive(hasEnemyTarget || hasBaseTarget || hasGenericTarget || targetAlliedBase != null);
+            bool showTarget = hasEnemyTarget || hasBaseTarget || hasGenericTarget || targetAlliedBase != null;
+            if (targetPanel.gameObject.activeSelf != showTarget) targetPanel.gameObject.SetActive(showTarget);
         }
 
         if (hasEnemyTarget)
@@ -689,19 +691,20 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 {
                     rolePrefix += "KAMIKAZE  ";
                 }
-                targetNameText.text = rolePrefix + SpaceCombatLocalizationService.TranslateDisplayName(targetName, GameSettingsService.IsRussian);
+                SetTextIfChanged(targetNameText, rolePrefix + SpaceCombatLocalizationService.TranslateDisplayName(targetName, GameSettingsService.IsRussian));
             }
-            if (targetDistanceText != null && player.Transform != null && targetEnemy.Transform != null)
+            if (targetDistanceText != null && player.Transform != null && targetEnemy.Transform != null && Time.unscaledTime >= nextTargetTextRefreshTime)
             {
-                targetDistanceText.text = Localize("distance") + Vector3.Distance(player.Transform.position, targetEnemy.Transform.position).ToString("0.0") + " km";
+                nextTargetTextRefreshTime = Time.unscaledTime + 0.12f;
+                SetTextIfChanged(targetDistanceText, Localize("distance") + Vector3.Distance(player.Transform.position, targetEnemy.Transform.position).ToString("0.0") + " km");
             }
 
             SetFillWidth(targetShieldFill, targetEnemy.ShieldPercent, 252f);
             SetFillWidth(targetArmorFill, targetEnemy.ArmorPercent, 252f);
             SetFillWidth(targetHullFill, targetEnemy.HullPercent, 252f);
-            if (targetShieldValueText != null) targetShieldValueText.text = FormatBarValue(targetEnemy.Shield, targetEnemy.MaxShield);
-            if (targetArmorValueText != null) targetArmorValueText.text = FormatBarValue(targetEnemy.Armor, targetEnemy.MaxArmor);
-            if (targetHullValueText != null) targetHullValueText.text = FormatBarValue(targetEnemy.Hull, targetEnemy.MaxHull);
+            SetTextIfChanged(targetShieldValueText, FormatBarValue(targetEnemy.Shield, targetEnemy.MaxShield));
+            SetTextIfChanged(targetArmorValueText, FormatBarValue(targetEnemy.Armor, targetEnemy.MaxArmor));
+            SetTextIfChanged(targetHullValueText, FormatBarValue(targetEnemy.Hull, targetEnemy.MaxHull));
             return;
         }
 
@@ -1688,13 +1691,14 @@ public sealed class CombatHudPresenter : MonoBehaviour
             return;
         }
 
-        statusText.text = !context.GameStarted
+        string nextStatus = !context.GameStarted
             ? Localize("status_menu")
             : context.GameOver
                 ? Localize("status_gameover")
                 : context.LevelUpPending
                     ? Localize("status_levelup")
                     : context.UseVirtualJoystick ? Localize("status_play_mobile") : Localize("status_play_desktop");
+        SetTextIfChanged(statusText, nextStatus);
     }
 
     private void BindOverviewPanel(Transform uiRoot)
@@ -3047,6 +3051,8 @@ public sealed class CombatHudPresenter : MonoBehaviour
     private void SetFillWidth(Image image, float percent, float maxWidth)
     {
         if (image == null) return;
+        float targetW = Mathf.Max(0f, maxWidth * Mathf.Clamp01(percent));
+        if (Mathf.Abs(image.rectTransform.sizeDelta.x - targetW) < 0.35f) return;
         if (uiFactory != null)
         {
             uiFactory.SetFillWidth(image.rectTransform, percent, maxWidth);
@@ -3054,7 +3060,7 @@ public sealed class CombatHudPresenter : MonoBehaviour
         else
         {
             Vector2 sd = image.rectTransform.sizeDelta;
-            sd.x = Mathf.Max(0f, maxWidth * Mathf.Clamp01(percent));
+            sd.x = targetW;
             image.rectTransform.sizeDelta = sd;
         }
     }

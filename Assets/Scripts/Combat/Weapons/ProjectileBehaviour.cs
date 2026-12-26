@@ -191,56 +191,60 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         float visualOffset = GetVisualRotationOffset();
         transform.rotation = Quaternion.FromToRotation(Vector3.up, direction) * Quaternion.Euler(0f, 0f, visualOffset);
         MoveProjectile(direction * speed, 0f);
-        // Dynamic passing-projectile light so nearby ship hulls glint as every shot flies past!
-        Color projLightCol;
-        float projLightInt;
-        float projLightRad;
         string wn = weaponData != null ? (weaponData.name ?? string.Empty) : string.Empty;
-        if (isEmpBolt)
+        // Attach live dynamic light only to bright ordnance (EMP/missile/plasma/green) to keep ActiveLights lean in hordes;
+        // standard tiny pellets still flash on muzzle & impact!
+        bool hasBrightOrdnanceLight = isEmpBolt || isMissile ||
+            wn.IndexOf("Plasma", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            wn.IndexOf("Plazma", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            wn.IndexOf("Green", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        if (!hasBrightOrdnanceLight)
         {
-            projLightCol = new Color(0.46f, 0.62f, 1.0f, 1f);
-            projLightInt = 1.35f;
-            projLightRad = 5.8f;
-        }
-        else if (isMissile)
-        {
-            projLightCol = new Color(1.0f, 0.56f, 0.16f, 1f);
-            projLightInt = 1.30f;
-            projLightRad = 5.6f;
-        }
-        else if (wn.IndexOf("Plasma", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Plazma", System.StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            projLightCol = new Color(0.18f, 0.88f, 1.0f, 1f);
-            projLightInt = 1.35f;
-            projLightRad = 5.4f;
-        }
-        else if (wn.IndexOf("Green", System.StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            projLightCol = new Color(0.28f, 1.0f, 0.45f, 1f);
-            projLightInt = 1.08f;
-            projLightRad = 4.8f;
+            if (projectileLight != null) projectileLight.enabled = false;
         }
         else
         {
-            projLightCol = ownerFaction == CombatFaction.Enemy
-                ? new Color(1.0f, 0.34f, 0.22f, 1f)
-                : new Color(1.0f, 0.84f, 0.44f, 1f);
-            projLightInt = 0.95f;
-            projLightRad = 4.4f;
-        }
-        if (projectileLight == null) projectileLight = SpacePointLight2D.Attach(gameObject, projLightCol, projLightInt, projLightRad);
-        else
-        {
-            projectileLight.color = projLightCol;
-            projectileLight.intensity = projLightInt;
-            projectileLight.radius = projLightRad;
-            projectileLight.enabled = true;
-        }
-        if (projectileLight != null)
-        {
-            projectileLight.pulseSpeed = isEmpBolt ? 24f : (isMissile ? 19f : 14f);
-            projectileLight.pulseAmount = isEmpBolt ? 0.42f : (isMissile ? 0.30f : 0.20f);
-            projectileLight.pulsePhase = (GetInstanceID() & 1023) * 0.13f;
+            Color projLightCol;
+            float projLightInt;
+            float projLightRad;
+            if (isEmpBolt)
+            {
+                projLightCol = new Color(0.46f, 0.62f, 1.0f, 1f);
+                projLightInt = 1.35f;
+                projLightRad = 5.8f;
+            }
+            else if (isMissile)
+            {
+                projLightCol = new Color(1.0f, 0.56f, 0.16f, 1f);
+                projLightInt = 1.30f;
+                projLightRad = 5.6f;
+            }
+            else if (wn.IndexOf("Plasma", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Plazma", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                projLightCol = new Color(0.18f, 0.88f, 1.0f, 1f);
+                projLightInt = 1.35f;
+                projLightRad = 5.4f;
+            }
+            else
+            {
+                projLightCol = new Color(0.28f, 1.0f, 0.45f, 1f);
+                projLightInt = 1.08f;
+                projLightRad = 4.8f;
+            }
+            if (projectileLight == null) projectileLight = SpacePointLight2D.Attach(gameObject, projLightCol, projLightInt, projLightRad);
+            else
+            {
+                projectileLight.color = projLightCol;
+                projectileLight.intensity = projLightInt;
+                projectileLight.radius = projLightRad;
+                projectileLight.enabled = true;
+            }
+            if (projectileLight != null)
+            {
+                projectileLight.pulseSpeed = isEmpBolt ? 24f : (isMissile ? 19f : 14f);
+                projectileLight.pulseAmount = isEmpBolt ? 0.42f : (isMissile ? 0.30f : 0.20f);
+                projectileLight.pulsePhase = (GetInstanceID() & 1023) * 0.13f;
+            }
         }
         if (EnableWeaponDebugLogs)
         {
