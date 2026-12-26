@@ -73,6 +73,9 @@ public partial class SpaceCombatSceneController : MonoBehaviour
     [SerializeField] private RewardChoicePresenter rewardChoicePresenter;
     [Tooltip("Inspector: equipment menu controller")]
     [SerializeField] private ModuleInventoryPanelController moduleInventoryPanelController;
+    [Tooltip("Включить старый РПГ-инвентарь (по умолчанию выключен — используется новый плотный отсек корабля).")]
+    [SerializeField] private bool enableLegacyRpgInventory = false;
+    public bool EnableLegacyRpgInventory => enableLegacyRpgInventory;
     [Tooltip("Контроллер применения наград MVP и Scrap.")]
     [SerializeField] private RunRewardController runRewardController;
     [Header("Test Loot")]

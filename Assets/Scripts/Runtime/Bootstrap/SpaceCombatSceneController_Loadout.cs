@@ -420,8 +420,35 @@ public bool TryDestroyInstalledModule(int slotIndex)
         return moduleInventoryPanelController != null;
     }
 
+    public void OpenLegacyRpgInventory()
+    {
+        if (moduleInventoryPanelController != null)
+        {
+            CloseAlliedBaseInteractionMenu();
+            moduleInventoryPanelController.SetVisible(true);
+        }
+    }
+
+    public ShipBayGodOfWeaponsUI EnsureShipBayUi()
+    {
+        ShipBayGodOfWeaponsUI bay = GetComponent<ShipBayGodOfWeaponsUI>();
+        if (bay == null)
+        {
+            bay = gameObject.AddComponent<ShipBayGodOfWeaponsUI>();
+            bay.Initialize(this);
+        }
+        return bay;
+    }
+
     public void ShowEquipmentMenu(bool show)
     {
+        if (!enableLegacyRpgInventory)
+        {
+            if (show) CloseAlliedBaseInteractionMenu();
+            EnsureShipBayUi().SetOpen(show);
+            return;
+        }
+
         if (moduleInventoryPanelController != null)
         {
             if (show)
@@ -449,6 +476,13 @@ public bool TryDestroyInstalledModule(int slotIndex)
 
     public void ToggleEquipmentMenu()
     {
+        if (!enableLegacyRpgInventory)
+        {
+            CloseAlliedBaseInteractionMenu();
+            EnsureShipBayUi().Toggle();
+            return;
+        }
+
         if (moduleInventoryPanelController != null)
         {
             CloseAlliedBaseInteractionMenu();

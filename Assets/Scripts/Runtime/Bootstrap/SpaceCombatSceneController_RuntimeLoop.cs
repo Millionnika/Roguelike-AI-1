@@ -252,11 +252,9 @@ public partial class SpaceCombatSceneController
 
     private void HandleEquipmentMenuInput()
     {
-        if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame && GetComponent<ShipBayGodOfWeaponsUI>() == null)
+        if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
         {
-            ShipBayGodOfWeaponsUI bay = gameObject.AddComponent<ShipBayGodOfWeaponsUI>();
-            bay.Initialize(this);
-            bay.SetOpen(true);
+            EnsureShipBayUi().Toggle();
             return;
         }
         Keyboard keyboard = Keyboard.current;
@@ -779,20 +777,14 @@ private void BeginCurrentEncounterObjective()
             gateHintText.transform.parent.gameObject.SetActive(true);
             bool isFinish = encounterFlowController.IsCurrentSectorFinish();
             gateHintText.text = isFinish
-                ? "Босс уничтожен. [G] Отсек / [I] РПГ-инвентарь или летите в портал."
-                : "Локация очищена! [G] Отсек (+2 клетки) / [I] РПГ-инвентарь или в портал.";
+                ? "Босс уничтожен. [I] Отсек корабля или летите в портал."
+                : "Локация очищена! [I] Отсек корабля (+2 клетки) или в портал.";
         }
 
-        // Open God-of-Weapons Bay after clearing an intermediate sector (+2 free cell unlock tokens!)
+        // Open Ship Bay after clearing an intermediate sector (+2 free cell unlock tokens!)
         if (!encounterFlowController.IsCurrentSectorFinish())
         {
-            ShipBayGodOfWeaponsUI bayUi = GetComponent<ShipBayGodOfWeaponsUI>();
-            if (bayUi == null)
-            {
-                bayUi = gameObject.AddComponent<ShipBayGodOfWeaponsUI>();
-                bayUi.Initialize(this);
-            }
-            bayUi.OpenAfterSectorClear(2);
+            EnsureShipBayUi().OpenAfterSectorClear(2);
         }
     }
 
@@ -1108,26 +1100,37 @@ private void BeginCurrentEncounterObjective()
             }
         }
 
+        float targetRadius = ResolveTargetRadius(targetTransform);
+        // Stay comfortably INSIDE effective weapon range (old formula used weaponRange + targetRadius*0.45f,
+        // causing Valkyrie and short-range ships to stall outside their own firing zone!).
+        float combatStandoff = Mathf.Max(2.2f, weaponRange * 0.78f);
+        float navigationStandoff = Mathf.Clamp(targetRadius * 0.05f + 0.45f, 0.5f, 1.25f);
+        float desiredStandoff = combatTarget ? combatStandoff : navigationStandoff;
+        float standoffTolerance = combatTarget ? Mathf.Max(0.8f, weaponRange * 0.16f) : 0.3f;
+        bool tooFar = distance > desiredStandoff + standoffTolerance;
+        bool tooClose = combatTarget && distance < Mathf.Max(1.6f, weaponRange * 0.45f);
+
         bool broadsideOrbitMode = autoPilotEnabled && combatTarget && !manualMoveNow && weaponArcAngle >= 300f && weaponRange >= 9f;
+        bool movingFarOrRetreating = autoPilotEnabled && combatTarget && !manualMoveNow && (tooFar || tooClose || !inRange);
+        // While approaching/retreating/patrolling, face along the actual velocity vector (never fly sideways!).
+        // Once settled inside firing envelope, smoothly turn nose toward the target.
         bool forcePursuitTurn = targetingController.ManualAutoApproachRequested ||
                                 autoApproachCommandActive ||
-                                (autoPilotEnabled && combatTarget && !broadsideOrbitMode);
-        activePlayer.SuppressMovementRotation = autoPilotEnabled && combatTarget && !manualMoveNow && !broadsideOrbitMode;
-        if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow && !(broadsideOrbitMode && inRange))
+                                (autoPilotEnabled && combatTarget && !broadsideOrbitMode && !movingFarOrRetreating);
+        activePlayer.SuppressMovementRotation = autoPilotEnabled && combatTarget && !manualMoveNow && !broadsideOrbitMode && !movingFarOrRetreating;
+        if (movingFarOrRetreating && activePlayer.Velocity.sqrMagnitude > 0.25f)
+        {
+            Quaternion moveLook = Quaternion.Euler(0f, 0f, Mathf.Atan2(activePlayer.Velocity.y, activePlayer.Velocity.x) * Mathf.Rad2Deg - 90f);
+            float moveTurnSpeed = Mathf.Max(30f, playerAimTurnSpeed) * 0.95f;
+            activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, moveLook, moveTurnSpeed * deltaTime);
+        }
+        else if ((enableHullAutoAim || forcePursuitTurn) && !manualMoveNow && !(broadsideOrbitMode && inRange))
         {
             Quaternion lookRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg - 90f);
             float turnSpeed = Mathf.Max(10f, playerAimTurnSpeed) * (autoPilotEnabled && combatTarget ? 0.85f : 0.75f);
             activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookRotation, turnSpeed * deltaTime);
         }
 
-        float targetRadius = ResolveTargetRadius(targetTransform);
-        float combatStandoffMultiplier = Mathf.Clamp(autoApproachStandoffFactor, 0.9f, 0.98f);
-        float combatStandoff = Mathf.Max(weaponRange * combatStandoffMultiplier, weaponRange + targetRadius * 0.45f);
-        float navigationStandoff = Mathf.Clamp(targetRadius * 0.05f + 0.45f, 0.5f, 1.25f);
-        float desiredStandoff = combatTarget ? combatStandoff : navigationStandoff;
-        float standoffTolerance = combatTarget ? Mathf.Max(0.5f, targetRadius * 0.12f) : 0.3f;
-        bool tooFar = distance > desiredStandoff + standoffTolerance;
-        bool tooClose = combatTarget && distance < desiredStandoff - standoffTolerance;
         bool canAutoApproachNow = autoPilotEnabled || timeSinceManualMoveInput >= Mathf.Max(0f, autoApproachInputGrace);
         if (autoPilotEnabled && combatTarget && !manualMoveNow)
         {

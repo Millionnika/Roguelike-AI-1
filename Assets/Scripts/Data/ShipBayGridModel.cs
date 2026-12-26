@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Unified God-of-Weapons style cargo bay grid model:
+/// Unified ship cargo bay grid model:
 /// - Supports rectangles (1x1, 1x2, 2x1, 2x2) and L-shaped 3-cell items (e.g. Drum Autocannon, Corner Reactor).
-/// - Supports 90-degree rotation (R), horizontal mirror (F), and automatic left/right symmetry!
+/// - Supports 90-degree rotation (R), horizontal mirror, and automatic left/right symmetry!
 /// - Color-coded weapon mount cells enforce the ship's hard weapon slot limit visually and mechanically.
 /// - Real orthogonal adjacency drives reactor/weapon, shield/armor, and engine/weapon links.
 /// </summary>
@@ -110,8 +110,8 @@ public static class ItemGridShapeHelper
 
 public sealed class ShipBayGridState
 {
-    public const int GridCols = 6;
-    public const int GridRows = 5;
+    public const int GridCols = 8;
+    public const int GridRows = 6;
     public const int TotalCells = GridCols * GridRows;
     public const int ExpandScrapCost = 35;
 
@@ -150,32 +150,29 @@ public sealed class ShipBayGridState
         Links.Clear();
 
         MaxWeaponCount = ship != null ? Mathf.Clamp(ship.weaponSlotCount, 1, 8) : 4;
-        int startColsUnlocked = ship != null && ship.weaponSlotCount >= 6 ? 6 : 4;
-        int colStart = (GridCols - startColsUnlocked) / 2;
 
-        // Symmetric starter unlocked bay (top 4 rows centered)
-        for (int r = 0; r < 4; r++)
+        // Dense symmetric core starting strictly from the CENTER (4x4 = 16 cells, or 6x4 for heavy ships)!
+        int coreW = (ship != null && ship.weaponSlotCount >= 5) ? 6 : 4;
+        int colStart = (GridCols - coreW) / 2;
+        for (int r = 1; r <= 4; r++)
         {
-            for (int c = colStart; c < colStart + startColsUnlocked; c++)
+            for (int c = colStart; c < colStart + coreW; c++)
             {
                 Unlocked[Index(c, r)] = true;
             }
         }
-        // Plus 2 bottom center cells for engine / reactor anchor
-        Unlocked[Index(2, 4)] = true;
-        Unlocked[Index(3, 4)] = true;
 
-        // Symmetric color-coded WEAPON MOUNT ZONES (left & right flanks, rows 0..2, plus top center for big hulls)
+        // Clearly highlighted, symmetric WEAPON MOUNT ZONES radiating outward around the center core
         Vector2Int[] symWeaponCoords =
         {
-            new Vector2Int(1, 0), new Vector2Int(4, 0),
-            new Vector2Int(1, 1), new Vector2Int(4, 1),
-            new Vector2Int(0, 0), new Vector2Int(5, 0),
-            new Vector2Int(0, 1), new Vector2Int(5, 1),
-            new Vector2Int(2, 0), new Vector2Int(3, 0),
-            new Vector2Int(1, 2), new Vector2Int(4, 2),
-            new Vector2Int(0, 2), new Vector2Int(5, 2),
-            new Vector2Int(2, 1), new Vector2Int(3, 1),
+            new Vector2Int(2, 1), new Vector2Int(5, 1),
+            new Vector2Int(2, 2), new Vector2Int(5, 2),
+            new Vector2Int(1, 1), new Vector2Int(6, 1),
+            new Vector2Int(1, 2), new Vector2Int(6, 2),
+            new Vector2Int(3, 1), new Vector2Int(4, 1),
+            new Vector2Int(2, 3), new Vector2Int(5, 3),
+            new Vector2Int(1, 3), new Vector2Int(6, 3),
+            new Vector2Int(3, 2), new Vector2Int(4, 2),
         };
         int weaponCellsTarget = Mathf.Clamp(MaxWeaponCount * 3, 6, symWeaponCoords.Length);
         for (int i = 0; i < weaponCellsTarget; i++)
@@ -183,7 +180,7 @@ public sealed class ShipBayGridState
             Vector2Int p = symWeaponCoords[i];
             int idx = Index(p.x, p.y);
             WeaponZone[idx] = true;
-            Unlocked[idx] = true; // Weapon mounts are always usable from the start
+            Unlocked[idx] = true;
         }
 
         PendingExpandTokens = 0;
@@ -364,11 +361,11 @@ public sealed class ShipBayGridState
     {
         List<string> parts = new List<string>(3);
         if (WeaponReactorLinks > 0)
-            parts.Add(isRu ? $"Реактор↔Оружие x{WeaponReactorLinks} (-{WeaponReactorLinks * 10}% эн.)" : $"Reactor↔Wep x{WeaponReactorLinks}");
+            parts.Add(isRu ? $"Реактор + Оружие x{WeaponReactorLinks} (-{WeaponReactorLinks * 10}% эн.)" : $"Reactor + Wep x{WeaponReactorLinks}");
         if (ShieldArmorLinks > 0)
-            parts.Add(isRu ? $"Щит↔Броня x{ShieldArmorLinks} (+{ShieldArmorLinks * 12}% защ.)" : $"Shield↔Armor x{ShieldArmorLinks}");
+            parts.Add(isRu ? $"Щит + Броня x{ShieldArmorLinks} (+{ShieldArmorLinks * 12}% защ.)" : $"Shield + Armor x{ShieldArmorLinks}");
         if (EngineWeaponLinks > 0)
-            parts.Add(isRu ? $"Двиг.↔Оружие x{EngineWeaponLinks} (+{EngineWeaponLinks * 9}% скор.)" : $"Engine↔Wep x{EngineWeaponLinks}");
+            parts.Add(isRu ? $"Двиг. + Оружие x{EngineWeaponLinks} (+{EngineWeaponLinks * 9}% скор.)" : $"Engine + Wep x{EngineWeaponLinks}");
         return parts.Count > 0
             ? string.Join("  |  ", parts)
             : (isRu ? "Ставьте реакторы/двигатели рядом с оружием и щиты рядом с бронёй для связей!" : "Place reactors/engines next to weapons and shields next to armor!");

@@ -83,6 +83,13 @@ public sealed class CompanionDrone : MonoBehaviour
     private ShipThrusterEffect thrusterEffect;
     private Vector3 lastFramePosition;
     private bool hasLastFramePosition;
+    private float pseudoHeight;
+    private float pseudoHeightPhase;
+    private Vector3 pseudoBaseScale = Vector3.one;
+    private bool pseudoScaleCaptured;
+    private SpriteRenderer[] pseudoRenderers;
+    private int[] pseudoBaseSortingOrders;
+    private Color[] pseudoBaseColors;
     private static Sprite whitePixelSprite;
 
     internal void SetOrbitSlot(int index, int totalCount)
@@ -275,37 +282,43 @@ public sealed class CompanionDrone : MonoBehaviour
 
         if (combatFlight && currentTarget != null)
         {
-            // Боевой полёт: дрон реально летит к врагу и висит рядом с ним
-            // (на combatAttackDistance), но не улетает дальше combatEngageDistance от игрока.
-            // При нескольких дронах распределяем их веером, чтобы не накладывались друг на друга.
-            Vector3 toEnemy = currentTarget.position - playerTransform.position;
-            float enemyDist = toEnemy.magnitude;
-            Vector3 toEnemyNorm = enemyDist > 0.001f ? toEnemy / enemyDist : Vector3.up;
-            if (orbitTotalCount > 1)
-            {
-                float fanAngle = (orbitIndex - (orbitTotalCount - 1) * 0.5f) * 26f * Mathf.Deg2Rad;
-                float cos = Mathf.Cos(fanAngle);
-                float sin = Mathf.Sin(fanAngle);
-                toEnemyNorm = new Vector3(
-                    toEnemyNorm.x * cos - toEnemyNorm.y * sin,
-                    toEnemyNorm.x * sin + toEnemyNorm.y * cos,
-                    0f);
-            }
+            // Пчелиный псевдо-3D манёвр: дрон кружит не просто по ровной дуге, а делает живые
+            // петли/восьмёрки ВОКРУГ врага, периодически пролетая НАД ним и НЫРЯЯ ПОД него!
+            float swarmSpeed = 1.65f + (orbitIndex % 3) * 0.38f;
+            float phase = t * swarmSpeed + orbitIndex * 2.15f;
+            float swoopRadius = Mathf.Max(0.85f, combatAttackDistance * (0.58f + 0.52f * Mathf.Sin(phase * 0.55f)));
+            float dirSign = (orbitIndex % 2 == 0) ? 1f : -1f;
+            Vector3 beeOffset = new Vector3(
+                Mathf.Cos(phase * dirSign) * swoopRadius,
+                Mathf.Sin(phase * 2.0f * dirSign) * (swoopRadius * 0.62f),
+                0f);
 
+            Vector3 desiredPos = currentTarget.position + beeOffset;
+            Vector3 fromPlayer = desiredPos - playerTransform.position;
             float engageRange = Mathf.Max(distance, combatEngageDistance);
-            float desiredFromPlayer = Mathf.Clamp(
-                enemyDist - combatAttackDistance, distance * 0.5f, engageRange);
-            moveTarget = playerTransform.position + toEnemyNorm * desiredFromPlayer;
-            moveSpeed = Mathf.Max(1f, combatMoveSpeed);
+            if (fromPlayer.magnitude > engageRange)
+            {
+                desiredPos = playerTransform.position + fromPlayer.normalized * engageRange;
+            }
+            moveTarget = desiredPos;
+            moveSpeed = Mathf.Max(1.5f, combatMoveSpeed * 1.18f);
+
+            // Псевдо-3D высота: синусоида от -1 (нырок под кораблём) до +1 (пролёт над кораблём)
+            pseudoHeightPhase += Time.deltaTime * (1.45f + (orbitIndex % 2) * 0.42f);
+            float targetHeight = Mathf.Sin(pseudoHeightPhase + orbitIndex * 1.7f);
+            pseudoHeight = Mathf.Lerp(pseudoHeight, targetHeight, Time.deltaTime * 4.0f);
         }
         else
         {
-            // Нет врага (или боевой полёт выключен) — возврат на орбиту.
+            // Нет врага (или боевой полёт выключен) — возврат на орбиту и ровную высоту.
             moveTarget = orbitPoint;
             moveSpeed = Mathf.Max(
                 Mathf.Max(1f, baseFollowSpeed) * Mathf.Max(0.1f, followSpeedMultiplier),
                 returnToOrbitSpeed);
+            pseudoHeight = Mathf.Lerp(pseudoHeight, 0f, Time.deltaTime * 3.5f);
         }
+
+        ApplyPseudo3DVisuals();
 
         // Варп/догон: если игрок далеко — летим вдогонку быстрее его текущей скорости,
         // чтобы дрон не отставал и не дёргался телепортами при перелётах между секторами.
@@ -323,6 +336,51 @@ public sealed class CompanionDrone : MonoBehaviour
             Mathf.Max(0.01f, followSmoothTime),
             moveSpeed,
             Time.deltaTime);
+    }
+
+    private void ApplyPseudo3DVisuals()
+    {
+        if (!pseudoScaleCaptured)
+        {
+            pseudoBaseScale = transform.localScale;
+            pseudoScaleCaptured = true;
+            SpriteRenderer[] allSr = GetComponentsInChildren<SpriteRenderer>(true);
+            List<SpriteRenderer> bodySr = new List<SpriteRenderer>(allSr.Length);
+            for (int i = 0; i < allSr.Length; i++)
+            {
+                SpriteRenderer sr = allSr[i];
+                if (sr == null) continue;
+                if (hpBarRoot != null && sr.transform.IsChildOf(hpBarRoot)) continue;
+                bodySr.Add(sr);
+            }
+            pseudoRenderers = bodySr.ToArray();
+            pseudoBaseSortingOrders = new int[pseudoRenderers.Length];
+            pseudoBaseColors = new Color[pseudoRenderers.Length];
+            for (int i = 0; i < pseudoRenderers.Length; i++)
+            {
+                pseudoBaseSortingOrders[i] = pseudoRenderers[i].sortingOrder;
+                pseudoBaseColors[i] = pseudoRenderers[i].color;
+            }
+        }
+
+        float h01 = (pseudoHeight + 1f) * 0.5f; // 0 = below ship, 0.5 = level, 1 = above ship
+        float scaleMul = Mathf.Lerp(0.70f, 1.38f, h01);
+        transform.localScale = pseudoBaseScale * scaleMul;
+
+        if (pseudoRenderers != null)
+        {
+            // Above target: sort clearly above ships; diving below: sort cleanly underneath ships!
+            int orderDelta = pseudoHeight >= 0.08f ? 14 : (pseudoHeight <= -0.08f ? -40 : 0);
+            float tintMul = Mathf.Lerp(0.72f, 1.10f, h01);
+            for (int i = 0; i < pseudoRenderers.Length; i++)
+            {
+                SpriteRenderer sr = pseudoRenderers[i];
+                if (sr == null) continue;
+                sr.sortingOrder = Mathf.Max(0, pseudoBaseSortingOrders[i] + orderDelta);
+                Color bc = pseudoBaseColors[i];
+                sr.color = new Color(Mathf.Min(1f, bc.r * tintMul), Mathf.Min(1f, bc.g * tintMul), Mathf.Min(1f, bc.b * tintMul), bc.a);
+            }
+        }
     }
 
     private void RotateTowardTarget(Transform target)
