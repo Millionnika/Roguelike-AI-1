@@ -454,8 +454,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         {
             Label = ru ? "УСКОРЕНИЕ НАВЫКОВ" : "SKILL HASTE",
             Description = ru
-                ? "Перезарядка всех активных навыков корабля (Рем.аура, Варп, ЭМИ, Стазис, Таран) снижена на 15%."
-                : "Reduces cooldown of all active ship skills by 15%.",
+                ? "<color=#58ff8a>▲ -15% перезарядка навыков</color>\nРем. аура, Телепорт, ЭМИ, Стазис, Таран."
+                : "<color=#58ff8a>▲ -15% skill cooldown</color>\nApplies to all active ship skills.",
             Category = PerkCategory.Systems,
             Apply = () =>
             {
@@ -514,8 +514,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         {
             Label = ru ? "ПЕРЕХВАТ КРИТА ★" : "CRIT MATRIX ★",
             Description = ru
-                ? "СИНЕРГИЯ: +10% шанс критического удара и +0.5× к силе крита всех орудий и умений."
-                : "SYNERGY: +10% crit chance and +0.5x crit damage multiplier.",
+                ? "<color=#58ff8a>▲ +10% шанс крита</color>\n<color=#58ff8a>▲ +0.5× сила крита</color>\nДействует на все орудия и умения."
+                : "<color=#58ff8a>▲ +10% crit chance</color>\n<color=#58ff8a>▲ +0.5× crit damage</color>",
             Category = PerkCategory.Offense,
             Apply = () =>
             {
@@ -535,8 +535,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         {
             Label = ru ? "ОСКОЛКИ СТАЗИСА ★" : "STASIS SHATTER ★",
             Description = ru
-                ? "СИНЕРГИЯ: +18% урона по всем целям и +35% к эффекту стазиса/ЭМИ."
-                : "SYNERGY: +18% damage against all targets and +35% stasis/EMP effect.",
+                ? "<color=#58ff8a>▲ +18% урон по всем целям</color>\n<color=#58ff8a>▲ +35% сила стазиса/ЭМИ</color>"
+                : "<color=#58ff8a>▲ +18% total damage</color>\n<color=#58ff8a>▲ +35% stasis/EMP power</color>",
             Category = PerkCategory.Offense,
             Apply = () =>
             {
@@ -556,8 +556,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         {
             Label = ru ? "СТЕКЛЯННАЯ ПУШКА" : "GLASS CANNON",
             Description = ru
-                ? "КОМПРОМИСС: +25% ко всему урону, но -22% макс. щитов."
-                : "TRADE-OFF: +25% total damage, -22% max shield.",
+                ? "<color=#58ff8a>▲ +25% весь урон</color>\n<color=#ff5e5e>▼ -22% макс. щитов</color>\nРиск ради максимальной огневой мощи."
+                : "<color=#58ff8a>▲ +25% total damage</color>\n<color=#ff5e5e>▼ -22% max shield</color>",
             Category = PerkCategory.Offense,
             Apply = () =>
             {
@@ -576,8 +576,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         {
             Label = ru ? "ПЕРЕГРУЗКА РЕАКТОРА" : "REACTOR OVERCLOCK",
             Description = ru
-                ? "КОМПРОМИСС: -20% КД навыков и +20% скорострельности, но -15% макс. брони."
-                : "TRADE-OFF: -20% skill cooldown & +20% fire rate, -15% max armor.",
+                ? "<color=#58ff8a>▲ -20% перезарядка навыков</color>\n<color=#58ff8a>▲ +20% скорострельность</color>\n<color=#ff5e5e>▼ -15% макс. брони</color>"
+                : "<color=#58ff8a>▲ -20% skill cooldown</color>\n<color=#58ff8a>▲ +20% fire rate</color>\n<color=#ff5e5e>▼ -15% max armor</color>",
             Category = PerkCategory.Reactor,
             Apply = () =>
             {
@@ -597,8 +597,8 @@ public sealed class PlayerProgressionController : MonoBehaviour
         {
             Label = ru ? "БРОНЕКРЕЙСЕР" : "JUGGERNAUT",
             Description = ru
-                ? "КОМПРОМИСС: +35% макс. брони и корпуса, но -10% скорости полёта."
-                : "TRADE-OFF: +35% max armor & hull, -10% speed.",
+                ? "<color=#58ff8a>▲ +35% макс. броня и корпус</color>\n<color=#ff5e5e>▼ -10% скорость полёта</color>\nТяжёлый корпус для прорыва волн."
+                : "<color=#58ff8a>▲ +35% max armor & hull</color>\n<color=#ff5e5e>▼ -10% flight speed</color>",
             Category = PerkCategory.Defense,
             Apply = () =>
             {

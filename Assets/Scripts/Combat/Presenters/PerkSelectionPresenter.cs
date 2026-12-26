@@ -110,7 +110,7 @@ public sealed class PerkSelectionPresenter : MonoBehaviour
             contentRoot.anchorMin = new Vector2(0.5f, 0.5f);
             contentRoot.anchorMax = new Vector2(0.5f, 0.5f);
             contentRoot.pivot = new Vector2(0.5f, 0.5f);
-            contentRoot.sizeDelta = new Vector2(1140f, 510f);
+            contentRoot.sizeDelta = new Vector2(1140f, 430f);
             contentRoot.anchoredPosition = Vector2.zero;
             MenuTheme.EnsureBorder(contentRoot.gameObject, MenuTheme.HeroFrameOutline, 1.8f);
 

@@ -820,7 +820,7 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
             dSr.sprite = shardSp;
             Color metalCol = new Color(0.42f, 0.48f, 0.56f, 0.95f);
             dSr.color = metalCol;
-            dSr.sortingOrder = 15;
+            dSr.sortingOrder = 4;
 
             activeDebris.Add(new TransientDebris
             {
@@ -843,7 +843,7 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = GetSoftRingSprite();
         sr.color = color;
-        sr.sortingOrder = 16;
+        sr.sortingOrder = 2; // Strictly BELOW ships (10+) and projectiles (14+)!
 
         activeRings.Add(new TransientRing
         {

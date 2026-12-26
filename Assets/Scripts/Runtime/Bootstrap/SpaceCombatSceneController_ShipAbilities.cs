@@ -99,10 +99,10 @@ public partial class SpaceCombatSceneController
         float baseRadius = 7.5f;
         if (shipData != null && shipData.repairAuraRadius > 0f)
         {
-            // Keep tactical heal ring clean & readable (old default 30 covered the entire screen!)
+            // Keep tactical heal ring clean & readable (+15% extra reach as requested)
             baseRadius = Mathf.Clamp(shipData.repairAuraRadius, 5.5f, 9.5f);
         }
-        return Mathf.Clamp(baseRadius * radiusMul, 5.5f, 13.5f);
+        return Mathf.Clamp(baseRadius * 1.15f * radiusMul, 6.3f, 15.5f);
     }
 
     private static Sprite cachedHealQuadSprite;
@@ -806,7 +806,8 @@ internal sealed class RingPulseVfx2D : MonoBehaviour
         lr.startWidth = width;
         lr.endWidth = width;
         lr.sharedMaterial = mat;
-        lr.sortingOrder = 17;
+        // Strictly BELOW ships (10+) and projectiles (14+) so skill zones never cover hulls!
+        lr.sortingOrder = 2;
         for (int i = 0; i < Segments; i++)
         {
             float a = i * Mathf.PI * 2f / Segments;
@@ -834,7 +835,7 @@ internal sealed class RingPulseVfx2D : MonoBehaviour
         fillMat = new Material(shader) { color = new Color(color.r, color.g, color.b, sustain ? 0.22f : 0.14f) };
         fillMr = fillGo.AddComponent<MeshRenderer>();
         fillMr.sharedMaterial = fillMat;
-        fillMr.sortingOrder = 3;
+        fillMr.sortingOrder = 1;
 
         transform.localScale = Vector3.one * (sustain ? targetRadius : 0.5f);
     }

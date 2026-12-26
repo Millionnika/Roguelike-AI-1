@@ -14,6 +14,8 @@ public sealed class ProjectileBehaviour : MonoBehaviour
     private Color missileBaseColor = Color.white;
     private bool hasMissileBaseColor;
     private static Sprite enemyMissileSprite;
+    private static Sprite empBoltSprite;
+    private bool isEmpBolt;
     private IPoolService poolService;
     private GameObject prefabKey;
     private GameObject ownerObject;
@@ -159,6 +161,32 @@ public sealed class ProjectileBehaviour : MonoBehaviour
 
         ApplyFactionMissileTint();
 
+        // Replace plain plasma/yellow orb with a crisp electrified cyan-violet EMP energy bolt!
+        isEmpBolt = weaponData != null && weaponData.name.IndexOf("Emp", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        if (isEmpBolt)
+        {
+            CacheMissileRenderer();
+            if (missileRenderer != null)
+            {
+                missileRenderer.sprite = GetEmpBoltSprite();
+                missileRenderer.color = new Color(0.55f, 0.96f, 1f, 1f);
+                missileRenderer.sortingOrder = 15;
+            }
+            transform.localScale = Vector3.one * Mathf.Max(0.45f, transform.localScale.x * 1.15f);
+            TrailRenderer tr = GetComponent<TrailRenderer>();
+            if (tr != null)
+            {
+                tr.startColor = new Color(0.42f, 0.96f, 1f, 0.9f);
+                tr.endColor = new Color(0.48f, 0.25f, 1f, 0f);
+                tr.sortingOrder = 13;
+            }
+        }
+        else if (hasMissileBaseColor && missileRenderer != null && !isMissile)
+        {
+            missileRenderer.sprite = missileBaseSprite;
+            missileRenderer.color = missileBaseColor;
+        }
+
         float visualOffset = GetVisualRotationOffset();
         transform.rotation = Quaternion.FromToRotation(Vector3.up, direction) * Quaternion.Euler(0f, 0f, visualOffset);
         MoveProjectile(direction * speed, 0f);
@@ -273,6 +301,34 @@ public sealed class ProjectileBehaviour : MonoBehaviour
         return enemyMissileSprite;
     }
 
+    private static Sprite GetEmpBoltSprite()
+    {
+        if (empBoltSprite != null) return empBoltSprite;
+        const int sz = 64;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        float half = (sz - 1) * 0.5f;
+        for (int y = 0; y < sz; y++)
+        for (int x = 0; x < sz; x++)
+        {
+            float dx = (x - half) / half;
+            float dy = (y - half) / half;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            float ang = Mathf.Atan2(dy, dx);
+            // Bright core + electric ring + 4 crackling lightning prongs
+            float core = Mathf.Exp(-r * r * 14f);
+            float ring = Mathf.Exp(-Mathf.Pow((r - 0.58f) / 0.11f, 2f)) * (0.65f + 0.35f * Mathf.Sin(ang * 6f));
+            float arc = (r > 0.22f && r < 0.88f) ? Mathf.Pow(Mathf.Abs(Mathf.Sin(ang * 4f + r * 7f)), 10f) * (1f - r) : 0f;
+            float a = Mathf.Clamp01(core + ring * 0.9f + arc * 0.95f);
+            Color col = Color.Lerp(new Color(0.28f, 0.72f, 1f, 1f), Color.white, Mathf.Clamp01(core * 1.15f + arc * 0.5f));
+            col.a = a;
+            tex.SetPixel(x, y, col);
+        }
+        tex.Apply(false, true);
+        empBoltSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
+        empBoltSprite.hideFlags = HideFlags.HideAndDontSave;
+        return empBoltSprite;
+    }
+
     private void OnEnable()
     {
         previousPosition = transform.position;
@@ -306,6 +362,14 @@ public sealed class ProjectileBehaviour : MonoBehaviour
             : (Vector2)transform.position;
         // Kinematic trigger colliders can skip thin ship/shield colliders at high
         // speed. Sweep every projectile's actual fixed-step path, not missiles only.
+        if (isEmpBolt && missileRenderer != null)
+        {
+            float flicker = 0.85f + 0.30f * Mathf.Sin(Time.time * 42f + GetInstanceID());
+            missileRenderer.color = Color.Lerp(new Color(0.32f, 0.94f, 1f, 1f), new Color(0.76f, 0.52f, 1f, 1f), 0.5f + 0.5f * Mathf.Sin(Time.time * 28f));
+            transform.Rotate(0f, 0f, 540f * Time.fixedDeltaTime);
+            float baseSz = Mathf.Clamp(weaponData != null ? weaponData.projectileVisualScale * 1.15f : 0.72f, 0.55f, 1.05f);
+            transform.localScale = new Vector3(baseSz * flicker, baseSz * flicker, 1f);
+        }
         if (CheckSweptProjectileImpact(stepStart, currentPosition))
         {
             return;

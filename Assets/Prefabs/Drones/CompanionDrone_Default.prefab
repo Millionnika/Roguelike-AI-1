@@ -298,8 +298,8 @@ MonoBehaviour:
   teleportSnapDistance: 9
   followSmoothTime: 0.18
   combatFlight: 1
-  combatEngageDistance: 7
-  combatAttackDistance: 1.8
+  combatEngageDistance: 18
+  combatAttackDistance: 2.8
   combatMoveSpeed: 9
   returnToOrbitSpeed: 6
   rotationSpeed: 720

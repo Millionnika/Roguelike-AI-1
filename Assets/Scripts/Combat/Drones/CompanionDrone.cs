@@ -315,10 +315,11 @@ public sealed class CompanionDrone : MonoBehaviour
             }
 
             // Плавный атомный облёт врага по наклонённому эллипсу (сверху и снизу, как электрон вокруг ядра)!
+            // Гарантируем, что дрон реально долетает до врага даже при большом радиусе боя (игнорируем старый префабный предел 7м).
             float swarmAngularSpeed = 1.95f + (orbitIndex % 3) * 0.32f;
             orbitPhase += Time.deltaTime * swarmAngularSpeed * orbitDirSign;
             float swoopWave = 0.5f + 0.5f * Mathf.Sin(t * 1.25f + orbitIndex * 1.9f);
-            float orbitRadius = enemyRadius * 1.75f + 1.55f + swoopWave * 1.45f;
+            float orbitRadius = enemyRadius * 1.95f + 1.85f + swoopWave * 1.50f;
 
             float eLocalX = Mathf.Cos(orbitPhase) * orbitRadius;
             float eLocalY = Mathf.Sin(orbitPhase) * (orbitRadius * orbitEccentricity);
@@ -329,13 +330,13 @@ public sealed class CompanionDrone : MonoBehaviour
 
             Vector3 desiredPos = currentTarget.position + atomOffset;
             Vector3 fromPlayer = desiredPos - playerTransform.position;
-            float engageRange = Mathf.Max(distance, combatEngageDistance);
+            float engageRange = Mathf.Max(18f, Mathf.Max(distance * 2.5f, combatEngageDistance));
             if (fromPlayer.magnitude > engageRange)
             {
                 desiredPos = playerTransform.position + fromPlayer.normalized * engageRange;
             }
             moveTarget = desiredPos;
-            moveSpeed = Mathf.Max(11f, combatMoveSpeed * 1.35f);
+            moveSpeed = Mathf.Max(12f, combatMoveSpeed * 1.45f);
 
             // 3 этажа высоты в бою: мягкий плавный переход между нижним (-1), средним (0) и верхним (+1)
             pseudoHeightPhase += Time.deltaTime * (1.35f + (orbitIndex % 2) * 0.35f);
@@ -387,13 +388,47 @@ public sealed class CompanionDrone : MonoBehaviour
         float effectiveSmooth = (combatFlight && currentTarget != null)
             ? Mathf.Clamp(followSmoothTime * 1.25f, 0.22f, 0.36f)
             : Mathf.Max(0.28f, followSmoothTime * 1.45f);
-        transform.position = Vector3.SmoothDamp(
+        Vector3 nextPos = Vector3.SmoothDamp(
             transform.position,
             moveTarget,
             ref followVelocity,
             effectiveSmooth,
             moveSpeed,
             Time.deltaTime);
+
+        // Жёсткий клиренс: дрон НЕ проходит сквозь текстуру/края игрока или врага!
+        float minPlayerClear = EstimateShipRadius(playerTransform) + 1.25f;
+        nextPos = PushOutsideRadius(nextPos, playerTransform.position, minPlayerClear);
+        if (currentTarget != null)
+        {
+            float minEnemyClear = EstimateShipRadius(currentTarget) + 1.35f;
+            nextPos = PushOutsideRadius(nextPos, currentTarget.position, minEnemyClear);
+        }
+        transform.position = nextPos;
+    }
+
+    private static float EstimateShipRadius(Transform shipTf)
+    {
+        if (shipTf == null) return 1.0f;
+        CircleCollider2D cc = shipTf.GetComponent<CircleCollider2D>();
+        if (cc != null)
+            return Mathf.Max(0.8f, cc.radius * Mathf.Max(shipTf.localScale.x, shipTf.localScale.y));
+        SpriteRenderer sr = shipTf.GetComponentInChildren<SpriteRenderer>();
+        if (sr != null)
+            return Mathf.Max(0.8f, Mathf.Max(sr.bounds.extents.x, sr.bounds.extents.y));
+        return 1.2f;
+    }
+
+    private static Vector3 PushOutsideRadius(Vector3 pos, Vector3 center, float minRadius)
+    {
+        Vector2 diff = new Vector2(pos.x - center.x, pos.y - center.y);
+        float d = diff.magnitude;
+        if (d < minRadius)
+        {
+            Vector2 dir = d > 0.01f ? diff / d : Vector2.right;
+            return new Vector3(center.x + dir.x * minRadius, center.y + dir.y * minRadius, pos.z);
+        }
+        return pos;
     }
 
     private void ApplyPseudo3DVisuals()

@@ -1060,6 +1060,8 @@ private void BeginCurrentEncounterObjective()
                 bool isConvoy = convoyEscortController != null && convoyEscortController.IsActive && evTf == convoyEscortController.ConvoyTransform;
                 if (isConvoy)
                 {
+                    // When locked on the convoy mission, ALWAYS stay inside the convoy escort bubble!
+                    // Only intercept threats that get close to the convoy (<= 9.5m) while player stays near (<= 8.5m).
                     bool hasNearbyThreat = false;
                     if (enemies != null)
                     {
@@ -1067,7 +1069,7 @@ private void BeginCurrentEncounterObjective()
                         {
                             EnemyShip en = enemies[ei];
                             if (en != null && en.IsAlive() && en.Transform != null &&
-                                Vector2.Distance(en.Transform.position, evTf.position) <= 13.5f)
+                                Vector2.Distance(en.Transform.position, evTf.position) <= 9.5f)
                             {
                                 hasNearbyThreat = true;
                                 break;
@@ -1075,10 +1077,10 @@ private void BeginCurrentEncounterObjective()
                         }
                     }
 
-                    if (!hasNearbyThreat || evDist > 9.5f)
+                    if (!hasNearbyThreat || evDist > 8.5f)
                     {
                         float orbitAng = Time.time * 1.15f;
-                        float orbitRad = 5.4f + Mathf.Sin(Time.time * 0.9f) * 1.3f;
+                        float orbitRad = 5.4f + Mathf.Sin(Time.time * 0.9f) * 1.2f;
                         Vector3 orbitGoal = evTf.position + new Vector3(Mathf.Cos(orbitAng) * orbitRad, Mathf.Sin(orbitAng) * orbitRad, 0f);
                         orbitGoal.z = activePlayer.Transform.position.z;
                         activePlayer.MoveCommandActive = true;
@@ -1092,7 +1094,7 @@ private void BeginCurrentEncounterObjective()
                         autoApproachNavigationTargetActive = true;
                         return;
                     }
-                    // Threat nearby inside escort zone -> fall through to fight raiders dynamically!
+                    // Threat attacking convoy directly -> intercept while keeping escort lock!
                 }
                 else if (evDist > 3.8f)
                 {

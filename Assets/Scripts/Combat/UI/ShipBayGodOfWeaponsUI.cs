@@ -875,28 +875,28 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 {
                     bool frontier = bay.IsFrontierLockedCell(c, r);
                     bool hasToken = bay.PendingExpandTokens > 0;
-                    // Clear grey background + translucent '+' cross so players immediately see locked expandable slots!
+                    // Subtle dark grey + very translucent '+' cross (clear enough to understand, never busy!)
                     Color baseCol = frontier
-                        ? new Color(0.16f, 0.19f, 0.24f, 0.92f)
-                        : new Color(0.11f, 0.13f, 0.17f, 0.84f);
+                        ? new Color(0.08f, 0.10f, 0.13f, 0.80f)
+                        : new Color(0.05f, 0.06f, 0.09f, 0.62f);
                     img.color = baseCol;
                     cellBaseColors[idx] = baseCol;
                     Color bCol = frontier
-                        ? (hasToken ? new Color(0.45f, 1f, 0.68f, 0.95f) : new Color(0.86f, 0.78f, 0.56f, 0.76f))
-                        : new Color(0.38f, 0.42f, 0.48f, 0.45f);
-                    MenuTheme.EnsureBorder(img.gameObject, bCol, frontier ? 1.5f : 1.0f);
+                        ? (hasToken ? new Color(0.42f, 0.96f, 0.64f, 0.88f) : new Color(0.48f, 0.50f, 0.52f, 0.44f))
+                        : new Color(0.24f, 0.27f, 0.32f, 0.26f);
+                    MenuTheme.EnsureBorder(img.gameObject, bCol, frontier ? 1.2f : 0.8f);
                     if (ret != null)
                     {
                         ret.sprite = GetPlusCrossSprite();
                         ret.enabled = true;
                         ret.color = frontier
-                            ? (hasToken ? new Color(0.42f, 1f, 0.68f, 0.82f) : new Color(0.86f, 0.90f, 0.96f, 0.28f))
-                            : new Color(0.82f, 0.86f, 0.92f, 0.24f);
+                            ? (hasToken ? new Color(0.42f, 1f, 0.68f, 0.72f) : new Color(0.78f, 0.82f, 0.88f, 0.13f))
+                            : new Color(0.74f, 0.78f, 0.84f, 0.09f);
                     }
                     if (lbl != null)
                     {
                         lbl.text = (frontier && !hasToken) ? $"{ShipBayGridState.ExpandScrapCost}" : string.Empty;
-                        lbl.color = new Color(0.96f, 0.85f, 0.52f, 0.92f);
+                        lbl.color = new Color(0.88f, 0.78f, 0.46f, 0.72f);
                     }
                 }
                 else if (bay.WeaponZone[idx])
@@ -972,23 +972,108 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         int shTotal = Mathf.RoundToInt((ship.maxShield + bSh) * defMul);
         int arTotal = Mathf.RoundToInt((ship.maxArmor + bAr) * defMul);
         int huTotal = Mathf.RoundToInt((ship.maxHull + bHu) * defMul);
+        float capTotal = ship.capacitor + bCap;
+        float regTotal = ship.capacitorRechargeRate + bReg;
+        float spdTotal = ship.maxSpeed + bSpd;
+        float accTotal = ship.acceleration + bAcc;
+
+        // Live preview stat deltas (▲ green / ▼ red) while dragging/hovering an item BEFORE dropping!
+        float dSpd = 0f, dAcc = 0f, dCap = 0f, dReg = 0f;
+        int dSh = 0, dAr = 0, dHu = 0, dEnPct = 0, dRofPct = 0, dLinks = 0;
+        bool hasPreview = false;
+        if (holdingItem != null && hoveredCol >= -2 && hoveredRow >= -2 &&
+            bay.CanPlace(holdingItem, hoveredCol, hoveredRow, holdRotSteps, holdFlipX, holdingOriginId, out _))
+        {
+            hasPreview = true;
+            float pSh = bSh, pAr = bAr, pHu = bHu, pCap = bCap, pReg = bReg, pSpd = bSpd, pAcc = bAcc;
+            if (holdingFromShop && holdingItem.Kind == BayItemKind.Module && holdingItem.Module != null)
+            {
+                pSh += holdingItem.Module.shieldFlatBonus;
+                pAr += holdingItem.Module.armorFlatBonus;
+                pHu += holdingItem.Module.hullFlatBonus;
+                pCap += holdingItem.Module.capacitorFlatBonus;
+                pReg += holdingItem.Module.capacitorRechargeRateBonus;
+                pSpd += holdingItem.Module.speedFlatBonus;
+                pAcc += holdingItem.Module.accelerationFlatBonus;
+            }
+
+            // Recompute projected link counts excluding moved item's old links + adding previewed links at cursor!
+            int oldRW = 0, oldSA = 0, oldEW = 0;
+            if (!holdingFromShop)
+                bay.CountItemLinks(holdingOriginId, out oldRW, out oldSA, out oldEW);
+            List<BayAdjacencyLink> prevLinks = new List<BayAdjacencyLink>(4);
+            bay.PreviewLinksAt(holdingItem, hoveredCol, hoveredRow, holdRotSteps, holdFlipX, holdingOriginId, prevLinks);
+            int newRW = 0, newSA = 0, newEW = 0;
+            for (int li = 0; li < prevLinks.Count; li++)
+            {
+                if (prevLinks[li].Kind == BayLinkKind.ReactorWeapon) newRW++;
+                else if (prevLinks[li].Kind == BayLinkKind.ShieldArmor) newSA++;
+                else if (prevLinks[li].Kind == BayLinkKind.EngineWeapon) newEW++;
+            }
+
+            int pRW = Mathf.Max(0, bay.WeaponReactorLinks - oldRW + newRW);
+            int pSA = Mathf.Max(0, bay.ShieldArmorLinks - oldSA + newSA);
+            int pEW = Mathf.Max(0, bay.EngineWeaponLinks - oldEW + newEW);
+            float pDefMul = 1f + pSA * 0.12f;
+            int pEnPct = Mathf.RoundToInt((1f - Mathf.Max(0.55f, 1f - pRW * 0.10f)) * 100f);
+            int pRofPct = pEW * 9;
+
+            dSpd = pSpd - bSpd;
+            dAcc = pAcc - bAcc;
+            dSh = Mathf.RoundToInt((ship.maxShield + pSh) * pDefMul) - shTotal;
+            dAr = Mathf.RoundToInt((ship.maxArmor + pAr) * pDefMul) - arTotal;
+            dHu = Mathf.RoundToInt((ship.maxHull + pHu) * pDefMul) - huTotal;
+            dCap = pCap - bCap;
+            dReg = pReg - bReg;
+            dEnPct = pEnPct - enPct;
+            dRofPct = pRofPct - rofPct;
+            dLinks = (newRW + newSA + newEW) - (oldRW + oldSA + oldEW);
+        }
+
         string defTag = defPct > 0 ? $" <color=#4de0ff>+{defPct}%*</color>" : string.Empty;
         if (shipStatsText != null)
         {
+            string linkNote = hasPreview && dLinks != 0
+                ? $"  {FormatArrowDelta(dLinks, string.Empty)}"
+                : string.Empty;
             shipStatsText.text = ru
-                ? $"Скорость: {ship.maxSpeed + bSpd:0.#} <color=#58ff8a>(+{bSpd:0.#})</color>\n" +
-                  $"Ускорение: {ship.acceleration + bAcc:0.#} <color=#58ff8a>(+{bAcc:0.#})</color>\n" +
-                  $"Щит: {shTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bSh * defMul)})</color>{defTag}\n" +
-                  $"Броня: {arTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bAr * defMul)})</color>{defTag}\n" +
-                  $"Корпус: {huTotal} <color=#58ff8a>(+{Mathf.RoundToInt(bHu * defMul)})</color>{defTag}\n" +
-                  $"Энергия: {Mathf.RoundToInt(ship.capacitor + bCap)} <color=#58ff8a>(+{Mathf.RoundToInt(bCap)})</color>\n" +
-                  $"Реген эн.: {ship.capacitorRechargeRate + bReg:0.#} <color=#58ff8a>(+{bReg:0.#})</color>\n" +
-                  $"Расход эн.: <color=#58ff8a>-{enPct}%</color>\n" +
-                  $"Скорострел.: <color=#ffd858>+{rofPct}%</color>\n" +
+                ? $"Скорость: {spdTotal:0.#} {FormatLiveDelta(hasPreview, dSpd, bSpd, "0.#")}\n" +
+                  $"Ускорение: {accTotal:0.#} {FormatLiveDelta(hasPreview, dAcc, bAcc, "0.#")}\n" +
+                  $"Щит: {shTotal} {FormatLiveDeltaInt(hasPreview, dSh, Mathf.RoundToInt(bSh * defMul))}{defTag}\n" +
+                  $"Броня: {arTotal} {FormatLiveDeltaInt(hasPreview, dAr, Mathf.RoundToInt(bAr * defMul))}{defTag}\n" +
+                  $"Корпус: {huTotal} {FormatLiveDeltaInt(hasPreview, dHu, Mathf.RoundToInt(bHu * defMul))}{defTag}\n" +
+                  $"Энергия: {Mathf.RoundToInt(capTotal)} {FormatLiveDeltaInt(hasPreview, Mathf.RoundToInt(dCap), Mathf.RoundToInt(bCap))}\n" +
+                  $"Реген эн.: {regTotal:0.#} {FormatLiveDelta(hasPreview, dReg, bReg, "0.#")}\n" +
+                  $"Расход эн.: <color=#58ff8a>-{enPct}%</color>{(hasPreview && dEnPct != 0 ? " " + FormatArrowDelta(dEnPct, "%", true) : string.Empty)}\n" +
+                  $"Скорострел.: <color=#ffd858>+{rofPct}%</color>{(hasPreview && dRofPct != 0 ? " " + FormatArrowDelta(dRofPct, "%") : string.Empty)}\n" +
                   $"Оружие: {bay.CountInstalledWeapons()}/{bay.MaxWeaponCount}  |  Мод.: {modCount}\n" +
-                  $"<color=#4de0ff>*Связей активно: {bay.Links.Count}</color>"
-                : $"Speed: {ship.maxSpeed + bSpd:0.#}\nAccel: {ship.acceleration + bAcc:0.#}\nShield: {shTotal}{defTag}\nArmor: {arTotal}{defTag}\nHull: {huTotal}{defTag}\nCap: {Mathf.RoundToInt(ship.capacitor + bCap)}\nRegen: {ship.capacitorRechargeRate + bReg:0.#}\nEnergy Cost: -{enPct}%\nROF: +{rofPct}%\nLinks: {bay.Links.Count}";
+                  $"<color=#4de0ff>*Связей активно: {bay.Links.Count}</color>{linkNote}"
+                : $"Speed: {spdTotal:0.#} {FormatLiveDelta(hasPreview, dSpd, bSpd, "0.#")}\nShield: {shTotal} {FormatLiveDeltaInt(hasPreview, dSh, Mathf.RoundToInt(bSh * defMul))}\nArmor: {arTotal} {FormatLiveDeltaInt(hasPreview, dAr, Mathf.RoundToInt(bAr * defMul))}\nLinks: {bay.Links.Count}";
         }
+    }
+
+    private static string FormatArrowDelta(float delta, string suffix, bool invertNegLabel = false)
+    {
+        if (Mathf.Abs(delta) < 0.01f) return string.Empty;
+        bool good = delta > 0f;
+        string sign = invertNegLabel ? (good ? "-" : "+") : (good ? "+" : "-");
+        string arrow = good ? "▲" : "▼";
+        string col = good ? "#58ff8a" : "#ff5e5e";
+        return $"<color={col}>{arrow}{sign}{Mathf.Abs(delta):0.#}{suffix}</color>";
+    }
+
+    private static string FormatLiveDelta(bool preview, float delta, float currentBonus, string fmt)
+    {
+        if (preview && Mathf.Abs(delta) >= 0.01f)
+            return FormatArrowDelta(delta, string.Empty);
+        return $"<color=#58ff8a>(+{currentBonus.ToString(fmt)})</color>";
+    }
+
+    private static string FormatLiveDeltaInt(bool preview, int delta, int currentBonus)
+    {
+        if (preview && delta != 0)
+            return FormatArrowDelta(delta, string.Empty);
+        return $"<color=#58ff8a>(+{currentBonus})</color>";
     }
 
     private void DrawPlacedItems()
@@ -1233,6 +1318,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     private void RefreshPreview()
     {
         ClearChildren(previewOverlay);
+        RefreshShipCardAndStats(GameSettingsService.IsRussian);
         if (holdingItem == null || hoveredCol < -2 || hoveredRow < -2) return;
 
         bool ok = bay.CanPlace(holdingItem, hoveredCol, hoveredRow, holdRotSteps, holdFlipX, holdingOriginId, out string failReason);

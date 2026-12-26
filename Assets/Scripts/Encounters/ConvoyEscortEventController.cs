@@ -46,7 +46,10 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
     private float escortRadius = 11f;
     private float waveTimer = 7f;
     private float portalExitTimer = -1f;
-    private const float PortalExitDuration = 0.65f;
+    private const float PortalExitDuration = 0.85f;
+    private Vector3 exitStartPos;
+    private SpriteRenderer convoyBodySr;
+    private SpriteRenderer portalSrRef;
     private const float WaveInterval = 13f;
     private Action<Vector3> onSpawnWave;
     private Action<Vector3> onCompleted;
@@ -97,6 +100,7 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         sr.sprite = convoySprite != null ? convoySprite : CreateFallbackSprite();
         sr.color = Color.white;
         sr.sortingOrder = 6;
+        convoyBodySr = sr;
         if (convoySprite != null)
         {
             float maxDim = Mathf.Max(0.5f, Mathf.Max(convoySprite.bounds.size.x, convoySprite.bounds.size.y));
@@ -140,6 +144,7 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         SpriteRenderer portalSr = beaconGo.AddComponent<SpriteRenderer>();
         portalSr.sprite = CreateFallbackSprite();
         portalSr.sortingOrder = 1;
+        portalSrRef = portalSr;
         Shader portalShader = Shader.Find("SpaceFrontier/WarpPortal2D");
         if (portalShader != null)
         {
@@ -169,14 +174,52 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         if (!IsActive || convoyGo == null) return;
         float dt = Mathf.Max(0f, deltaTime);
 
-        // Smoothly shrink convoy & portal away once convoy enters the jump gate
+        // Cinematic warp-jump exit: charge flare -> hyper-stretch dive into portal -> crisp flash & ripple fade!
         if (portalExitTimer >= 0f)
         {
             portalExitTimer += dt;
             float t = Mathf.Clamp01(portalExitTimer / PortalExitDuration);
-            float s = 1f - t * t;
-            convoyGo.transform.localScale = baseShipScale * s;
-            if (beaconGo != null) beaconGo.transform.localScale = new Vector3(4.8f * s, 4.8f * s, 1f);
+
+            if (t < 0.42f)
+            {
+                float charge = t / 0.42f;
+                if (convoyBodySr != null)
+                {
+                    convoyBodySr.color = Color.Lerp(Color.white, new Color(0.55f, 0.96f, 1f, 1f), charge);
+                }
+                convoyGo.transform.position = Vector3.Lerp(exitStartPos, endPos, charge * 0.25f);
+                if (beaconGo != null)
+                {
+                    float ps = 4.8f * (1f + charge * 0.28f);
+                    beaconGo.transform.localScale = new Vector3(ps, ps, 1f);
+                }
+            }
+            else
+            {
+                float jump = Mathf.Clamp01((t - 0.42f) / 0.58f);
+                float easeIn = jump * jump;
+                convoyGo.transform.position = Vector3.Lerp(Vector3.Lerp(exitStartPos, endPos, 0.25f), endPos, easeIn);
+                // Hyper-jump elongation along ship forward (+Y) axis!
+                float stretchX = Mathf.Lerp(1f, 0.14f, easeIn);
+                float stretchY = Mathf.Lerp(1f, 2.85f, Mathf.Sin(jump * Mathf.PI));
+                convoyGo.transform.localScale = new Vector3(baseShipScale.x * stretchX, baseShipScale.y * stretchY, baseShipScale.z);
+                if (convoyBodySr != null)
+                {
+                    convoyBodySr.color = new Color(0.62f, 0.98f, 1f, 1f - easeIn);
+                }
+                if (beaconGo != null)
+                {
+                    float gateClose = 1f - easeIn * easeIn;
+                    beaconGo.transform.localScale = new Vector3(6.1f * gateClose, 6.1f * gateClose, 1f);
+                }
+                if (portalSrRef != null)
+                {
+                    Color pc = portalSrRef.color;
+                    pc.a = 1f - easeIn;
+                    portalSrRef.color = pc;
+                }
+            }
+
             if (t >= 1f)
             {
                 IsCompleted = true;
@@ -251,6 +294,8 @@ public sealed class ConvoyEscortEventController : MonoBehaviour
         if (Progress01 >= 1f)
         {
             portalExitTimer = 0f;
+            exitStartPos = convoyGo.transform.position;
+            CombatGlowUtility.AddGlow(beaconGo != null ? beaconGo.transform : convoyGo.transform, "ConvoyJumpFlash", Vector3.zero, new Color(0.42f, 0.96f, 1f, 0.95f), 4.6f, 12, 0f, 0f);
             CombatJuiceAudio.PlayLevelUp();
             if (escortRing != null) escortRing.enabled = false;
             if (pathLine != null) pathLine.enabled = false;

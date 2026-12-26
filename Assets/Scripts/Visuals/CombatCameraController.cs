@@ -120,8 +120,9 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
 
         Vector3 current = target.position;
         bool inWarpFlight = targetVelocity.sqrMagnitude > 520f; // > ~23 u/s warp transit
+        // During warp keep camera locked cleanly behind/centered on the ship (never pushing past nose and flipping arrival illusion!)
         Vector3 lookAhead = inWarpFlight
-            ? Vector3.ClampMagnitude(new Vector3(targetVelocity.x, targetVelocity.y, 0f) * (velocityLookAhead * 0.25f), 1.6f)
+            ? Vector3.zero
             : new Vector3(targetVelocity.x, targetVelocity.y, 0f) * velocityLookAhead;
         Vector3 combatLookAhead = Vector3.zero;
         if (!inWarpFlight && combatTarget != null && combatTarget != target && combatTarget.gameObject.activeInHierarchy)
