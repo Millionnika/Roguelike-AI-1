@@ -1162,13 +1162,20 @@ private void BeginCurrentEncounterObjective()
                         orbitGoal.z = activePlayer.Transform.position.z;
                         activePlayer.MoveCommandActive = true;
                         activePlayer.MoveCommandTarget = DeflectAroundStations(activePlayer.Transform.position, orbitGoal, evTf);
+                        autoApproachCommandActive = true;
+                        autoApproachNavigationTargetActive = true;
+                        // Keep acquiring & firing at any hostile in weapon range while escorting the convoy!
+                        autoPilotController?.UpdateTarget(activePlayer);
+                        if (targetingController != null && targetingController.TryGetPlayerTargetPosition(out Vector3 tgtPos) && hasWeaponEnvelope && Vector2.Distance(activePlayer.Transform.position, tgtPos) <= weaponRange * 1.05f)
+                        {
+                            // Weapons fire automatically via targetingController while orbiting!
+                            return;
+                        }
                         if (activePlayer.Velocity.sqrMagnitude > 0.25f)
                         {
                             Quaternion lookMove = Quaternion.Euler(0f, 0f, Mathf.Atan2(activePlayer.Velocity.y, activePlayer.Velocity.x) * Mathf.Rad2Deg - 90f);
                             activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookMove, Mathf.Max(60f, playerAimTurnSpeed) * deltaTime);
                         }
-                        autoApproachCommandActive = true;
-                        autoApproachNavigationTargetActive = true;
                         return;
                     }
                     // Threat attacking convoy directly -> intercept while keeping escort lock!

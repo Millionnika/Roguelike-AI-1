@@ -28,7 +28,17 @@ public sealed class SectorWarpController : MonoBehaviour
     private Action onArrived;
     private GameObject runtimeWarpVfx;
     private ParticleSystem runtimeWarpStreaks;
-    private SpacePointLight2D runtimeWarpLight;
+    private struct WarpGlintLight
+    {
+        public SpacePointLight2D Light;
+        public float Progress;      // +14 (bow ahead) down to -14 (stern behind)
+        public float Speed;
+        public float SideOffset;
+        public float PeakIntensity;
+    }
+
+    private readonly WarpGlintLight[] warpGlints = new WarpGlintLight[3];
+    private Vector2 lastWarpDir = Vector2.right;
     private WarpStreakOverlay tunnelOverlay;
     private Vector3 warpStartPosition;
     private bool hasStartPosition;
@@ -76,14 +86,9 @@ public sealed class SectorWarpController : MonoBehaviour
             if (tunnelOverlay == null) tunnelOverlay = gameObject.AddComponent<WarpStreakOverlay>();
         }
         Vector2 initDir = ((Vector2)(targetPosition - player.Transform.position)).normalized;
-        tunnelOverlay.SetVisible(true, initDir);
-        runtimeWarpLight = SpacePointLight2D.CreateChild(
-            activePlayer.Transform,
-            "WarpTunnelHullLight",
-            Vector3.zero,
-            new Color(0.28f, 0.84f, 1f, 1f),
-            0.72f,
-            18f);
+        lastWarpDir = initDir.sqrMagnitude > 0.001f ? initDir : Vector2.right;
+        tunnelOverlay.SetVisible(true, lastWarpDir);
+        SpawnWarpGlintLights(activePlayer.Transform);
         RecallAllDrones(true);
         return true;
     }
@@ -132,6 +137,89 @@ public sealed class SectorWarpController : MonoBehaviour
         if (tunnelOverlay != null)
         {
             tunnelOverlay.SetVisible(true, dir);
+        }
+        if (dir.sqrMagnitude > 0.001f) lastWarpDir = dir;
+        UpdateWarpGlintLights(activePlayer.Transform, Time.deltaTime);
+    }
+
+    private void SpawnWarpGlintLights(Transform shipTf)
+    {
+        ClearWarpGlintLights();
+        if (shipTf == null) return;
+        Color[] palette =
+        {
+            new Color(0.42f, 0.96f, 1.00f, 1f),  // electric ice-cyan
+            new Color(0.32f, 0.62f, 1.00f, 1f),  // crisp sapphire-blue
+            new Color(1.00f, 0.92f, 0.72f, 1f)   // warm passing-star white-gold
+        };
+        float[] speeds = { 34f, 46f, 58f };
+        float[] startProg = { 13f, 2f, -9f };
+        float[] sides = { -2.4f, 2.2f, -1.6f };
+        float[] radii = { 8.5f, 7.5f, 9.5f };
+
+        for (int i = 0; i < warpGlints.Length; i++)
+        {
+            SpacePointLight2D l = SpacePointLight2D.CreateChild(
+                shipTf,
+                $"WarpStarGlint_{i}",
+                Vector3.zero,
+                palette[i % palette.Length],
+                0f,
+                radii[i]);
+            warpGlints[i] = new WarpGlintLight
+            {
+                Light = l,
+                Progress = startProg[i],
+                Speed = speeds[i],
+                SideOffset = sides[i],
+                PeakIntensity = 1.45f
+            };
+        }
+    }
+
+    private void UpdateWarpGlintLights(Transform shipTf, float dt)
+    {
+        if (shipTf == null) return;
+        Vector2 fwd = lastWarpDir.sqrMagnitude > 0.001f ? lastWarpDir.normalized : Vector2.right;
+        Vector2 right = new Vector2(-fwd.y, fwd.x);
+        Vector3 shipPos = shipTf.position;
+
+        for (int i = 0; i < warpGlints.Length; i++)
+        {
+            WarpGlintLight g = warpGlints[i];
+            if (g.Light == null) continue;
+            g.Progress -= g.Speed * dt;
+            if (g.Progress < -15f)
+            {
+                g.Progress = UnityEngine.Random.Range(12f, 18f);
+                g.SideOffset = (UnityEngine.Random.value < 0.5f ? -1f : 1f) * UnityEngine.Random.Range(1.2f, 3.6f);
+                g.Speed = UnityEngine.Random.Range(32f, 62f);
+                g.PeakIntensity = UnityEngine.Random.Range(1.15f, 1.75f);
+            }
+
+            // World-space sweep straight from bow ahead -> past flank -> behind stern!
+            Vector3 worldPos = new Vector3(
+                shipPos.x + fwd.x * g.Progress + right.x * g.SideOffset,
+                shipPos.y + fwd.y * g.Progress + right.y * g.SideOffset,
+                0f);
+            g.Light.transform.position = worldPos;
+
+            // Sharp glancing flash as the star whips past the armor hull (zero constant blob!)
+            float proximity = Mathf.Clamp01(1f - Mathf.Abs(g.Progress) / 9.5f);
+            g.Light.intensity = g.PeakIntensity * proximity * proximity;
+            warpGlints[i] = g;
+        }
+    }
+
+    private void ClearWarpGlintLights()
+    {
+        for (int i = 0; i < warpGlints.Length; i++)
+        {
+            if (warpGlints[i].Light != null)
+            {
+                Destroy(warpGlints[i].Light.gameObject);
+                warpGlints[i].Light = null;
+            }
         }
     }
 
@@ -404,11 +492,7 @@ public sealed class SectorWarpController : MonoBehaviour
         {
             tunnelOverlay.SetVisible(false, Vector2.up);
         }
-        if (runtimeWarpLight != null)
-        {
-            Destroy(runtimeWarpLight.gameObject);
-            runtimeWarpLight = null;
-        }
+        ClearWarpGlintLights();
 
         runtimeWarpStreaks = null;
     }
