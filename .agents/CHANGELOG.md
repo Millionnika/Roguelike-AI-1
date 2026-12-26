@@ -1,3 +1,16 @@
+## Все лампочки, угловые огни и боковые прожекторы порта перенесены прямо в `ShipDock.prefab`
+- Версия: v0.6.339-bake-all-dock-beacons-and-lights-into-shipdock-prefab
+- Что сделано:
+  - Созданы постоянные ассеты: `Assets/Art/Effects/DockBeaconGlow.png` (64×64 мягкое свечение) и `Assets/Materials/DockBeaconGlow.mat` (`SpaceFrontier/AdditiveGlow2D`, `_Intensity = 0.82`).
+  - В [ShipDock.prefab](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Prefabs/Bases/ShipDock.prefab) под `DockVisualRoot` сохранены все 11 объектов света и маяков:
+    - 5 видимых маяков: `DockBeacon_NW`, `DockBeacon_NE`, `DockBeacon_SW`, `DockBeacon_SE`, `DockBeacon_HabE` (`NavigationBeacon2D` + дочерние `Halo` и `Core`);
+    - 4 угловых янтарных источника света: `DockAmberLight_NW/NE/SW/SE` (`SpacePointLight2D`);
+    - 2 боковых бегущих прожектора: `DockBayRim_L/R` (`SpacePointLight2D` + `SpaceLightSweeper2D`).
+  - В [NavigationBeacon2D.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/NavigationBeacon2D.cs) `Build()` теперь подхватывает уже существующие в префабе дочерние `Core` и `Halo` без создания дублей.
+- Проверка:
+  - `unity recompile`: `status: up_to_date`, `errors: []`.
+  - Сохранение через `PrefabUtility.SaveAsPrefabAsset`: все 5 маяков, 4 лампы и 2 прожектора записаны в `ShipDock.prefab`.
+
 ## Голограмма дока `DockHoloBayField` сохранена прямо в префабе `ShipDock.prefab`
 - Версия: v0.6.338-bake-dock-holo-field-into-shipdock-prefab
 - Что сделано:

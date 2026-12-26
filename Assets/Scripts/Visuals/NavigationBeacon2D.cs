@@ -43,25 +43,41 @@ public sealed class NavigationBeacon2D : MonoBehaviour
 
     private void Build()
     {
+        if (coreRenderer == null)
+        {
+            Transform existingCore = transform.Find("Core");
+            if (existingCore != null) coreRenderer = existingCore.GetComponent<SpriteRenderer>();
+        }
+        if (haloRenderer == null)
+        {
+            Transform existingHalo = transform.Find("Halo");
+            if (existingHalo != null) haloRenderer = existingHalo.GetComponent<SpriteRenderer>();
+        }
         if (coreRenderer != null && haloRenderer != null) return;
         Sprite spr = GetOrCreateGlowSprite();
         Material addMat = CreateAdditiveMaterial();
 
-        GameObject haloGo = new GameObject("Halo", typeof(SpriteRenderer));
-        haloGo.transform.SetParent(transform, false);
-        haloRenderer = haloGo.GetComponent<SpriteRenderer>();
-        haloRenderer.sprite = spr;
-        haloRenderer.sharedMaterial = addMat;
-        haloRenderer.sortingOrder = sortingOrder;
-        haloGo.transform.localScale = Vector3.one * haloScale;
+        if (haloRenderer == null)
+        {
+            GameObject haloGo = new GameObject("Halo", typeof(SpriteRenderer));
+            haloGo.transform.SetParent(transform, false);
+            haloRenderer = haloGo.GetComponent<SpriteRenderer>();
+            haloRenderer.sprite = spr;
+            haloRenderer.sharedMaterial = addMat;
+            haloRenderer.sortingOrder = sortingOrder;
+            haloGo.transform.localScale = Vector3.one * haloScale;
+        }
 
-        GameObject coreGo = new GameObject("Core", typeof(SpriteRenderer));
-        coreGo.transform.SetParent(transform, false);
-        coreRenderer = coreGo.GetComponent<SpriteRenderer>();
-        coreRenderer.sprite = spr;
-        coreRenderer.sharedMaterial = addMat;
-        coreRenderer.sortingOrder = sortingOrder + 1;
-        coreGo.transform.localScale = Vector3.one * coreScale;
+        if (coreRenderer == null)
+        {
+            GameObject coreGo = new GameObject("Core", typeof(SpriteRenderer));
+            coreGo.transform.SetParent(transform, false);
+            coreRenderer = coreGo.GetComponent<SpriteRenderer>();
+            coreRenderer.sprite = spr;
+            coreRenderer.sharedMaterial = addMat;
+            coreRenderer.sortingOrder = sortingOrder + 1;
+            coreGo.transform.localScale = Vector3.one * coreScale;
+        }
     }
 
     private void Update()
