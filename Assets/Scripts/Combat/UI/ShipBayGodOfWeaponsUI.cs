@@ -60,6 +60,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     private readonly TMP_Text[] cellLabels = new TMP_Text[ShipBayGridState.TotalCells];
 
     private static Sprite cachedReticleSprite;
+    private static Sprite cachedPlusSprite;
 
     private bool isOpen;
     private bool initializedForShip;
@@ -873,18 +874,29 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 if (!bay.Unlocked[idx])
                 {
                     bool frontier = bay.IsFrontierLockedCell(c, r);
-                    Color baseCol = frontier ? new Color(0.06f, 0.09f, 0.13f, 0.96f) : new Color(0.03f, 0.04f, 0.06f, 0.85f);
+                    bool hasToken = bay.PendingExpandTokens > 0;
+                    // Clear grey background + translucent '+' cross so players immediately see locked expandable slots!
+                    Color baseCol = frontier
+                        ? new Color(0.16f, 0.19f, 0.24f, 0.92f)
+                        : new Color(0.11f, 0.13f, 0.17f, 0.84f);
                     img.color = baseCol;
                     cellBaseColors[idx] = baseCol;
                     Color bCol = frontier
-                        ? (bay.PendingExpandTokens > 0 ? new Color(0.45f, 1f, 0.68f, 0.95f) : new Color(0.86f, 0.78f, 0.56f, 0.78f))
-                        : new Color(0.16f, 0.20f, 0.28f, 0.42f);
-                    MenuTheme.EnsureBorder(img.gameObject, bCol, frontier ? 1.6f : 1.0f);
-                    if (ret != null) ret.enabled = false;
+                        ? (hasToken ? new Color(0.45f, 1f, 0.68f, 0.95f) : new Color(0.86f, 0.78f, 0.56f, 0.76f))
+                        : new Color(0.38f, 0.42f, 0.48f, 0.45f);
+                    MenuTheme.EnsureBorder(img.gameObject, bCol, frontier ? 1.5f : 1.0f);
+                    if (ret != null)
+                    {
+                        ret.sprite = GetPlusCrossSprite();
+                        ret.enabled = true;
+                        ret.color = frontier
+                            ? (hasToken ? new Color(0.42f, 1f, 0.68f, 0.82f) : new Color(0.86f, 0.90f, 0.96f, 0.28f))
+                            : new Color(0.82f, 0.86f, 0.92f, 0.24f);
+                    }
                     if (lbl != null)
                     {
-                        lbl.text = frontier ? (bay.PendingExpandTokens > 0 ? "+" : $"{ShipBayGridState.ExpandScrapCost}") : string.Empty;
-                        lbl.color = bay.PendingExpandTokens > 0 ? new Color(0.42f, 1f, 0.68f, 1f) : new Color(0.95f, 0.84f, 0.55f, 0.85f);
+                        lbl.text = (frontier && !hasToken) ? $"{ShipBayGridState.ExpandScrapCost}" : string.Empty;
+                        lbl.color = new Color(0.96f, 0.85f, 0.52f, 0.92f);
                     }
                 }
                 else if (bay.WeaponZone[idx])
@@ -896,6 +908,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                     MenuTheme.EnsureBorder(img.gameObject, new Color(0.28f, 0.96f, 1.0f, 1.0f), 2.3f);
                     if (ret != null)
                     {
+                        ret.sprite = GetReticleSprite();
                         ret.enabled = true;
                         ret.color = new Color(0.32f, 0.95f, 1f, 0.58f);
                     }
@@ -1674,6 +1687,26 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         cachedReticleSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
         cachedReticleSprite.hideFlags = HideFlags.HideAndDontSave;
         return cachedReticleSprite;
+    }
+
+    private static Sprite GetPlusCrossSprite()
+    {
+        if (cachedPlusSprite != null) return cachedPlusSprite;
+        const int sz = 64;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        float c = (sz - 1) * 0.5f;
+        for (int y = 0; y < sz; y++)
+        for (int x = 0; x < sz; x++)
+        {
+            float dx = Mathf.Abs(x - c), dy = Mathf.Abs(y - c);
+            bool horiz = dy < 3.6f && dx < 18f;
+            bool vert = dx < 3.6f && dy < 18f;
+            tex.SetPixel(x, y, new Color(1f, 1f, 1f, (horiz || vert) ? 0.95f : 0f));
+        }
+        tex.Apply(false, true);
+        cachedPlusSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
+        cachedPlusSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedPlusSprite;
     }
 
     private void EnsureUi()
