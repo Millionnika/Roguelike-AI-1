@@ -246,8 +246,9 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
         }
 
         pulsePhase += Time.deltaTime * 4.4f;
-        float pulse = 1f + Mathf.Sin(pulsePhase) * 0.11f;
-        transform.localScale = baseScale * pulse;
+        float pulse = 1f + Mathf.Sin(pulsePhase) * 0.10f;
+        float squish = Mathf.Sin(pulsePhase * 1.45f) * 0.06f;
+        transform.localScale = new Vector3(baseScale.x * (pulse + squish), baseScale.y * (pulse - squish), 1f);
 
         if (delayTimer > 0f)
         {
@@ -358,23 +359,33 @@ public sealed class XpOrbPickupBehaviour : MonoBehaviour
                 // Soft anti-aliased sphere edge
                 float alpha = Mathf.Clamp01((1f - r) * 14f);
 
-                // 3D Phong lighting: deep rim contrast -> vivid saturated turquoise body -> crisp aqua glint
+                // Translucent glowing jelly bead: semi-clear middle, brighter glossy rim, vibrant inner core & wet specular!
                 float ndl = Mathf.Clamp01(Vector3.Dot(n, lightDir));
-                float wrapDiff = Mathf.Clamp01(ndl * 0.85f + 0.15f);
-                float fresnel = Mathf.Pow(1f - nz, 2.1f);
+                float wrapDiff = Mathf.Clamp01(ndl * 0.72f + 0.28f);
+                float fresnel = Mathf.Pow(1f - nz, 1.9f);
                 Vector3 halfVec = (lightDir + viewDir).normalized;
-                float spec = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(n, halfVec)), 18f);
-                // Crisp inner glowing aqua core offset slightly down-right for jewel depth
-                float subGlow = Mathf.Pow(Mathf.Clamp01(1f - Vector2.Distance(new Vector2(nx, ny), new Vector2(0.18f, -0.22f)) * 0.9f), 2.4f);
+                // Broad soft jelly sheen + tiny crisp wet pinpoint glint
+                float softSheen = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(n, halfVec)), 10f);
+                float crispGlint = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(n, halfVec)), 42f);
+                // Bright floating inner pearl core (gives strong translucent "jelly" depth)
+                float innerDist = Vector2.Distance(new Vector2(nx, ny), new Vector2(0.08f, -0.10f));
+                float innerCore = Mathf.Pow(Mathf.Clamp01(1f - innerDist / 0.52f), 2.0f);
+                // Secondary subtle bottom caustic bounce (classic translucent gem/jelly look)
+                float caustic = Mathf.Pow(Mathf.Clamp01(1f - Vector2.Distance(new Vector2(nx, ny), new Vector2(0.26f, -0.46f)) / 0.42f), 2.2f);
 
-                Color c = Color.Lerp(darkRim, bodyColor, wrapDiff);
-                c = Color.Lerp(c, specColor, Mathf.Clamp01(subGlow * 0.35f + spec * 0.88f));
-                // Subtle luminous teal rim band separates the 3D ball cleanly from dark space
-                c = Color.Lerp(c, bodyColor * 1.15f, fresnel * 0.35f);
+                Color c = Color.Lerp(darkRim, bodyColor, wrapDiff * 0.82f + 0.18f);
+                c = Color.Lerp(c, specColor, Mathf.Clamp01(innerCore * 0.58f + caustic * 0.32f + softSheen * 0.40f));
+                // Vivid luminous gelatinous rim edge
+                c = Color.Lerp(c, Color.Lerp(bodyColor, specColor, 0.35f) * 1.18f, fresnel * 0.65f);
+                // Small crisp glossy wet droplet reflection
+                c = Color.Lerp(c, new Color(0.92f, 1.0f, 1.0f, 1f), crispGlint * 0.85f);
+
+                // Jelly translucency: clearer body (~0.58), denser bright core (~0.88), crisp glowing rim (~0.92)
+                float jellyAlpha = Mathf.Clamp01(0.56f + innerCore * 0.30f + fresnel * 0.34f + crispGlint * 0.42f + caustic * 0.16f);
                 c.r = Mathf.Clamp01(c.r);
                 c.g = Mathf.Clamp01(c.g);
                 c.b = Mathf.Clamp01(c.b);
-                c.a = alpha;
+                c.a = alpha * jellyAlpha;
                 tex.SetPixel(x, y, c);
             }
         }
