@@ -1,3 +1,19 @@
+## Обновлён визуал навыка «Цепная молния» (фиолетово-золотая штормовая дуга) и всех заклинаний под современный стиль
+- Версия: v0.6.341-modern-storm-chain-lightning-and-spell-vfx-upgrade
+- Что сделано ([CombatSpellAndVfxController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/VFX/CombatSpellAndVfxController.cs)):
+  - **«Цепная молния» (навык) полностью отделена от бирюзовой тесла-пушки**:
+    - Новый фирменный цвет: **королевский фиолетовый + бело-золотое ядро** (обновлён также цвет навыка в `GetSpellColor`).
+    - Трёхслойная дуга: широкий аддитивный ореол `VfxStormArcHalo` (`AdditiveGlow2D`, `12` сегментов), тонкое бело-золотое ядро `VfxStormArcCore` и вторичная ветвь `VfxStormArcFork` (на `LowEnd` отключается).
+    - Электрическое мерцание и плавное сужение дуги при затухании + всплеск фиолетово-золотых GPU-искр (`CombatGpuVfxPool.EmitImpact` / `EmitExplosion`) и скользящий световой импульс `SpacePointLight2D.FlashSweep`.
+  - **Остальные эффекты навыков**:
+    - `SpawnRing` (ударные волны **Плазменной новы** и т.п.) переведён на общий аддитивный материал `AdditiveGlow2D` (строго под кораблями, `sortingOrder = 2`).
+    - **Плазменная нова**: добавлены GPU-взрыв и вспышка `SpacePointLight2D.Flash`.
+    - **Метеорный удар**: телеграф-кольцо переведено на `AdditiveGlow2D` (`sortingOrder = 2`).
+    - **Веерный залп**: добавлен фиолетовый GPU-выхлоп у дула (`EmitMuzzle`) и единый `GetAdditiveMaterial()`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Не проверялось вручную в живом бою: визуальный вид обновлённой дуги и всех навыков.
+
 ## Добавлены фонари на палубе, светящиеся баки, окна жилого модуля и вращающиеся прожекторы в `ShipDock.prefab`
 - Версия: v0.6.340-dock-extra-lights-windows-projectors-and-warning-cleanup
 - Что сделано:

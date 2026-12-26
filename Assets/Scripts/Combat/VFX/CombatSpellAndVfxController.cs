@@ -138,7 +138,7 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
     {
         switch (id)
         {
-            case SpellId.ChainLightning: return new Color(0.32f, 0.92f, 1f, 1f);
+            case SpellId.ChainLightning: return new Color(0.76f, 0.36f, 1f, 1f);
             case SpellId.PlasmaNova: return new Color(1f, 0.68f, 0.24f, 1f);
             case SpellId.OrbitBlades: return new Color(0.34f, 1f, 0.62f, 1f);
             case SpellId.MeteorStrike: return new Color(1f, 0.34f, 0.28f, 1f);
@@ -456,8 +456,9 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
             ringGo.transform.localScale = Vector3.one * (radius * 1.4f);
             SpriteRenderer sr = ringGo.AddComponent<SpriteRenderer>();
             sr.sprite = GetSoftRingSprite();
-            sr.color = new Color(1f, 0.35f, 0.25f, 0.85f);
-            sr.sortingOrder = 16;
+            sr.color = new Color(1f, 0.35f, 0.25f, 0.90f);
+            if (GetAdditiveMaterial() != null) sr.sharedMaterial = GetAdditiveMaterial();
+            sr.sortingOrder = 2;
 
             activeMeteors.Add(new MeteorTelegraph
             {
@@ -536,15 +537,8 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         float dmg = (30f + rank * 11f + player.Level * 6f) * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier() * player.DamageMultiplier;
 
         Sprite boltSprite = GetArcaneBoltSprite();
-        if (sharedExplosionAdditiveMat == null)
-        {
-            Shader addSh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
-            if (addSh != null)
-            {
-                sharedExplosionAdditiveMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
-                sharedExplosionAdditiveMat.SetFloat("_Intensity", 1.15f);
-            }
-        }
+        Material addMat = GetAdditiveMaterial();
+        CombatGpuVfxPool.EmitMuzzle(origin, baseDir, new Color(0.86f, 0.40f, 1f, 1f), 1.35f);
         for (int i = 0; i < boltCount; i++)
         {
             float t = boltCount <= 1 ? 0.5f : (float)i / (boltCount - 1);
@@ -553,13 +547,13 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
 
             GameObject go = new GameObject("SpellArcaneBolt");
             go.transform.position = origin + dir * 0.65f;
-            go.transform.localScale = new Vector3(0.95f, 0.40f, 1f);
+            go.transform.localScale = new Vector3(1.05f, 0.44f, 1f);
             go.transform.rotation = Quaternion.FromToRotation(Vector3.right, dir);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = boltSprite;
-            sr.color = new Color(0.92f, 0.58f, 1f, 1f);
-            if (sharedExplosionAdditiveMat != null) sr.sharedMaterial = sharedExplosionAdditiveMat;
-            sr.sortingOrder = 19;
+            sr.color = new Color(0.95f, 0.56f, 1f, 1f);
+            if (addMat != null) sr.sharedMaterial = addMat;
+            sr.sortingOrder = 5202;
 
             activeArcaneBolts.Add(new ArcaneBoltProjectile
             {
@@ -666,8 +660,13 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
 
             hitTargets.Add(best);
             Vector3 nextPos = best.Transform.position;
-            SpawnLightningBolt(currentPos, nextPos, new Color(0.38f, 0.92f, 1f, 1f));
-            SpawnExplosion(nextPos, new Color(0.42f, 0.95f, 1f, 1f), 0.45f, 4);
+            // Distinct Royal-Violet + Gold-White Storm Arc (completely separate identity from cyan Tesla Cannon!).
+            Color stormOuter = new Color(0.72f, 0.28f, 1.0f, 1f);
+            Color stormCore = new Color(1.0f, 0.88f, 0.42f, 1f);
+            SpawnLightningBolt(currentPos, nextPos, stormOuter, stormCore, true);
+            CombatGpuVfxPool.EmitImpact(nextPos, (currentPos - nextPos).normalized, stormOuter, 1.35f);
+            CombatGpuVfxPool.EmitExplosion(nextPos, Color.Lerp(stormOuter, stormCore, 0.45f), 0.58f, false);
+            SpacePointLight2D.FlashSweep(currentPos, nextPos, stormOuter, 1.55f, 7.5f, 0.26f);
 
             float dmg = (36f + rank * 14f + player.Level * 8f) * HomeSectorUpgradeService.GetPlayerWeaponDamageMultiplier() * player.DamageMultiplier;
             ApplySpellDamage(best, dmg, (nextPos - currentPos).normalized);
@@ -704,8 +703,10 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
 
         if (hitAny)
         {
-            SpawnRing(origin, 0.6f, novaRadius * 1.9f, 0.38f, new Color(0.32f, 0.92f, 1f, 0.85f));
-            SpawnRing(origin, 0.4f, novaRadius * 1.4f, 0.30f, new Color(1f, 0.78f, 0.35f, 0.7f));
+            SpawnRing(origin, 0.6f, novaRadius * 2.0f, 0.42f, new Color(1f, 0.58f, 0.16f, 0.95f));
+            SpawnRing(origin, 0.4f, novaRadius * 1.45f, 0.30f, new Color(0.32f, 0.94f, 1f, 0.88f));
+            CombatGpuVfxPool.EmitExplosion(origin, new Color(1f, 0.62f, 0.18f, 1f), Mathf.Clamp(novaRadius * 0.24f, 1.0f, 1.8f), true);
+            SpacePointLight2D.Flash(origin, new Color(1f, 0.64f, 0.22f, 1f), 1.8f, novaRadius * 2.0f, 0.36f);
         }
 
         return hitAny;
@@ -817,6 +818,21 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         }
     }
 
+    private Material GetAdditiveMaterial()
+    {
+        if (sharedExplosionAdditiveMat == null)
+        {
+            Shader addSh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (addSh == null) addSh = Shader.Find("Sprites/Default");
+            if (addSh != null)
+            {
+                sharedExplosionAdditiveMat = new Material(addSh) { hideFlags = HideFlags.HideAndDontSave };
+                if (addSh.name.Contains("AdditiveGlow2D")) sharedExplosionAdditiveMat.SetFloat("_Intensity", 1.55f);
+            }
+        }
+        return sharedExplosionAdditiveMat;
+    }
+
     private void SpawnRing(Vector3 worldPos, float startScale, float endScale, float duration, Color color)
     {
         GameObject go = new GameObject("VfxShockwave");
@@ -826,6 +842,7 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = GetSoftRingSprite();
         sr.color = color;
+        if (GetAdditiveMaterial() != null) sr.sharedMaterial = GetAdditiveMaterial();
         sr.sortingOrder = 2; // Strictly BELOW ships (10+) and projectiles (14+)!
 
         activeRings.Add(new TransientRing
@@ -839,42 +856,73 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         });
     }
 
-    private void SpawnLightningBolt(Vector3 start, Vector3 end, Color color)
+    private void SpawnLightningBolt(Vector3 start, Vector3 end, Color outerColor, Color coreColor, bool allowFork)
     {
-        GameObject go = new GameObject("VfxChainLightning");
+        Material addMat = GetAdditiveMaterial();
+        Vector3 dir = end - start;
+        float dist = dir.magnitude;
+        Vector3 perp = dist > 0.001f ? new Vector3(-dir.y, dir.x, 0f) / dist : Vector3.up;
+
+        // Layer 1: wide crackling royal-violet additive plasma aura
+        const int segs = 12;
+        Vector3[] pts = new Vector3[segs];
+        for (int i = 0; i < segs; i++)
+        {
+            float t = i / (float)(segs - 1);
+            Vector3 p = Vector3.Lerp(start, end, t);
+            if (i > 0 && i < segs - 1)
+            {
+                float env = Mathf.Sin(t * Mathf.PI);
+                p += perp * Random.Range(-0.55f, 0.55f) * env * Mathf.Clamp(dist * 0.14f, 0.45f, 1.35f);
+            }
+            pts[i] = p;
+        }
+
+        CreateBoltLine("VfxStormArcHalo", pts, outerColor, 0.54f, 0.28f, 5204, addMat, 0.30f);
+        // Layer 2: razor-sharp white-gold incandescent core
+        CreateBoltLine("VfxStormArcCore", pts, Color.Lerp(coreColor, Color.white, 0.45f), 0.14f, 0.06f, 5206, addMat, 0.26f);
+
+        // Layer 3: secondary crackling fork branch (skipped on Low-End)
+        if (allowFork && !GameSettingsService.IsLowEndGraphics)
+        {
+            int branchIdx = Random.Range(3, segs - 3);
+            Vector3 bStart = pts[branchIdx];
+            Vector3 bDir = (dir.normalized * 0.6f + perp * (Random.value < 0.5f ? 1f : -1f) * 0.8f).normalized;
+            float bLen = Random.Range(1.4f, 2.8f);
+            Vector3 bPerp = new Vector3(-bDir.y, bDir.x, 0f);
+            Vector3[] forkPts = new Vector3[5];
+            for (int f = 0; f < 5; f++)
+            {
+                float ft = f / 4f;
+                Vector3 fp = bStart + bDir * (bLen * ft);
+                if (f > 0 && f < 4) fp += bPerp * Random.Range(-0.32f, 0.32f);
+                forkPts[f] = fp;
+            }
+            CreateBoltLine("VfxStormArcFork", forkPts, Color.Lerp(outerColor, coreColor, 0.3f), 0.12f, 0.02f, 5205, addMat, 0.20f);
+        }
+    }
+
+    private void CreateBoltLine(string objName, Vector3[] pts, Color color, float startW, float endW, int sortingOrder, Material mat, float duration)
+    {
+        GameObject go = new GameObject(objName);
         LineRenderer lr = go.AddComponent<LineRenderer>();
         lr.useWorldSpace = true;
-        lr.positionCount = 6;
-        lr.startWidth = 0.14f;
-        lr.endWidth = 0.08f;
-        lr.sortingOrder = 19;
-        if (sharedLineMaterial == null)
-        {
-            Shader sh = Shader.Find("Sprites/Default");
-            if (sh != null) sharedLineMaterial = new Material(sh);
-        }
-        lr.sharedMaterial = sharedLineMaterial;
+        lr.positionCount = pts.Length;
+        lr.SetPositions(pts);
+        lr.startWidth = startW;
+        lr.endWidth = endW;
+        lr.numCornerVertices = 2;
+        lr.numCapVertices = 2;
+        lr.sortingOrder = sortingOrder;
+        if (mat != null) lr.sharedMaterial = mat;
         lr.startColor = color;
-        lr.endColor = Color.white;
-
-        Vector3 dir = end - start;
-        Vector3 perp = new Vector3(-dir.y, dir.x, 0f).normalized;
-        for (int i = 0; i < 6; i++)
-        {
-            float t = i / 5f;
-            Vector3 p = Vector3.Lerp(start, end, t);
-            if (i > 0 && i < 5)
-            {
-                p += perp * Random.Range(-0.35f, 0.35f);
-            }
-            lr.SetPosition(i, p);
-        }
+        lr.endColor = Color.Lerp(color, Color.white, 0.35f);
 
         activeBolts.Add(new TransientBolt
         {
             Line = lr,
             Timer = 0f,
-            Duration = 0.24f,
+            Duration = duration,
             BaseColor = color
         });
     }
@@ -909,10 +957,14 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
             if (b.Line == null) { activeBolts.RemoveAt(i); continue; }
             b.Timer += dt;
             float t = Mathf.Clamp01(b.Timer / b.Duration);
+            // Crisp electric flicker pulse as the arc fades out
+            float flicker = 0.72f + 0.28f * Mathf.Sin((b.Timer * 85f) + i * 1.7f);
             Color c = b.BaseColor;
-            c.a *= (1f - t);
+            c.a *= (1f - t * t) * flicker;
             b.Line.startColor = c;
-            b.Line.endColor = new Color(1f, 1f, 1f, c.a);
+            b.Line.endColor = new Color(1f, 0.94f, 0.72f, c.a);
+            float wScale = 1f - t * 0.55f;
+            b.Line.widthMultiplier = Mathf.Max(0.25f, wScale);
             if (t >= 1f)
             {
                 Destroy(b.Line.gameObject);

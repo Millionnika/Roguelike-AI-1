@@ -1,1 +1,1 @@
-v0.6.340-dock-extra-lights-windows-projectors-and-warning-cleanup
+v0.6.341-modern-storm-chain-lightning-and-spell-vfx-upgrade
