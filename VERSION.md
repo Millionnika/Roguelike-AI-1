@@ -1,1 +1,1 @@
-v0.6.336-radar-minimap-courier-loot-station-anims-joystick-and-compact-hud
+v0.6.337-fix-equipment-panel-layoutgroup-nre

@@ -1,3 +1,12 @@
+## Исправлен конфликт `VerticalLayoutGroup`/`HorizontalLayoutGroup` и `NullReferenceException` на `EquipmentPanel`
+- Версия: v0.6.337-fix-equipment-panel-layoutgroup-nre
+- Что сделано:
+  - В [CombatHudPresenter.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Presenters/CombatHudPresenter.cs) (`ApplyBottomEquipmentAndModulesLayout`) убрано добавление `HorizontalLayoutGroup` на `EquipmentPanel`, где уже висит `VerticalLayoutGroup` (вызывало ошибку Unity и `NullReferenceException` при входе в сцену).
+  - Теперь используются уже существующий `LayoutGroup` / `HorizontalOrVerticalLayoutGroup` панели и `ContentSizeFitter`.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Play Mode (`GameScene`): `EquipmentPanel` привязывается без ошибок (`layout=VerticalLayoutGroup`, `fitter=PreferredSize`, `size=(220.00, 58.00)`, `wrSize=(102.00, 50.00)`).
+
 ## Тактическая миникарта-радар, физический лут с Золотого курьера, анимации станций, круглый сенсорный стик и компактная панель экипировки
 - Версия: v0.6.336-radar-minimap-courier-loot-station-anims-joystick-and-compact-hud
 - Что сделано:

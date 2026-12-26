@@ -2347,16 +2347,21 @@ public sealed class CombatHudPresenter : MonoBehaviour
                 wrFit.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
             }
 
-            // Shrink-wrap EquipmentPanel cleanly around its active icons (eliminates wide empty black margins!).
-            HorizontalLayoutGroup eqHlg = equipmentPanel.GetComponent<HorizontalLayoutGroup>();
-            if (eqHlg == null) eqHlg = equipmentPanel.gameObject.AddComponent<HorizontalLayoutGroup>();
-            eqHlg.padding = new RectOffset(8, 8, 4, 4);
-            eqHlg.spacing = 6f;
-            eqHlg.childAlignment = TextAnchor.MiddleCenter;
-            eqHlg.childControlWidth = false;
-            eqHlg.childControlHeight = false;
-            eqHlg.childForceExpandWidth = false;
-            eqHlg.childForceExpandHeight = false;
+            // Shrink-wrap EquipmentPanel cleanly using its existing LayoutGroup (avoids conflicting Vertical+Horizontal!).
+            LayoutGroup existingGroup = equipmentPanel.GetComponent<LayoutGroup>();
+            if (existingGroup != null)
+            {
+                existingGroup.padding = new RectOffset(8, 8, 4, 4);
+                existingGroup.childAlignment = TextAnchor.MiddleCenter;
+            }
+            if (existingGroup is HorizontalOrVerticalLayoutGroup hvGroup)
+            {
+                hvGroup.spacing = 4f;
+                hvGroup.childControlWidth = false;
+                hvGroup.childControlHeight = false;
+                hvGroup.childForceExpandWidth = false;
+                hvGroup.childForceExpandHeight = false;
+            }
 
             ContentSizeFitter eqFit = equipmentPanel.GetComponent<ContentSizeFitter>();
             if (eqFit == null) eqFit = equipmentPanel.gameObject.AddComponent<ContentSizeFitter>();
