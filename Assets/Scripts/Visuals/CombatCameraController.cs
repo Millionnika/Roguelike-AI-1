@@ -149,10 +149,15 @@ public void LateTick(float deltaTime, Vector2 targetVelocity)
             explosionShakeImpulse = Vector2.Lerp(explosionShakeImpulse, Vector2.zero, Mathf.Clamp01(deltaTime * 12f));
         }
 
-        // Exponential damping (never overshoots or snaps during warp transitions or frame spikes!)
-        float followRate = inWarpFlight
-            ? 8.5f
-            : (cameraMovementSmoothing + combatTargetOffsetSmoothing * (combatLookAhead.sqrMagnitude > 0.001f ? 1f : 0.5f));
+        // During warp: lock camera directly to ship center (zero lag-behind offset & zero dt jitter!).
+        if (inWarpFlight)
+        {
+            targetCamera.transform.position = targetPosition;
+            return;
+        }
+
+        // Exponential damping during normal flight/combat (never overshoots or snaps on frame spikes!)
+        float followRate = cameraMovementSmoothing + combatTargetOffsetSmoothing * (combatLookAhead.sqrMagnitude > 0.001f ? 1f : 0.5f);
         float damp = 1f - Mathf.Exp(-Mathf.Max(0.5f, followRate) * Mathf.Max(0f, deltaTime));
         targetCamera.transform.position = Vector3.Lerp(targetCamera.transform.position, targetPosition, damp);
     }

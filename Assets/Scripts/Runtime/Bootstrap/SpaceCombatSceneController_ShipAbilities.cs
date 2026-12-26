@@ -102,7 +102,7 @@ public partial class SpaceCombatSceneController
             // Keep tactical heal ring clean & readable (+15% extra reach as requested)
             baseRadius = Mathf.Clamp(shipData.repairAuraRadius, 5.5f, 9.5f);
         }
-        return Mathf.Clamp(baseRadius * 1.15f * radiusMul, 6.3f, 15.5f);
+        return Mathf.Clamp(baseRadius * 1.265f * radiusMul, 7.0f, 17.5f);
     }
 
     private static Sprite cachedHealQuadSprite;

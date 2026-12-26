@@ -58,18 +58,24 @@ public sealed class SectorSpecialEventController : MonoBehaviour
     private float courierTimeLeft;
     private const float CourierEscapeSeconds = 22f;
     private Action<Vector3> onCacheOpened;
+    private Action<Vector3> onCacheAmbush;
+    private bool ambushWave1Sent;
+    private bool ambushWave2Sent;
     private Action<Vector3> onCourierKilled;
     private float courierHp = 420f;
     private float courierMaxHp = 420f;
     private ShipDamageReceiver courierReceiver;
 
-    public void BeginDerelictCache(Transform worldRoot, Vector3 playerPos, Action<Vector3> openedCb)
+    public void BeginDerelictCache(Transform worldRoot, Vector3 playerPos, Action<Vector3> openedCb, Action<Vector3> ambushCb = null)
     {
         Cleanup();
         ActiveMode = EventMode.DerelictCache;
         IsActive = true;
         IsCompleted = false;
         onCacheOpened = openedCb;
+        onCacheAmbush = ambushCb;
+        ambushWave1Sent = false;
+        ambushWave2Sent = false;
         cacheTimer = 0f;
         Progress01 = 0f;
 
@@ -214,6 +220,18 @@ public sealed class SectorSpecialEventController : MonoBehaviour
             {
                 cacheTimer = Mathf.Min(cacheDuration, cacheTimer + dt);
                 Progress01 = Mathf.Clamp01(cacheTimer / cacheDuration);
+
+                // Teleport in enemy ambush waves WHILE player is cracking the vault!
+                if (!ambushWave1Sent && Progress01 >= 0.22f)
+                {
+                    ambushWave1Sent = true;
+                    onCacheAmbush?.Invoke(cachePos);
+                }
+                else if (!ambushWave2Sent && Progress01 >= 0.65f)
+                {
+                    ambushWave2Sent = true;
+                    onCacheAmbush?.Invoke(cachePos);
+                }
             }
 
             if (cacheCoreGo != null)

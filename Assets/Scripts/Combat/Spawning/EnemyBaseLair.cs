@@ -90,9 +90,31 @@ public sealed class EnemyBaseLair : MonoBehaviour
         EnsureDamageReceiver();
         EnsureDefenseBattery();
         EnsureStationShieldVisual();
+        NormalizeStationSortingOrder();
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(gameObject, VolumetricSpritePreset.Station);
         ResolveSceneController();
         TryStartContinuousSpawn();
+    }
+
+    private void NormalizeStationSortingOrder()
+    {
+        // Keep ALL station hull & turret sprites cleanly BELOW flying ships (hull+weapons stay together above stations!).
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
+        int maxOrder = int.MinValue;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] != null && renderers[i].sortingOrder > maxOrder)
+                maxOrder = renderers[i].sortingOrder;
+        }
+        if (maxOrder > 4)
+        {
+            int shift = maxOrder - 4;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null)
+                    renderers[i].sortingOrder = Mathf.Max(0, renderers[i].sortingOrder - shift);
+            }
+        }
     }
 
     private void OnDestroy()

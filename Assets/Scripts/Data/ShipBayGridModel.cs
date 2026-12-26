@@ -212,6 +212,12 @@ public sealed class ShipBayGridState
         }
 
         PendingExpandTokens = 0;
+        // Weapon limit matches the physical cyan weapon-mount cells (min 1x2 -> 2 cells per weapon)!
+        // E.g. Valkyrie (8 cyan cells) can now equip up to 4 weapons; Aegis (12 cyan cells) up to 6!
+        int weaponCellCount = 0;
+        for (int i = 0; i < WeaponZone.Length; i++)
+            if (WeaponZone[i]) weaponCellCount++;
+        MaxWeaponCount = Mathf.Clamp(weaponCellCount / 2, MaxWeaponCount, 8);
         RecomputeLinks();
     }
 

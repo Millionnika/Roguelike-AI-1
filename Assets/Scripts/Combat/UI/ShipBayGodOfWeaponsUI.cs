@@ -597,7 +597,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         ShipEquipmentState state = sceneController != null ? sceneController.CurrentEquipmentState : null;
         if (state == null) return;
 
-        int maxW = state.ShipData != null ? Mathf.Max(1, state.ShipData.weaponSlotCount) : bay.MaxWeaponCount;
+        int maxW = Mathf.Max(bay.MaxWeaponCount, state.ShipData != null ? state.ShipData.weaponSlotCount : 4);
         int maxM = state.ShipData != null ? Mathf.Max(1, state.ShipData.moduleSlotCount) : 6;
 
         while (state.InstalledWeapons.Count < maxW) state.InstalledWeapons.Add(null);

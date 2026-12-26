@@ -341,22 +341,61 @@ public partial class SpaceCombatSceneController
         SectorEffectType effect = encounterFlowController.CurrentSectorEffect;
         if (effect == SectorEffectType.DerelictCache)
         {
-            EnsureSpecialEventController().BeginDerelictCache(worldRoot, player.Transform.position, pos =>
-            {
-                if (encounterFlowController != null && encounterFlowController.RunManager != null && encounterFlowController.RunManager.Resources != null)
-                    encounterFlowController.RunManager.Resources.AddScrap(110);
-                AddExternalExperience(220);
-                // Short ambush wave (2 enemies warping in)
-                float scale = 1f + Mathf.Max(0, wave - 1) * 0.08f;
-                for (int i = 0; i < 2; i++)
+            float scale = 1f + Mathf.Max(0, wave - 1) * 0.08f;
+            EnsureSpecialEventController().BeginDerelictCache(
+                worldRoot,
+                player.Transform.position,
+                pos =>
                 {
-                    float a = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                    SpawnSurvivalPackEnemy(pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * 12f, scale, i == 0, false);
-                }
-                LogMessage(GameSettingsService.IsRussian
-                    ? "Тайник вскрыт! +110 лома, +опыт. Внимание: засада!"
-                    : "Cache cracked! +110 scrap, +XP. Alert: ambush!", "warning");
-            });
+                    // Spit out a fountain of physical XP orbs + scrap shards!
+                    RunResources resources = encounterFlowController != null && encounterFlowController.RunManager != null
+                        ? encounterFlowController.RunManager.Resources
+                        : null;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float a = (Mathf.PI * 2f * i) / 8f + UnityEngine.Random.Range(-0.22f, 0.22f);
+                        float dist = UnityEngine.Random.Range(1.2f, 3.8f);
+                        SpawnHybridXpPickup(pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * dist, null, 28);
+                    }
+                    if (resources != null)
+                    {
+                        for (int i = 0; i < 5; i++)
+                        {
+                            float a = (Mathf.PI * 2f * i) / 5f + UnityEngine.Random.Range(-0.3f, 0.3f);
+                            float dist = UnityEngine.Random.Range(1.4f, 4.2f);
+                            GameObject scrapGo = new GameObject("CacheScrapPickup");
+                            scrapGo.transform.SetParent(worldRoot, true);
+                            scrapGo.transform.position = pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * dist;
+                            SpriteRenderer ssr = scrapGo.AddComponent<SpriteRenderer>();
+                            ssr.color = Color.white;
+                            ssr.sortingOrder = 10;
+                            ScrapPickupBehaviour sp = scrapGo.AddComponent<ScrapPickupBehaviour>();
+                            sp.Initialize(
+                                UnityEngine.Random.Range(10, 18),
+                                resources,
+                                player != null ? player.Transform : null,
+                                (collected, total) => LogMessage("Scrap +" + collected + " (всего: " + total + ")", "warning"),
+                                player != null ? player.BonusPickupRange : 0f);
+                        }
+                    }
+                    LogMessage(GameSettingsService.IsRussian
+                        ? "★ Тайник вскрыт! Собирайте сферы опыта и лом!"
+                        : "★ Cache cracked! Grab the XP orbs and scrap!", "warning");
+                },
+                ambushCenter =>
+                {
+                    // Warp in raiders while player is capturing the cache!
+                    int count = UnityEngine.Random.Range(2, 4);
+                    for (int i = 0; i < count; i++)
+                    {
+                        float a = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                        Vector3 spawnPos = ambushCenter + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * UnityEngine.Random.Range(11f, 15f);
+                        SpawnSurvivalPackEnemy(spawnPos, scale, i == 0, false);
+                    }
+                    LogMessage(GameSettingsService.IsRussian
+                        ? "Внимание: враги телепортируются к тайнику!"
+                        : "Alert: enemies warping in on the cache!", "warning");
+                });
         }
         else if (effect == SectorEffectType.GoldenCourier)
         {

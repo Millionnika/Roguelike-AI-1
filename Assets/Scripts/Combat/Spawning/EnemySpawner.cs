@@ -421,6 +421,22 @@ public sealed class EnemySpawner : MonoBehaviour
         }
 
         SpaceVolumetricMaterialUtility.ApplyToHierarchy(enemyObject, VolumetricSpritePreset.Ship);
+        // Ensure every enemy ship hull AND its mounted weapons render TOGETHER strictly ABOVE stations (<= 4)!
+        SpriteRenderer[] enemySrs = enemyObject.GetComponentsInChildren<SpriteRenderer>(true);
+        int minEnemyOrder = int.MaxValue;
+        for (int sri = 0; sri < enemySrs.Length; sri++)
+        {
+            if (enemySrs[sri] != null && enemySrs[sri].sortingOrder < minEnemyOrder)
+                minEnemyOrder = enemySrs[sri].sortingOrder;
+        }
+        if (minEnemyOrder < 6)
+        {
+            int boost = 6 - minEnemyOrder;
+            for (int sri = 0; sri < enemySrs.Length; sri++)
+            {
+                if (enemySrs[sri] != null) enemySrs[sri].sortingOrder += boost;
+            }
+        }
         EnemyWarpArrivalVfx.TriggerArrival(enemyObject, isElite, enemy.IsBoss, shipData.accentColor);
         return enemy;
     }

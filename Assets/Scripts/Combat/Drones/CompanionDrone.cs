@@ -258,9 +258,9 @@ public sealed class CompanionDrone : MonoBehaviour
         float t = Time.time + orbitIndex * 1.7f;
         // Атомные электронные орбиты вокруг ядра (игрока): разные наклонённые эллипсы, плавный ход и широкий радиус манёвров!
         float shellRadiusMul = 1.04f + (orbitIndex % 3) * 0.22f;
-        float speedPulse = 0.72f + 0.32f * Mathf.Clamp01(0.5f + 0.5f * Mathf.Sin(t * 0.42f));
-        float shellSpeedMul = 0.85f + (orbitIndex % 2) * 0.14f;
-        orbitPhase += Time.deltaTime * Mathf.Max(0.30f, orbitSpeed * 0.86f) * speedPulse * shellSpeedMul * orbitDirSign;
+        float speedPulse = 0.78f + 0.24f * Mathf.Clamp01(0.5f + 0.5f * Mathf.Sin(t * 0.36f));
+        float shellSpeedMul = 0.85f + (orbitIndex % 2) * 0.12f;
+        orbitPhase += Time.deltaTime * Mathf.Max(0.24f, orbitSpeed * 0.56f) * speedPulse * shellSpeedMul * orbitDirSign;
 
         float radialBreath = distance * shellRadiusMul + Mathf.Sin(t * 0.65f) * 0.35f;
         float localX = Mathf.Cos(orbitPhase) * radialBreath;
@@ -316,9 +316,9 @@ public sealed class CompanionDrone : MonoBehaviour
 
             // Плавный атомный облёт врага по наклонённому эллипсу (сверху и снизу, как электрон вокруг ядра)!
             // Гарантируем, что дрон реально долетает до врага даже при большом радиусе боя (игнорируем старый префабный предел 7м).
-            float swarmAngularSpeed = 1.95f + (orbitIndex % 3) * 0.32f;
+            float swarmAngularSpeed = 1.25f + (orbitIndex % 3) * 0.22f;
             orbitPhase += Time.deltaTime * swarmAngularSpeed * orbitDirSign;
-            float swoopWave = 0.5f + 0.5f * Mathf.Sin(t * 1.25f + orbitIndex * 1.9f);
+            float swoopWave = 0.5f + 0.5f * Mathf.Sin(t * 0.95f + orbitIndex * 1.9f);
             float orbitRadius = enemyRadius * 1.95f + 1.85f + swoopWave * 1.50f;
 
             float eLocalX = Mathf.Cos(orbitPhase) * orbitRadius;
@@ -336,13 +336,13 @@ public sealed class CompanionDrone : MonoBehaviour
                 desiredPos = playerTransform.position + fromPlayer.normalized * engageRange;
             }
             moveTarget = desiredPos;
-            moveSpeed = Mathf.Max(12f, combatMoveSpeed * 1.45f);
+            moveSpeed = Mathf.Max(8.5f, combatMoveSpeed * 1.05f);
 
             // 3 этажа высоты в бою: мягкий плавный переход между нижним (-1), средним (0) и верхним (+1)
-            pseudoHeightPhase += Time.deltaTime * (1.35f + (orbitIndex % 2) * 0.35f);
+            pseudoHeightPhase += Time.deltaTime * (0.95f + (orbitIndex % 2) * 0.25f);
             float wave = Mathf.Sin(pseudoHeightPhase + orbitIndex * 1.65f);
             altitudeFloor = wave > 0.38f ? 1 : (wave < -0.38f ? -1 : 0);
-            pseudoHeight = Mathf.Lerp(pseudoHeight, altitudeFloor, Time.deltaTime * 2.8f);
+            pseudoHeight = Mathf.Lerp(pseudoHeight, altitudeFloor, Time.deltaTime * 2.1f);
         }
         else
         {
@@ -386,8 +386,8 @@ public sealed class CompanionDrone : MonoBehaviour
 
         // Плавное мягкое движение со сглаживанием — без рывков вокруг игрока и врага!
         float effectiveSmooth = (combatFlight && currentTarget != null)
-            ? Mathf.Clamp(followSmoothTime * 1.25f, 0.22f, 0.36f)
-            : Mathf.Max(0.28f, followSmoothTime * 1.45f);
+            ? Mathf.Clamp(followSmoothTime * 1.85f, 0.32f, 0.48f)
+            : Mathf.Max(0.36f, followSmoothTime * 1.95f);
         Vector3 nextPos = Vector3.SmoothDamp(
             transform.position,
             moveTarget,
@@ -555,8 +555,9 @@ public sealed class CompanionDrone : MonoBehaviour
         }
         else
         {
+            float calmTurn = Mathf.Min(rotationSpeed, 240f);
             transform.rotation = Quaternion.RotateTowards(
-                transform.rotation, desired, rotationSpeed * Time.deltaTime);
+                transform.rotation, desired, calmTurn * Time.deltaTime);
         }
     }
 
