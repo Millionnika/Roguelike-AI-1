@@ -1,1 +1,1 @@
-v0.6.342-docs-production-standards
+v0.6.343-bay-distinct-synergy-palette-and-animated-links

@@ -289,17 +289,25 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             if (dropPulseTimer <= 0f) recentlyPlacedItemId = -1;
         }
 
-        // Link activation glow pulse
+        // Continuous living synergy glow breathing + crisp activation flash when a new link forms!
         if (linkPulseTimer > 0f)
         {
             linkPulseTimer = Mathf.Max(0f, linkPulseTimer - dt);
-            float pulse = 0.5f + 0.5f * Mathf.Sin((0.55f - linkPulseTimer) * 20f);
-            for (int i = 0; i < linkBeamImages.Count; i++)
+        }
+        float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.8f);
+        float activateFlash = linkPulseTimer > 0f ? (0.5f + 0.5f * Mathf.Sin((0.55f - linkPulseTimer) * 22f)) * Mathf.Clamp01(linkPulseTimer / 0.55f) : 0f;
+        for (int i = 0; i < linkBeamImages.Count; i++)
+        {
+            Image img = linkBeamImages[i];
+            if (img == null) continue;
+            Color bc = linkBeamBaseColors[i];
+            Color pulsed = Color.Lerp(bc, Color.white, breath * 0.22f + activateFlash * 0.55f);
+            pulsed.a = Mathf.Clamp01(bc.a * (0.76f + 0.34f * breath) + activateFlash * 0.30f);
+            img.color = pulsed;
+            if (img.gameObject.name == "LinkNode")
             {
-                Image img = linkBeamImages[i];
-                if (img == null) continue;
-                Color bc = linkBeamBaseColors[i];
-                img.color = Color.Lerp(bc, Color.white, pulse * 0.55f * Mathf.Clamp01(linkPulseTimer / 0.55f));
+                float nodeScale = 1.0f + breath * 0.32f + activateFlash * 0.45f;
+                img.rectTransform.localScale = new Vector3(nodeScale, nodeScale, 1f);
             }
         }
 
@@ -330,14 +338,14 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 case 3: // Holding module -> soft pulse on any valid empty cell
                     img.color = Color.Lerp(bc, new Color(0.24f, 0.42f, 0.62f, 0.95f), pSoft * 0.42f);
                     break;
-                case 4: // Module synergy: Reactor <-> Weapon (green!)
-                    img.color = Color.Lerp(new Color(0.08f, 0.32f, 0.18f, 0.98f), new Color(0.28f, 1f, 0.56f, 0.98f), pFast * 0.65f);
+                case 4: // Module synergy: Reactor <-> Weapon (electric emerald!)
+                    img.color = Color.Lerp(new Color(0.06f, 0.28f, 0.14f, 0.98f), new Color(0.17f, 1f, 0.44f, 0.98f), pFast * 0.72f);
                     break;
-                case 5: // Module synergy: Shield <-> Armor (cyan-blue!)
-                    img.color = Color.Lerp(new Color(0.08f, 0.28f, 0.44f, 0.98f), new Color(0.32f, 0.88f, 1f, 0.98f), pFast * 0.65f);
+                case 5: // Module synergy: Shield <-> Armor (royal sapphire-violet — distinct from cyan weapon mounts!)
+                    img.color = Color.Lerp(new Color(0.16f, 0.10f, 0.36f, 0.98f), new Color(0.56f, 0.41f, 1f, 0.98f), pFast * 0.72f);
                     break;
-                case 6: // Module synergy: Engine <-> Weapon (gold!)
-                    img.color = Color.Lerp(new Color(0.34f, 0.26f, 0.08f, 0.98f), new Color(1f, 0.86f, 0.28f, 0.98f), pFast * 0.65f);
+                case 6: // Module synergy: Engine <-> Weapon (blazing solar amber-orange!)
+                    img.color = Color.Lerp(new Color(0.32f, 0.16f, 0.04f, 0.98f), new Color(1f, 0.58f, 0.10f, 0.98f), pFast * 0.72f);
                     break;
                 case 7: // Free expand token -> emerald blinking [+] frontier cell!
                     img.color = Color.Lerp(new Color(0.06f, 0.22f, 0.14f, 0.98f), new Color(0.22f, 0.82f, 0.48f, 0.98f), pFast * 0.55f);
@@ -1134,21 +1142,21 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                     {
                         int expCost = GetExpandScrapCost();
                         lbl.text = (frontier && !hasToken) ? $"{expCost}" : string.Empty;
-                        lbl.color = new Color(0.90f, 0.80f, 0.48f, 0.68f);
+                        lbl.color = new Color(0.84f, 0.76f, 0.52f, 0.42f);
                     }
                 }
                 else if (bay.WeaponZone[idx])
                 {
-                    // Unmistakable WEAPON MOUNT cell: bright cyan-gold frame + crisp reticle background!
-                    Color baseCol = new Color(0.05f, 0.22f, 0.28f, 0.96f);
+                    // Calm slate-teal weapon mount cells so active synergies ALWAYS pop louder than empty mounts!
+                    Color baseCol = new Color(0.04f, 0.14f, 0.19f, 0.94f);
                     img.color = baseCol;
                     cellBaseColors[idx] = baseCol;
-                    MenuTheme.EnsureBorder(img.gameObject, new Color(0.28f, 0.96f, 1.0f, 1.0f), 2.3f);
+                    MenuTheme.EnsureBorder(img.gameObject, new Color(0.16f, 0.58f, 0.68f, 0.85f), 1.6f);
                     if (ret != null)
                     {
                         ret.sprite = GetReticleSprite();
                         ret.enabled = true;
-                        ret.color = new Color(0.32f, 0.95f, 1f, 0.58f);
+                        ret.color = new Color(0.26f, 0.76f, 0.88f, 0.38f);
                     }
                     if (lbl != null) lbl.text = string.Empty;
                 }
@@ -1405,11 +1413,11 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             Color edgeCol = isHeld ? new Color(accent.r, accent.g, accent.b, 0.55f) : Color.Lerp(accent, Color.white, 0.12f);
             if (totalItemLinks > 0 && !isHeld)
             {
-                // Highlight linked items directly with a vivid outer synergy glow rim — crystal clear, ZERO badge overlap!
-                Color synGlow = rwL > 0 ? new Color(0.24f, 1f, 0.54f, 0.92f)
-                    : (saL > 0 ? new Color(0.28f, 0.88f, 1f, 0.92f) : new Color(1f, 0.84f, 0.24f, 0.92f));
-                DrawSilhouetteOutline(grpRt, cellSet, minC, minR, new Color(synGlow.r, synGlow.g, synGlow.b, 0.55f), 4.6f);
-                edgeCol = Color.Lerp(synGlow, Color.white, 0.28f);
+                // Distinct outer synergy glow rim: emerald (Reactor), royal sapphire-violet (Shield/Armor), solar amber (Engine)
+                Color synGlow = rwL > 0 ? new Color(0.17f, 1f, 0.44f, 0.96f)
+                    : (saL > 0 ? new Color(0.56f, 0.41f, 1f, 0.96f) : new Color(1f, 0.58f, 0.10f, 0.96f));
+                DrawSilhouetteOutline(grpRt, cellSet, minC, minR, new Color(synGlow.r, synGlow.g, synGlow.b, 0.62f), 5.2f);
+                edgeCol = Color.Lerp(synGlow, Color.white, 0.22f);
             }
             DrawSilhouetteOutline(grpRt, cellSet, minC, minR, edgeCol, 2.2f);
 
@@ -1423,7 +1431,7 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             // Crisp active-link badge on top-left corner of the item (never overlapped by seam connectors!)
             if (totalItemLinks > 0)
             {
-                Color badgeCol = rwL > 0 ? new Color(0.28f, 1f, 0.56f, 1f) : (saL > 0 ? new Color(0.32f, 0.86f, 1f, 1f) : new Color(1f, 0.82f, 0.28f, 1f));
+                Color badgeCol = rwL > 0 ? new Color(0.17f, 1f, 0.44f, 1f) : (saL > 0 ? new Color(0.64f, 0.50f, 1f, 1f) : new Color(1f, 0.62f, 0.14f, 1f));
                 GameObject lb = new GameObject($"LinkBadge_{it.Id}", typeof(RectTransform), typeof(Image));
                 lb.transform.SetParent(grpRt, false);
                 PinTopLeft(lb.GetComponent<RectTransform>(), 2f, 2f, 20f, 14f);
@@ -1508,8 +1516,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         Vector2 mid = (a + b) * 0.5f;
         bool horizontal = cellA.x != cellB.x;
         Color col = kind == BayLinkKind.ReactorWeapon
-            ? new Color(0.24f, 1f, 0.54f, isPreview ? 0.95f : 0.92f)
-            : (kind == BayLinkKind.ShieldArmor ? new Color(0.28f, 0.86f, 1f, isPreview ? 0.95f : 0.92f) : new Color(1f, 0.84f, 0.24f, isPreview ? 0.95f : 0.92f));
+            ? new Color(0.17f, 1f, 0.44f, isPreview ? 0.98f : 0.95f)
+            : (kind == BayLinkKind.ShieldArmor ? new Color(0.56f, 0.41f, 1f, isPreview ? 0.98f : 0.95f) : new Color(1f, 0.58f, 0.10f, isPreview ? 0.98f : 0.95f));
 
         // Clean glowing seam bar STRICTLY along the shared edge between the two linked cells (NEVER covers icons or +N badges!)
         GameObject glow = new GameObject("LinkGlow", typeof(RectTransform), typeof(Image));
@@ -1518,9 +1526,9 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         grt.anchorMin = grt.anchorMax = new Vector2(0f, 1f);
         grt.pivot = new Vector2(0.5f, 0.5f);
         grt.anchoredPosition = mid;
-        grt.sizeDelta = horizontal ? new Vector2(10f, CellSize * 0.72f) : new Vector2(CellSize * 0.72f, 10f);
+        grt.sizeDelta = horizontal ? new Vector2(12f, CellSize * 0.78f) : new Vector2(CellSize * 0.78f, 12f);
         Image gImg = glow.GetComponent<Image>();
-        Color gCol = new Color(col.r, col.g, col.b, isPreview ? 0.55f : 0.42f);
+        Color gCol = new Color(col.r, col.g, col.b, isPreview ? 0.62f : 0.48f);
         gImg.color = gCol;
         gImg.raycastTarget = false;
         if (outImages != null) { outImages.Add(gImg); outColors.Add(gCol); }
@@ -1532,26 +1540,27 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f);
         crt.pivot = new Vector2(0.5f, 0.5f);
         crt.anchoredPosition = mid;
-        crt.sizeDelta = horizontal ? new Vector2(4f, CellSize * 0.62f) : new Vector2(CellSize * 0.62f, 4f);
+        crt.sizeDelta = horizontal ? new Vector2(4.5f, CellSize * 0.68f) : new Vector2(CellSize * 0.68f, 4.5f);
         Image cImg = core.GetComponent<Image>();
-        Color cCol = Color.Lerp(col, Color.white, 0.45f);
+        Color cCol = Color.Lerp(col, Color.white, 0.35f);
         cImg.color = cCol;
         cImg.raycastTarget = false;
         if (outImages != null) { outImages.Add(cImg); outColors.Add(cCol); }
 
-        // Compact glowing diamond pip centered on the seam itself (not pushed over item badges!)
+        // Animated colored diamond gem centered on the seam with crisp white glint inside!
         GameObject dot = new GameObject("LinkNode", typeof(RectTransform), typeof(Image));
         dot.transform.SetParent(parent, false);
         RectTransform drt = dot.GetComponent<RectTransform>();
         drt.anchorMin = drt.anchorMax = new Vector2(0f, 1f);
         drt.pivot = new Vector2(0.5f, 0.5f);
         drt.anchoredPosition = mid;
-        drt.sizeDelta = new Vector2(7f, 7f);
+        drt.sizeDelta = new Vector2(9f, 9f);
         drt.localRotation = Quaternion.Euler(0f, 0f, 45f);
         Image dImg = dot.GetComponent<Image>();
-        dImg.color = Color.white;
+        Color dCol = Color.Lerp(col, Color.white, 0.55f);
+        dImg.color = dCol;
         dImg.raycastTarget = false;
-        if (outImages != null) { outImages.Add(dImg); outColors.Add(Color.white); }
+        if (outImages != null) { outImages.Add(dImg); outColors.Add(dCol); }
     }
 
     private void RefreshPreview()
