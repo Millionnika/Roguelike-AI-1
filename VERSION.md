@@ -1,1 +1,1 @@
-v0.6.324-fix-station-defense-capture-autopilot-and-starter-balance
+v0.6.325-merge-sprites-into-art-preserve-guids

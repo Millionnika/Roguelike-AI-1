@@ -26,7 +26,7 @@ public static class EnemyBasePrefabBuilder
 
     private const string RaiderShipDataPath = "Assets/DataSO/Ships/Dron_L1/Dron_L1_ShipData.asset";
     private const string PirateShipDataPath = "Assets/DataSO/Ships/E1/E1_ShipData.asset";
-    private const string ShieldSpritePath = "Assets/Sprites/Shield.png";
+    private const string ShieldSpritePath = "Assets/Art/Other/shield.png";
     private const string SourceMissileWeaponPath = "Assets/DataSO/Weapons/Missile/Missile_WeaponData.asset";
     private const string SourceRailgunWeaponPath = "Assets/DataSO/Weapons/Рельсотрончик/Рельсотрончик_WeaponData.asset";
     private const string SourceMinigunWeaponPath = "Assets/DataSO/Weapons/Minigan505/Minigan505_WeaponData.asset";

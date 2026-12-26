@@ -1,3 +1,20 @@
+## Объединены папки `Assets/Sprites` и `Assets/Art` с сохранением всех GUID
+- Версия: v0.6.325-merge-sprites-into-art-preserve-guids
+- Что сделано:
+  - Через `AssetDatabase.MoveAsset` внутри Unity все файлы перенесены в единую структуру **`Assets/Art/`** без потери `.meta`/GUID:
+    - `Assets/Art/Ships/` (16 файлов: `Art/Ship/` включая `Boss/` + `Sprites/Ships/`)
+    - `Assets/Art/Weapons/` (14 файлов: `Art/Weapons/` + `Sprites/Weapons/` + `Weapons.png`)
+    - `Assets/Art/Bullets/` (2 файла)
+    - `Assets/Art/UI/` (5 файлов)
+    - `Assets/Art/Generated/` (7 файлов)
+    - `Assets/Art/Bases/` (`SpaceStation.png` добавлен к существующим базам, итого 5 файлов)
+    - `Assets/Art/Other/` (`shield.png` добавлен, итого 17 файлов)
+  - Удалены пустые `Assets/Sprites/` (включая `Creatures/`) и `Assets/Art/Ship/`.
+  - Обновлена константа `ShieldSpritePath` в `EnemyBasePrefabBuilder.cs` (`Assets/Sprites/Shield.png` → `Assets/Art/Other/shield.png`).
+- Проверка:
+  - `AssetDatabase.MoveAsset`: `ERRORS=0`; удалены 6 временных пустых папок.
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `errors: 0`, `warnings: 0`.
+
 ## Исправлена «Защита станции» (автопилот + захват + понятный статус) и сбалансирована живучесть на старте
 - Версия: v0.6.324-fix-station-defense-capture-autopilot-and-starter-balance
 - Что сделано:
