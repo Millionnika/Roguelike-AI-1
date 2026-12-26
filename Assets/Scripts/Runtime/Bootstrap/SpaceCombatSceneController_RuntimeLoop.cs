@@ -174,7 +174,7 @@ public partial class SpaceCombatSceneController
             UpdateTimelineSpawner(deltaTime);
         }
         UpdateSurvivalMode(deltaTime);
-        sectorObjectiveController?.Tick(deltaTime);
+        sectorObjectiveController?.Tick(deltaTime, player != null ? player.Transform : null);
         convoyEscortController?.Tick(deltaTime, player != null ? player.Transform : null, enemies);
         specialEventController?.Tick(deltaTime, player != null ? player.Transform : null);
         TickHiveMindRaiders(deltaTime);
@@ -273,6 +273,8 @@ public partial class SpaceCombatSceneController
                 return convoyEscortController.ConvoyTransform;
             if (specialEventController != null && specialEventController.IsActive && specialEventController.EventTargetTransform != null)
                 return specialEventController.EventTargetTransform;
+            if (sectorObjectiveController != null && sectorObjectiveController.ActiveObjectiveTransform != null)
+                return sectorObjectiveController.ActiveObjectiveTransform;
             return null;
         }
     }
@@ -1179,6 +1181,26 @@ private void BeginCurrentEncounterObjective()
                         return;
                     }
                     // Threat attacking convoy directly -> intercept while keeping escort lock!
+                }
+                bool isDefenseStation = sectorObjectiveController != null && sectorObjectiveController.IsAlliedDefenseActive && evTf == sectorObjectiveController.ActiveObjectiveTransform;
+                if (isDefenseStation)
+                {
+                    float zoneR = Mathf.Max(6f, sectorObjectiveController.ActiveDefenseZoneRadius);
+                    float orbitRad = Mathf.Clamp(zoneR * 0.56f, 4.2f, zoneR - 2.0f);
+                    float orbitAng = Time.time * 0.95f;
+                    Vector3 orbitGoal = evTf.position + new Vector3(Mathf.Cos(orbitAng) * orbitRad, Mathf.Sin(orbitAng) * orbitRad, 0f);
+                    orbitGoal.z = activePlayer.Transform.position.z;
+                    activePlayer.MoveCommandActive = true;
+                    activePlayer.MoveCommandTarget = DeflectAroundStations(activePlayer.Transform.position, orbitGoal, evTf);
+                    autoApproachCommandActive = true;
+                    autoApproachNavigationTargetActive = true;
+                    autoPilotController?.UpdateTarget(activePlayer);
+                    if (activePlayer.Velocity.sqrMagnitude > 0.25f)
+                    {
+                        Quaternion lookMove = Quaternion.Euler(0f, 0f, Mathf.Atan2(activePlayer.Velocity.y, activePlayer.Velocity.x) * Mathf.Rad2Deg - 90f);
+                        activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookMove, Mathf.Max(60f, playerAimTurnSpeed) * deltaTime);
+                    }
+                    return;
                 }
                 else if (evDist > 3.8f)
                 {

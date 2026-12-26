@@ -38,12 +38,26 @@ public sealed class SectorObjectiveController : MonoBehaviour
     private bool completionRewardGranted;    private AlliedRepairBase activeDefenseStation;
     private AlliedDefenseZoneVisual activeDefenseVisual;
     private bool alliedDefenseActive;
+    private bool alliedDefenseFailed;
     private bool defensePlayerInside;
     private float defenseDuration;
 
 
     public bool HasActiveObjective => alliedDefenseActive || (activeObjective != null && activeObjective.objectiveType != SectorObjectiveType.None);
     public bool IsObjectiveCompleted { get; private set; }
+    public bool IsAlliedDefenseActive => alliedDefenseActive && !IsObjectiveCompleted && activeDefenseStation != null;
+    public bool IsAlliedDefenseFailed => alliedDefenseFailed;
+    public float ActiveDefenseZoneRadius => activeDefenseStation != null ? activeDefenseStation.DefenseZoneRadius : 0f;
+    public Transform ActiveObjectiveTransform
+    {
+        get
+        {
+            if (IsObjectiveCompleted) return null;
+            if (alliedDefenseActive && activeDefenseStation != null) return activeDefenseStation.transform;
+            if (activeMarker != null) return activeMarker.transform;
+            return null;
+        }
+    }
 
     public float Progress01
     {
@@ -83,7 +97,24 @@ public sealed class SectorObjectiveController : MonoBehaviour
 
             if (alliedDefenseActive)
             {
-                string state = defensePlayerInside ? "в зоне" : "войдите в зеленую зону";
+                if (alliedDefenseFailed)
+                {
+                    return "Защита станции: станция уничтожена";
+                }
+                string state;
+                if (defensePlayerInside)
+                {
+                    state = "эвакуация идёт";
+                }
+                else
+                {
+                    float dist = (playerTransform != null && activeDefenseStation != null)
+                        ? Mathf.Max(0f, Vector2.Distance(playerTransform.position, activeDefenseStation.transform.position) - activeDefenseStation.DefenseZoneRadius)
+                        : 0f;
+                    state = dist > 0.2f
+                        ? $"войдите в зелёную зону ({dist:0} м)"
+                        : "войдите в зелёную зону";
+                }
                 return $"Защита станции: спасение экипажа {Mathf.RoundToInt(Progress01 * 100f)}% | {state} | осталось {Mathf.Max(0f, defenseDuration - objectiveTimer):0.0} сек";
             }
 
@@ -164,8 +195,13 @@ public sealed class SectorObjectiveController : MonoBehaviour
         }
     }
 
-public void Tick(float deltaTime)
+    public void Tick(float deltaTime, Transform livePlayerTransform = null)
     {
+        if (livePlayerTransform != null)
+        {
+            playerTransform = livePlayerTransform;
+        }
+
         if (IsObjectiveCompleted)
         {
             return;
@@ -207,6 +243,7 @@ public void CleanupObjective()
         activeDefenseVisual = null;
         activeDefenseStation = null;
         alliedDefenseActive = false;
+        alliedDefenseFailed = false;
         defensePlayerInside = false;
         defenseDuration = 0f;
         activeObjective = null;
@@ -230,12 +267,14 @@ public void BeginAlliedDefense(AlliedRepairBase station, Transform player)
         }
 
         activeDefenseStation = station;
+        activeDefenseStation.EnsureDefenseEventTuning();
         playerTransform = player;
         alliedDefenseActive = true;
+        alliedDefenseFailed = false;
         defenseDuration = station.CrewRescueDuration;
         objectiveTimer = 0f;
         SpawnAlliedDefenseZone(station);
-        Log("Режим защиты станции активирован: подлетите к станции и удерживайтесь в зоне.");
+        Log("Режим защиты станции активирован: удерживайтесь в зелёной зоне рядом со станцией.");
     }
 
     private void SpawnAlliedDefenseZone(AlliedRepairBase station)
@@ -272,13 +311,26 @@ public void BeginAlliedDefense(AlliedRepairBase station, Transform player)
 
     private void UpdateAlliedDefense(float deltaTime)
     {
-        if (activeDefenseStation == null || playerTransform == null)
+        if (activeDefenseStation == null || !activeDefenseStation.IsAlive)
+        {
+            // Clearly end the event instead of silently freezing at 0% with "ENTER ZONE"!
+            if (!alliedDefenseFailed)
+            {
+                alliedDefenseFailed = true;
+                IsObjectiveCompleted = true;
+                defensePlayerInside = false;
+                activeDefenseVisual?.SetProgress(Progress01, 0f, false, true);
+                Log("Станция уничтожена — спасение экипажа прервано.");
+            }
+            return;
+        }
+
+        if (playerTransform == null)
         {
             return;
         }
 
-        defensePlayerInside = activeDefenseStation.IsAlive &&
-            Vector2.Distance(playerTransform.position, activeDefenseStation.transform.position) <= activeDefenseStation.DefenseZoneRadius;
+        defensePlayerInside = Vector2.Distance(playerTransform.position, activeDefenseStation.transform.position) <= activeDefenseStation.DefenseZoneRadius;
 
         if (defensePlayerInside)
         {

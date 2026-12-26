@@ -1,1 +1,1 @@
-v0.6.323-fix-weapon-sorting-above-hull-and-smooth-camera-assist
+v0.6.324-fix-station-defense-capture-autopilot-and-starter-balance

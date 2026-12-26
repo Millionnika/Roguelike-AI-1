@@ -34,9 +34,9 @@ public sealed class AlliedRepairBase : MonoBehaviour
 
     [Header("Защита станции")]
     [Tooltip("Сколько секунд требуется игроку внутри зоны, чтобы эвакуировать экипаж.")]
-    [SerializeField, Min(1f)] private float crewRescueDuration = 30f;
+    [SerializeField, Min(1f)] private float crewRescueDuration = 20f;
     [Tooltip("Радиус зоны защиты станции.")]
-    [SerializeField, Min(1f)] private float defenseZoneRadius = 18f;
+    [SerializeField, Min(1f)] private float defenseZoneRadius = 9.5f;
 
     private bool crewRescued;
 
@@ -51,6 +51,28 @@ public sealed class AlliedRepairBase : MonoBehaviour
     public void MarkCrewRescued()
     {
         crewRescued = true;
+    }
+
+    /// <summary>Ensures AlliedDefense event stations are readable on-screen and sturdy enough not to die before the player arrives.</summary>
+    public void EnsureDefenseEventTuning()
+    {
+        defenseZoneRadius = Mathf.Clamp(defenseZoneRadius, 6f, 10.5f);
+        crewRescueDuration = Mathf.Clamp(crewRescueDuration, 10f, 22f);
+        if (durabilityState.MaxShield < 1800f)
+        {
+            durabilityState.MaxShield = 1800f;
+            durabilityState.Shield = 1800f;
+        }
+        if (durabilityState.MaxArmor < 1400f)
+        {
+            durabilityState.MaxArmor = 1400f;
+            durabilityState.Armor = 1400f;
+        }
+        if (durabilityState.MaxHull < 2400f)
+        {
+            durabilityState.MaxHull = 2400f;
+            durabilityState.Hull = 2400f;
+        }
     }
 
     public void HealFraction(float shieldFrac, float armorFrac, float hullFrac)

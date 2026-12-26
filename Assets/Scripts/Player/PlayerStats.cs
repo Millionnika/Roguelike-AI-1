@@ -48,9 +48,9 @@ namespace SpaceFrontier.Player
         private float baseDamageMultiplier = 1f;
         private float baseSpeedMultiplier = 1f;
         private float baseRepairMultiplier = 1f;
-        private float baseShieldRegenPerSecond = 26f;
-        private float baseArmorRegenPerSecond = 24f;
-        private float baseHullRegenPerSecond = 6.5f;
+        private float baseShieldRegenPerSecond = 11f;
+        private float baseArmorRegenPerSecond = 5.5f;
+        private float baseHullRegenPerSecond = 1.2f;
 
         private float weaponEnergyMultiplier = 1f;
         private float shieldEnergyMultiplier = 1f;
@@ -185,19 +185,19 @@ namespace SpaceFrontier.Player
             float repairScale = Mathf.Max(0.1f, RepairMultiplier);
             if (Shield < MaxShield)
             {
-                float sRate = Mathf.Max(ShieldRegenPerSecond, MaxShield * 0.0065f) * repairScale;
+                float sRate = Mathf.Max(ShieldRegenPerSecond, MaxShield * 0.0016f) * repairScale;
                 Shield = Mathf.Min(MaxShield, Shield + sRate * deltaTime);
             }
 
             if (Armor < MaxArmor)
             {
-                float aRate = Mathf.Max(ArmorRegenPerSecond, MaxArmor * 0.0022f) * repairScale;
+                float aRate = Mathf.Max(ArmorRegenPerSecond, MaxArmor * 0.0005f) * repairScale;
                 Armor = Mathf.Min(MaxArmor, Armor + aRate * deltaTime);
             }
 
             if (Hull < MaxHull)
             {
-                float hRate = Mathf.Max(HullRegenPerSecond, MaxHull * 0.0008f) * repairScale;
+                float hRate = HullRegenPerSecond * repairScale;
                 Hull = Mathf.Min(MaxHull, Hull + hRate * deltaTime);
             }
         }
