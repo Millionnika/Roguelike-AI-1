@@ -1931,9 +1931,8 @@ private void BeginCurrentEncounterObjective()
         pickupObject.transform.position = new Vector3(position.x, position.y, 0f);
 
         SpriteRenderer renderer = pickupObject.AddComponent<SpriteRenderer>();
-        renderer.sprite = circleSprite;
-        renderer.color = new Color(0.95f, 0.84f, 0.25f, 0.95f);
-        renderer.sortingOrder = 18;
+        renderer.color = Color.white;
+        renderer.sortingOrder = 10;
 
         ScrapPickupBehaviour pickup = pickupObject.AddComponent<ScrapPickupBehaviour>();
         pickup.Initialize(

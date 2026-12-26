@@ -282,15 +282,31 @@ public sealed class CompanionDrone : MonoBehaviour
 
         if (combatFlight && currentTarget != null)
         {
-            // Пчелиный псевдо-3D манёвр: дрон кружит не просто по ровной дуге, а делает живые
-            // петли/восьмёрки ВОКРУГ врага, периодически пролетая НАД ним и НЫРЯЯ ПОД него!
-            float swarmSpeed = 1.65f + (orbitIndex % 3) * 0.38f;
-            float phase = t * swarmSpeed + orbitIndex * 2.15f;
-            float swoopRadius = Mathf.Max(0.85f, combatAttackDistance * (0.58f + 0.52f * Mathf.Sin(phase * 0.55f)));
+            // Определяем реальный радиус цели, чтобы дроны НИКОГДА не заныривали внутрь врага!
+            float enemyRadius = 1.0f;
+            CircleCollider2D cc = currentTarget.GetComponent<CircleCollider2D>();
+            if (cc != null)
+            {
+                enemyRadius = Mathf.Max(0.75f, cc.radius * Mathf.Max(currentTarget.localScale.x, currentTarget.localScale.y));
+            }
+            else
+            {
+                SpriteRenderer esr = currentTarget.GetComponentInChildren<SpriteRenderer>();
+                if (esr != null)
+                    enemyRadius = Mathf.Max(0.75f, Mathf.Max(esr.bounds.extents.x, esr.bounds.extents.y));
+            }
+
+            // Живое стремительное кружение «как пчёлки» со всех сторон вокруг корабля врага:
+            // никогда не стоим на месте — постоянная орбита + смена радиуса + пролёт НАД/ПОД краем!
+            float swarmAngularSpeed = 3.25f + (orbitIndex % 3) * 0.55f;
             float dirSign = (orbitIndex % 2 == 0) ? 1f : -1f;
+            orbitPhase += Time.deltaTime * swarmAngularSpeed * dirSign;
+            float swoopWave = 0.5f + 0.5f * Mathf.Sin(t * 2.1f + orbitIndex * 1.9f);
+            float orbitRadius = enemyRadius * 1.35f + 0.95f + swoopWave * 1.25f;
+
             Vector3 beeOffset = new Vector3(
-                Mathf.Cos(phase * dirSign) * swoopRadius,
-                Mathf.Sin(phase * 2.0f * dirSign) * (swoopRadius * 0.62f),
+                Mathf.Cos(orbitPhase) * orbitRadius,
+                Mathf.Sin(orbitPhase) * (orbitRadius * 0.86f),
                 0f);
 
             Vector3 desiredPos = currentTarget.position + beeOffset;
@@ -301,12 +317,12 @@ public sealed class CompanionDrone : MonoBehaviour
                 desiredPos = playerTransform.position + fromPlayer.normalized * engageRange;
             }
             moveTarget = desiredPos;
-            moveSpeed = Mathf.Max(1.5f, combatMoveSpeed * 1.18f);
+            moveSpeed = Mathf.Max(14f, combatMoveSpeed * 1.85f);
 
-            // Псевдо-3D высота: синусоида от -1 (нырок под кораблём) до +1 (пролёт над кораблём)
-            pseudoHeightPhase += Time.deltaTime * (1.45f + (orbitIndex % 2) * 0.42f);
-            float targetHeight = Mathf.Sin(pseudoHeightPhase + orbitIndex * 1.7f);
-            pseudoHeight = Mathf.Lerp(pseudoHeight, targetHeight, Time.deltaTime * 4.0f);
+            // Псевдо-3D высота: ярко выраженный пролёт НАД врагом (+1) и нырок ПОД врага (-1)
+            pseudoHeightPhase += Time.deltaTime * (2.15f + (orbitIndex % 2) * 0.55f);
+            float targetHeight = Mathf.Sin(pseudoHeightPhase + orbitIndex * 1.65f);
+            pseudoHeight = Mathf.Lerp(pseudoHeight, targetHeight, Time.deltaTime * 5.2f);
         }
         else
         {
@@ -329,11 +345,14 @@ public sealed class CompanionDrone : MonoBehaviour
 
         // Плавное движение со сглаживанием (пружина): дрон не повторяет резкие увороты игрока
         // и не разворачивается мгновенно при смене направления орбиты.
+        float effectiveSmooth = (combatFlight && currentTarget != null)
+            ? Mathf.Clamp(followSmoothTime * 0.45f, 0.08f, 0.16f)
+            : Mathf.Max(0.01f, followSmoothTime);
         transform.position = Vector3.SmoothDamp(
             transform.position,
             moveTarget,
             ref followVelocity,
-            Mathf.Max(0.01f, followSmoothTime),
+            effectiveSmooth,
             moveSpeed,
             Time.deltaTime);
     }

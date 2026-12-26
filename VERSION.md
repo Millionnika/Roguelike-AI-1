@@ -1,1 +1,1 @@
-v0.6.292-dense-8x6-bay-live-drag-rotate-legacy-toggle-repair-sfx-bee-drones
+v0.6.293-bay-layout-reticles-tooltip-rotation-fix-scrap-shards-drone-orbit

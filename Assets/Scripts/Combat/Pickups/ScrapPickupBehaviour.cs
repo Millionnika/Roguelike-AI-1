@@ -52,11 +52,46 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
         ApplyScrapSpriteAndGlow();
     }
 
+    private static Sprite cachedFallbackShardSprite;
+
+    private static Sprite GetFallbackShardSprite()
+    {
+        if (cachedFallbackShardSprite != null) return cachedFallbackShardSprite;
+        const int sz = 24;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        // Angular jagged metallic scrap plate (never a flat yellow circle!)
+        for (int y = 0; y < sz; y++)
+        for (int x = 0; x < sz; x++)
+        {
+            float nx = (x - 11.5f) / 10f;
+            float ny = (y - 11.5f) / 10f;
+            float bevel = Mathf.Abs(nx) * 0.85f + Mathf.Abs(ny) * 0.72f + Mathf.Sin(nx * 2.5f) * 0.14f;
+            if (bevel <= 0.88f && !(nx > 0.2f && ny > 0.25f))
+            {
+                float shade = Mathf.Clamp01(0.55f + (ny - nx) * 0.35f);
+                tex.SetPixel(x, y, new Color(0.56f * shade + 0.18f, 0.54f * shade + 0.16f, 0.48f * shade + 0.12f, 1f));
+            }
+            else if (bevel <= 0.98f && !(nx > 0.2f && ny > 0.25f))
+            {
+                tex.SetPixel(x, y, new Color(0.95f, 0.72f, 0.26f, 1f));
+            }
+            else
+            {
+                tex.SetPixel(x, y, Color.clear);
+            }
+        }
+        tex.Apply(false, true);
+        cachedFallbackShardSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), sz);
+        cachedFallbackShardSprite.hideFlags = HideFlags.HideAndDontSave;
+        return cachedFallbackShardSprite;
+    }
+
     private void ApplyScrapSpriteAndGlow()
     {
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         Sprite scrapSprite = ScrapVisualConfig.GetRandomScrapSprite();
-        if (sr != null && scrapSprite != null)
+        if (scrapSprite == null) scrapSprite = GetFallbackShardSprite();
+        if (sr != null)
         {
             sr.sprite = scrapSprite;
             sr.color = Color.white;
@@ -65,7 +100,7 @@ public sealed class ScrapPickupBehaviour : MonoBehaviour
             float maxDim = Mathf.Max(scrapSprite.bounds.size.x, scrapSprite.bounds.size.y);
             if (maxDim > 0.01f)
             {
-                float targetSize = 0.50f;
+                float targetSize = 0.52f;
                 transform.localScale = Vector3.one * (targetSize / maxDim);
             }
             transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(0f, 360f));

@@ -426,8 +426,8 @@ public partial class SpaceCombatSceneController
                         sp.transform.SetParent(worldRoot, true);
                         sp.transform.position = dropPos + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.8f);
                         SpriteRenderer sr = sp.AddComponent<SpriteRenderer>();
-                        sr.sprite = circleSprite;
-                        sr.sortingOrder = 18;
+                        sr.color = Color.white;
+                        sr.sortingOrder = 10;
                         ScrapPickupBehaviour pb = sp.AddComponent<ScrapPickupBehaviour>();
                         pb.Initialize(20, resources, player != null ? player.Transform : null, null, player != null ? player.BonusPickupRange : 0f);
                     }
