@@ -1171,8 +1171,16 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
 
         effectObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weaponData.impactVfxScale);
 
-        // Brief additive emissive flash on impacts (no Point Light 2D blowout).
+        // Brief additive emissive flash + dynamic normal-map hull illumination on every impact!
         Color impactTint = new Color(1f, 0.82f, 0.5f, 0.7f);
+        string wn = weaponData.name ?? string.Empty;
+        Color lightCol = impactTint;
+        if (wn.IndexOf("Emp", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.46f, 0.62f, 1.0f, 1f);
+        else if (wn.IndexOf("Plasma", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Plazma", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.18f, 0.90f, 1.0f, 1f);
+        else if (wn.IndexOf("Green", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 1.0f, 0.45f, 1f);
+        else if (wn.IndexOf("Red", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(1.0f, 0.28f, 0.24f, 1f);
+        else if (wn.IndexOf("Blue", System.StringComparison.OrdinalIgnoreCase) >= 0 || wn.IndexOf("Lightning", System.StringComparison.OrdinalIgnoreCase) >= 0) lightCol = new Color(0.28f, 0.88f, 1.0f, 1f);
+        SpacePointLight2D.Flash(new Vector3(hitPoint.x, hitPoint.y, 0f), lightCol, 1.05f, 6.2f * Mathf.Clamp(weaponData.impactVfxScale, 0.6f, 1.6f), 0.16f);
         CombatGlowUtility.AddGlow(
             effectObject.transform,
             "ImpactFlashLight",
@@ -1275,6 +1283,15 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         origin.y += originOffset.y;
         origin.z = 0f;
         projectileObject.transform.position = origin;
+        // Brief dynamic muzzle flash illuminating the firing ship's armor plates!
+        Color muzzleCol = weapon.Data.fireMode == FireMode.Missile
+            ? new Color(1.0f, 0.58f, 0.18f, 1f)
+            : (weapon.Data.name != null && weapon.Data.name.IndexOf("Plasma", System.StringComparison.OrdinalIgnoreCase) >= 0
+                ? new Color(0.20f, 0.90f, 1.0f, 1f)
+                : (weapon.Data.name != null && weapon.Data.name.IndexOf("Emp", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    ? new Color(0.48f, 0.60f, 1.0f, 1f)
+                    : new Color(1.0f, 0.84f, 0.45f, 1f)));
+        SpacePointLight2D.Flash(origin, muzzleCol, 0.95f, 5.2f, 0.12f);
         projectileObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, shotDirection) *
                                               Quaternion.Euler(0f, 0f, weapon.Data.projectileRotationOffset);
         projectileObject.transform.localScale = Vector3.one * Mathf.Max(0.01f, weapon.Data.projectileVisualScale);
@@ -1611,10 +1628,10 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         Material addMat = GetAdditiveBeamMaterial();
         if (addMat != null) lr.sharedMaterial = addMat;
 
-        // Localized electric flash right near the beam/target (NO sector-wide strobe!)
-        Vector2 midPoint = (start + end) * 0.5f;
-        Color beamLightCol = isLightning ? new Color(0.28f, 0.88f, 1f, 1f) : new Color(0.24f, 0.84f, 1f, 1f);
-        SpacePointLight2D.CreateChild(go.transform, "BeamPointLight", new Vector3(midPoint.x, midPoint.y, 0f), beamLightCol, isLightning ? 0.72f : 0.55f, isLightning ? 6.5f : 5.5f);
+        // Localized dynamic flashes at beam start, mid, and hit point so nearby ship hulls glint!
+        Color beamLightCol = isLightning ? new Color(0.32f, 0.90f, 1f, 1f) : new Color(0.24f, 0.86f, 1f, 1f);
+        SpacePointLight2D.Flash(new Vector3(start.x, start.y, 0f), beamLightCol, isLightning ? 1.15f : 0.82f, 5.5f, 0.13f);
+        SpacePointLight2D.Flash(new Vector3(end.x, end.y, 0f), beamLightCol, isLightning ? 1.35f : 0.95f, 6.8f, 0.15f);
         go.transform.position = Vector3.zero;
         if (isLightning)
         {

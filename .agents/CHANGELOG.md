@@ -1,3 +1,13 @@
+## Динамическое освещение кораблей (16 источников) от всех снарядов, залпов, лучей и попаданий
+- Версия: v0.6.318-dynamic-16-lights-projectiles-beams-muzzles-impacts
+- Что сделано:
+  - **Расширен лимит динамических источников света `8 → 16`** (`SpaceVolumetricSprite2D.shader`, `SpacePointLight2D.cs`), чтобы снаряды, залпы, лучи, взрывы, станции и порталы одновременно подсвечивали рельеф брони всех кораблей.
+  - **Zero-allocation пул вспышек `SpacePointLight2D.Flash(...)`** (24 слота без `new GameObject`/`Destroy`, плавное квадратичное затухание).
+  - **Подсветка от летящих снарядов (`ProjectileBehaviour.cs`)**: каждый снаряд/ракета несёт свой цветной `SpacePointLight2D` (переиспользуется через пул) — ракеты/торпеды оранжево-золотой, плазма бирюзовый, ЭМИ фиолетово-синий, зелёные лазеры/снаряды зелёный, вражеские кинетические красно-оранжевый; при попадании/взрыве срабатывает вспышка.
+  - **Вспышки залпов, попаданий и лучей (`CombatService.cs`)**: добавлены цветные `SpacePointLight2D.Flash(...)` в точках выстрела (освещает броню стреляющего корабля), попаданиях `SpawnImpactVfx` и на обоих концах лучей/молний.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Устранён краш Unity (tessTesselate / OutputPolymesh в PolygonCollider2D) + утечки Material/Mesh
 - Версия: v0.6.317-fix-unity-tesstesselate-crash-delaunay-and-leaks
 - Что сделано:

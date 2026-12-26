@@ -15,7 +15,44 @@ public sealed class SpacePointLight2D : MonoBehaviour
     [Min(0.25f)] public float radius = 10f;
 
     private static readonly List<SpacePointLight2D> ActiveLights = new List<SpacePointLight2D>(64);
-    private const int MaxShaderLights = 8;
+    private const int MaxShaderLights = 16;
+
+    // Zero-allocation ring pool for transient muzzle/impact/laser/explosion flashes!
+    private struct FlashLightEntry
+    {
+        public Vector3 Position;
+        public Color Color;
+        public float PeakIntensity;
+        public float Radius;
+        public float Elapsed;
+        public float Duration;
+        public bool Active;
+    }
+
+    private const int MaxFlashLights = 24;
+    private static readonly FlashLightEntry[] FlashPool = new FlashLightEntry[MaxFlashLights];
+    private static int flashCursor;
+
+    /// <summary>Triggers a zero-allocation dynamic flash that illuminates nearby ships' normal maps.</summary>
+    public static void Flash(Vector3 worldPos, Color color, float intensity, float radius, float duration = 0.16f)
+    {
+        if (!Application.isPlaying || intensity <= 0.01f || radius <= 0.1f || duration <= 0.01f)
+        {
+            return;
+        }
+        EnsureUpdater();
+        FlashPool[flashCursor] = new FlashLightEntry
+        {
+            Position = worldPos,
+            Color = color,
+            PeakIntensity = intensity,
+            Radius = radius,
+            Elapsed = 0f,
+            Duration = duration,
+            Active = true
+        };
+        flashCursor = (flashCursor + 1) % MaxFlashLights;
+    }
 
     private static readonly Vector4[] LightPositions = new Vector4[MaxShaderLights];
     private static readonly Vector4[] LightColors = new Vector4[MaxShaderLights];
@@ -83,52 +120,45 @@ public sealed class SpacePointLight2D : MonoBehaviour
         }
 
         int total = ActiveLights.Count;
-        if (total == 0)
+        // Advance transient flash pool & check if any lights are active
+        float dt = Time.deltaTime;
+        bool hasAnyFlash = false;
+        for (int fi = 0; fi < MaxFlashLights; fi++)
+        {
+            if (!FlashPool[fi].Active) continue;
+            FlashPool[fi].Elapsed += dt;
+            if (FlashPool[fi].Elapsed >= FlashPool[fi].Duration)
+            {
+                FlashPool[fi].Active = false;
+                continue;
+            }
+            hasAnyFlash = true;
+        }
+
+        if (total == 0 && !hasAnyFlash)
         {
             Shader.SetGlobalFloat(LightCountProp, 0f);
             return;
         }
 
-        // Insertion-select up to 8 lights ranked by intensity-weighted distance to focus
+        // Insertion-select up to 16 lights ranked by intensity-weighted distance to focus
         int chosen = 0;
         for (int i = 0; i < total; i++)
         {
             SpacePointLight2D l = ActiveLights[i];
             if (l.intensity <= 0.001f || l.radius <= 0.05f || !l.isActiveAndEnabled) continue;
 
-            Vector3 p = l.transform.position;
-            float dx = p.x - focusWorldPos.x;
-            float dy = p.y - focusWorldPos.y;
-            float dist = Mathf.Sqrt(dx * dx + dy * dy);
-            float score = l.intensity * Mathf.Clamp01(1.35f - dist / (l.radius + 24f));
+            ConsiderLight(l.transform.position, l.color, l.intensity, l.radius, focusWorldPos, ref chosen);
+        }
 
-            if (chosen < MaxShaderLights)
-            {
-                // Place at end then bubble by intensity-distance using LightPositions.w temporarily? Just store index cleanly:
-                LightPositions[chosen] = new Vector4(p.x, p.y, p.z, l.radius);
-                LightColors[chosen] = new Vector4(l.color.r, l.color.g, l.color.b, l.intensity);
-                BestScores[chosen] = score;
-                chosen++;
-            }
-            else
-            {
-                int worstIdx = 0;
-                float worstScore = BestScores[0];
-                for (int j = 1; j < MaxShaderLights; j++)
-                {
-                    if (BestScores[j] < worstScore)
-                    {
-                        worstScore = BestScores[j];
-                        worstIdx = j;
-                    }
-                }
-                if (score > worstScore)
-                {
-                    BestScores[worstIdx] = score;
-                    LightPositions[worstIdx] = new Vector4(p.x, p.y, p.z, l.radius);
-                    LightColors[worstIdx] = new Vector4(l.color.r, l.color.g, l.color.b, l.intensity);
-                }
-            }
+        for (int fi = 0; fi < MaxFlashLights; fi++)
+        {
+            if (!FlashPool[fi].Active) continue;
+            float t = Mathf.Clamp01(FlashPool[fi].Elapsed / FlashPool[fi].Duration);
+            float fade = (1f - t) * (1f - t);
+            float curInt = FlashPool[fi].PeakIntensity * fade;
+            if (curInt <= 0.005f) continue;
+            ConsiderLight(FlashPool[fi].Position, FlashPool[fi].Color, curInt, FlashPool[fi].Radius, focusWorldPos, ref chosen);
         }
 
         for (int i = chosen; i < MaxShaderLights; i++)
@@ -140,6 +170,40 @@ public sealed class SpacePointLight2D : MonoBehaviour
         Shader.SetGlobalFloat(LightCountProp, chosen);
         Shader.SetGlobalVectorArray(LightPosProp, LightPositions);
         Shader.SetGlobalVectorArray(LightColorProp, LightColors);
+    }
+
+    private static void ConsiderLight(Vector3 p, Color color, float intensity, float radius, Vector3 focusWorldPos, ref int chosen)
+    {
+        float dx = p.x - focusWorldPos.x;
+        float dy = p.y - focusWorldPos.y;
+        float dist = Mathf.Sqrt(dx * dx + dy * dy);
+        float score = intensity * Mathf.Clamp01(1.35f - dist / (radius + 24f));
+
+        if (chosen < MaxShaderLights)
+        {
+            LightPositions[chosen] = new Vector4(p.x, p.y, p.z, radius);
+            LightColors[chosen] = new Vector4(color.r, color.g, color.b, intensity);
+            BestScores[chosen] = score;
+            chosen++;
+            return;
+        }
+
+        int worstIdx = 0;
+        float worstScore = BestScores[0];
+        for (int j = 1; j < MaxShaderLights; j++)
+        {
+            if (BestScores[j] < worstScore)
+            {
+                worstScore = BestScores[j];
+                worstIdx = j;
+            }
+        }
+        if (score > worstScore)
+        {
+            BestScores[worstIdx] = score;
+            LightPositions[worstIdx] = new Vector4(p.x, p.y, p.z, radius);
+            LightColors[worstIdx] = new Vector4(color.r, color.g, color.b, intensity);
+        }
     }
 
     private static readonly float[] BestScores = new float[MaxShaderLights];

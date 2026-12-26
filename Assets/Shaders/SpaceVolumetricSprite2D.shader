@@ -59,8 +59,8 @@ Shader "SpaceFrontier/VolumetricSprite2D"
 
     // Dynamic colored point lights uploaded by SpacePointLight2D (outside UnityPerMaterial)
     float  _SpaceLightCount;
-    float4 _SpaceLightPos[8];
-    float4 _SpaceLightColor[8];
+    float4 _SpaceLightPos[16];
+    float4 _SpaceLightColor[16];
 
     CBUFFER_START(UnityPerMaterial)
         half4  _Color;
@@ -215,7 +215,7 @@ Shader "SpaceFrontier/VolumetricSprite2D"
         if (localLightMask > 0.01h && lightCount > 0)
         {
             [unroll]
-            for (int li = 0; li < 8; li++)
+            for (int li = 0; li < 16; li++)
             {
                 if (li >= lightCount) break;
                 float2 dxy = _SpaceLightPos[li].xy - input.worldPos.xy;
