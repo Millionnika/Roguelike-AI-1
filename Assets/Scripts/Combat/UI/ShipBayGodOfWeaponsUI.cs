@@ -800,7 +800,14 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
     {
         if (it == null) return string.Empty;
         if (it.Kind == BayItemKind.Module && it.Module != null)
-            return string.IsNullOrWhiteSpace(it.Module.displayName) ? it.Module.name : it.Module.displayName;
+        {
+            string dn = string.IsNullOrWhiteSpace(it.Module.displayName) ? it.Module.name : it.Module.displayName;
+            if (dn == "Shield Matrix") return "Матрица щита";
+            if (dn == "Reactor Core") return "Реакторное ядро";
+            if (dn == "Hull Plating") return "Бронеплита";
+            if (dn == "Thruster Booster") return "Ускоритель тяги";
+            return dn;
+        }
         if (it.Kind == BayItemKind.Weapon && it.Weapon != null)
         {
             string n = it.Weapon.name;
@@ -817,6 +824,8 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             if (n.Contains("LaserBlue")) return "Синий лазер";
             if (n.Contains("LaserRed")) return "Красный лазер";
             if (n.Contains("LaserGreen")) return "Зелёный лазер";
+            if (n.Contains("Missile_Green")) return "Зелёные ракеты";
+            if (n.Contains("Missile")) return "Ракетная установка";
             return n.Replace("_WeaponData", string.Empty).Replace("_", " ");
         }
         return string.Empty;
@@ -1375,6 +1384,9 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 : (offer.Kind == BayItemKind.Weapon ? new Color(0.26f, 0.94f, 1f, 1f) : MenuTheme.GoldAccentColor);
             card.GetComponent<Image>().color = holdingItem == offer ? new Color(0.14f, 0.30f, 0.42f, 0.98f) : new Color(0.06f, 0.11f, 0.18f, 0.96f);
             MenuTheme.EnsureBorder(card, border, holdingItem == offer ? 2.2f : 1.3f);
+            // Prevent border child graphics from flickering PointerEnter/Exit or stealing clicks!
+            foreach (Graphic g in card.GetComponentsInChildren<Graphic>(true))
+                if (g != null && g != card.GetComponent<Image>()) g.raycastTarget = false;
 
             if (offer.Icon != null)
             {
@@ -1543,17 +1555,29 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         }
 
         tooltipRect.gameObject.SetActive(true);
-        tooltipRect.SetAsLastSibling();
+        // Keep tooltip strictly below cursorGhostOverlay so dragged items stay on top!
+        if (cursorGhostOverlay != null)
+            tooltipRect.SetSiblingIndex(Mathf.Max(0, cursorGhostOverlay.GetSiblingIndex() - 1));
+        else
+            tooltipRect.SetAsLastSibling();
+
         if (windowBox != null && sourceRt != null)
         {
-            Vector3 worldPos = sourceRt.position;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                windowBox,
-                RectTransformUtility.WorldToScreenPoint(null, worldPos),
-                null,
-                out Vector2 lp);
-            float x = Mathf.Clamp(lp.x + 12f, -530f, 265f);
-            float y = Mathf.Clamp(lp.y - 12f, -180f, 275f);
+            Camera uiCam = ResolveUiCamera();
+            Vector2 screenPos = RectTransformUtility.WorldToScreenPoint(uiCam, sourceRt.position);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(windowBox, screenPos, uiCam, out Vector2 lp);
+            float tipW = tooltipRect.sizeDelta.x;
+            float tipH = tooltipRect.sizeDelta.y;
+            float srcW = sourceRt.rect.width;
+            float halfW = WindowWidth * 0.5f;
+            float halfH = WindowHeight * 0.5f;
+
+            // Smart side placement: never cover the item/offer card you're trying to click!
+            float x = (lp.x > 60f)
+                ? (lp.x - tipW - 14f)         // Right half & shop cards -> open neatly to the LEFT
+                : (lp.x + srcW + 14f);        // Left half of grid -> open neatly to the RIGHT
+            x = Mathf.Clamp(x, -halfW + 14f, halfW - tipW - 14f);
+            float y = Mathf.Clamp(lp.y + 8f, -halfH + tipH + 14f, halfH - 14f);
             tooltipRect.anchoredPosition = new Vector2(x, y);
         }
     }
@@ -1808,26 +1832,28 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         });
         MakeActionButtonObj(windowBox, "CloseBtn", ru ? "Закрыть" : "Close", 974f, 14f, 108f, 28f, () => SetOpen(false));
 
-        // Floating item description tooltip (hidden until hover)
-        tooltipRect = CreateCardPanel(windowBox, "ItemTooltip", 0f, 0f, 268f, 198f, new Color(0.02f, 0.05f, 0.09f, 0.98f), new Color(0.32f, 0.92f, 1f, 0.95f));
+        // Floating item description tooltip (hidden until hover; CanvasGroup guarantees ZERO click interception!)
+        tooltipRect = CreateCardPanel(windowBox, "ItemTooltip", 0f, 0f, 304f, 206f, new Color(0.02f, 0.05f, 0.09f, 1.0f), new Color(0.32f, 0.92f, 1f, 0.95f));
         tooltipRect.anchorMin = new Vector2(0.5f, 0.5f);
         tooltipRect.anchorMax = new Vector2(0.5f, 0.5f);
         tooltipRect.pivot = new Vector2(0f, 1f);
-        tooltipRect.GetComponent<Image>().raycastTarget = false;
+        CanvasGroup tipCg = tooltipRect.gameObject.AddComponent<CanvasGroup>();
+        tipCg.blocksRaycasts = false;
+        tipCg.interactable = false;
         tooltipIcon = new GameObject("TipIco", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
         tooltipIcon.transform.SetParent(tooltipRect, false);
-        tooltipIcon.preserveAspect = true; tooltipIcon.raycastTarget = false;
-        PinTopLeft(tooltipIcon.rectTransform, 10f, 10f, 40f, 40f);
-        tooltipTitle = MenuTheme.CreateText("TipTitle", tooltipRect, string.Empty, 12, FontStyles.Bold, Color.white);
-        tooltipTitle.raycastTarget = false;
-        PinTopLeft(tooltipTitle.rectTransform, 58f, 8f, 200f, 22f);
-        tooltipMeta = MenuTheme.CreateText("TipMeta", tooltipRect, string.Empty, 10, FontStyles.Normal, new Color(0.76f, 0.86f, 0.96f, 0.90f));
-        tooltipMeta.raycastTarget = false;
-        PinTopLeft(tooltipMeta.rectTransform, 58f, 30f, 200f, 18f);
+        tooltipIcon.preserveAspect = true;
+        PinTopLeft(tooltipIcon.rectTransform, 12f, 12f, 42f, 42f);
+        tooltipTitle = MenuTheme.CreateText("TipTitle", tooltipRect, string.Empty, 13, FontStyles.Bold, Color.white);
+        PinTopLeft(tooltipTitle.rectTransform, 62f, 10f, 230f, 22f);
+        tooltipMeta = MenuTheme.CreateText("TipMeta", tooltipRect, string.Empty, 10, FontStyles.Normal, new Color(0.76f, 0.86f, 0.96f, 0.92f));
+        PinTopLeft(tooltipMeta.rectTransform, 62f, 33f, 230f, 18f);
         tooltipBody = MenuTheme.CreateText("TipBody", tooltipRect, string.Empty, 11, FontStyles.Normal, Color.white);
         tooltipBody.alignment = TextAlignmentOptions.TopLeft;
-        tooltipBody.raycastTarget = false;
-        PinTopLeft(tooltipBody.rectTransform, 10f, 56f, 248f, 134f);
+        tooltipBody.textWrappingMode = TextWrappingModes.Normal;
+        PinTopLeft(tooltipBody.rectTransform, 12f, 62f, 280f, 132f);
+        foreach (Graphic tg in tooltipRect.GetComponentsInChildren<Graphic>(true))
+            if (tg != null) tg.raycastTarget = false;
         tooltipRect.gameObject.SetActive(false);
 
         cursorGhostOverlay = new GameObject("CursorGhostOverlay", typeof(RectTransform)).GetComponent<RectTransform>();

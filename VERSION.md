@@ -1,1 +1,1 @@
-v0.6.301-ux-rule-centered-bay-core-pulsing-hints-offer-shape-previews
+v0.6.302-bay-tooltip-no-raycast-smart-side-wrap-ru-names
