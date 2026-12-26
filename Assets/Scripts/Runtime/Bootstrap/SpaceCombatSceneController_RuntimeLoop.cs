@@ -1023,12 +1023,49 @@ private void BeginCurrentEncounterObjective()
 
         if (autoPilotEnabled)
         {
-            // Priority-locked sector event (Convoy / Cache / Courier): fly straight to it BEFORE fighting stray enemies!
+            // Priority-locked sector event (Convoy / Cache / Courier): escort like a bodyguard drone instead of tail-hugging!
             if (EventPriorityLocked && ActiveEventTargetTransform != null)
             {
                 Transform evTf = ActiveEventTargetTransform;
                 float evDist = Vector2.Distance(activePlayer.Transform.position, evTf.position);
-                if (evDist > 3.8f)
+                bool isConvoy = convoyEscortController != null && convoyEscortController.IsActive && evTf == convoyEscortController.ConvoyTransform;
+                if (isConvoy)
+                {
+                    bool hasNearbyThreat = false;
+                    if (enemies != null)
+                    {
+                        for (int ei = 0; ei < enemies.Count; ei++)
+                        {
+                            EnemyShip en = enemies[ei];
+                            if (en != null && en.IsAlive() && en.Transform != null &&
+                                Vector2.Distance(en.Transform.position, evTf.position) <= 13.5f)
+                            {
+                                hasNearbyThreat = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!hasNearbyThreat || evDist > 9.5f)
+                    {
+                        float orbitAng = Time.time * 1.15f;
+                        float orbitRad = 5.4f + Mathf.Sin(Time.time * 0.9f) * 1.3f;
+                        Vector3 orbitGoal = evTf.position + new Vector3(Mathf.Cos(orbitAng) * orbitRad, Mathf.Sin(orbitAng) * orbitRad, 0f);
+                        orbitGoal.z = activePlayer.Transform.position.z;
+                        activePlayer.MoveCommandActive = true;
+                        activePlayer.MoveCommandTarget = DeflectAroundStations(activePlayer.Transform.position, orbitGoal, evTf);
+                        if (activePlayer.Velocity.sqrMagnitude > 0.25f)
+                        {
+                            Quaternion lookMove = Quaternion.Euler(0f, 0f, Mathf.Atan2(activePlayer.Velocity.y, activePlayer.Velocity.x) * Mathf.Rad2Deg - 90f);
+                            activePlayer.Transform.rotation = Quaternion.RotateTowards(activePlayer.Transform.rotation, lookMove, Mathf.Max(60f, playerAimTurnSpeed) * deltaTime);
+                        }
+                        autoApproachCommandActive = true;
+                        autoApproachNavigationTargetActive = true;
+                        return;
+                    }
+                    // Threat nearby inside escort zone -> fall through to fight raiders dynamically!
+                }
+                else if (evDist > 3.8f)
                 {
                     activePlayer.MoveCommandActive = true;
                     activePlayer.MoveCommandTarget = DeflectAroundStations(activePlayer.Transform.position, evTf.position, evTf);

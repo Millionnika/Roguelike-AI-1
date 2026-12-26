@@ -1,1 +1,1 @@
-v0.6.295-map-tooltip-warp-cam-no-containers-no-drops-min-1x2-weapons
+v0.6.296-bay-legend-fit-installed-drag-raycast-convoy-drone-escort

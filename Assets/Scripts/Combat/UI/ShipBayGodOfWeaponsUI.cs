@@ -592,6 +592,11 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 bg.color = col;
                 bg.raycastTarget = false;
                 MenuTheme.EnsureBorder(tile, accent, 1.7f);
+                // Ensure border child graphics never swallow clicks meant for the grid cells underneath!
+                foreach (Graphic g in tile.GetComponentsInChildren<Graphic>(true))
+                {
+                    if (g != null) g.raycastTarget = false;
+                }
 
                 if (k == 0 && it.Icon != null)
                 {
@@ -641,6 +646,12 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
             Image img = bar.GetComponent<Image>();
             img.color = col;
             img.raycastTarget = false;
+        }
+        // Also disable raycastTarget on link bars and preview overlays so cell clicks ALWAYS go through cleanly
+        if (linksOverlay != null)
+        {
+            foreach (Graphic g in linksOverlay.GetComponentsInChildren<Graphic>(true))
+                if (g != null) g.raycastTarget = false;
         }
     }
 
@@ -992,6 +1003,10 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
                 cellLabels[idx] = lbl;
 
                 cell.GetComponent<Button>().onClick.AddListener(() => OnCellClicked(cc, rr));
+                foreach (Graphic cg in cell.GetComponentsInChildren<Graphic>(true))
+                {
+                    if (cg != null && cg != cellImages[idx]) cg.raycastTarget = false;
+                }
                 EventTrigger trig = cell.GetComponent<EventTrigger>();
                 EventTrigger.Entry enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
                 enter.callback.AddListener(_ => OnCellHoverEnter(cc, rr, cellRt));
@@ -1014,17 +1029,18 @@ public sealed class ShipBayGodOfWeaponsUI : MonoBehaviour
         previewOverlay.SetParent(gridBoard, false);
         PinTopLeft(previewOverlay, 0f, 0f, bw, bh);
 
-        // Legend & single clean Rotate button below grid
-        MakeActionButtonObj(windowBox, "RotBtn", ru ? "ПОВЕРНУТЬ (R)" : "ROTATE (R)", 226f, 418f, 148f, 30f, () =>
+        // Legend & single clean Rotate button below grid (strictly confined to x=226..656, zero overlap with right column!)
+        MakeActionButtonObj(windowBox, "RotBtn", ru ? "ПОВЕРНУТЬ (R)" : "ROTATE (R)", 226f, 418f, 132f, 30f, () =>
         {
             if (holdingItem != null) RotateHeldItem();
         });
         TMP_Text legend = MenuTheme.CreateText("Legend", windowBox,
-            ru ? "<color=#44f2ff>ПРИЦЕЛ</color> — ячейки оружия (мин. 1x2)   |   <color=#7ef59e>[+]</color> — расширить"
-               : "<color=#44f2ff>RETICLE</color> — weapon cells (min 1x2)   |   <color=#7ef59e>[+]</color> — unlock",
-            10, FontStyles.Normal, new Color(0.82f, 0.90f, 0.96f, 0.90f));
+            ru ? "<color=#44f2ff>ПРИЦЕЛ</color> — оружие (от 1x2)\n<color=#7ef59e>[+]</color> — открыть клетку за лом"
+               : "<color=#44f2ff>RETICLE</color> — weapons (min 1x2)\n<color=#7ef59e>[+]</color> — unlock cell",
+            10, FontStyles.Normal, new Color(0.82f, 0.90f, 0.96f, 0.92f));
         legend.alignment = TextAlignmentOptions.MidlineLeft;
-        PinTopLeft(legend.rectTransform, 384f, 418f, 280f, 30f);
+        legend.textWrappingMode = TextWrappingModes.Normal;
+        PinTopLeft(legend.rectTransform, 368f, 416f, 290f, 36f);
 
         linksSummaryText = MenuTheme.CreateText("LinksSummary", windowBox, string.Empty, 11, FontStyles.Bold, new Color(0.32f, 1f, 0.64f, 1f));
         PinTopLeft(linksSummaryText.rectTransform, 226f, 460f, 440f, 22f);
