@@ -266,7 +266,9 @@ public sealed class ShipDock : MonoBehaviour
                 holoMat.SetColor("_EdgeColor", new Color(0.24f, 0.95f, 1.0f, 0.70f));
                 baySr.sharedMaterial = holoMat;
             }
-            SpacePointLight2D.CreateChild(visualRoot, "DockCorePointLight", new Vector3(holoBayOffset.x, holoBayOffset.y, 0f), cyan, 0.85f, 14f);
+            // Soft turquoise flank lights along the bay walls instead of a center under-hull light shining through the ship!
+            SpacePointLight2D.CreateChild(visualRoot, "DockBayRim_L", new Vector3(holoBayOffset.x - holoBaySize.x * 0.48f, holoBayOffset.y, 0f), cyan, 0.34f, 7.5f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockBayRim_R", new Vector3(holoBayOffset.x + holoBaySize.x * 0.48f, holoBayOffset.y, 0f), cyan, 0.34f, 7.5f);
         }
 
         if (FindChild(visualRoot, "DockBeacon_NW") == null)
@@ -277,11 +279,11 @@ public sealed class ShipDock : MonoBehaviour
             NavigationBeacon2D.Create(visualRoot, "DockBeacon_SW", new Vector3(-2.82f, -3.44f, 0f), amber, 2.2f, 1.6f, 0.14f, 0.48f, -12);
             NavigationBeacon2D.Create(visualRoot, "DockBeacon_SE", new Vector3(2.17f, -3.47f, 0f), amber, 2.2f, 2.4f, 0.14f, 0.48f, -12);
 
-            // Дальнобойный тёплый янтарный свет от угловых ферм на корпус кораблей.
-            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NW", new Vector3(-2.82f, 3.41f, 0f), amber, 0.65f, 10f);
-            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NE", new Vector3(2.16f, 3.41f, 0f), amber, 0.65f, 10f);
-            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SW", new Vector3(-2.82f, -3.44f, 0f), amber, 0.65f, 10f);
-            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SE", new Vector3(2.17f, -3.47f, 0f), amber, 0.65f, 10f);
+            // Дальнобойный тёплый янтарный свет от угловых ферм на борта кораблей.
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NW", new Vector3(-2.82f, 3.41f, 0f), amber, 0.42f, 8.5f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_NE", new Vector3(2.16f, 3.41f, 0f), amber, 0.42f, 8.5f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SW", new Vector3(-2.82f, -3.44f, 0f), amber, 0.42f, 8.5f);
+            SpacePointLight2D.CreateChild(visualRoot, "DockAmberLight_SE", new Vector3(2.17f, -3.47f, 0f), amber, 0.42f, 8.5f);
 
             // Янтарный боковой маяк жилого модуля справа.
             NavigationBeacon2D.Create(visualRoot, "DockBeacon_HabE", new Vector3(5.16f, 0.03f, 0f), amber, 1.8f, 1.1f, 0.13f, 0.44f, -12);

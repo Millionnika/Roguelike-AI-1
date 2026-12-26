@@ -139,18 +139,19 @@ public partial class SpaceCombatSceneController
             gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
         }
 
-        // Soft subtle cyan rim light behind the ship (low intensity so portal never shines through hulls)
-        Color gateGlowColor = new Color(0.20f, 0.80f, 1f, 0.42f);
+        // Soft subtle cyan rim glow + outer-ring flank lights (never dead-center under the ship hull!)
+        Color gateGlowColor = new Color(0.20f, 0.80f, 1f, 0.24f);
         CombatGlowUtility.AddGlow(
             gateTransform,
             "PortalCoreGlow",
             Vector3.zero,
             gateGlowColor,
-            diameter: 5.8f,
+            diameter: 5.4f,
             sortingOrder: 0,
             lightIntensity: 0f,
             lightRange: 0f);
-        SpacePointLight2D.CreateChild(gateTransform, "PortalCorePointLight", Vector3.zero, new Color(0.22f, 0.82f, 1f, 1f), 0.45f, 9f);
+        SpacePointLight2D.CreateChild(gateTransform, "PortalRimLight_L", new Vector3(-3.1f, 0f, 0f), new Color(0.22f, 0.82f, 1f, 1f), 0.30f, 7.5f);
+        SpacePointLight2D.CreateChild(gateTransform, "PortalRimLight_R", new Vector3(3.1f, 0f, 0f), new Color(0.22f, 0.82f, 1f, 1f), 0.30f, 7.5f);
 
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);
@@ -264,12 +265,13 @@ public partial class SpaceCombatSceneController
         {
             vSr.color = isWormholeExit ? new Color(0.95f, 0.42f, 1f, 1f) : Color.white;
         }
-        SpacePointLight2D light = gateTransform.GetComponentInChildren<SpacePointLight2D>(true);
-        if (light != null)
+        SpacePointLight2D[] rimLights = gateTransform.GetComponentsInChildren<SpacePointLight2D>(true);
+        Color targetRimCol = isWormholeExit
+            ? new Color(0.88f, 0.28f, 1f, 1f)
+            : new Color(0.22f, 0.82f, 1f, 1f);
+        for (int i = 0; i < rimLights.Length; i++)
         {
-            light.color = isWormholeExit
-                ? new Color(0.88f, 0.28f, 1f, 1f)
-                : new Color(0.22f, 0.82f, 1f, 1f);
+            if (rimLights[i] != null) rimLights[i].color = targetRimCol;
         }
     }
 

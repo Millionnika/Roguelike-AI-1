@@ -230,9 +230,11 @@ Shader "SpaceFrontier/VolumetricSprite2D"
                     half lNdotL = pow(saturate(dot(worldNormal, lDir) * 0.94h + 0.06h), 1.85h);
                     half3 lHalf = normalize(lDir + viewDir);
                     half lSpec = pow(saturate(dot(worldNormal, lHalf)), max(16.0h, _SpecularPower * 1.05h));
+                    // Damp fake overhead bullseye when a light sits directly under the hull center (dxy ~ 0).
+                    half centerDamp = (half)lerp(0.16, 1.0, smoothstep(0.0, 1.35, dist));
                     half3 lCol = half3(_SpaceLightColor[li].rgb) * (half)(_SpaceLightColor[li].a * att);
-                    dynDiffuse += lCol * lNdotL;
-                    dynSpec += lCol * (lSpec * 1.15h);
+                    dynDiffuse += lCol * (lNdotL * lerp(0.35h, 1.0h, centerDamp));
+                    dynSpec += lCol * (lSpec * 1.15h * centerDamp);
                 }
             }
             dynDiffuse = (dynDiffuse / (1.0h + dynDiffuse * 1.25h)) * localLightMask;

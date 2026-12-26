@@ -1,3 +1,12 @@
+## Убрано белое пятно по центру корабля над порталом и доком (боковая подсветка)
+- Версия: v0.6.320-portal-dock-rim-lights-no-center-hotspot
+- Что сделано:
+  - **Док (`ShipDock.cs`)**: убран центральный источник света `DockCorePointLight` (`0.85`, радиус `14`) под днищем корабля, который бил прямо вверх через крышу; вместо него поставлены две мягкие боковые лампы по стенкам бухты (`DockBayRim_L` / `DockBayRim_R`, `0.34`, радиус `7.5`). Ослаблены угловые янтарные маяки `DockAmberLight_NW..SE` (`0.65 / 10 → 0.42 / 8.5`).
+  - **Портал (`SpaceCombatSceneController_WorldSetup.cs`)**: центральный `PortalCorePointLight` (`0.45`, радиус `9`) заменён на два боковых источника по внешнему кольцу врат (`PortalRimLight_L` / `PortalRimLight_R` на `±3.1, 0`, `0.30`, радиус `7.5`), приглушён `PortalCoreGlow` (`alpha 0.42 → 0.24`, диаметр `5.8 → 5.4`). `ApplyGateVisualStyle` теперь перекрашивает все дочерние `SpacePointLight2D` (для фиолетовых червоточин).
+  - **Шейдер рельефа (`SpaceVolumetricSprite2D.shader`)**: добавлено затухание ложного «зенитного» блика `centerDamp = lerp(0.16, 1.0, smoothstep(0.0, 1.35, dist))` для источников прямо под центром корпуса (`dxy ≈ 0`): спекуляр умножается на `centerDamp`, диффуз — на `lerp(0.35, 1.0, centerDamp)`, при этом боковые переливы по бортам остались чёткими.
+- Проверка:
+  - `unity recompile --project-path "E:\Unity\Projects\Rogulike AI 1" --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
 ## Рестарт после смерти в домашний сектор, усиленная регенерация и больше разнообразных врагов / камикадзе
 - Версия: v0.6.319-retry-home-sector-regen-boost-enemy-archetypes-kamikaze
 - Что сделано:
