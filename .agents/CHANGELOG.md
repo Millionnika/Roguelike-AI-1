@@ -1,3 +1,13 @@
+## Исправлен сбой импорта и сборки из-за `MissileSmoke_Frame_0.png`
+- Версия: v0.6.358-fix-missile-smoke-frame0-png-import
+- Что сделано:
+  - Из лога друга установлено: **ошибок компиляции C# нет** (`CS0618`/`CS0162`/`CS0414` — это предупреждения). Единственная реальная ошибка, ломавшая Player-билд — `Unknown error occurred while loading 'Assets/Art/Other/MissileSmokeFrames/MissileSmoke_Frame_0.png'`.
+  - Файл [MissileSmoke_Frame_0.png](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Art/Other/MissileSmokeFrames/MissileSmoke_Frame_0.png) пересохранён в чистый стандартный 32-bit ARGB PNG (`200×126`) без проблемных чанков, выполнен принудительный реимпорт в Unity.
+- Проверка:
+  - `reimport_smoke0.cs`: `tex=200x126 | sprite=MissileSmoke_Frame_0`.
+  - `unity command console status`: `compilationFailed: false`, `consoleErrors: 0`.
+  - Нужно запушить правку в Git, чтобы друг подтянул чистый PNG (и при необходимости нажал `Reimport` на файле).
+
 ## Добита последняя низкополигональная текстура кольца `CombatVfx_ExplosionRing.asset` (`96×96` → `256×256`)
 - Версия: v0.6.357-upgrade-explosion-ring-asset-256
 - Что сделано:
