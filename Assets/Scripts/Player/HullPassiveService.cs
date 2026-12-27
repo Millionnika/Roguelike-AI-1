@@ -1,7 +1,7 @@
 using SpaceFrontier.Player;
 
 /// <summary>
-/// Phase 4 fleet identity (Brotato / Hades style): every ship hull grants a distinct passive trait!
+/// Fleet identity: every ship hull grants a distinct passive combat trait.
 /// </summary>
 public static class HullPassiveService
 {

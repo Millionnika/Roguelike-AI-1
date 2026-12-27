@@ -169,7 +169,7 @@ public partial class SpaceCombatSceneController
         HandleInput(deltaTime);
         UpdatePlayer(deltaTime);
         UpdateCombat(deltaTime);
-        if (!GameSettingsService.SpellBrigadeMode)
+        if (!GameSettingsService.ArcaneSurvivalMode)
         {
             UpdateTimelineSpawner(deltaTime);
         }
@@ -190,7 +190,7 @@ public partial class SpaceCombatSceneController
     {
         if (player == null || player.Transform == null || !sectorUsesBaseObjective || activeEnemyBases == null || activeEnemyBases.Count == 0)
             return;
-        if (GameSettingsService.SpellBrigadeMode) return;
+        if (GameSettingsService.ArcaneSurvivalMode) return;
 
         bool hasAliveBase = false;
         for (int i = 0; i < activeEnemyBases.Count; i++)
@@ -222,16 +222,16 @@ public partial class SpaceCombatSceneController
         }
     }
 
-    private SpellBrigadeSurvivalDirector survivalDirector;
+    private ArcaneSurvivalDirector survivalDirector;
 
-    private SpellBrigadeSurvivalDirector EnsureSurvivalDirector()
+    private ArcaneSurvivalDirector EnsureSurvivalDirector()
     {
         if (survivalDirector == null)
         {
-            survivalDirector = GetComponent<SpellBrigadeSurvivalDirector>();
+            survivalDirector = GetComponent<ArcaneSurvivalDirector>();
             if (survivalDirector == null)
             {
-                survivalDirector = gameObject.AddComponent<SpellBrigadeSurvivalDirector>();
+                survivalDirector = gameObject.AddComponent<ArcaneSurvivalDirector>();
             }
         }
         return survivalDirector;
@@ -467,12 +467,12 @@ public partial class SpaceCombatSceneController
             : null;
         if (resetRunState)
         {
-            spellCtrl.ResetForRun(GameSettingsService.SpellBrigadeMode);
-            EnsureSurvivalDirector().ResetForRun(GameSettingsService.SpellBrigadeMode, survivalHudParent);
+            spellCtrl.ResetForRun(GameSettingsService.ArcaneSurvivalMode);
+            EnsureSurvivalDirector().ResetForRun(GameSettingsService.ArcaneSurvivalMode, survivalHudParent);
         }
-        combatHudPresenter?.SetSurvivalModeHud(GameSettingsService.SpellBrigadeMode);
+        combatHudPresenter?.SetSurvivalModeHud(GameSettingsService.ArcaneSurvivalMode);
 
-        if (GameSettingsService.SpellBrigadeMode)
+        if (GameSettingsService.ArcaneSurvivalMode)
         {
             if (resetRunState && player != null)
             {
@@ -498,9 +498,9 @@ public partial class SpaceCombatSceneController
         {
             minimapController?.RefreshForSector(player, survivalHudParent);
         }
-        combatHudPresenter?.SetSurvivalModeHud(GameSettingsService.SpellBrigadeMode);
+        combatHudPresenter?.SetSurvivalModeHud(GameSettingsService.ArcaneSurvivalMode);
 
-        if (!isHomeSector && !GameSettingsService.SpellBrigadeMode)
+        if (!isHomeSector && !GameSettingsService.ArcaneSurvivalMode)
         {
             BeginAutoPilotSectorAnalysis();
             BeginCurrentEncounterObjective();
@@ -723,7 +723,7 @@ private void BeginCurrentEncounterObjective()
 
     private void TryCompleteEncounter()
     {
-        if (GameSettingsService.SpellBrigadeMode || gameOver || IsLevelUpPending() || encounterFlowController == null)
+        if (GameSettingsService.ArcaneSurvivalMode || gameOver || IsLevelUpPending() || encounterFlowController == null)
         {
             return;
         }
@@ -785,7 +785,7 @@ private void BeginCurrentEncounterObjective()
             }
             if (postCombatPortalOpen && gateHintText != null && gateHintText.transform.parent != null && gateTransform != null && gateTransform.gameObject.activeSelf)
             {
-                gateHintText.transform.parent.gameObject.SetActive(true);
+                SetGateHintVisible(true);
                 gateHintText.text = GameSettingsService.IsRussian
                     ? (encounterFlowController.IsCurrentSectorFinish()
                         ? "Босс уничтожен. Подлетите к порталу, чтобы вернуться домой."
@@ -808,7 +808,7 @@ private void BeginCurrentEncounterObjective()
             postCombatCompletionTimer = Mathf.Clamp(postCombatCompletionDelay, 0.5f, 1.5f);
             if (gateHintText != null && gateHintText.transform.parent != null)
             {
-                gateHintText.transform.parent.gameObject.SetActive(true);
+                SetGateHintVisible(true);
                 gateHintText.text = encounterFlowController.IsCurrentSectorFinish()
                     ? "Босс уничтожен. Портал домой откроется через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек."
                     : "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
@@ -821,7 +821,7 @@ private void BeginCurrentEncounterObjective()
         {
             if (gateHintText != null && gateHintText.transform.parent != null)
             {
-                gateHintText.transform.parent.gameObject.SetActive(true);
+                SetGateHintVisible(true);
                 gateHintText.text = encounterFlowController.IsCurrentSectorFinish()
                     ? "Босс уничтожен. Портал домой откроется через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек."
                     : "Локация очищена. Соберите монеты, переход через " + Mathf.CeilToInt(postCombatCompletionTimer) + " сек.";
@@ -866,7 +866,7 @@ private void BeginCurrentEncounterObjective()
 
         if (gateHintText != null && gateHintText.transform.parent != null)
         {
-            gateHintText.transform.parent.gameObject.SetActive(true);
+            SetGateHintVisible(true);
             bool isFinish = encounterFlowController.IsCurrentSectorFinish();
             gateHintText.text = isFinish
                 ? "Босс уничтожен. [I] Отсек корабля или летите в портал."
@@ -1603,7 +1603,7 @@ private void BeginCurrentEncounterObjective()
 
     private bool IsHomeSectorActive()
     {
-        return !GameSettingsService.SpellBrigadeMode && encounterFlowController != null && encounterFlowController.IsCurrentSectorHome();
+        return !GameSettingsService.ArcaneSurvivalMode && encounterFlowController != null && encounterFlowController.IsCurrentSectorHome();
     }
 
     private void CompleteHomeSectorViaPortal()
@@ -1894,12 +1894,15 @@ private void BeginCurrentEncounterObjective()
         joystickDragging = true;
         Vector2 localPoint;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(joystickAreaRect, pointerPosition, null, out localPoint);
-        Vector2 halfSize = joystickAreaRect.sizeDelta * 0.5f;
-        Vector2 normalized = new Vector2(localPoint.x / halfSize.x, localPoint.y / halfSize.y);
+        // Subtract rect.center so pivot (0,0) and (0.5,0.5) both map center -> (0,0)!
+        Vector2 offsetFromCenter = localPoint - joystickAreaRect.rect.center;
+        Vector2 halfSize = joystickAreaRect.rect.size * 0.5f;
+        float radius = Mathf.Max(1f, Mathf.Min(halfSize.x, halfSize.y));
+        Vector2 normalized = offsetFromCenter / radius;
         joystickVector = Vector2.ClampMagnitude(normalized, 1f);
         if (joystickKnobImage != null)
         {
-            joystickKnobImage.rectTransform.anchoredPosition = joystickVector * 42f;
+            joystickKnobImage.rectTransform.anchoredPosition = joystickVector * (radius * 0.58f);
         }
     }
 
@@ -2261,7 +2264,7 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         {
             if (gateHintText != null && gateTransform != null && gateTransform.gameObject.activeSelf && player != null && player.Transform != null)
             {
-                gateHintText.transform.parent.gameObject.SetActive(true);
+                SetGateHintVisible(true);
                 float distance = Vector2.Distance(player.Transform.position, gateTransform.position);
                 bool canUse = distance <= Mathf.Max(1f, homePortalInteractDistance);
                 // Keep portal reachable if player flew very far away in a cleared combat sector
@@ -2341,7 +2344,7 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         {
             if (gateHintText != null)
             {
-                gateHintText.transform.parent.gameObject.SetActive(true);
+                SetGateHintVisible(true);
                 int aliveEnemyBaseCount = GetAliveEnemyBaseCount();
                 gateHintText.text = aliveEnemyBaseCount > 0
                     ? "Базы противника: " + aliveEnemyBaseCount + ". Уничтожьте все базы."
@@ -2370,7 +2373,7 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
         {
             if (gateHintText != null)
             {
-                gateHintText.transform.parent.gameObject.SetActive(true);
+                SetGateHintVisible(true);
                 if (sectorObjectiveController != null && sectorObjectiveController.HasActiveObjective)
                 {
                     gateHintText.text = sectorObjectiveController.ProgressText;
@@ -2391,7 +2394,7 @@ private static void AddResourceModuleDrop(List<ModuleDataSO> drops, ModuleDataSO
 
         if (gateHintText != null)
         {
-            gateHintText.transform.parent.gameObject.SetActive(true);
+            SetGateHintVisible(true);
             float nextEventTime = timelineSpawnController.NextEventTime;
             if (nextEventTime < 0f)
             {

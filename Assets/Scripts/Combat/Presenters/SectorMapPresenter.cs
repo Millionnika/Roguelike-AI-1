@@ -1278,22 +1278,26 @@ public sealed class SectorMapPresenter : MonoBehaviour
         rt.anchorMin = new Vector2(0.5f, 0f);
         rt.anchorMax = new Vector2(0.5f, 0f);
         rt.pivot = new Vector2(0.5f, 0f);
-        rt.sizeDelta = new Vector2(700f, 126f);
+        rt.sizeDelta = new Vector2(700f, 84f);
         rt.anchoredPosition = new Vector2(0f, 12f);
         MenuTheme.EnsureBorder(panel.gameObject, accent, 1.4f);
         panel.transform.SetAsLastSibling();
         hoverPreviewObjects.Add(panel.gameObject);
 
-        TMP_Text titleText = CreateText("EffectTitle", panel.transform, title, 20, FontStyle.Bold, accent);
+        TMP_Text titleText = CreateText("EffectTitle", panel.transform, title, 18, FontStyle.Bold, accent);
         titleText.alignment = TextAlignmentOptions.Center;
-        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -34f), new Vector2(-16f, -6f));
+        SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -30f), new Vector2(-16f, -6f));
         hoverPreviewObjects.Add(titleText.gameObject);
 
-        TMP_Text descriptionText = CreateText("EffectDescription", panel.transform, description, 15, FontStyle.Normal, MenuTheme.BodyTextColor);
+        TMP_Text descriptionText = CreateText("EffectDescription", panel.transform, description, 14, FontStyle.Normal, MenuTheme.BodyTextColor);
         descriptionText.textWrappingMode = TextWrappingModes.Normal;
         descriptionText.alignment = TextAlignmentOptions.Top;
-        SetRect(descriptionText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(18f, 10f), new Vector2(-18f, -38f));
+        SetRect(descriptionText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(18f, 8f), new Vector2(-18f, -32f));
         hoverPreviewObjects.Add(descriptionText.gameObject);
+
+        // Shrink/fit tooltip height tightly to text so there is no huge empty box!
+        float prefH = descriptionText.GetPreferredValues(description, 664f, 0f).y;
+        rt.sizeDelta = new Vector2(700f, Mathf.Clamp(prefH + 46f, 70f, 124f));
     }
 
     private SectorMapNode FindCurrentNode()
@@ -1520,9 +1524,26 @@ public sealed class SectorMapPresenter : MonoBehaviour
 
     private static void EnsureEventSystem()
     {
-        if (FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include) != null)
+        EventSystem[] allEventSystems = FindObjectsByType<EventSystem>(FindObjectsInactive.Include);
+        if (allEventSystems.Length > 0)
         {
-            return;
+            EventSystem keep = null;
+            for (int i = 0; i < allEventSystems.Length; i++)
+            {
+                EventSystem candidate = allEventSystems[i];
+                if (candidate == null) continue;
+                if (keep == null)
+                {
+                    keep = candidate;
+                    if (!keep.gameObject.activeSelf) keep.gameObject.SetActive(true);
+                }
+                else if (candidate.gameObject.activeSelf)
+                {
+                    candidate.enabled = false;
+                    candidate.gameObject.SetActive(false);
+                }
+            }
+            if (keep != null) return;
         }
 
         GameObject go = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));

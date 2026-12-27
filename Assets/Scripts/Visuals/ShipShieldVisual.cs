@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Видимый 2D/2.5D-щит корабля в стиле SpaceMMO / EVE Online с гексагональной сеткой,
+/// Видимый 2D/2.5D-щит корабля в научно-фантастическом стиле с гексагональной сеткой,
 /// френелевским контуром и направленными волнами попаданий через MaterialPropertyBlock.
 /// </summary>
 [DisallowMultipleComponent]
@@ -57,6 +57,7 @@ public sealed class ShipShieldVisual : MonoBehaviour
     private bool wasShieldUp = true;
     private float breakTimer;
     private float lastHitFlashObserved;
+    private float nextSortCheckTime;
 
     private Vector3 hitDir0 = Vector3.forward;
     private float hitAge0 = 1f;
@@ -223,6 +224,11 @@ public sealed class ShipShieldVisual : MonoBehaviour
         if (hitAge2 < 1f) hitAge2 = Mathf.Min(1f, hitAge2 + dt * invImpact);
         if (breakTimer > 0f) breakTimer = Mathf.Max(0f, breakTimer - dt);
 
+        if (Time.unscaledTime >= nextSortCheckTime)
+        {
+            nextSortCheckTime = Time.unscaledTime + 0.6f;
+            EnsureShieldSortingAboveShip();
+        }
         bool show = up || breakTimer > 0f || hitAge0 < 1f || hitAge1 < 1f || hitAge2 < 1f;
         if (shieldRenderer.enabled != show)
         {
@@ -270,7 +276,7 @@ public sealed class ShipShieldVisual : MonoBehaviour
             hitDir = Vector3.forward;
         }
 
-        float strength = Mathf.Clamp(0.42f + absorbedShieldDamage * impactDamageScale, 0.42f, 0.95f);
+        float strength = Mathf.Clamp(0.24f + absorbedShieldDamage * 0.0045f, 0.24f, 1.0f);
         if (Time.unscaledTime - lastImpactRecordTime < 0.045f)
         {
             return;
@@ -347,17 +353,15 @@ public sealed class ShipShieldVisual : MonoBehaviour
                 SpriteRenderer sr = renderers[i];
                 if (sr == null || sr == shieldRenderer) continue;
                 string lower = sr.name.ToLowerInvariant();
-                if (lower.Contains("body") || lower.Contains("hull") || lower.Contains("weapon"))
-                {
-                    targetLayerId = sr.sortingLayerID;
-                    if (sr.sortingOrder > maxOrder) maxOrder = sr.sortingOrder;
-                }
+                if (lower.Contains("shadow") || lower.Contains("glow") || lower.Contains("hpbar") || lower.Contains("shield")) continue;
+                targetLayerId = sr.sortingLayerID;
+                if (sr.sortingOrder > maxOrder) maxOrder = sr.sortingOrder;
             }
             search = search.parent;
         }
 
         shieldRenderer.sortingLayerID = targetLayerId;
-        shieldRenderer.sortingOrder = Mathf.Max(shieldRenderer.sortingOrder, maxOrder + 2);
+        shieldRenderer.sortingOrder = Mathf.Max(shieldRenderer.sortingOrder, maxOrder + 3);
     }
 
     private void FitShieldToHullBounds()

@@ -172,7 +172,7 @@ public sealed class EnemySpawner : MonoBehaviour
 
         float sanitizedLevelScale = Mathf.Max(0.1f, levelScale);
         // Smooth early-game durability ramp so Sector 1 feels snappy and fair for all starter hulls.
-        float earlyHpCurve = Mathf.Lerp(0.76f, 1.0f, Mathf.Clamp01((sanitizedLevelScale - 1f) / 1.0f));
+        float earlyHpCurve = Mathf.Lerp(0.55f, 1.0f, Mathf.Clamp01((sanitizedLevelScale - 1f) / 1.0f));
         float shieldValue = shipData.maxShield > 0.01f ? Mathf.Max(1f, shipData.maxShield * sanitizedLevelScale * earlyHpCurve) : 0f;
         float armorValue = Mathf.Max(1f, shipData.maxArmor * sanitizedLevelScale * earlyHpCurve);
         float hullValue = Mathf.Max(1f, shipData.maxHull * sanitizedLevelScale * earlyHpCurve);
@@ -185,8 +185,8 @@ public sealed class EnemySpawner : MonoBehaviour
             WarnNoCompatibleWeapons(shipData, enemyWeapon);
         }
 
-        // Smooth early-game damage ramp: Sector 1 (scale ~1.0) = 0.56x damage, ramping gently to 0.92x late-game!
-        float EnemyDamageCurveMultiplier = Mathf.Lerp(0.56f, 0.92f, Mathf.Clamp01((sanitizedLevelScale - 1f) / 1.4f));
+        // Fair early-game damage ramp: Sector 1 (scale ~1.0) = 0.36x damage, ramping smoothly to 0.95x late-game!
+        float EnemyDamageCurveMultiplier = Mathf.Lerp(0.36f, 0.95f, Mathf.Clamp01((sanitizedLevelScale - 1f) / 1.6f));
         float enemyDamage = enemyWeapon != null
             ? Mathf.Max(1f, enemyWeapon.damage * Mathf.Max(0.1f, shipData.damageMultiplier) * sanitizedLevelScale * EnemyDamageCurveMultiplier)
             : Mathf.Max(6f, 10f * sanitizedLevelScale);

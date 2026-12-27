@@ -1,0 +1,1 @@
+v0.6.345-fix-build-shaders-eventsystem-light2d-and-touch

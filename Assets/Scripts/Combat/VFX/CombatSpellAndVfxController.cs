@@ -3,7 +3,7 @@ using SpaceFrontier.Player;
 using UnityEngine;
 
 /// <summary>
-/// Автоматические боевые заклинания (как в The Spell Brigade) и сочные VFX взрывов/волн.
+/// Автоматические боевые заклинания и сочные VFX взрывов/волн.
 /// </summary>
 public sealed class CombatSpellAndVfxController : MonoBehaviour
 {
@@ -70,14 +70,14 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
         public HashSet<EnemyShip> HitEnemies;
     }
 
-    public void ResetForRun(bool spellBrigadeMode)
+    public void ResetForRun(bool arcaneSurvivalMode)
     {
         for (int i = 0; i < spellRanks.Length; i++)
         {
             spellRanks[i] = 0;
         }
 
-        if (spellBrigadeMode)
+        if (arcaneSurvivalMode)
         {
             spellRanks[(int)SpellId.PlasmaNova] = 1;
             spellRanks[(int)SpellId.OrbitBlades] = 1;
@@ -1023,21 +1023,31 @@ public sealed class CombatSpellAndVfxController : MonoBehaviour
     private static Sprite GetSoftRingSprite()
     {
         if (softRingSprite != null) return softRingSprite;
-        const int sz = 48;
-        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
-        Vector2 c = new Vector2(sz * 0.5f, sz * 0.5f);
-        float maxR = sz * 0.46f;
+        const int sz = 256;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        float half = (sz - 1f) * 0.5f;
+        float maxR = sz * 0.47f;
+        Color32[] px = new Color32[sz * sz];
         for (int y = 0; y < sz; y++)
         {
+            float dy = y - half;
             for (int x = 0; x < sz; x++)
             {
-                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c) / maxR;
-                float a = d > 1f ? 0f : Mathf.Exp(-Mathf.Pow((d - 0.76f) * 6.5f, 2f));
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                float dx = x - half;
+                float d = Mathf.Sqrt(dx * dx + dy * dy) / maxR;
+                float a = d > 1f ? 0f : Mathf.Exp(-Mathf.Pow((d - 0.84f) * 14.5f, 2f));
+                px[y * sz + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
             }
         }
-        tex.Apply();
-        softRingSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 24f);
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        softRingSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 128f);
+        softRingSprite.hideFlags = HideFlags.HideAndDontSave;
         return softRingSprite;
     }
 

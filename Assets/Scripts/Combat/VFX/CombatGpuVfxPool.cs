@@ -20,9 +20,11 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
     private ParticleSystem shockRingPs;
 
     private static Material sharedAdditiveMat;
+    private static Material sharedFireballMat;
     private static Material sharedSmokeMat;
     private static Material sharedRingMat;
     private static Texture2D softGlowTex;
+    private static Texture2D fireballCloudTex;
     private static Texture2D softSmokeTex;
     private static Texture2D crispRingTex;
 
@@ -77,24 +79,44 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
             new Keyframe(0f, 0.45f), new Keyframe(0.16f, 1.15f), new Keyframe(1f, 0.12f)));
         ApplyFadeOverLifetime(coreFlashPs, 1f, 0f);
 
-        fireballPs = CreateSystem("FireballPS", sharedAdditiveMat, 5205, 420, ParticleSystemRenderMode.Billboard);
+        fireballPs = CreateSystem("FireballPS", sharedFireballMat, 5205, 420, ParticleSystemRenderMode.Billboard);
         ApplySizeOverLifetime(fireballPs, new AnimationCurve(
-            new Keyframe(0f, 0.50f), new Keyframe(0.30f, 1.25f), new Keyframe(1f, 1.55f)));
-        ApplyFadeOverLifetime(fireballPs, 0.96f, 0f);
+            new Keyframe(0f, 0.48f), new Keyframe(0.28f, 1.12f), new Keyframe(1f, 1.38f)));
+        // Realistic cooling fireball gradient: cream-white heart -> molten orange -> deep crimson ember
+        var fbCol = fireballPs.colorOverLifetime;
+        fbCol.enabled = true;
+        Gradient fbGrad = new Gradient();
+        fbGrad.SetKeys(
+            new[]
+            {
+                new GradientColorKey(new Color(1f, 0.96f, 0.78f), 0f),
+                new GradientColorKey(new Color(1f, 0.56f, 0.12f), 0.36f),
+                new GradientColorKey(new Color(0.68f, 0.16f, 0.04f), 0.76f),
+                new GradientColorKey(new Color(0.20f, 0.05f, 0.02f), 1f)
+            },
+            new[]
+            {
+                new GradientAlphaKey(0.96f, 0f),
+                new GradientAlphaKey(0.88f, 0.35f),
+                new GradientAlphaKey(0.45f, 0.72f),
+                new GradientAlphaKey(0f, 1f)
+            });
+        fbCol.color = fbGrad;
         var fbLimit = fireballPs.limitVelocityOverLifetime;
         fbLimit.enabled = true;
-        fbLimit.dampen = 0.08f;
-        fbLimit.limit = 14f;
+        fbLimit.dampen = 0.12f;
+        fbLimit.limit = 10f;
 
         sparkPs = CreateSystem("SparkPS", sharedAdditiveMat, 5215, 750, ParticleSystemRenderMode.Stretch);
         var sparkRend = sparkPs.GetComponent<ParticleSystemRenderer>();
-        sparkRend.lengthScale = 3.8f;
-        sparkRend.velocityScale = 0.22f;
-        ApplyFadeOverLifetime(sparkPs, 1f, 0f);
+        // Tight realistic ember flecks instead of giant spiky firework needles!
+        sparkRend.lengthScale = 1.35f;
+        sparkRend.velocityScale = 0.06f;
+        ApplyFadeOverLifetime(sparkPs, 0.95f, 0f);
         var spLimit = sparkPs.limitVelocityOverLifetime;
         spLimit.enabled = true;
-        spLimit.dampen = 0.06f;
-        spLimit.limit = 32f;
+        spLimit.dampen = 0.09f;
+        spLimit.limit = 22f;
 
         smokePs = CreateSystem("SmokePS", sharedSmokeMat, 5190, 260, ParticleSystemRenderMode.Billboard);
         ApplySizeOverLifetime(smokePs, new AnimationCurve(
@@ -164,81 +186,81 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
         bool low = GameSettingsService.IsLowEndGraphics;
         Vector3 p = new Vector3(worldPos.x, worldPos.y, 0f);
 
-        // 1. Hot blinding core flash
+        // 1. Hot blinding core flash (tighter crisp blast scale)
         Color coreCol = Color.Lerp(tint, new Color(1f, 0.94f, 0.76f, 1f), 0.72f);
         var ep = new ParticleSystem.EmitParams
         {
             position = p,
             velocity = Vector3.zero,
-            startSize = (isEpic ? 5.4f : 2.8f) * s,
-            startLifetime = isEpic ? 0.36f : 0.22f,
+            startSize = (isEpic ? 3.2f : 1.9f) * s,
+            startLifetime = isEpic ? 0.30f : 0.19f,
             startColor = coreCol
         };
         pool.coreFlashPs.Emit(ep, 1);
 
-        // 2. Shockwave ring
+        // 2. Razor-thin subtle shockwave pulse (keeps the billowing fireball as the hero!)
         var rp = new ParticleSystem.EmitParams
         {
             position = p,
             velocity = Vector3.zero,
-            startSize = (isEpic ? 7.6f : 3.9f) * s,
-            startLifetime = isEpic ? 0.62f : 0.38f,
-            startColor = Color.Lerp(tint, new Color(1f, 0.72f, 0.28f, 1f), 0.5f)
+            startSize = (isEpic ? 3.8f : 2.3f) * s,
+            startLifetime = isEpic ? 0.38f : 0.24f,
+            startColor = new Color(1f, 0.72f, 0.32f, 0.24f)
         };
         pool.shockRingPs.Emit(rp, 1);
 
-        // 3. Turbulent fiery plasma puffs
-        int fbCount = low ? (isEpic ? 5 : 3) : (isEpic ? 12 : 7);
+        // 3. Organic multi-octave billowing fireball puffs (precomputed PNG -> zero shader ALU cost!)
+        int fbCount = low ? (isEpic ? 4 : 3) : (isEpic ? 9 : 6);
         for (int i = 0; i < fbCount; i++)
         {
             Vector2 rnd = Random.insideUnitCircle;
-            float spd = Random.Range(0.6f, isEpic ? 3.8f : 2.4f) * s;
-            Color fc = Color.Lerp(new Color(1f, 0.34f, 0.06f, 0.96f), Color.Lerp(tint, new Color(1f, 0.84f, 0.28f, 0.96f), 0.68f), Random.value);
+            float spd = Random.Range(0.25f, isEpic ? 1.8f : 1.2f) * s;
+            Color fc = Color.Lerp(new Color(1f, 0.72f, 0.36f, 0.98f), Color.white, Random.Range(0.05f, 0.48f));
             var fp = new ParticleSystem.EmitParams
             {
-                position = p + new Vector3(rnd.x, rnd.y, 0f) * (0.32f * s),
+                position = p + new Vector3(rnd.x, rnd.y, 0f) * (0.28f * s),
                 velocity = new Vector3(rnd.x, rnd.y, 0f).normalized * spd,
-                startSize = Random.Range(1.3f, 2.45f) * s * (isEpic ? 1.45f : 1f),
-                startLifetime = Random.Range(0.38f, isEpic ? 0.92f : 0.62f),
+                startSize = Random.Range(1.05f, 1.85f) * s * (isEpic ? 1.28f : 1f),
+                startLifetime = Random.Range(0.36f, isEpic ? 0.78f : 0.54f),
                 rotation = Random.Range(0f, 360f),
-                angularVelocity = Random.Range(-90f, 90f),
+                angularVelocity = Random.Range(-55f, 55f),
                 startColor = fc
             };
             pool.fireballPs.Emit(fp, 1);
         }
 
-        // 4. Velocity-stretched incandescent hot sparks
-        int spCount = low ? (isEpic ? 10 : 5) : (isEpic ? 28 : 14);
+        // 4. Compact incandescent ember flecks (no giant cartoon needle rays!)
+        int spCount = low ? (isEpic ? 8 : 4) : (isEpic ? 20 : 10);
         for (int i = 0; i < spCount; i++)
         {
             float ang = Random.Range(0f, Mathf.PI * 2f);
-            float spd = Random.Range(5.5f, isEpic ? 18f : 12.5f) * Mathf.Clamp(s, 0.7f, 1.6f);
-            Color sc = Color.Lerp(tint, new Color(1f, 0.92f, 0.60f, 1f), Random.Range(0.45f, 0.92f));
+            float spd = Random.Range(3.2f, isEpic ? 10.5f : 7.5f) * Mathf.Clamp(s, 0.7f, 1.4f);
+            Color sc = Color.Lerp(new Color(1f, 0.48f, 0.10f, 1f), new Color(1f, 0.92f, 0.58f, 1f), Random.Range(0.25f, 0.85f));
             var sp = new ParticleSystem.EmitParams
             {
                 position = p,
                 velocity = new Vector3(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd, 0f),
-                startSize = Random.Range(0.16f, 0.32f) * Mathf.Clamp(s, 0.85f, 1.45f),
-                startLifetime = Random.Range(0.26f, isEpic ? 0.68f : 0.46f),
+                startSize = Random.Range(0.07f, 0.15f) * Mathf.Clamp(s, 0.8f, 1.3f),
+                startLifetime = Random.Range(0.20f, isEpic ? 0.52f : 0.36f),
                 startColor = sc
             };
             pool.sparkPs.Emit(sp, 1);
         }
 
-        // 5. Billowing dark smoke plumes (gives explosions real physical weight & contrast; skipped on Low-End for fillrate!).
-        int smCount = low ? 0 : (isEpic ? 7 : 3);
+        // 5. Billowing warm-charcoal smoke plumes behind fireball (real physical weight; skipped on Low-End)
+        int smCount = low ? 0 : (isEpic ? 6 : 3);
         for (int i = 0; i < smCount; i++)
         {
             Vector2 rnd = Random.insideUnitCircle;
-            Color smc = new Color(0.14f, 0.14f, 0.17f, isEpic ? 0.62f : 0.48f);
+            Color smc = new Color(0.18f, 0.14f, 0.13f, isEpic ? 0.70f : 0.54f);
             var smp = new ParticleSystem.EmitParams
             {
-                position = p + new Vector3(rnd.x, rnd.y, 0f) * (0.35f * s),
-                velocity = new Vector3(rnd.x, rnd.y, 0f) * (Random.Range(0.35f, 1.4f) * s),
-                startSize = Random.Range(1.0f, 1.9f) * s * (isEpic ? 1.35f : 1f),
-                startLifetime = Random.Range(0.65f, isEpic ? 1.45f : 0.95f),
+                position = p + new Vector3(rnd.x, rnd.y, 0f) * (0.32f * s),
+                velocity = new Vector3(rnd.x, rnd.y, 0f) * (Random.Range(0.25f, 1.1f) * s),
+                startSize = Random.Range(1.1f, 1.95f) * s * (isEpic ? 1.25f : 1f),
+                startLifetime = Random.Range(0.75f, isEpic ? 1.45f : 1.0f),
                 rotation = Random.Range(0f, 360f),
-                angularVelocity = Random.Range(-35f, 35f),
+                angularVelocity = Random.Range(-30f, 30f),
                 startColor = smc
             };
             pool.smokePs.Emit(smp, 1);
@@ -355,17 +377,29 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
 
         if (crispRingTex == null)
         {
-            const int sz = 96;
-            crispRingTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            const int sz = 256;
+            crispRingTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false)
+            {
+                hideFlags = HideFlags.HideAndDontSave,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
             float half = (sz - 1) * 0.5f;
+            Color32[] px = new Color32[sz * sz];
             for (int y = 0; y < sz; y++)
             for (int x = 0; x < sz; x++)
             {
                 float d = Vector2.Distance(new Vector2(x, y), new Vector2(half, half)) / half;
-                float a = d >= 0.99f ? 0f : Mathf.Exp(-Mathf.Pow((d - 0.80f) / 0.085f, 2f));
-                crispRingTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                float a = d >= 0.99f ? 0f : Mathf.Exp(-Mathf.Pow((d - 0.86f) / 0.036f, 2f));
+                px[y * sz + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
             }
+            crispRingTex.SetPixels32(px);
             crispRingTex.Apply(false, true);
+        }
+
+        if (fireballCloudTex == null)
+        {
+            fireballCloudTex = Resources.Load<Texture2D>("VFX/CombatFireballCloud");
         }
 
         Shader addSh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
@@ -375,18 +409,24 @@ public sealed class CombatGpuVfxPool : MonoBehaviour
         {
             sharedAdditiveMat = new Material(addSh != null ? addSh : defSh) { hideFlags = HideFlags.HideAndDontSave };
             sharedAdditiveMat.mainTexture = softGlowTex;
-            if (addSh != null) sharedAdditiveMat.SetFloat("_Intensity", 1.65f);
+            if (addSh != null) sharedAdditiveMat.SetFloat("_Intensity", 1.55f);
+        }
+        if (sharedFireballMat == null)
+        {
+            sharedFireballMat = new Material(addSh != null ? addSh : defSh) { hideFlags = HideFlags.HideAndDontSave };
+            sharedFireballMat.mainTexture = fireballCloudTex != null ? fireballCloudTex : softSmokeTex;
+            if (addSh != null) sharedFireballMat.SetFloat("_Intensity", 1.38f);
         }
         if (sharedRingMat == null)
         {
             sharedRingMat = new Material(addSh != null ? addSh : defSh) { hideFlags = HideFlags.HideAndDontSave };
             sharedRingMat.mainTexture = crispRingTex;
-            if (addSh != null) sharedRingMat.SetFloat("_Intensity", 1.85f);
+            if (addSh != null) sharedRingMat.SetFloat("_Intensity", 1.25f);
         }
         if (sharedSmokeMat == null)
         {
             sharedSmokeMat = new Material(defSh) { hideFlags = HideFlags.HideAndDontSave };
-            sharedSmokeMat.mainTexture = softSmokeTex;
+            sharedSmokeMat.mainTexture = fireballCloudTex != null ? fireballCloudTex : softSmokeTex;
         }
     }
 }

@@ -11,8 +11,10 @@ internal sealed class SettingsPanelView
 {
     private readonly UiButtonView[] fpsButtonViews = new UiButtonView[5];
     private readonly UiButtonView[] controlModeButtonViews = new UiButtonView[3];
+    private readonly UiButtonView[] joystickSideButtonViews = new UiButtonView[2];
     private readonly UiButtonView[] vsyncButtonViews = new UiButtonView[2];
     private readonly UiButtonView[] qualityButtonViews = new UiButtonView[2];
+    public static event Action OnJoystickSideChanged;
     private int[] fpsOptions = GameSettingsService.FpsOptions;
     private bool lastIsRussian = true;
 
@@ -285,13 +287,37 @@ internal sealed class SettingsPanelView
             controlModeButtonViews[i] = btn;
         }
 
+        // Выбор стороны джойстика: Лево / Право
+        for (int s = 0; s < 2; s++)
+        {
+            bool rightSide = s == 1;
+            UiButtonView sb = MenuTheme.CreateButton(
+                controlsFrame,
+                "joystick_side_" + s,
+                string.Empty,
+                new Vector2(0f, 1f),
+                new Vector2(106f + s * 188f, -118f),
+                new Vector2(178f, 30f),
+                sprite,
+                false,
+                12);
+            ConfigureAutoSizeLabel(sb, 9f, 12f);
+            MenuTheme.RebindClick(sb, () =>
+            {
+                GameSettingsService.JoystickOnRight = rightSide;
+                RefreshExtraPerfButtons();
+                OnJoystickSideChanged?.Invoke();
+            });
+            joystickSideButtonViews[s] = sb;
+        }
+
         controlsHintHeaderText = MenuTheme.CreateText("ControlsCheatTitle", controlsFrame, string.Empty, 15, FontStyles.Bold, MenuTheme.GoldAccentColor);
-        MenuTheme.SetAnchoredRect(controlsHintHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -118f), new Vector2(-16f, -142f));
+        MenuTheme.SetAnchoredRect(controlsHintHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -148f), new Vector2(-16f, -172f));
 
         controlsHintBodyText = MenuTheme.CreateText("ControlsCheatBody", controlsFrame, string.Empty, 14, FontStyles.Normal, MenuTheme.BodyTextColor);
         controlsHintBodyText.alignment = TextAlignmentOptions.TopLeft;
         controlsHintBodyText.textWrappingMode = TextWrappingModes.Normal;
-        MenuTheme.SetAnchoredRect(controlsHintBodyText.rectTransform, Vector2.zero, Vector2.one, new Vector2(16f, 14f), new Vector2(-16f, -148f));
+        MenuTheme.SetAnchoredRect(controlsHintBodyText.rectTransform, Vector2.zero, Vector2.one, new Vector2(16f, 14f), new Vector2(-16f, -178f));
 
         backButton = MenuTheme.CreateButton(settingsRoot, "settings_back", Localize("back"), new Vector2(0.5f, 0f), new Vector2(0f, 38f), new Vector2(240f, 48f), sprite, false, 18);
         MenuTheme.RebindClick(backButton, () => OnBackRequested?.Invoke());
@@ -354,6 +380,17 @@ internal sealed class SettingsPanelView
     private void RefreshExtraPerfButtons()
     {
         bool ru = lastIsRussian;
+        bool joyRight = GameSettingsService.JoystickOnRight;
+        if (joystickSideButtonViews[0] != null)
+        {
+            if (joystickSideButtonViews[0].Label != null) joystickSideButtonViews[0].Label.text = ru ? "Стик: Лево" : "Stick: Left";
+            MenuTheme.UpdateToggleButtonVisual(joystickSideButtonViews[0], !joyRight, MenuTheme.AccentFrameOutline);
+        }
+        if (joystickSideButtonViews[1] != null)
+        {
+            if (joystickSideButtonViews[1].Label != null) joystickSideButtonViews[1].Label.text = ru ? "Стик: Право" : "Stick: Right";
+            MenuTheme.UpdateToggleButtonVisual(joystickSideButtonViews[1], joyRight, MenuTheme.AccentFrameOutline);
+        }
         if (vsyncLabelText != null) vsyncLabelText.text = ru ? "Вертикальная синхронизация (VSync)" : "Vertical Sync (VSync)";
         bool vsyncOn = GameSettingsService.VSyncEnabled;
         if (vsyncButtonViews[0] != null)

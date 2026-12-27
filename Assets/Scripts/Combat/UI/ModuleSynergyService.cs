@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Backpack Hero / Path of Exile inspired module adjacency links & 2-for-1 merge helpers.
+/// Module adjacency links & 2-for-1 merge helpers for grid loadout synergies.
 /// </summary>
 public static class ModuleSynergyService
 {

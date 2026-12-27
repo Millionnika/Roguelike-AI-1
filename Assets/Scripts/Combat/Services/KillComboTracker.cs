@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Lightweight killstreak combo system inspired by Hades / Brotato / Vampire Survivors.
+/// Lightweight killstreak combo system for arcade combat pacing.
 /// Chaining kills within the combo window boosts XP & Scrap rewards (up to +50%).
 /// </summary>
 [DisallowMultipleComponent]
@@ -77,8 +77,8 @@ public sealed class KillComboTracker : MonoBehaviour
         badgeRoot.anchorMin = new Vector2(0.5f, 1f);
         badgeRoot.anchorMax = new Vector2(0.5f, 1f);
         badgeRoot.pivot = new Vector2(0.5f, 1f);
-        badgeRoot.sizeDelta = new Vector2(196f, 44f);
-        badgeRoot.anchoredPosition = new Vector2(0f, -64f);
+        badgeRoot.sizeDelta = new Vector2(188f, 36f);
+        badgeRoot.anchoredPosition = new Vector2(0f, GameSettingsService.ArcaneSurvivalMode ? -104f : -64f);
 
         Image bg = go.GetComponent<Image>();
         bg.color = new Color(0.10f, 0.06f, 0.02f, 0.86f);
@@ -120,6 +120,7 @@ public sealed class KillComboTracker : MonoBehaviour
         bool show = comboCount >= 2;
         badgeRoot.gameObject.SetActive(show);
         if (!show) return;
+        badgeRoot.anchoredPosition = new Vector2(0f, GameSettingsService.ArcaneSurvivalMode ? -104f : -64f);
 
         badgeRoot.localScale = Vector3.one * popScale;
         int pct = Mathf.RoundToInt((RewardMultiplier - 1f) * 100f);

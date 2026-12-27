@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Procedural arcade pickup audio cues (zero external files required):
-/// - XP orbs play a sparkling rising musical chime (Vampire Survivors / Brotato dopamine cue).
+/// - XP orbs play a sparkling rising musical chime (crisp progression cue).
 /// - Scrap debris plays a subtle crisp metallic clink.
 /// </summary>
 public static class PickupAudioFeedback
@@ -83,18 +83,27 @@ public static class PickupAudioFeedback
 
     private static AudioClip BuildScrapClinkClip()
     {
+        // Crisp low-mid magnetic dock latch (realistic sci-fi hardware click, no toy sine ping!)
         const int sr = 44100;
-        int len = Mathf.RoundToInt(sr * 0.085f);
+        int len = Mathf.RoundToInt(sr * 0.11f);
         float[] data = new float[len];
+        float lp = 0f;
+        uint rng = 0x51A7u;
         for (int i = 0; i < len; i++)
         {
             float t = i / (float)sr;
-            float env = Mathf.Exp(-t * 42f) * Mathf.Clamp01(t / 0.002f);
-            float s1 = Mathf.Sin(2f * Mathf.PI * 1180f * t);
-            float s2 = Mathf.Sin(2f * Mathf.PI * 2460f * t) * 0.5f;
-            data[i] = (s1 + s2) * env * 0.4f;
+            rng = rng * 1664525u + 1013904223u;
+            float noise = ((rng >> 16) / 32768f) - 1f;
+            lp += 0.18f * (noise - lp);
+
+            // Mechanical thump + crisp short metallic latch click
+            float thump = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(175f, 78f, t / 0.11f) * t) * Mathf.Exp(-t * 34f);
+            float clickEnv = Mathf.Exp(-Mathf.Abs(t - 0.012f) * 320f);
+            float bodyRes = Mathf.Sin(2f * Mathf.PI * 310f * t) * Mathf.Exp(-t * 48f) * 0.25f;
+            float latch = lp * clickEnv * 0.85f;
+            data[i] = Mathf.Clamp((thump * 0.55f + latch + bodyRes) * 0.65f, -0.95f, 0.95f);
         }
-        AudioClip clip = AudioClip.Create("ScrapClink_Proc", len, 1, sr, false);
+        AudioClip clip = AudioClip.Create("DockLatch_Proc", len, 1, sr, false);
         clip.SetData(data, 0);
         return clip;
     }

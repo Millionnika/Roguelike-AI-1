@@ -305,24 +305,65 @@ public void Tick()
 
         if (radarOverlaySprite == null)
         {
-            const int sz = 128;
-            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-            Vector2 c = new Vector2(sz * 0.5f, sz * 0.5f);
+            // High-resolution 512x512 bilinear SDF anti-aliased tactical radar grid (zero stair-stepping!)
+            const int sz = 512;
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false)
+            {
+                hideFlags = HideFlags.HideAndDontSave,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            float half = sz * 0.5f;
+            Color32[] pixels = new Color32[sz * sz];
+            float r1 = sz * 0.16f;
+            float r2 = sz * 0.31f;
+            float r3 = sz * 0.455f;
+
             for (int y = 0; y < sz; y++)
             {
+                float dy = (y + 0.5f) - half;
                 for (int x = 0; x < sz; x++)
                 {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c);
-                    bool ring1 = Mathf.Abs(d - 20f) < 0.75f;
-                    bool ring2 = Mathf.Abs(d - 40f) < 0.75f;
-                    bool ring3 = Mathf.Abs(d - 58f) < 0.9f;
-                    bool axis = (Mathf.Abs(x - 63.5f) < 0.6f || Mathf.Abs(y - 63.5f) < 0.6f) && ((x + y) % 5 < 2) && d < 59f;
-                    float a = ring3 ? 0.42f : ((ring1 || ring2) ? 0.28f : (axis ? 0.20f : 0f));
-                    tex.SetPixel(x, y, a > 0f ? new Color(0.28f, 0.88f, 1f, a) : Color.clear);
+                    float dx = (x + 0.5f) - half;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx);
+
+                    // Soft subtle radial radar dish vignette (transparent so ships underneath stay crisp!)
+                    float dish = Mathf.Clamp01(1f - d / (r3 * 1.08f));
+                    float alpha = dish * dish * 0.035f;
+
+                    // Subtle anti-aliased concentric rings (SDF smoothstep)
+                    float a1 = Mathf.Clamp01(1.25f - Mathf.Abs(d - r1)) * 0.14f;
+                    float a2 = Mathf.Clamp01(1.25f - Mathf.Abs(d - r2)) * 0.16f;
+                    float a3 = Mathf.Clamp01(1.65f - Mathf.Abs(d - r3)) * 0.34f;
+                    alpha = Mathf.Max(alpha, Mathf.Max(a1, Mathf.Max(a2, a3)));
+
+                    // Subtle thin dashed crosshair lines inside outer ring
+                    if (d < r3 - 2f && d > 10f)
+                    {
+                        float axH = Mathf.Clamp01(1.0f - Mathf.Abs(dy)) * 0.09f;
+                        float axV = Mathf.Clamp01(1.0f - Mathf.Abs(dx)) * 0.09f;
+                        float dash = 0.55f + 0.45f * Mathf.Sin(d * 0.36f);
+                        alpha = Mathf.Max(alpha, Mathf.Max(axH, axV) * dash);
+                    }
+
+                    // Crisp compass degree tick marks along outer rim (every 15° minor, 90° major)
+                    if (d >= r3 - 9f && d <= r3 + 2f)
+                    {
+                        float deg = Mathf.Repeat(ang * Mathf.Rad2Deg + 360f, 360f);
+                        float m15 = Mathf.Abs(Mathf.DeltaAngle(deg, Mathf.Round(deg / 15f) * 15f));
+                        float m90 = Mathf.Abs(Mathf.DeltaAngle(deg, Mathf.Round(deg / 90f) * 90f));
+                        if (m90 < 0.7f && d >= r3 - 9f) alpha = Mathf.Max(alpha, 0.42f);
+                        else if (m15 < 0.45f && d >= r3 - 5f) alpha = Mathf.Max(alpha, 0.24f);
+                    }
+
+                    Color col = new Color(0.24f, 0.86f, 1f, Mathf.Clamp01(alpha));
+                    pixels[y * sz + x] = col;
                 }
             }
-            tex.Apply();
-            radarOverlaySprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            radarOverlaySprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 256f);
             radarOverlaySprite.hideFlags = HideFlags.HideAndDontSave;
         }
 
@@ -467,20 +508,37 @@ private void EnsureMarkerAssets()
         portalMarkerSprite = Sprite.Create(circleTexture, new Rect(0f, 0f, 17f, 17f), new Vector2(0.5f, 0.5f), 17f);
         portalMarkerSprite.name = "MinimapPortalCircleSprite_Runtime";
 
-        Texture2D triangleTexture = new Texture2D(17, 17, TextureFormat.RGBA32, false);
-        for (int y = 0; y < 17; y++)
+        // Crisp 64x64 transparent-background chevron triangle for player (fixes square block behind player!)
+        const int triSz = 64;
+        Texture2D triangleTexture = new Texture2D(triSz, triSz, TextureFormat.RGBA32, false)
         {
-            int halfWidth = Mathf.Max(0, Mathf.RoundToInt((16 - y) * 0.48f));
-            for (int x = 8 - halfWidth; x <= 8 + halfWidth; x++)
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        Color32[] triPx = new Color32[triSz * triSz];
+        for (int y = 0; y < triSz; y++)
+        {
+            float ny = (y + 0.5f) / triSz; // 0 bottom, 1 tip
+            for (int x = 0; x < triSz; x++)
             {
-                if (x >= 0 && x < 17)
+                float nx = Mathf.Abs(((x + 0.5f) / triSz) - 0.5f) * 2f; // 0 center, 1 edge
+                // Sleek chevron arrow: nose at top (ny=0.92), notched tail at bottom
+                float halfW = Mathf.Clamp01((0.92f - ny) / 0.80f) * 0.76f;
+                bool inBody = ny <= 0.92f && ny >= 0.12f && nx <= halfW;
+                float notchY = 0.12f + (1f - Mathf.Clamp01(nx / 0.76f)) * 0.24f;
+                bool inArrow = inBody && ny >= notchY;
+                float edgeSoft = inArrow ? 1f : 0f;
+                if (inArrow)
                 {
-                    triangleTexture.SetPixel(x, y, Color.white);
+                    float dSide = Mathf.Max(0f, halfW - nx);
+                    edgeSoft = Mathf.Clamp01(dSide * 18f);
                 }
+                triPx[y * triSz + x] = inArrow ? new Color32(255, 255, 255, (byte)(edgeSoft * 255)) : new Color32(0, 0, 0, 0);
             }
         }
-        triangleTexture.Apply();
-        playerMarkerSprite = Sprite.Create(triangleTexture, new Rect(0f, 0f, 17f, 17f), new Vector2(0.5f, 0.5f), 17f);
+        triangleTexture.SetPixels32(triPx);
+        triangleTexture.Apply(false, true);
+        playerMarkerSprite = Sprite.Create(triangleTexture, new Rect(0f, 0f, triSz, triSz), new Vector2(0.5f, 0.5f), triSz);
         playerMarkerSprite.name = "MinimapPlayerTriangleSprite_Runtime";
     }
 
@@ -494,7 +552,7 @@ private void UpdateMarkers(Vector3 playerPosition)
 
         playerMarker ??= EnsurePlayerMarker();
         playerMarker.gameObject.SetActive(true);
-        SetMarker(playerMarker.rectTransform, Vector2.zero, 13f);
+        SetMarker(playerMarker.rectTransform, Vector2.zero, 19f);
         float playerAngle = Mathf.Atan2(player.Transform.up.y, player.Transform.up.x) * Mathf.Rad2Deg - 90f;
         playerMarker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, playerAngle);
 
@@ -528,11 +586,18 @@ private void UpdateMarkers(Vector3 playerPosition)
                 }
 
                 Image marker = EnsureMarker(enemyMarkers, aliveEnemyCount, "EnemyMarker_");
-                marker.sprite = markerSprite;
-                marker.color = enemyMarkerColor;
+                bool isBoss = enemy.IsBoss;
+                bool isElite = !isBoss && enemy.IsElite;
+                marker.sprite = isBoss ? portalMarkerSprite : markerSprite;
+                marker.color = isBoss
+                    ? new Color(1f, 0.22f, 0.28f, 1f)
+                    : (isElite ? new Color(1f, 0.72f, 0.16f, 1f) : enemyMarkerColor);
+                marker.rectTransform.localRotation = isElite ? Quaternion.Euler(0f, 0f, 45f) : Quaternion.identity;
                 float dist = Vector2.Distance(playerPosition, enemy.Transform.position);
                 float t = 1f - Mathf.Clamp01(dist / Mathf.Max(1f, minimapOrthoSize));
-                SetMarker(marker.rectTransform, (Vector2)(enemy.Transform.position - playerPosition), Mathf.Lerp(enemyMarkerMinSize, enemyMarkerMaxSize, t));
+                float baseSz = Mathf.Lerp(enemyMarkerMinSize, enemyMarkerMaxSize, t);
+                float sz = isBoss ? baseSz * 1.65f : (isElite ? baseSz * 1.25f : baseSz * 0.85f);
+                SetMarker(marker.rectTransform, (Vector2)(enemy.Transform.position - playerPosition), sz);
                 aliveEnemyCount++;
             }
         }

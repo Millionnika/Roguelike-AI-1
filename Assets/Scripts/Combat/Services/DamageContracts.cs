@@ -134,7 +134,7 @@ public static class DamageService
             distribution = fallbackShares;
         }
 
-        // Hybrid EVE-inspired protection:
+        // Hybrid three-layer protection:
         // - Shield is the primary barrier, AND armor-piercing weapons (Railgun/Missile/AntiHull profiles)
         //   bleed a balanced share straight through to Armor so Armor visibly wears down in combat!
         // - Hull remains strictly protected until BOTH Shield and Armor are depleted.

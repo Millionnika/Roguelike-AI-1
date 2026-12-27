@@ -84,11 +84,16 @@ Shader "SpaceMMO/EnergyShield2D"
         half3 nHit = lenSq > 0.0001h ? hitDir * rsqrt(lenSq) : half3(0.0h, 0.0h, 1.0h);
         half cosAng = dot(dirOS, nHit);
         half arcDist = saturate((1.0h - cosAng) * 0.5h);
-        half radius = age * 0.85h;
-        half ring = exp(-pow((arcDist - radius) * 8.5h, 2.0h));
-        half spot = exp(-arcDist * 8.5h) * saturate(1.0h - age * 1.75h);
-        half fade = (1.0h - age) * (1.0h - age * 0.45h);
-        return (ring * 0.95h + spot * 0.68h) * fade * strength;
+        // Localized ripple size scaled directly by impact damage (strength 0.24..1.0):
+        // light hits hug the exact impact spot; heavy hits send a wider shockwave!
+        half maxRad = lerp(0.18h, 0.58h, saturate(strength));
+        half radius = age * maxRad;
+        half widthScale = lerp(18.0h, 11.5h, saturate(strength));
+        half ring = exp(-pow((arcDist - radius) * widthScale, 2.0h));
+        half ringEcho = exp(-pow((arcDist - max(0.0h, radius - 0.09h)) * (widthScale + 4.0h), 2.0h)) * 0.42h * saturate(1.0h - age * 0.9h);
+        half spot = exp(-arcDist * lerp(18.0h, 9.5h, saturate(strength))) * saturate(1.0h - age * 1.65h);
+        half fade = (1.0h - age) * (1.0h - age * 0.35h);
+        return (ring * 1.38h + ringEcho + spot * 0.85h) * fade * (0.55h + 0.65h * strength);
     }
 
     Varyings ShieldVert(Attributes input)
@@ -123,14 +128,19 @@ Shader "SpaceMMO/EnergyShield2D"
         half impact = saturate(maxI + (i0 + i1 + i2 - maxI) * 0.22h);
 
         half centerMask = lerp(pow(fresnel, 1.4h), 1.0h, _CenterAlpha);
-        half idle = _IdleAlpha * (0.24h + 0.76h * fresnel) * (0.45h + 0.90h * hex) * wave * centerMask * saturate(0.25h + 0.75h * _ShieldFraction);
-        half hitBoost = impact * (0.26h + 0.82h * hex + 0.28h * fresnel) * lerp(0.35h + 0.65h * fresnel, 1.0h, _CenterAlpha);
-        half breakBoost = _BreakFlash * (0.12h + 0.85h * fresnel + 0.58h * hex);
+        // Crisp faceted sapphire-blue outer barrier rim (matches reference while keeping ship hull ultra-readable!)
+        half crispRim = exp(-pow((r - 0.935h) * 26.0h, 2.0h));
+        half rimGlow = exp(-pow((r - 0.92h) * 10.5h, 2.0h));
+        half segPulse = 0.78h + 0.22h * sin(atan2(p.y, p.x) * 8.0h + _Time.y * 1.6h + _PhaseOffset);
+        half idle = _IdleAlpha * (0.14h + 0.52h * fresnel) * (0.35h + 1.05h * hex) * wave * centerMask * saturate(0.25h + 0.75h * _ShieldFraction);
+        half idleRim = (crispRim * (0.32h + 0.44h * hex) + rimGlow * 0.16h) * segPulse * saturate(0.30h + 0.70h * _ShieldFraction);
+        half hitBoost = impact * (0.28h + 0.92h * hex + 0.36h * fresnel + crispRim * 0.42h) * lerp(0.35h + 0.65h * fresnel, 1.0h, _CenterAlpha);
+        half breakBoost = _BreakFlash * (0.12h + 0.85h * fresnel + 0.62h * hex + crispRim * 0.55h);
 
-        half alpha = min(0.76h, saturate(idle + hitBoost + breakBoost)) * circleMask;
+        half alpha = min(0.84h, saturate(idle + idleRim + hitBoost + breakBoost)) * circleMask;
         half3 baseCol = _Color.rgb * input.color.rgb;
-        half3 col = lerp(baseCol, _HitColor.rgb, saturate(impact * 0.58h + _BreakFlash * 0.42h));
-        col *= (1.0h + impact * 0.32h + _BreakFlash * 0.35h);
+        half3 col = lerp(baseCol, _HitColor.rgb, saturate(impact * 0.62h + _BreakFlash * 0.45h + crispRim * 0.28h));
+        col *= (1.0h + impact * 0.38h + _BreakFlash * 0.38h + crispRim * 0.26h);
         return half4(col, alpha * _Color.a * input.color.a);
     }
     ENDHLSL

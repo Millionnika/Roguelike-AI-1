@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed class ShipDeathExplosionVfx : MonoBehaviour
 {
-    private const int TextureSize = 32;
+    private const int TextureSize = 256;
     private const int FragmentCount = 12;
     private const int SmokePuffCount = 9;
     private const float StandardLifetime = 0.82f;

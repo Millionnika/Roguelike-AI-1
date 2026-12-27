@@ -24,6 +24,7 @@ public static class GameSettingsService
     public const string LanguagePrefKey = "space_language";
     public const string FpsPrefKey = "space_fps_index";
     public const string ControlModePrefKey = "space_control_mode";
+    public const string JoystickOnRightPrefKey = "space_joystick_on_right";
     public const string VSyncPrefKey = "space_vsync_enabled";
     public const string GraphicsQualityPrefKey = "space_graphics_quality";
 
@@ -104,6 +105,16 @@ public static class GameSettingsService
         }
     }
 
+    public static bool JoystickOnRight
+    {
+        get => PlayerPrefs.GetInt(JoystickOnRightPrefKey, 0) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(JoystickOnRightPrefKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
     public static ControlSchemeMode ControlMode
     {
         get
@@ -161,12 +172,12 @@ public static class GameSettingsService
         }
     }
 
-    public static bool SpellBrigadeMode
+    public static bool ArcaneSurvivalMode
     {
-        get => PlayerPrefs.GetInt("SpellBrigadeMode", 0) == 1;
+        get => PlayerPrefs.GetInt("ArcaneSurvivalMode", 0) == 1;
         set
         {
-            PlayerPrefs.SetInt("SpellBrigadeMode", value ? 1 : 0);
+            PlayerPrefs.SetInt("ArcaneSurvivalMode", value ? 1 : 0);
             PlayerPrefs.Save();
         }
     }

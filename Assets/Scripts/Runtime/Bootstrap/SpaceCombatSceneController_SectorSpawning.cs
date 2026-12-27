@@ -607,7 +607,7 @@ public partial class SpaceCombatSceneController
         }
 
         bool isHomeSector = encounterFlowController != null && encounterFlowController.IsCurrentSectorHome();
-        if (GameSettingsService.SpellBrigadeMode)
+        if (GameSettingsService.ArcaneSurvivalMode)
         {
             return;
         }
@@ -696,7 +696,7 @@ public partial class SpaceCombatSceneController
     private void SpawnSectorNebulaeIfNeeded()
     {
         NebulaStealthZone.ClearAll();
-        if (IsHomeSectorActive() || GameSettingsService.SpellBrigadeMode || worldRoot == null || player == null || player.Transform == null)
+        if (IsHomeSectorActive() || GameSettingsService.ArcaneSurvivalMode || worldRoot == null || player == null || player.Transform == null)
         {
             return;
         }
@@ -912,7 +912,7 @@ public partial class SpaceCombatSceneController
 
         if (gateHintText != null && gateHintText.transform.parent != null)
         {
-            gateHintText.transform.parent.gameObject.SetActive(true);
+            SetGateHintVisible(true);
             gateHintText.text = "Домашний сектор: база и портал активны";
         }
 

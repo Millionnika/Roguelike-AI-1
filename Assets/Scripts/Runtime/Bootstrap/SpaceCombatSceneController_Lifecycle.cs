@@ -228,6 +228,11 @@ public partial class SpaceCombatSceneController : MonoBehaviour
         {
             joystickRootObject.SetActive(useVirtualJoystick);
         }
+        Transform activeHudRoot = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
+            ? combatSceneReferences.HudCanvas.transform
+            : ResolveInspectorUiRoot();
+        ApplyVirtualJoystickSide(activeHudRoot);
+        SyncCombatLogForJoystick(activeHudRoot, useVirtualJoystick);
         RefreshLocalizedTexts();
     }
 

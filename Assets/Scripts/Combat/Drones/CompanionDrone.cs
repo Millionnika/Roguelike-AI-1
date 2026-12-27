@@ -97,6 +97,8 @@ public sealed class CompanionDrone : MonoBehaviour
     private Color[] pseudoBaseColors;
     private Transform dropShadowRoot;
     private SpriteRenderer dropShadowRenderer;
+    private TrailRenderer orbitRibbonTrail;
+    private static Material sharedRibbonMaterial;
     private static Sprite whitePixelSprite;
     private static Sprite softShadowSprite;
 
@@ -214,6 +216,7 @@ public sealed class CompanionDrone : MonoBehaviour
 
         if (recallingToHangar)
         {
+            if (orbitRibbonTrail != null) orbitRibbonTrail.Clear();
             transform.position = Vector3.MoveTowards(transform.position, playerTransform.position, 22f * Time.deltaTime);
             if ((transform.position - playerTransform.position).sqrMagnitude < 0.35f)
             {
@@ -221,6 +224,8 @@ public sealed class CompanionDrone : MonoBehaviour
             }
             return;
         }
+
+        EnsureOrbitRibbonTrail();
 
         SyncLevelScalingIfNeeded();
         MoveCompanion();
@@ -1069,5 +1074,54 @@ public sealed class CompanionDrone : MonoBehaviour
         hpBarFill.color = ratio > 0.5f
             ? new Color(0.25f, 0.9f, 0.55f, 0.95f)
             : (ratio > 0.25f ? new Color(0.95f, 0.75f, 0.2f, 0.95f) : new Color(0.95f, 0.3f, 0.25f, 0.95f));
+    }
+
+    private void EnsureOrbitRibbonTrail()
+    {
+        bool lowEnd = GameSettingsService.IsLowEndGraphics;
+        if (orbitRibbonTrail != null)
+        {
+            orbitRibbonTrail.enabled = !lowEnd && !isDead && !recallingToHangar;
+            return;
+        }
+        if (lowEnd) return;
+
+        GameObject trailGo = new GameObject("OrbitRibbonTrail");
+        trailGo.transform.SetParent(transform, false);
+        orbitRibbonTrail = trailGo.AddComponent<TrailRenderer>();
+        orbitRibbonTrail.time = 0.44f;
+        orbitRibbonTrail.minVertexDistance = 0.14f;
+        orbitRibbonTrail.startWidth = 0.052f;
+        orbitRibbonTrail.endWidth = 0f;
+        orbitRibbonTrail.numCornerVertices = 2;
+        orbitRibbonTrail.numCapVertices = 2;
+        orbitRibbonTrail.sortingOrder = 10;
+        orbitRibbonTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        orbitRibbonTrail.receiveShadows = false;
+        orbitRibbonTrail.autodestruct = false;
+
+        if (sharedRibbonMaterial == null)
+        {
+            Shader sh = Shader.Find("SpaceFrontier/AdditiveGlow2D");
+            if (sh == null) sh = Shader.Find("Sprites/Default");
+            sharedRibbonMaterial = new Material(sh) { name = "DroneOrbitRibbon_Shared", hideFlags = HideFlags.HideAndDontSave };
+        }
+        orbitRibbonTrail.sharedMaterial = sharedRibbonMaterial;
+
+        Gradient g = new Gradient();
+        g.SetKeys(
+            new[]
+            {
+                new GradientColorKey(new Color(0.76f, 0.94f, 1f), 0f),
+                new GradientColorKey(new Color(0.28f, 0.72f, 1f), 0.45f),
+                new GradientColorKey(new Color(0.14f, 0.40f, 0.85f), 1f)
+            },
+            new[]
+            {
+                new GradientAlphaKey(0.62f, 0f),
+                new GradientAlphaKey(0.28f, 0.5f),
+                new GradientAlphaKey(0f, 1f)
+            });
+        orbitRibbonTrail.colorGradient = g;
     }
 }

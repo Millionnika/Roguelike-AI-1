@@ -483,7 +483,7 @@ public sealed class PlayerShipController : MonoBehaviour
         }
         ModuleSynergyService.AdjacencySummary synergy = ModuleSynergyService.ComputeAdjacency(equipmentState.InstalledModules, activeWeaponCount);
         float defMul = synergy.DefenseBonusMultiplier;
-        ShipBayGodOfWeaponsUI bayUi = GetComponent<ShipBayGodOfWeaponsUI>();
+        ShipBayUI bayUi = GetComponent<ShipBayUI>();
         if (bayUi != null && bayUi.BayState != null && bayUi.BayState.ShieldArmorLinks > 0)
         {
             defMul = Mathf.Max(defMul, bayUi.BayState.DefenseBonusMultiplier);

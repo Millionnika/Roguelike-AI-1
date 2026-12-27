@@ -279,8 +279,8 @@ public sealed class MainMenuSharedStartMenuController : MonoBehaviour
             // «НОВАЯ ИГРА» / «ВЫБРАТЬ КОРАБЛЬ» всегда открывают обычный забег
             // (домашний сектор + карта секторов), поэтому сбрасываем сохранённый
             // режим выживания: иначе он «залипает» в PlayerPrefs и каждый забег
-            // стартует как Spell Brigade.
-            GameSettingsService.SpellBrigadeMode = false;
+            // стартует в режиме выживания.
+            GameSettingsService.ArcaneSurvivalMode = false;
             startMenuPresenter.SetPage(StartMenuPage.Hangar);
         };
         startMenuPresenter.OnSettingsRequested = () => startMenuPresenter.SetPage(StartMenuPage.Settings);
@@ -462,7 +462,23 @@ public sealed class MainMenuSharedStartMenuController : MonoBehaviour
 
     private static void EnsureEventSystem()
     {
-        EventSystem eventSystem = FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include);
+        EventSystem[] allEventSystems = FindObjectsByType<EventSystem>(FindObjectsInactive.Include);
+        EventSystem eventSystem = null;
+        for (int i = 0; i < allEventSystems.Length; i++)
+        {
+            EventSystem candidate = allEventSystems[i];
+            if (candidate == null) continue;
+            if (eventSystem == null)
+            {
+                eventSystem = candidate;
+                if (!eventSystem.gameObject.activeSelf) eventSystem.gameObject.SetActive(true);
+            }
+            else if (candidate.gameObject.activeSelf)
+            {
+                candidate.enabled = false;
+                candidate.gameObject.SetActive(false);
+            }
+        }
         if (eventSystem == null)
         {
             GameObject eventSystemObject = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));

@@ -149,9 +149,9 @@ public sealed class PlayerProgressionController : MonoBehaviour
     private int CalculateExperienceToNext(int level)
     {
         int levelIndex = Mathf.Max(1, level);
-        int baseXp = GameSettingsService.SpellBrigadeMode ? 80 : Mathf.Max(110, baseExperienceToNext);
-        float growth = GameSettingsService.SpellBrigadeMode ? 1.20f : Mathf.Max(1.22f, experienceGrowthFactor);
-        float bonus = GameSettingsService.SpellBrigadeMode ? 26f : Mathf.Max(36f, experienceLevelBonus);
+        int baseXp = GameSettingsService.ArcaneSurvivalMode ? 80 : Mathf.Max(110, baseExperienceToNext);
+        float growth = GameSettingsService.ArcaneSurvivalMode ? 1.20f : Mathf.Max(1.22f, experienceGrowthFactor);
+        float bonus = GameSettingsService.ArcaneSurvivalMode ? 26f : Mathf.Max(36f, experienceLevelBonus);
         float scaled = baseXp * Mathf.Pow(growth, levelIndex - 1);
         float total = scaled + (levelIndex - 1) * bonus;
         return Mathf.Max(baseXp, Mathf.RoundToInt(total));
@@ -213,7 +213,7 @@ public sealed class PlayerProgressionController : MonoBehaviour
         pool.Add(CreateAttackSpeedPerk());
 
         List<PerkChoice> spellPool = BuildSpellDraftChoices();
-        if (GameSettingsService.SpellBrigadeMode && spellPool.Count > 0)
+        if (GameSettingsService.ArcaneSurvivalMode && spellPool.Count > 0)
         {
             int spellSlots = Mathf.Min(2, spellPool.Count);
             for (int s = 0; s < spellSlots; s++)

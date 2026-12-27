@@ -365,17 +365,17 @@ public sealed class StartMenuPresenter : MonoBehaviour
         else if (navFrame != null)
         {
             selectShipButtonView = MenuTheme.CreateButton(navFrame, "main_select_ship", "ВЫБРАТЬ КОРАБЛЬ", new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(330f, 56f), squareSprite, false, 18);
-            MenuTheme.RebindClick(selectShipButtonView, () => { GameSettingsService.SpellBrigadeMode = false; OnNewGameRequested?.Invoke(); });
+            MenuTheme.RebindClick(selectShipButtonView, () => { GameSettingsService.ArcaneSurvivalMode = false; OnNewGameRequested?.Invoke(); });
         }
-        Transform brigadeTf = navFrame != null ? navFrame.Find("main_spell_brigade") : null;
+        Transform brigadeTf = navFrame != null ? navFrame.Find("main_arcane_survival") : null;
         if (brigadeTf != null)
         {
-            brigadeModeButtonView = MenuTheme.BindButton(brigadeTf, "main_spell_brigade", () => { GameSettingsService.SpellBrigadeMode = true; OnStartRunRequested?.Invoke(); });
+            brigadeModeButtonView = MenuTheme.BindButton(brigadeTf, "main_arcane_survival", () => { GameSettingsService.ArcaneSurvivalMode = true; OnStartRunRequested?.Invoke(); });
         }
         else if (navFrame != null)
         {
-            brigadeModeButtonView = MenuTheme.CreateButton(navFrame, "main_spell_brigade", "ВЫЖИВАНИЕ", new Vector2(0.5f, 1f), new Vector2(0f, -302f), new Vector2(330f, 56f), squareSprite, false, 18);
-            MenuTheme.RebindClick(brigadeModeButtonView, () => { GameSettingsService.SpellBrigadeMode = true; OnStartRunRequested?.Invoke(); });
+            brigadeModeButtonView = MenuTheme.CreateButton(navFrame, "main_arcane_survival", "ВЫЖИВАНИЕ", new Vector2(0.5f, 1f), new Vector2(0f, -302f), new Vector2(330f, 56f), squareSprite, false, 18);
+            MenuTheme.RebindClick(brigadeModeButtonView, () => { GameSettingsService.ArcaneSurvivalMode = true; OnStartRunRequested?.Invoke(); });
         }
         settingsMenuButtonView = MenuTheme.BindButton(navFrame != null ? navFrame.Find("main_settings") : null, "main_settings", () => OnSettingsRequested?.Invoke());
         exitButtonView = MenuTheme.BindButton(navFrame != null ? navFrame.Find("main_exit") : null, "main_exit", () => OnExitRequested?.Invoke());
@@ -538,13 +538,13 @@ public sealed class StartMenuPresenter : MonoBehaviour
         MenuTheme.RebindClick(continueButtonView, () => OnContinueRequested?.Invoke());
 
         newGameButtonView = MenuTheme.CreateButton(navFrame, "main_new_game", "НОВАЯ ИГРА", new Vector2(0.5f, 1f), new Vector2(0f, -162f), new Vector2(330f, 56f), squareSprite, false, 19);
-        MenuTheme.RebindClick(newGameButtonView, () => { GameSettingsService.SpellBrigadeMode = false; OnNewGameRequested?.Invoke(); });
+        MenuTheme.RebindClick(newGameButtonView, () => { GameSettingsService.ArcaneSurvivalMode = false; OnNewGameRequested?.Invoke(); });
 
         selectShipButtonView = MenuTheme.CreateButton(navFrame, "main_select_ship", "ВЫБРАТЬ КОРАБЛЬ", new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(330f, 56f), squareSprite, false, 18);
-        MenuTheme.RebindClick(selectShipButtonView, () => { GameSettingsService.SpellBrigadeMode = false; OnNewGameRequested?.Invoke(); });
+        MenuTheme.RebindClick(selectShipButtonView, () => { GameSettingsService.ArcaneSurvivalMode = false; OnNewGameRequested?.Invoke(); });
 
-        brigadeModeButtonView = MenuTheme.CreateButton(navFrame, "main_spell_brigade", "ВЫЖИВАНИЕ", new Vector2(0.5f, 1f), new Vector2(0f, -302f), new Vector2(330f, 56f), squareSprite, false, 18);
-        MenuTheme.RebindClick(brigadeModeButtonView, () => { GameSettingsService.SpellBrigadeMode = true; OnStartRunRequested?.Invoke(); });
+        brigadeModeButtonView = MenuTheme.CreateButton(navFrame, "main_arcane_survival", "ВЫЖИВАНИЕ", new Vector2(0.5f, 1f), new Vector2(0f, -302f), new Vector2(330f, 56f), squareSprite, false, 18);
+        MenuTheme.RebindClick(brigadeModeButtonView, () => { GameSettingsService.ArcaneSurvivalMode = true; OnStartRunRequested?.Invoke(); });
 
         settingsMenuButtonView = MenuTheme.CreateButton(navFrame, "main_settings", "НАСТРОЙКИ", new Vector2(0.5f, 1f), new Vector2(0f, -372f), new Vector2(330f, 56f), squareSprite, false, 19);
         MenuTheme.RebindClick(settingsMenuButtonView, () => OnSettingsRequested?.Invoke());
@@ -708,11 +708,11 @@ public sealed class StartMenuPresenter : MonoBehaviour
     /// <summary>
     /// Обычный забег (домашний сектор + карта секторов). Сбрасываем сохранённый
     /// режим выживания, иначе после одного запуска «ВЫЖИВАНИЯ» он остаётся
-    /// включённым в PlayerPrefs и все последующие забеги стартуют как Spell Brigade.
+    /// включённым в PlayerPrefs и все последующие забеги стартуют в режиме выживания.
     /// </summary>
     private void RequestNewGame()
     {
-        GameSettingsService.SpellBrigadeMode = false;
+        GameSettingsService.ArcaneSurvivalMode = false;
         OnNewGameRequested?.Invoke();
     }
 

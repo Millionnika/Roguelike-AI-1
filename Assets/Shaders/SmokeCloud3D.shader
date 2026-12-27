@@ -2,9 +2,9 @@ Shader "SpaceFrontier/SmokeCloud3D"
 {
     Properties
     {
-        _BaseColor ("Smoke Shadow Color", Color) = (0.14, 0.11, 0.10, 0.85)
-        _LitColor ("Top Lit Smoke Color", Color) = (0.46, 0.39, 0.35, 0.85)
-        _EmberColor ("Inner Ember Color", Color) = (1.0, 0.38, 0.06, 1.0)
+        _BaseColor ("Smoke Shadow Color", Color) = (0.09, 0.07, 0.07, 0.88)
+        _LitColor ("Top Lit Smoke Color", Color) = (0.38, 0.31, 0.27, 0.86)
+        _EmberColor ("Inner Ember Color", Color) = (1.0, 0.46, 0.08, 1.0)
     }
     SubShader
     {
@@ -57,16 +57,17 @@ Shader "SpaceFrontier/SmokeCloud3D"
 
                 float z = sqrt(max(0.0, 1.0 - r * r));
                 float3 n = normalize(float3(p.x, p.y, z));
-                float puff = noise2D(p * 2.6 + float2(_Time.y * 0.25, -_Time.y * 0.18)) * 0.65
-                           + noise2D(p * 5.2 - float2(_Time.y * 0.35, 0.0)) * 0.35;
+                float puff = noise2D(p * 2.4 + float2(_Time.y * 0.22, -_Time.y * 0.16)) * 0.56
+                           + noise2D(p * 5.1 - float2(_Time.y * 0.30, 0.0)) * 0.30
+                           + noise2D(p * 9.5 + float2(0.0, _Time.y * 0.24)) * 0.14;
 
-                // Soft volumetric directional lighting from upper-left key + warm ember under-glow!
-                float ndl = saturate(dot(n, normalize(float3(-0.45, 0.65, 0.62))));
-                float3 col = lerp(_BaseColor.rgb, _LitColor.rgb, ndl * 0.85 + puff * 0.15);
-                float ember = pow(saturate(1.0 - r * 1.15), 2.2) * pow(saturate(i.color.a), 1.8);
-                col += _EmberColor.rgb * ember * 0.72 * puff;
+                // Soft volumetric directional lighting + warm fiery under-glow scattered from blast heart
+                float ndl = saturate(dot(n, normalize(float3(-0.42, 0.64, 0.64))));
+                float3 col = lerp(_BaseColor.rgb, _LitColor.rgb, ndl * 0.80 + puff * 0.22);
+                float ember = pow(saturate(1.0 - r * 1.12), 1.9) * pow(saturate(i.color.a), 1.35);
+                col += _EmberColor.rgb * ember * (0.65 + 0.55 * puff);
 
-                float alpha = smoothstep(0.95, 0.35 - puff * 0.2, r) * i.color.a;
+                float alpha = smoothstep(0.96, 0.32 - puff * 0.24, r) * i.color.a;
                 return half4(col, saturate(alpha));
             }
             ENDHLSL

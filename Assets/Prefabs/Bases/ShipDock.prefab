@@ -670,7 +670,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6686140259633956685}
   - component: {fileID: 5058046558602203284}
-  - component: {fileID: 5551982564911394233}
+  - component: {fileID: 221372238590857010}
   m_Layer: 0
   m_Name: DockBayRim_L
   m_TagString: Untagged
@@ -711,7 +711,7 @@ MonoBehaviour:
   pulseSpeed: 0
   pulseAmount: 0
   pulsePhase: 0
---- !u!114 &5551982564911394233
+--- !u!114 &221372238590857010
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -720,19 +720,19 @@ MonoBehaviour:
   m_GameObject: {fileID: 1944757451552541821}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: e02c65d945db0374a8e127f12fbf92d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpaceLightSweeper2D
   mode: 1
   centerLocal: {x: -1.286, y: 0.105, z: 0}
   orbitRadius: 3.2
-  orbitSpeed: 1.25
+  orbitSpeed: 1.15
   startAngleRad: 0
   railAxis: {x: 0, y: 1, z: 0}
-  railHalfSpan: 2.4420002
+  railHalfSpan: 2.6
   baseIntensity: 0.88
-  glintPulseDepth: 0.72
-  glintPulseSpeed: 2.1
+  glintPulseDepth: 0.62
+  glintPulseSpeed: 1.85
 --- !u!1 &1964124080079046488
 GameObject:
   m_ObjectHideFlags: 0
@@ -1494,8 +1494,8 @@ Transform:
   m_GameObject: {fileID: 3794293644978626067}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.006, y: 0.105, z: 0}
-  m_LocalScale: {x: 2.56, y: 5.55, z: 1}
+  m_LocalPosition: {x: -0.006, y: -0.1144, z: 0}
+  m_LocalScale: {x: 2.4556143, y: 5.6570606, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5591012451146060998}
@@ -2820,7 +2820,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7175397684634485379}
   - component: {fileID: 4900628889586204723}
-  - component: {fileID: 7568961277093217557}
+  - component: {fileID: 4189827087276056208}
   m_Layer: 0
   m_Name: DockBayRim_R
   m_TagString: Untagged
@@ -2861,7 +2861,7 @@ MonoBehaviour:
   pulseSpeed: 0
   pulseAmount: 0
   pulsePhase: 0
---- !u!114 &7568961277093217557
+--- !u!114 &4189827087276056208
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2870,19 +2870,19 @@ MonoBehaviour:
   m_GameObject: {fileID: 7789360619930822801}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: e02c65d945db0374a8e127f12fbf92d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpaceLightSweeper2D
   mode: 1
   centerLocal: {x: 1.2739999, y: 0.105, z: 0}
   orbitRadius: 3.2
-  orbitSpeed: -1.05
-  startAngleRad: 2.042035
+  orbitSpeed: 1.32
+  startAngleRad: 3.1415927
   railAxis: {x: 0, y: 1, z: 0}
-  railHalfSpan: 2.4420002
+  railHalfSpan: 2.6
   baseIntensity: 0.88
-  glintPulseDepth: 0.72
-  glintPulseSpeed: 2.5
+  glintPulseDepth: 0.62
+  glintPulseSpeed: 2.15
 --- !u!1 &8288312055953135143
 GameObject:
   m_ObjectHideFlags: 0

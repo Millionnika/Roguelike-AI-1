@@ -429,12 +429,12 @@ public bool TryDestroyInstalledModule(int slotIndex)
         }
     }
 
-    public ShipBayGodOfWeaponsUI EnsureShipBayUi()
+    public ShipBayUI EnsureShipBayUi()
     {
-        ShipBayGodOfWeaponsUI bay = GetComponent<ShipBayGodOfWeaponsUI>();
+        ShipBayUI bay = GetComponent<ShipBayUI>();
         if (bay == null)
         {
-            bay = gameObject.AddComponent<ShipBayGodOfWeaponsUI>();
+            bay = gameObject.AddComponent<ShipBayUI>();
             bay.Initialize(this);
         }
         return bay;
@@ -495,7 +495,7 @@ public bool TryDestroyInstalledModule(int slotIndex)
 
     public bool IsEquipmentMenuOpen()
     {
-        ShipBayGodOfWeaponsUI bay = GetComponent<ShipBayGodOfWeaponsUI>();
+        ShipBayUI bay = GetComponent<ShipBayUI>();
         if (bay != null && bay.IsOpen) return true;
         return equipmentMenuOpen;
     }

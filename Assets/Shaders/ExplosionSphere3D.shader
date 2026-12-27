@@ -2,11 +2,11 @@ Shader "SpaceFrontier/ExplosionSphere3D"
 {
     Properties
     {
-        _HotColor ("Hot Core Color", Color) = (1.0, 0.94, 0.62, 1.0)
-        _FireColor ("Fire Color", Color) = (1.0, 0.36, 0.04, 1.0)
-        _CrustColor ("Cooling Crust Color", Color) = (0.18, 0.05, 0.02, 1.0)
+        _HotColor ("Hot Core Color", Color) = (1.0, 0.96, 0.74, 1.0)
+        _FireColor ("Fire Color", Color) = (1.0, 0.44, 0.05, 1.0)
+        _CrustColor ("Cooling Crust Color", Color) = (0.34, 0.06, 0.01, 1.0)
         _Progress ("Explosion Progress", Range(0,1)) = 0.0
-        _Intensity ("Intensity", Float) = 1.85
+        _Intensity ("Intensity", Float) = 2.05
     }
     SubShader
     {
@@ -58,35 +58,45 @@ Shader "SpaceFrontier/ExplosionSphere3D"
             {
                 float2 p = i.uv * 2.0 - 1.0;
                 float r = length(p);
+                if (r > 1.0) return half4(0,0,0,0);
+
                 float life = saturate(i.color.a);
                 float prog = 1.0 - life;
 
-                float radius = 0.88;
-                if (r > 1.0) return half4(0,0,0,0);
-
+                float radius = 0.86;
                 float2 sp = p / max(0.01, radius);
-                float r2 = dot(sp, sp);
-                float z = sqrt(max(0.0, 1.0 - saturate(r2)));
+                float z = sqrt(max(0.0, 1.0 - saturate(dot(sp, sp))));
                 float3 n = normalize(float3(sp.x, sp.y, z + 0.001));
 
-                float ang = _Time.y * 1.4;
-                float3 rotN = float3(n.x * cos(ang) - n.z * sin(ang), n.y, n.x * sin(ang) + n.z * cos(ang));
-                float t1 = noise3D(rotN * 3.8 + float3(0, prog * 2.5, 0));
-                float t2 = noise3D(rotN * 7.6 - float3(prog * 3.2, 0, prog * 2.1));
-                float turb = t1 * 0.62 + t2 * 0.38;
+                // Multi-octave turbulent fireball billowing lobes
+                float ang = _Time.y * 1.15;
+                float cA = cos(ang), sA = sin(ang);
+                float3 rotN = float3(n.x * cA - n.z * sA, n.y, n.x * sA + n.z * cA);
+                float t1 = noise3D(rotN * 3.2 + float3(0, prog * 2.2, 0));
+                float t2 = noise3D(rotN * 6.8 - float3(prog * 3.0, 0, prog * 1.9));
+                float t3 = noise3D(rotN * 12.0 + float3(prog * 2.4, -prog * 1.5, 0));
+                float turb = t1 * 0.52 + t2 * 0.32 + t3 * 0.16;
 
-                // Displaced fiery silhouette edge
-                float mask = smoothstep(radius + 0.06, radius - 0.16 - turb * 0.18, r);
-                float heat = saturate(turb * 1.35 * (1.0 - prog * 0.58) + pow(n.z, 2.0) * (1.0 - prog) * 0.65);
+                // Displaced organic fiery silhouette
+                float edgeR = r - (turb - 0.45) * 0.24;
+                float mask = smoothstep(radius + 0.06, radius - 0.22, edgeR);
 
-                float3 col = lerp(_CrustColor.rgb, _FireColor.rgb, smoothstep(0.18, 0.56, heat));
-                col = lerp(col, _HotColor.rgb, smoothstep(0.62, 0.94, heat));
+                // Sharp high-contrast heat map: incandescent cream-gold heart -> vivid amber-orange -> crimson crust
+                float coreHeat = pow(saturate(1.0 - r / radius), 1.45) * (1.18 - prog * 0.65);
+                float heat = saturate(turb * 1.18 * (1.05 - prog * 0.55) + coreHeat * 0.92);
 
-                // Fiery orange Fresnel corona rim
-                float fresnel = pow(1.0 - saturate(n.z), 2.4) * (1.0 - prog * 0.7);
-                col += _FireColor.rgb * fresnel * 0.9;
+                float3 col = lerp(_CrustColor.rgb, _FireColor.rgb, smoothstep(0.16, 0.50, heat));
+                col = lerp(col, _HotColor.rgb, smoothstep(0.60, 0.92, heat));
 
-                float alpha = mask * smoothstep(0.0, 0.25, life);
+                // Brief bright white-gold ignition flash
+                float flash = pow(saturate(life - 0.55) / 0.45, 2.0) * exp(-r * r * 5.2);
+                col += _HotColor.rgb * flash * 1.35;
+
+                // Fiery orange outer corona rim
+                float corona = pow(1.0 - saturate(n.z), 2.1) * mask * (1.0 - prog * 0.65);
+                col += _FireColor.rgb * corona * 0.72;
+
+                float alpha = mask * smoothstep(0.0, 0.30, life);
                 return half4(col * _Intensity * alpha, alpha);
             }
             ENDHLSL

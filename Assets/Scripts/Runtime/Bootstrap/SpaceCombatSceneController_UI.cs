@@ -133,6 +133,7 @@ public partial class SpaceCombatSceneController
             BindAutoPilotButton(uiRoot);
             CreateEquipmentMenuButton(uiRoot);
             CreateSectorMapPreviewButton(uiRoot);
+            CreateCombatLogToggleButton(uiRoot);
             BindAlliedBaseInteractionUi(uiRoot);
             EnsurePerkSelectionPresenter();
             perkSelectionPresenter.Bind(uiRoot);
@@ -162,6 +163,22 @@ public partial class SpaceCombatSceneController
             modulePanelRect = combatSceneReferences != null ? combatSceneReferences.ModulePanelRect : null;
             joystickAreaRect = combatSceneReferences != null ? combatSceneReferences.JoystickAreaRect : null;
             joystickKnobImage = combatSceneReferences != null ? combatSceneReferences.JoystickKnobImage : null;
+            if (useVirtualJoystick && joystickRootObject == null)
+            {
+                CreateVirtualJoystick(uiRoot);
+                combatSceneReferences?.SetJoystickHintText(joystickHintText);
+                combatSceneReferences?.SetJoystickRootObject(joystickRootObject);
+                combatSceneReferences?.SetJoystickAreaRect(joystickAreaRect);
+                combatSceneReferences?.SetJoystickKnobImage(joystickKnobImage);
+            }
+            if (joystickRootObject != null)
+            {
+                joystickRootObject.SetActive(useVirtualJoystick);
+            }
+            SyncCombatLogForJoystick(uiRoot, useVirtualJoystick);
+            ApplyVirtualJoystickSide(uiRoot);
+            SettingsPanelView.OnJoystickSideChanged -= HandleJoystickSideChanged;
+            SettingsPanelView.OnJoystickSideChanged += HandleJoystickSideChanged;
             EnsureMinimapController();
             minimapController?.Initialize(player, uiRoot);
             return;
@@ -186,6 +203,7 @@ public partial class SpaceCombatSceneController
         BindAutoPilotButton(uiRoot);
         CreateEquipmentMenuButton(uiRoot);
         CreateSectorMapPreviewButton(uiRoot);
+        CreateCombatLogToggleButton(uiRoot);
         BindAlliedBaseInteractionUi(uiRoot);
         CreateStatusLabel(uiRoot);
         EnsurePerkSelectionPresenter();
@@ -200,6 +218,10 @@ public partial class SpaceCombatSceneController
         {
             CreateVirtualJoystick(uiRoot);
         }
+        SyncCombatLogForJoystick(uiRoot, useVirtualJoystick);
+        ApplyVirtualJoystickSide(uiRoot);
+        SettingsPanelView.OnJoystickSideChanged -= HandleJoystickSideChanged;
+        SettingsPanelView.OnJoystickSideChanged += HandleJoystickSideChanged;
 
         EnsureMinimapController();
         minimapController?.Initialize(player, uiRoot);
@@ -217,7 +239,23 @@ public partial class SpaceCombatSceneController
 
     private static void EnsureEventSystemForHud()
     {
-        EventSystem eventSystem = FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include);
+        EventSystem[] allEventSystems = FindObjectsByType<EventSystem>(FindObjectsInactive.Include);
+        EventSystem eventSystem = null;
+        for (int i = 0; i < allEventSystems.Length; i++)
+        {
+            EventSystem candidate = allEventSystems[i];
+            if (candidate == null) continue;
+            if (eventSystem == null)
+            {
+                eventSystem = candidate;
+                if (!eventSystem.gameObject.activeSelf) eventSystem.gameObject.SetActive(true);
+            }
+            else if (candidate.gameObject.activeSelf)
+            {
+                candidate.enabled = false;
+                candidate.gameObject.SetActive(false);
+            }
+        }
         if (eventSystem == null)
         {
             GameObject eventSystemObject = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -454,42 +492,67 @@ public partial class SpaceCombatSceneController
     {
         if (cachedJoystickRingSprite == null)
         {
-            const int sz = 128;
-            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            const int sz = 192;
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
             float half = (sz - 1) * 0.5f;
             for (int y = 0; y < sz; y++)
             for (int x = 0; x < sz; x++)
             {
-                float d = Vector2.Distance(new Vector2(x, y), new Vector2(half, half)) / half;
+                float dx = (x - half) / half;
+                float dy = (y - half) / half;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
                 if (d > 1f) { tex.SetPixel(x, y, Color.clear); continue; }
-                bool outerRing = d >= 0.90f && d <= 0.98f;
-                bool innerRing = d >= 0.44f && d <= 0.47f;
-                bool tick = (Mathf.Abs(x - half) < 1.5f || Mathf.Abs(y - half) < 1.5f) && d >= 0.72f && d <= 0.88f;
-                float a = outerRing ? 0.78f : (tick ? 0.48f : (innerRing ? 0.25f : 0.18f));
-                Color c = outerRing || tick ? new Color(0.32f, 0.88f, 1f, a) : new Color(0.06f, 0.14f, 0.22f, a);
+
+                // Soft dark glass dish
+                float bgAlpha = Mathf.Lerp(0.24f, 0.44f, d * d);
+                Color c = new Color(0.03f, 0.08f, 0.14f, bgAlpha);
+
+                // Crisp double cyan rim
+                if (d >= 0.90f && d <= 0.97f)
+                {
+                    float rim = 1f - Mathf.Abs(d - 0.935f) / 0.035f;
+                    c = Color.Lerp(c, new Color(0.20f, 0.84f, 1f, 0.82f), Mathf.Clamp01(rim));
+                }
+                else if (d >= 0.42f && d <= 0.445f)
+                {
+                    c = Color.Lerp(c, new Color(0.28f, 0.82f, 1f, 0.28f), 0.7f);
+                }
+
+                // 4 subtle directional chevrons (N/S/E/W)
+                float ax = Mathf.Abs(dx);
+                float ay = Mathf.Abs(dy);
+                bool arrowV = ay >= 0.68f && ay <= 0.81f && ax <= (0.81f - ay) * 0.85f;
+                bool arrowH = ax >= 0.68f && ax <= 0.81f && ay <= (0.81f - ax) * 0.85f;
+                if (arrowV || arrowH)
+                {
+                    c = Color.Lerp(c, new Color(0.45f, 0.92f, 1f, 0.72f), 0.82f);
+                }
+
                 tex.SetPixel(x, y, c);
             }
             tex.Apply();
-            cachedJoystickRingSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+            cachedJoystickRingSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 96f);
             cachedJoystickRingSprite.hideFlags = HideFlags.HideAndDontSave;
         }
         if (cachedJoystickKnobSprite == null)
         {
-            const int sz = 64;
-            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            const int sz = 96;
+            Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
             float half = (sz - 1) * 0.5f;
             for (int y = 0; y < sz; y++)
             for (int x = 0; x < sz; x++)
             {
                 float d = Vector2.Distance(new Vector2(x, y), new Vector2(half, half)) / half;
                 if (d > 1f) { tex.SetPixel(x, y, Color.clear); continue; }
-                float rim = d >= 0.80f ? 0.92f : 0.62f;
-                float core = Mathf.Clamp01(1f - d * 0.55f);
-                Color c = Color.Lerp(new Color(0.24f, 0.78f, 0.98f, rim), new Color(0.75f, 0.95f, 1f, rim), core * 0.55f);
-                tex.SetPixel(x, y, c);
+                float alpha = d > 0.92f ? Mathf.Clamp01((1f - d) / 0.08f) * 0.92f : 0.88f;
+                float rim = d >= 0.72f && d <= 0.90f ? 1f : 0f;
+                float core = Mathf.Clamp01(1f - d * 0.85f);
+                Color body = Color.Lerp(new Color(0.08f, 0.24f, 0.36f, alpha), new Color(0.28f, 0.86f, 1f, alpha), core * 0.78f);
+                if (rim > 0f) body = Color.Lerp(body, new Color(0.72f, 0.96f, 1f, 0.96f), 0.85f);
+                tex.SetPixel(x, y, body);
             }
             tex.Apply();
-            cachedJoystickKnobSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 32f);
+            cachedJoystickKnobSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 48f);
             cachedJoystickKnobSprite.hideFlags = HideFlags.HideAndDontSave;
         }
     }
@@ -510,12 +573,14 @@ public partial class SpaceCombatSceneController
         Image baseImage = CreateImage("Base", joystickRootObject.transform, Color.white);
         baseImage.sprite = cachedJoystickRingSprite;
         baseImage.preserveAspect = true;
+        baseImage.raycastTarget = true;
         joystickAreaRect = baseImage.rectTransform;
+        // Centered pivot so ScreenPointToLocalPointInRectangle maps center -> (0, 0) cleanly!
         joystickAreaRect.anchorMin = new Vector2(0f, 0f);
         joystickAreaRect.anchorMax = new Vector2(0f, 0f);
-        joystickAreaRect.pivot = new Vector2(0f, 0f);
-        joystickAreaRect.sizeDelta = new Vector2(168f, 168f);
-        joystickAreaRect.anchoredPosition = new Vector2(28f, 34f);
+        joystickAreaRect.pivot = new Vector2(0.5f, 0.5f);
+        joystickAreaRect.sizeDelta = new Vector2(192f, 192f);
+        joystickAreaRect.anchoredPosition = new Vector2(132f, 132f);
 
         joystickKnobImage = CreateImage("Knob", baseImage.transform, Color.white);
         joystickKnobImage.sprite = cachedJoystickKnobSprite;
@@ -525,13 +590,162 @@ public partial class SpaceCombatSceneController
         knobRect.anchorMin = new Vector2(0.5f, 0.5f);
         knobRect.anchorMax = new Vector2(0.5f, 0.5f);
         knobRect.pivot = new Vector2(0.5f, 0.5f);
-        knobRect.sizeDelta = new Vector2(64f, 64f);
+        knobRect.sizeDelta = new Vector2(78f, 78f);
         knobRect.anchoredPosition = Vector2.zero;
 
         joystickHintText = CreateText("Hint", baseImage.transform, string.Empty, 12, FontStyle.Bold, new Color(0.66f, 0.92f, 1f, 0.72f));
         joystickHintText.alignment = TextAlignmentOptions.Center;
         joystickHintText.raycastTarget = false;
         SetAnchoredRect(joystickHintText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -18f), new Vector2(0f, -36f));
+    }
+
+    private Vector2 savedDesktopCombatLogPos;
+    private Vector2 savedDesktopCombatLogSize;
+    private bool hasSavedDesktopCombatLogLayout;
+
+    private bool testLogPanelsVisible;
+    private Vector2 savedOverviewOffsetMin;
+    private bool hasSavedOverviewLayout;
+
+    private void HandleJoystickSideChanged()
+    {
+        Transform uiRoot = combatSceneReferences != null && combatSceneReferences.HudCanvas != null
+            ? combatSceneReferences.HudCanvas.transform
+            : ResolveInspectorUiRoot();
+        ApplyVirtualJoystickSide(uiRoot);
+        SyncCombatLogForJoystick(uiRoot, useVirtualJoystick);
+    }
+
+    private void ApplyVirtualJoystickSide(Transform uiRoot)
+    {
+        bool rightSide = GameSettingsService.JoystickOnRight;
+        if (joystickAreaRect != null)
+        {
+            joystickAreaRect.anchorMin = new Vector2(rightSide ? 1f : 0f, 0f);
+            joystickAreaRect.anchorMax = new Vector2(rightSide ? 1f : 0f, 0f);
+            joystickAreaRect.pivot = new Vector2(0.5f, 0.5f);
+            joystickAreaRect.sizeDelta = new Vector2(192f, 192f);
+            joystickAreaRect.anchoredPosition = new Vector2(rightSide ? -132f : 132f, 132f);
+        }
+
+        // Slightly shorten OverviewPanel when joystick sits on the right so they never overlap!
+        if (uiRoot == null) return;
+        Transform ovTf = uiRoot.Find("OverviewPanel");
+        if (ovTf != null && ovTf is RectTransform ovRt)
+        {
+            if (!hasSavedOverviewLayout)
+            {
+                savedOverviewOffsetMin = ovRt.offsetMin;
+                hasSavedOverviewLayout = true;
+            }
+            float minBottom = (useVirtualJoystick && rightSide) ? 248f : savedOverviewOffsetMin.y;
+            ovRt.offsetMin = new Vector2(savedOverviewOffsetMin.x, minBottom);
+        }
+    }
+
+    private void CreateCombatLogToggleButton(Transform parent)
+    {
+        if (parent == null) return;
+        string caption = GameSettingsService.IsRussian ? "ЖУРНАЛ" : "LOG";
+        float yPos = (useVirtualJoystick && !GameSettingsService.JoystickOnRight) ? 236f : 14f;
+        Transform existing = parent.Find("CombatLogToggleButton");
+        if (existing != null)
+        {
+            UiButtonView view = MenuTheme.BindButton(existing, "CombatLogToggleButton", () => ToggleTestLogPanels(parent));
+            if (view != null && view.Label != null) view.Label.text = caption;
+            if (view != null && view.Rect != null)
+            {
+                view.Rect.anchorMin = new Vector2(0f, 0f);
+                view.Rect.anchorMax = new Vector2(0f, 0f);
+                view.Rect.pivot = new Vector2(0f, 0f);
+                view.Rect.anchoredPosition = new Vector2(14f, yPos);
+            }
+            SetTestLogPanelsVisibility(parent, testLogPanelsVisible);
+            return;
+        }
+
+        UiButtonView btn = MenuTheme.CreateButton(
+            parent,
+            "CombatLogToggleButton",
+            caption,
+            new Vector2(0f, 0f),
+            new Vector2(14f, yPos),
+            new Vector2(82f, 28f),
+            MenuTheme.GetOrCreateSquareSprite(squareSprite),
+            false,
+            11);
+        if (btn != null)
+        {
+            if (btn.Rect != null)
+            {
+                btn.Rect.anchorMin = new Vector2(0f, 0f);
+                btn.Rect.anchorMax = new Vector2(0f, 0f);
+                btn.Rect.pivot = new Vector2(0f, 0f);
+                btn.Rect.anchoredPosition = new Vector2(14f, yPos);
+            }
+            MenuTheme.RebindClick(btn, () => ToggleTestLogPanels(parent));
+            if (btn.Background != null) btn.Background.color = new Color(0.06f, 0.14f, 0.22f, 0.88f);
+            MenuTheme.EnsureBorder(btn.Rect.gameObject, new Color(0.28f, 0.78f, 0.96f, 0.70f), 1.1f);
+        }
+        // Hidden by default to keep HUD clean!
+        SetTestLogPanelsVisibility(parent, false);
+    }
+
+    private void SetGateHintVisible(bool show)
+    {
+        if (gateHintText == null || gateHintText.transform.parent == null) return;
+        gateHintText.transform.parent.gameObject.SetActive(show && testLogPanelsVisible);
+    }
+
+    private void ToggleTestLogPanels(Transform uiRoot)
+    {
+        testLogPanelsVisible = !testLogPanelsVisible;
+        SetTestLogPanelsVisibility(uiRoot, testLogPanelsVisible);
+    }
+
+    private static void SetTestLogPanelsVisibility(Transform uiRoot, bool visible)
+    {
+        if (uiRoot == null) return;
+        Transform logTf = uiRoot.Find("CombatLog");
+        if (logTf != null) logTf.gameObject.SetActive(visible);
+        Transform gateTf = uiRoot.Find("GateHint");
+        if (gateTf != null) gateTf.gameObject.SetActive(visible);
+    }
+
+    private void SyncCombatLogForJoystick(Transform uiRoot, bool joystickActive)
+    {
+        if (uiRoot == null) return;
+        Transform logTf = uiRoot.Find("CombatLog");
+        if (logTf == null) return;
+        RectTransform logRt = logTf.GetComponent<RectTransform>();
+        if (logRt == null) return;
+
+        if (!hasSavedDesktopCombatLogLayout)
+        {
+            savedDesktopCombatLogPos = logRt.anchoredPosition;
+            savedDesktopCombatLogSize = logRt.sizeDelta;
+            hasSavedDesktopCombatLogLayout = true;
+        }
+
+        if (joystickActive && !GameSettingsService.JoystickOnRight)
+        {
+            // Keep CombatLog cleanly ABOVE the left-bottom virtual joystick so they never overlap!
+            logRt.anchoredPosition = new Vector2(14f, 248f);
+            logRt.sizeDelta = new Vector2(Mathf.Min(savedDesktopCombatLogSize.x, 320f), Mathf.Min(savedDesktopCombatLogSize.y, 132f));
+        }
+        else
+        {
+            logRt.anchoredPosition = savedDesktopCombatLogPos;
+            logRt.sizeDelta = savedDesktopCombatLogSize;
+        }
+        // Reposition ЖУРНАЛ button right above left joystick when needed
+        Transform logBtnTf = uiRoot.Find("CombatLogToggleButton");
+        if (logBtnTf != null && logBtnTf is RectTransform logBtnRt)
+        {
+            logBtnRt.anchoredPosition = new Vector2(14f, (joystickActive && !GameSettingsService.JoystickOnRight) ? 236f : 14f);
+        }
+        // Ensure default hidden state stays respected until player taps ЖУРНАЛ
+        SetTestLogPanelsVisibility(uiRoot, testLogPanelsVisible);
     }
 
 private void CreateStatusLabel(Transform parent)

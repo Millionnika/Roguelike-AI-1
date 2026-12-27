@@ -26,11 +26,11 @@ public partial class SpaceCombatSceneController
         projectileRoot.SetParent(worldRoot, false);
 
         BuildGate();
-        EnsureEvePostProcessing();
+        EnsureSpacePostProcessing();
         combatSceneReferences?.CacheWorldRoots(mainCamera, worldRoot, enemyRoot, projectileRoot, baseRoot, gateTransform);
     }
 
-    private void EnsureEvePostProcessing()
+    private void EnsureSpacePostProcessing()
     {
         Camera cam = mainCamera != null ? mainCamera : Camera.main;
         if (cam != null)
@@ -42,12 +42,12 @@ public partial class SpaceCombatSceneController
             }
         }
 
-        if (worldRoot == null || worldRoot.Find("EvePostProcessingVolume") != null)
+        if (worldRoot == null || worldRoot.Find("SpacePostProcessingVolume") != null)
         {
             return;
         }
 
-        GameObject volGo = new GameObject("EvePostProcessingVolume");
+        GameObject volGo = new GameObject("SpacePostProcessingVolume");
         volGo.transform.SetParent(worldRoot, false);
         Volume vol = volGo.AddComponent<Volume>();
         vol.isGlobal = true;
@@ -77,9 +77,20 @@ public partial class SpaceCombatSceneController
 
         vol.sharedProfile = profile;
 
-        if (worldRoot.Find("EveGlobalLight2D") == null)
+        // Only add a runtime global Light2D if the scene does not already have one (avoids URP blend style 0 warning).
+        bool hasGlobalLight = false;
+        Light2D[] existingLights = FindObjectsByType<Light2D>(FindObjectsInactive.Include);
+        for (int i = 0; i < existingLights.Length; i++)
         {
-            GameObject lightGo = new GameObject("EveGlobalLight2D");
+            if (existingLights[i] != null && existingLights[i].lightType == Light2D.LightType.Global)
+            {
+                hasGlobalLight = true;
+                break;
+            }
+        }
+        if (!hasGlobalLight && worldRoot.Find("SpaceGlobalLight2D") == null)
+        {
+            GameObject lightGo = new GameObject("SpaceGlobalLight2D");
             lightGo.transform.SetParent(worldRoot, false);
             Light2D globalLight = lightGo.AddComponent<Light2D>();
             globalLight.lightType = Light2D.LightType.Global;
@@ -109,54 +120,63 @@ public partial class SpaceCombatSceneController
         gateTransform.localScale = Vector3.one;
         gateTransform.gameObject.SetActive(false);
 
-        Shader portalShader = Shader.Find("SpaceFrontier/WarpPortal2D");
-        if (portalShader != null)
+        GameObject portalPrefab = Resources.Load<GameObject>("VFX/WarpPortal_Prefab");
+        if (portalPrefab != null)
         {
-            GameObject portalVisual = new GameObject("PortalVortex");
-            portalVisual.transform.SetParent(gateTransform, false);
-            portalVisual.transform.localScale = new Vector3(7.6f, 7.6f, 1f);
-            portalVisual.transform.localRotation = Quaternion.Euler(0f, 0f, -16f);
-
-            SpriteRenderer vortexSr = portalVisual.AddComponent<SpriteRenderer>();
-            vortexSr.sprite = GetPortalQuadSprite();
-            vortexSr.color = Color.white;
-            vortexSr.sortingOrder = 1;
-
-            Material mat = new Material(portalShader)
-            {
-                name = "WarpPortal2D_Runtime",
-                hideFlags = HideFlags.HideAndDontSave
-            };
-            vortexSr.sharedMaterial = mat;
+            GameObject portalInstance = Instantiate(portalPrefab, gateTransform, false);
+            portalInstance.name = "PortalVisualRoot";
         }
         else
         {
-            Sprite vortexSprite = Resources.Load<Sprite>("WarpGate_Vortex");
-            SpriteRenderer ringRenderer = gateTransform.gameObject.AddComponent<SpriteRenderer>();
-            ringRenderer.sprite = vortexSprite != null ? vortexSprite : ringSprite;
-            ringRenderer.color = vortexSprite != null ? Color.white : new Color(0.47f, 0.86f, 1f, 0.9f);
-            ringRenderer.sortingOrder = 1;
-            gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
-        }
+            Shader portalShader = Shader.Find("SpaceFrontier/WarpPortal2D");
+            if (portalShader != null)
+            {
+                GameObject portalVisual = new GameObject("PortalVortex");
+                portalVisual.transform.SetParent(gateTransform, false);
+                portalVisual.transform.localScale = new Vector3(7.8f, 7.8f, 1f);
+                portalVisual.transform.localRotation = Quaternion.identity;
 
-        // Soft subtle cyan rim glow + outer-ring flank lights (never dead-center under the ship hull!)
-        Color gateGlowColor = new Color(0.20f, 0.80f, 1f, 0.24f);
-        CombatGlowUtility.AddGlow(
-            gateTransform,
-            "PortalCoreGlow",
-            Vector3.zero,
-            gateGlowColor,
-            diameter: 5.4f,
-            sortingOrder: 0,
-            lightIntensity: 0f,
-            lightRange: 0f);
-        Color portalRimCol = new Color(0.22f, 0.82f, 1f, 1f);
-        SpaceLightSweeper2D.CreateOrbiting(gateTransform, "PortalRimLight_A", Vector3.zero, 3.25f, 1.85f, 0f, portalRimCol, 0.92f, 8.5f, 0.74f, 2.7f);
-        SpaceLightSweeper2D.CreateOrbiting(gateTransform, "PortalRimLight_B", Vector3.zero, 3.25f, 1.85f, Mathf.PI, portalRimCol, 0.78f, 8.0f, 0.78f, 3.3f);
+                SpriteRenderer vortexSr = portalVisual.AddComponent<SpriteRenderer>();
+                vortexSr.sprite = GetPortalQuadSprite();
+                vortexSr.color = Color.white;
+                vortexSr.sortingOrder = 1;
+
+                Material mat = new Material(portalShader)
+                {
+                    name = "WarpPortal2D_Runtime",
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                vortexSr.sharedMaterial = mat;
+            }
+            else
+            {
+                Sprite vortexSprite = Resources.Load<Sprite>("WarpGate_Vortex");
+                SpriteRenderer ringRenderer = gateTransform.gameObject.AddComponent<SpriteRenderer>();
+                ringRenderer.sprite = vortexSprite != null ? vortexSprite : ringSprite;
+                ringRenderer.color = vortexSprite != null ? Color.white : new Color(0.47f, 0.86f, 1f, 0.9f);
+                ringRenderer.sortingOrder = 1;
+                gateTransform.localScale = new Vector3(1.35f, 1.35f, 1f);
+            }
+
+            // Subtle icy rim aura fallback
+            Color gateGlowColor = new Color(0.18f, 0.62f, 1f, 0.14f);
+            CombatGlowUtility.AddGlow(
+                gateTransform,
+                "PortalCoreGlow",
+                Vector3.zero,
+                gateGlowColor,
+                diameter: 5.8f,
+                sortingOrder: 0,
+                lightIntensity: 0f,
+                lightRange: 0f);
+        }
+        Color portalRimCol = new Color(0.46f, 0.84f, 1f, 1f);
+        SpaceLightSweeper2D.CreateOrbiting(gateTransform, "PortalRimLight_A", Vector3.zero, 2.75f, 2.75f, 0f, portalRimCol, 0.85f, 8.2f, 0.62f, 2.2f);
+        SpaceLightSweeper2D.CreateOrbiting(gateTransform, "PortalRimLight_B", Vector3.zero, 2.75f, 2.75f, Mathf.PI, new Color(0.28f, 0.68f, 1f, 1f), 0.72f, 7.6f, 0.56f, 2.8f);
 
         GameObject vortexGo = new GameObject("GateVortexParticles");
         vortexGo.transform.SetParent(gateTransform, false);
-        vortexGo.transform.localRotation = Quaternion.Euler(0f, 0f, -16f);
+        vortexGo.transform.localRotation = Quaternion.identity;
         ParticleSystem ps = vortexGo.AddComponent<ParticleSystem>();
         ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         ParticleSystem.MainModule main = ps.main;

@@ -118,7 +118,23 @@ public sealed class MainMenuSceneController : MonoBehaviour
             scaler.matchWidthOrHeight = 0.5f;
         }
 
-        EventSystem eventSystem = FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include);
+        EventSystem[] allEventSystems = FindObjectsByType<EventSystem>(FindObjectsInactive.Include);
+        EventSystem eventSystem = null;
+        for (int i = 0; i < allEventSystems.Length; i++)
+        {
+            EventSystem candidate = allEventSystems[i];
+            if (candidate == null) continue;
+            if (eventSystem == null)
+            {
+                eventSystem = candidate;
+                if (!eventSystem.gameObject.activeSelf) eventSystem.gameObject.SetActive(true);
+            }
+            else if (candidate.gameObject.activeSelf)
+            {
+                candidate.enabled = false;
+                candidate.gameObject.SetActive(false);
+            }
+        }
         if (eventSystem == null)
         {
             GameObject eventSystemObject = new GameObject(

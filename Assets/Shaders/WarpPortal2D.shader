@@ -2,12 +2,12 @@ Shader "SpaceFrontier/WarpPortal2D"
 {
     Properties
     {
-        _CoreColor ("Photon Threshold Color", Color) = (0.72, 0.96, 1.0, 1.0)
-        _InnerDiskColor ("Inner Vortex Color", Color) = (0.16, 0.76, 1.0, 1.0)
-        _OuterDiskColor ("Outer Rift Color", Color) = (0.36, 0.22, 0.92, 1.0)
-        _VoidColor ("Hyperspace Core Color", Color) = (0.03, 0.09, 0.24, 1.0)
-        _DiskSpeed ("Swirl Speed", Range(0.2, 4.0)) = 1.65
-        _HorizonRadius ("Aperture Radius", Range(0.14, 0.38)) = 0.25
+        _CoreColor ("Rim Specular Color", Color) = (0.86, 0.96, 1.0, 1.0)
+        _InnerDiskColor ("Lensing Cyan Color", Color) = (0.24, 0.68, 1.0, 1.0)
+        _OuterDiskColor ("Deep Void Blue", Color) = (0.08, 0.28, 0.72, 1.0)
+        _VoidColor ("Interior Space Tint", Color) = (0.01, 0.03, 0.08, 1.0)
+        _DiskSpeed ("Swirl Speed", Range(0.2, 4.0)) = 0.75
+        _HorizonRadius ("Bubble Radius", Range(0.35, 0.85)) = 0.68
         _Intensity ("Intensity", Range(0.5, 3.0)) = 1.45
     }
 
@@ -49,8 +49,8 @@ Shader "SpaceFrontier/WarpPortal2D"
 
     float Hash21(float2 p)
     {
-        p = frac(p * float2(123.34, 456.21));
-        p += dot(p, p + 45.32);
+        p = frac(p * float2(127.1, 311.7));
+        p += dot(p, p + 34.23);
         return frac(p.x * p.y);
     }
 
@@ -69,12 +69,12 @@ Shader "SpaceFrontier/WarpPortal2D"
     float Fbm(float2 p)
     {
         float v = 0.0;
-        float a = 0.5;
+        float a = 0.55;
         for (int k = 0; k < 3; k++)
         {
             v += a * ValueNoise(p);
-            p = p * 2.05 + float2(11.3, 5.9);
-            a *= 0.5;
+            p = p * 2.08 + float2(7.3, 13.7);
+            a *= 0.45;
         }
         return v;
     }
@@ -86,58 +86,68 @@ Shader "SpaceFrontier/WarpPortal2D"
         if (r >= 0.995) discard;
 
         float t = _Time.y * _DiskSpeed;
-        float hr = _HorizonRadius;
+        float hr = max(0.35, _HorizonRadius);
+        float ang = atan2(p.y, p.x);
 
-        // Tilted portal aperture geometry stays stationary while rings circulate inside
-        float2 diskP = float2(p.x * 0.88, p.y * 1.32);
-        float dR = length(diskP);
-        float dAng = atan2(diskP.y, diskP.x);
+        // Seamless periodic angular vector for distortion-free circular wisps
+        float2 angDir = float2(cos(ang), sin(ang));
+        float2 swirlDir = float2(cos(ang - t * 0.45 - r * 2.4), sin(ang - t * 0.45 - r * 2.4));
 
-        // Smooth elliptical aperture horizon
-        float apertureMask = smoothstep(hr + 0.024, hr - 0.015, dR);
+        // Subtle animated ripple along bubble horizon (gravitational lensing wobble)
+        float wobble = (ValueNoise(angDir * 2.2 + float2(t * 0.35, -t * 0.28)) - 0.5) * 0.018;
+        float edgeDist = r - (hr + wobble);
 
-        // Hyperspace depth inside portal: deep cosmic shimmer + inward-drifting star dust
-        float coreSwirl = dAng - t * (1.2 + 0.8 / max(0.08, dR));
-        float innerNebula = Fbm(float2(dR * 8.0 - t * 0.6, sin(coreSwirl) * 1.7 + cos(coreSwirl) * 1.7));
-        float warpSpark = pow(ValueNoise(float2(dR * 18.0 + t * 1.4, coreSwirl * 3.0)), 6.0) * 1.3;
-        float3 apertureCol = _VoidColor.rgb + _InnerDiskColor.rgb * (innerNebula * 0.42 + warpSpark * 0.75);
+        // Transparent deep-space glass interior (very faint dark lens tint so background stays readable)
+        float interiorMask = smoothstep(hr + 0.01, hr - 0.02, r);
+        float z = sqrt(saturate(1.0 - pow(r / hr, 2.0)));
+        float innerFresnel = pow(1.0 - z, 3.2) * interiorMask;
 
-        // Razor-sharp photonic threshold ring around portal mouth
-        float ringDist = abs(dR - (hr + 0.024));
-        float photonPulse = 0.88 + 0.12 * sin(dAng * 5.0 - t * 3.0);
-        float photonRing = exp(-ringDist * 40.0) * 1.42 * photonPulse;
+        // Silky tangential internal plasma wisps concentrated near the curved rim
+        float wispN1 = Fbm(swirlDir * 2.6 + p * 2.2 + float2(t * 0.22, -t * 0.16));
+        float wispN2 = Fbm(float2(cos(ang + t * 0.32 + r * 3.8), sin(ang + t * 0.32 + r * 3.8)) * 3.1 - p * 1.4);
+        float wispRibbon = smoothstep(0.46, 0.84, wispN1 * 0.65 + wispN2 * 0.35);
+        float innerBand = interiorMask * smoothstep(hr * 0.18, hr * 0.96, r) * (0.28 + 0.72 * pow(1.0 - z, 1.8));
+        float curvedWisps = wispRibbon * innerBand;
 
-        // Lensing top/bottom energy arcs
-        float2 lensP = float2(p.x * 0.92, p.y * 1.18);
-        float lensR = length(lensP);
-        float lensRing = exp(-abs(lensR - (hr + 0.09)) * 22.0) * (0.35 + 0.65 * abs(p.y / max(0.05, r)));
+        // Grazing specular crescent modulation (two bright icy lensing arcs on opposite sides)
+        float crescentA = pow(saturate(dot(normalize(p + 1e-4), normalize(float2(-0.82, 0.36)))), 3.0);
+        float crescentB = pow(saturate(dot(normalize(p + 1e-4), normalize(float2(0.84, -0.28)))), 3.0);
+        float crescentMod = 0.42 + 0.95 * max(crescentA, crescentB);
 
-        // Orbiting vortex rings around the stationary gate aperture
-        float orbitPhase = dAng - t * (0.95 + 0.62 / max(0.20, dR));
-        float spiralAngle = orbitPhase + 3.6 / max(0.20, dR);
-        float noise = Fbm(float2(dR * 9.0, sin(orbitPhase) * 2.0 + cos(orbitPhase) * 2.0));
-        float ringLanes = 0.56 + 0.44 * sin(dR * 36.0 + noise * 3.0 - t * 1.1);
-        float arcStreams = 0.46 + 0.54 * sin(spiralAngle * 2.0 + noise * 4.8);
-        float innerStreams = 0.64 + 0.36 * cos(orbitPhase * 3.0 - dR * 16.0);
+        // Razor-sharp outer glass lensing rim (exact spatial-bubble look!)
+        float sharpRim = exp(-abs(edgeDist) * 58.0) * (0.72 + 0.78 * crescentMod);
+        float softRim = exp(-abs(edgeDist) * 16.0) * (0.34 + 0.48 * crescentMod);
+        float innerArc = exp(-abs(edgeDist + 0.055 + wispN1 * 0.03) * 26.0) * interiorMask * (0.35 + 0.65 * wispN2);
 
-        float diskBand = smoothstep(hr + 0.005, hr + 0.11, dR) * smoothstep(0.96, 0.28, dR);
-        float doppler = 0.82 + 0.28 * (-diskP.x / max(0.15, dR));
-        float diskEnergy = diskBand * (0.34 + 0.86 * noise * arcStreams * ringLanes * innerStreams) * doppler;
+        // Soft outer gravitational bloom fading smoothly inside quad edges
+        float outerHalo = exp(-max(0.0, edgeDist) * 7.8) * smoothstep(0.99, 0.76, r) * 0.32;
 
-        float outerGlow = exp(-max(0.0, dR - hr) * 3.6) * smoothstep(0.98, 0.52, r) * 0.45;
+        // 3 delicate bright horizon spark glints skating along the bubble perimeter
+        float g1 = exp(-length(p - float2(cos(t * 0.42 + 0.4), sin(t * 0.42 + 0.4)) * hr) * 26.0);
+        float g2 = exp(-length(p - float2(cos(t * 0.42 + 2.6), sin(t * 0.42 + 2.6)) * hr) * 30.0);
+        float g3 = exp(-length(p - float2(cos(-t * 0.34 + 4.5), sin(-t * 0.34 + 4.5)) * hr) * 28.0);
+        float glints = (g1 + g2 * 0.85 + g3 * 0.9) * (0.78 + 0.22 * sin(t * 6.0));
 
-        float radialHeat = saturate(1.0 - (dR - hr) / 0.60);
-        float3 diskCol = lerp(_OuterDiskColor.rgb, _InnerDiskColor.rgb, smoothstep(0.15, 0.72, radialHeat));
-        diskCol = lerp(diskCol, _CoreColor.rgb, smoothstep(0.72, 0.98, radialHeat));
+        // Subtle warped center sheen (keeps void dark & glassy!)
+        float3 col = _VoidColor.rgb * interiorMask * 0.55;
+        col += _OuterDiskColor.rgb * (outerHalo + innerFresnel * 0.65);
+        col += _InnerDiskColor.rgb * (curvedWisps * 0.78 + softRim * 0.92 + innerArc * 0.85 + innerFresnel * 0.42);
+        col += _CoreColor.rgb * (sharpRim * 1.35 + glints * 1.55 + curvedWisps * 0.28);
 
-        float3 rgb = diskCol * diskEnergy * _Intensity
-            + _CoreColor.rgb * (photonRing * 1.22 + lensRing * 0.72)
-            + _OuterDiskColor.rgb * outerGlow * 0.65;
+        col *= _Intensity;
 
-        rgb = lerp(rgb, apertureCol, apertureMask * 0.92);
+        float alpha = saturate(
+            interiorMask * 0.14
+            + innerFresnel * 0.36
+            + curvedWisps * 0.58
+            + innerArc * 0.52
+            + softRim * 0.64
+            + sharpRim * 0.98
+            + outerHalo * 0.48
+            + glints * 0.95
+        ) * smoothstep(1.0, 0.90, r);
 
-        float alpha = saturate(max(apertureMask * 0.92, diskEnergy * 1.15 + photonRing + lensRing * 0.68 + outerGlow)) * smoothstep(1.0, 0.88, r);
-        return half4(half3(rgb) * input.color.rgb, half(alpha) * input.color.a);
+        return half4(half3(col) * input.color.rgb, half(alpha) * input.color.a);
     }
     ENDHLSL
 

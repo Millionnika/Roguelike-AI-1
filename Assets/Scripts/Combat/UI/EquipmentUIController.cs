@@ -33,8 +33,15 @@ public sealed class EquipmentUIController : MonoBehaviour
 
     private readonly List<SlotUI> weaponSlots = new List<SlotUI>();
     private readonly List<SlotUI> moduleSlots = new List<SlotUI>();
+    private readonly List<float> prevWeaponCooldown01 = new List<float>();
+    private readonly List<float> weaponFireFlash = new List<float>();
     private SlotUI droneSlot;
     private bool subscribed;
+    private bool panelCollapsed;
+    private Button collapseToggleBtn;
+    private TMP_Text collapseToggleLabel;
+    private Image panelBgCache;
+    private Outline panelOutlineCache;
 
     public void Configure(
         SpaceCombatSceneController controller,
@@ -164,9 +171,75 @@ public sealed class EquipmentUIController : MonoBehaviour
 
         RefreshDroneSlot(state);
         EnforceLeftToRightSlotOrder();
+        EnsureCollapseToggleButton();
         ApplyResponsiveLayout();
         FitContainerAndPanelBorders(state);
         RefreshCooldowns(state);
+    }
+
+    private void EnsureCollapseToggleButton()
+    {
+        if (collapseToggleBtn != null || transform == null) return;
+        Transform existing = transform.Find("EquipCollapseBtn");
+        if (existing != null)
+        {
+            collapseToggleBtn = existing.GetComponent<Button>();
+            collapseToggleLabel = existing.GetComponentInChildren<TMP_Text>(true);
+            return;
+        }
+        GameObject go = new GameObject("EquipCollapseBtn", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+        go.transform.SetParent(transform, false);
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.ignoreLayout = true;
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(1f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(1f, 1f);
+        rt.sizeDelta = new Vector2(22f, 20f);
+        rt.anchoredPosition = new Vector2(-4f, -4f);
+        Image bg = go.GetComponent<Image>();
+        bg.color = new Color(0.08f, 0.22f, 0.34f, 0.94f);
+        MenuTheme.EnsureBorder(go, new Color(0.28f, 0.84f, 1f, 0.88f), 1.1f);
+
+        GameObject lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        lblGo.transform.SetParent(go.transform, false);
+        RectTransform lrt = lblGo.GetComponent<RectTransform>();
+        lrt.anchorMin = Vector2.zero;
+        lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = Vector2.zero;
+        lrt.offsetMax = Vector2.zero;
+        collapseToggleLabel = lblGo.GetComponent<TMP_Text>();
+        collapseToggleLabel.text = panelCollapsed ? "+" : "-";
+        collapseToggleLabel.fontSize = 15f;
+        collapseToggleLabel.fontStyle = FontStyles.Bold;
+        collapseToggleLabel.color = new Color(0.82f, 0.96f, 1f, 1f);
+        collapseToggleLabel.alignment = TextAlignmentOptions.Center;
+        collapseToggleLabel.raycastTarget = false;
+
+        collapseToggleBtn = go.GetComponent<Button>();
+        collapseToggleBtn.onClick.AddListener(TogglePanelCollapsed);
+    }
+
+    private void TogglePanelCollapsed()
+    {
+        panelCollapsed = !panelCollapsed;
+        if (weaponSlotsContainer != null) weaponSlotsContainer.gameObject.SetActive(!panelCollapsed);
+        if (moduleSlotsContainer != null) moduleSlotsContainer.gameObject.SetActive(!panelCollapsed);
+        if (collapseToggleLabel != null) collapseToggleLabel.text = panelCollapsed ? "+" : "-";
+        if (panelBgCache == null) panelBgCache = GetComponent<Image>();
+        if (panelBgCache != null)
+        {
+            Color c = panelBgCache.color;
+            c.a = panelCollapsed ? 0f : 0.82f;
+            panelBgCache.color = c;
+        }
+        if (panelOutlineCache == null) panelOutlineCache = GetComponent<Outline>();
+        if (panelOutlineCache != null) panelOutlineCache.enabled = !panelCollapsed;
+        // Hide MenuTheme.EnsureBorder's "_Border" child (plus legacy "Border" if any)
+        Transform uBorder = transform.Find("_Border");
+        if (uBorder != null) uBorder.gameObject.SetActive(!panelCollapsed);
+        Transform borderChild = transform.Find("Border");
+        if (borderChild != null) borderChild.gameObject.SetActive(!panelCollapsed);
     }
 
     private void EnforceLeftToRightSlotOrder()
@@ -420,6 +493,30 @@ public sealed class EquipmentUIController : MonoBehaviour
             }
 
             slot.SetCooldown01(cooldown01);
+
+            while (prevWeaponCooldown01.Count <= i) prevWeaponCooldown01.Add(0f);
+            while (weaponFireFlash.Count <= i) weaponFireFlash.Add(0f);
+            if (cooldown01 > prevWeaponCooldown01[i] + 0.08f)
+            {
+                weaponFireFlash[i] = 1f;
+            }
+            prevWeaponCooldown01[i] = cooldown01;
+            if (weaponFireFlash[i] > 0f)
+            {
+                weaponFireFlash[i] = Mathf.Max(0f, weaponFireFlash[i] - Time.deltaTime * 4.6f);
+                float f = weaponFireFlash[i];
+                float s = 1f + f * 0.10f;
+                slot.transform.localScale = new Vector3(s, s, 1f);
+                Image slotBg = slot.GetComponent<Image>();
+                if (slotBg != null)
+                {
+                    slotBg.color = Color.Lerp(new Color(0.08f, 0.14f, 0.20f, 0.90f), new Color(0.32f, 0.88f, 1f, 0.98f), f);
+                }
+            }
+            else if (slot.transform.localScale.x != 1f)
+            {
+                slot.transform.localScale = Vector3.one;
+            }
         }
 
         for (int i = 0; i < moduleSlots.Count; i++)

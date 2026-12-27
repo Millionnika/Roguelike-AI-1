@@ -336,16 +336,32 @@ public sealed class ShipBayGridState
 
     public bool CanPlace(PlacedBayItem candidate, int col, int row, int rotSteps, bool flipX, int ignoreItemId, out string failReason)
     {
-        failReason = string.Empty;
-        if (candidate == null) return false;
+        List<int> dummyLocked = new List<int>(4);
+        bool ok = EvaluatePlacementAdvanced(candidate, col, row, rotSteps, flipX, ignoreItemId, false, out int swapId, dummyLocked, out failReason);
+        return ok && swapId < 0 && dummyLocked.Count == 0;
+    }
 
-        if (candidate.Kind == BayItemKind.Weapon && ignoreItemId < 0 && CountInstalledWeapons() >= MaxWeaponCount)
-        {
-            failReason = GameSettingsService.IsRussian
-                ? $"Лимит оружия: {MaxWeaponCount}/{MaxWeaponCount}"
-                : $"Weapon limit: {MaxWeaponCount}/{MaxWeaponCount}";
-            return false;
-        }
+    /// <summary>
+    /// Evaluates placement with support for:
+    /// - Single-item Swap (swapItemId >= 0 when overlapping exactly one existing item).
+    /// - Auto-Unlocking locked cells under the footprint (outLockedCells lists their indices).
+    /// </summary>
+    public bool EvaluatePlacementAdvanced(
+        PlacedBayItem candidate,
+        int col,
+        int row,
+        int rotSteps,
+        bool flipX,
+        int ignoreItemId,
+        bool allowSwap,
+        out int swapItemId,
+        List<int> outLockedCells,
+        out string failReason)
+    {
+        failReason = string.Empty;
+        swapItemId = -1;
+        outLockedCells?.Clear();
+        if (candidate == null) return false;
 
         List<Vector2Int> rel = new List<Vector2Int>(6);
         ItemGridShapeHelper.GetRelativeCells(candidate.Width, candidate.Height, candidate.IsLShaped, rotSteps, flipX, rel);
@@ -353,6 +369,9 @@ public sealed class ShipBayGridState
         int[] occ = BuildOccupancyMap(ignoreItemId);
         bool touchesWeaponZone = false;
         bool allInWeaponZone = true;
+        int foundOverlapId = -1;
+        int overlapCount = 0;
+
         for (int i = 0; i < rel.Count; i++)
         {
             int c = col + rel[i].x;
@@ -362,17 +381,34 @@ public sealed class ShipBayGridState
                 failReason = GameSettingsService.IsRussian ? "За границей отсека" : "Out of bounds";
                 return false;
             }
+
             int idx = Index(c, r);
             if (!Unlocked[idx])
             {
-                failReason = GameSettingsService.IsRussian ? "Клетка закрыта — откройте её" : "Locked cell";
-                return false;
+                outLockedCells?.Add(idx);
             }
-            if (occ[idx] >= 0)
+
+            int occId = occ[idx];
+            if (occId >= 0)
             {
-                failReason = GameSettingsService.IsRussian ? "Занято другим предметом" : "Occupied";
-                return false;
+                if (!allowSwap)
+                {
+                    failReason = GameSettingsService.IsRussian ? "Занято другим предметом" : "Occupied";
+                    return false;
+                }
+                if (foundOverlapId < 0)
+                {
+                    foundOverlapId = occId;
+                    overlapCount = 1;
+                }
+                else if (foundOverlapId != occId)
+                {
+                    overlapCount++;
+                    failReason = GameSettingsService.IsRussian ? "Перекрывает больше 1 предмета" : "Overlaps multiple items";
+                    return false;
+                }
             }
+
             if (WeaponZone[idx]) touchesWeaponZone = true;
             else allInWeaponZone = false;
         }
@@ -389,6 +425,32 @@ public sealed class ShipBayGridState
             failReason = GameSettingsService.IsRussian
                 ? "Модули ставятся только в тёмные ячейки (не в прицел)!"
                 : "Modules can only be placed in dark module cells!";
+            return false;
+        }
+
+        if (overlapCount == 1 && foundOverlapId >= 0)
+        {
+            PlacedBayItem other = Items.Find(x => x != null && x.Id == foundOverlapId);
+            if (other == null)
+            {
+                failReason = GameSettingsService.IsRussian ? "Занято другим предметом" : "Occupied";
+                return false;
+            }
+            if (other.Kind != candidate.Kind)
+            {
+                failReason = GameSettingsService.IsRussian
+                    ? "Можно менять местами только оружие с оружием или модуль с модулем!"
+                    : "Can only swap same item kinds!";
+                return false;
+            }
+            swapItemId = foundOverlapId;
+        }
+
+        if (candidate.Kind == BayItemKind.Weapon && ignoreItemId < 0 && swapItemId < 0 && CountInstalledWeapons() >= MaxWeaponCount)
+        {
+            failReason = GameSettingsService.IsRussian
+                ? $"Лимит оружия: {MaxWeaponCount}/{MaxWeaponCount}"
+                : $"Weapon limit: {MaxWeaponCount}/{MaxWeaponCount}";
             return false;
         }
 

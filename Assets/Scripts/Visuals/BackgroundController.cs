@@ -76,7 +76,7 @@ public sealed class BackgroundController : MonoBehaviour
         }
 
         BuildStarfield(fallbackLayers);
-        EnsureEveAtmosphereBackdrop(worldRoot);
+        EnsureSpaceAtmosphereBackdrop(worldRoot);
         BuildSpaceObjects(worldRoot);
         EnsureFlightSpeedLines(worldRoot);
     }
@@ -266,7 +266,7 @@ public sealed class BackgroundController : MonoBehaviour
         return filtered;
     }
 
-    private void EnsureEveAtmosphereBackdrop(Transform worldRoot)
+    private void EnsureSpaceAtmosphereBackdrop(Transform worldRoot)
     {
         if (worldRoot == null) return;
         Transform existingAtmo = worldRoot.Find("EveSpaceAtmosphere");

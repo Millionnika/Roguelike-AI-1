@@ -1,3 +1,182 @@
+## Добита последняя низкополигональная текстура кольца `CombatVfx_ExplosionRing.asset` (`96×96` → `256×256`)
+- Версия: v0.6.357-upgrade-explosion-ring-asset-256
+- Что сделано:
+  - Проверены все текстуры с `Ring` в `Assets/`: последняя текстура ниже `256×256` ([CombatVfx_ExplosionRing.asset](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Resources/Materials/CombatVfx_ExplosionRing.asset), использовалась в `Missile_Impact_Explosion*.prefab`) обновлена на месте с `96×96` до **`256×256` bilinear SDF** с сохранением GUID.
+- Проверка:
+  - `upgrade_vfx_ring.cs`: `UPGRADED Assets/Resources/Materials/CombatVfx_ExplosionRing.asset -> 256x256`.
+
+## Убраны пиксельные «лесенки» на всех взрывных и ударных кольцах (`32/48/64` → `256×256` bilinear)
+- Версия: v0.6.356-fix-lowres-pixelated-explosion-rings
+- Что сделано:
+  - Найдены все 3 оставшиеся низкополигональные текстуры ударных колец, которые давали огромные пиксельные бублики:
+    - [ShipDeathExplosionVfx.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/ShipDeathExplosionVfx.cs): `TextureSize` поднят с **`32×32`** до **`256×256`**!
+    - [CombatSpellAndVfxController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/VFX/CombatSpellAndVfxController.cs): `GetSoftRingSprite()` поднят с **`48×48`** до **`256×256` bilinear** (`pixelsPerUnit = 128`, более тонкий и чёткий SDF-обод).
+    - [MissileExplosionVfx.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Weapons/MissileExplosionVfx.cs): `TextureSize` поднят с **`64×64`** до **`256×256`**.
+  - Нулевая дополнительная нагрузка на FPS: каждая текстура создаётся один раз и кешируется.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Визуальный осмотр в бою не проводился — проверь, что все взрывные/ударные кольца (гибель кораблей, ракеты, Плазменная нова) стали полностью гладкими.
+
+## Исправлено перекрытие «СЕРИЯ» в Выживании и смягчён баланс ранней игры
+- Версия: v0.6.355-fix-survival-combo-overlap-and-early-balance
+- Что сделано:
+  - **UI Выживания ([KillComboTracker.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/KillComboTracker.cs), [ArcaneSurvivalDirector.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/ArcaneSurvivalDirector.cs))**:
+    - Плашка `СЕРИЯ xN` в режиме Выживания опущена с `-64f` на **`-104f`** (компактный размер `188×36`) — строго под полосой заклинаний; полоса босса сдвинута на `-146..-174`, тост — на `-182..-214`.
+    - Карточки заклинаний расширены (`150 → 180 px`) с `enableAutoSizing` (`8.5..11.5`, `NoWrap`), чтобы «Орбитальные спутники» не вылезали за рамку.
+  - **Баланс старта (обычная игра и Выживание)**:
+    - [EnemySpawner.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Spawning/EnemySpawner.cs): на 1-м секторе враги имеют **`0.55×` HP** (было `0.76×`) и **`0.36×` урона** (было `0.56×`), плавно нарастая к поздним секторам (`1.0×` / `0.95×`).
+    - [CombatService.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/CombatService.cs): урон камикадзе снижен с `140+` до `55+` (`×0.55`), близкая детонация при убийстве — с `90+` до `35+` (`×0.35`).
+    - [ArcaneSurvivalDirector.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/ArcaneSurvivalDirector.cs): мягкий старт орды (`targetCap: 22 → 10` и плавный рост), интервал спавна `2.0s → 2.9s`, пачки `3..8 → 2..7`, первая волна на `40 с` (`8` врагов вместо `14` на `30 с`), мини-босс на `65 с` (вместо `45 с`), `levelScale = 1 + t/125`.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Не проверялось вручную в бою (стоит пройти первые 1–2 минуты Выживания и Сектор 1 обычной игры, чтобы оценить новый баланс и отступы `СЕРИЯ xN`).
+
+## Реалистичные клубящиеся взрывы без потери FPS (запечённая текстура FBM + тонкая волна + угольки)
+- Версия: v0.6.354-realistic-fireball-cloud-explosion-vfx
+- Что сделано:
+  - Сгенерирована готовая PNG-текстура огненных клубов [CombatFireballCloud.png](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Resources/VFX/CombatFireballCloud.png) (`256×256` 4-октавный FBM — **0** тяжёлой шумовой математики в шейдере на каждый пиксель, стабильный FPS на мобильных устройствах).
+  - В [CombatGpuVfxPool.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/VFX/CombatGpuVfxPool.cs):
+    - Огненный шар (`fireballPs`) переведён на `sharedFireballMat` с `CombatFireballCloud.png` и естественным градиентом остывания («кремово-белое ядро → расплавленный оранжевый → багровый край → угли»).
+    - Тёмный клубящийся дым (`smokePs`) использует ту же общую текстуру позади пламени (реальный 3D-объём).
+    - Убраны мультяшные длинные иглы (`sparkPs`: `lengthScale 3.8 → 1.35`, `velocityScale 0.22 → 0.06`, мелкие золотисто-оранжевые угольки `0.07..0.15`).
+    - Ударное кольцо (`shockRingPs`) сделано бритвенно тонким и полупрозрачным (`alpha = 0.24`, толщина `0.036`), чтобы главным акцентом был объёмный огненный взрыв.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Визуально в бою не проверялось — сравни новые взрывы со своим 2-м скриншотом (особенно на детонации камикадзе и гибели кораблей).
+
+## Исправлено сохранение `ShipDock.prefab`: `SpaceLightSweeper2D` вынесен в отдельный файл
+- Версия: v0.6.353-fix-shipdock-prefab-missing-script
+- Что сделано:
+  - Причина `Saving Failed`: в [ShipDock.prefab](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Prefabs/Bases/ShipDock.prefab) на `DockBayRim_L` и `DockBayRim_R` был `missing script`, потому что класс `SpaceLightSweeper2D` находился внутри `SpacePointLight2D.cs`, а Unity запрещает сохранять префабы с несериализуемыми/потерянными `MonoBehaviour`.
+  - Класс `SpaceLightSweeper2D` вынесен в отдельный [SpaceLightSweeper2D.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/SpaceLightSweeper2D.cs) и удалён из [SpacePointLight2D.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/SpacePointLight2D.cs).
+  - С `DockBayRim_L` и `DockBayRim_R` удалены оба слота `missing script`, заново прикреплён валидный `SpaceLightSweeper2D` с настройками рельса стыковочного дока, префаб пересохранён.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `errors: []`.
+  - `fix_shipdock_prefab.cs`: `removed=2 | readdedSweeper=2 | saveOk=True | remainingMissing=0`.
+
+## Исправлены «жёлтые кубики» при попадании: `HitSparks_Prefab (1).prefab` переведён на вытянутые светящиеся искры
+- Версия: v0.6.352-fix-hit-sparks-prefab-additive-glow
+- Что сделано:
+  - Причина жёлтых квадратов найдена: [HitSparks_Prefab (1).prefab](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Prefabs/VFX/Weapon/HitSparks_Prefab%20(1).prefab) использовал материал `Sprite-Lit-Default` без текстуры (`mainTex=NONE, baseMap=NONE`).
+  - Создан редактируемый материал [HitSparks_AdditiveGlow.mat](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Materials/HitSparks_AdditiveGlow.mat) на `SpaceFrontier/AdditiveGlow2D` + `DockBeaconGlow.png` (`_Intensity = 1.85`).
+  - Префаб обновлён на `ParticleSystemRenderMode.Stretch` (`lengthScale = 3.6`, `velocityScale = 0.16`, `sortingOrder = 5215`) с гладким затуханием и бело-золотыми / голубыми искрами (без квадратов).
+- Проверка:
+  - Скан всех префабов в `Assets/Prefabs` и `Assets/Resources` на `ParticleSystemRenderer` без текстуры: `NONE_FOUND`.
+  - Визуальный осмотр в бою не проводился — проверь попадания по щиту/корпусу.
+
+## Убрана пустая рамка панели оружия, уменьшены и сглажены взрывы, увеличен маркер игрока, волны щитов по размеру урона
+- Версия: v0.6.351-equip-border-blast-scale-minimap-arrow-shield-ripple-scale
+- Что сделано:
+  - **Панель оружия ([EquipmentUIController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/EquipmentUIController.cs))**: найдено настоящее имя дочерней рамки `MenuTheme.EnsureBorder` (`"_Border"` с подчёркиванием!) — при сворачивании она полностью скрывается. Символ `−` (`U+2212`, отсутствовал в шрифте) заменён на обычный ASCII `"-"`.
+  - **Взрывы ([CombatGpuVfxPool.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/VFX/CombatGpuVfxPool.cs), [CombatService.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/CombatService.cs))**:
+    - `crispRingTex` увеличена с `96×96` до **`256×256` bilinear** (убраны лесенки при увеличении).
+    - Масштаб взрывного кольца уменьшен почти вдвое (`7.6 → 4.4`, `3.9 → 2.5`), вспышки (`5.4 → 3.2`) и огненных клубов (`1.3..2.45 → 0.85..1.55`), плюс детонация камикадзе `1.85 → 1.22`.
+  - **Миникарта ([MinimapController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/MinimapController.cs))**: треугольник игрока увеличен с `13f` до **`19f`**.
+  - **Волны щитов по силе урона ([EnergyShield2D.shader](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Shaders/EnergyShield2D.shader), [ShipShieldVisual.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/ShipShieldVisual.cs))**: `maxRad = lerp(0.18, 0.58, strength)` — слабые попадания дают компактную локальную волну в точке удара, сильные — широкую ударную дугу (0 лишних draw call'ов). `strength` масштабируется напрямую от поглощённого урона (`0.24..1.0`).
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `errors: []`, 0 ошибок компиляции (зафиксировано предупреждение о неиспользуемом поле `ShipShieldVisual.impactDamageScale`).
+  - Не проверялось вручную в Play Mode (стоит глянуть свёрнутую панель оружия без рамки, размер взрывов и локальные волны на щитах).
+
+## Исправлена кнопка сворачивания панели оружия, скрыт GateHint, сглажена миникарта и возвращены волны на щитах
+- Версия: v0.6.350-fix-equip-collapse-gatehint-minimap-shield-ripple
+- Что сделано:
+  - **Панель оружия ([EquipmentUIController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/EquipmentUIController.cs))**: добавлен `LayoutElement.ignoreLayout = true` на `EquipCollapseBtn` (кнопка `−`/`+` больше не падает на ряд модулей через `VerticalLayoutGroup`, а стоит строго в правом верхнем углу). При сворачивании полностью скрывается рамка (`Border` + прозрачность `0`), не оставляя пустой циановой коробки.
+  - **Кнопка `ЖУРНАЛ` и `GateHint` ([SpaceCombatSceneController_UI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_UI.cs), [SpaceCombatSceneController_RuntimeLoop.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs), [SpaceCombatSceneController_SectorSpawning.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_SectorSpawning.cs))**:
+    - Кнопка **`ЖУРНАЛ`** перенесена вниз-влево (`(14, 14)`, а при включённом левом стике — над ним на `y = 236`).
+    - Все 9 прямых вызовов `gateHintText.transform.parent.gameObject.SetActive(true)` заменены на `SetGateHintVisible(true)`, поэтому «Домашний сектор: подлетите к порталу» и остальные подсказки теперь действительно спрятаны под `ЖУРНАЛ` по умолчанию.
+  - **Миникарта ([MinimapController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/MinimapController.cs))**:
+    - Кольца и фон радара стали заметно прозрачнее (~2×), не перекрывают обзор.
+    - Исправлен квадрат за стрелкой игрока: `playerMarkerSprite` пересобран в **`64×64` bilinear chevron** на полностью прозрачном фоне (`Color32(0,0,0,0)`).
+    - Разные маркеры врагов через `enemy.IsBoss` / `enemy.IsElite`: обычные — компактный красный квадрат (`0.85×`), элита — золотистый ромб (`1.25×`), босс — крупный алый круг (`1.65×`).
+  - **Волны попаданий на щитах ([EnergyShield2D.shader](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Shaders/EnergyShield2D.shader))**: возвращён объёмный концентрический эффект расходящейся ударной волны при попадании + вторичное эхо-кольцо (`ring * 1.42h + ringEcho + spot * 0.88h`) без единого дополнительного draw call.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Не проверялось вручную в Play Mode (стоит глянуть панель оружия в свёрнутом/развёрнутом виде, миникарту с новым шевроном, кнопку `ЖУРНАЛ` внизу и волну попаданий по щиту).
+
+## Полировка станции, миникарты, щитов, карты секторов, HUD, джойстика, звуков модулей и панели оружия
+- Версия: v0.6.349-polish-station-radar-shields-log-joystick-audio-weapons
+- Что сделано:
+  - **Станция ([AlliedRepairBase.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Spawning/AlliedRepairBase.cs))**: оборванное 260° полукольцо (`positionCount = 26, loop = false`) заменено на гладкое замкнутое 64-сегментное кольцо (`loop = true`, ширина `0.048`, мягкая прозрачность `0.24`, слой `-1` под станцией).
+  - **Миникарта ([MinimapController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/MinimapController.cs))**: `RadarGridOverlay` переведён с пиксельного `128×128` на гладкий **`512×512` bilinear SDF** с тонкими концентрическими кольцами, перекрестием, делениями компаса (15°/90°) и мягкой виньеткой — лесенки убраны.
+  - **Карта секторов ([SectorMapPresenter.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Presenters/SectorMapPresenter.cs))**: нижняя рамка описания сектора теперь сжимается под реальную высоту текста (`prefH + 46f`, `[70..124] px`) вместо фиксированных `126 px`.
+  - **Слой щитов ([ShipShieldVisual.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Visuals/ShipShieldVisual.cs))**: `EnsureShieldSortingAboveShip()` теперь учитывает все спрайты корабля/станции (кроме теней/свечений/HP-баров) и периодически обновляет `sortingOrder = maxOrder + 3` каждые `0.6 с`, чтобы динамически установленные пушки никогда не рисовались поверх щита.
+  - **Журнал боя и подсказка портала ([SpaceCombatSceneController_UI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_UI.cs))**: `CombatLog` и `GateHint` скрыты по умолчанию и вынесены под одну компактную кнопку **`ЖУРНАЛ`** рядом с `КАРТА [M]`.
+  - **Сторона джойстика Лево/Право ([GameSettingsService.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/Menu/GameSettingsService.cs), [SettingsPanelView.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/Menu/SettingsPanelView.cs), [SpaceCombatSceneController_UI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_UI.cs), [SpaceCombatSceneController_Lifecycle.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_Lifecycle.cs))**: добавлены кнопки `Стик: Лево` / `Стик: Право` в Настройках с мгновенным переносом стика; когда стик справа, `OverviewPanel` автоматически укорачивается снизу (`offsetMin.y = 248`), чтобы не перекрывать палец.
+  - **Звуки модулей ([PickupAudioFeedback.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Audio/PickupAudioFeedback.cs), [CombatJuiceAudio.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Audio/CombatJuiceAudio.cs))**: детские синусоидальные «пикалки» (`ScrapClink_Proc`, `LevelUp_Proc`) заменены на низкочастотный механический магнитный замок (`DockLatch_Proc`) и гидравлическую фиксацию (`PowerLock_Proc`).
+  - **Панель оружия ([EquipmentUIController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/EquipmentUIController.cs))**: добавлена компактная кнопка **`−` / `+`** (сворачивает/разворачивает ряды) и плавная циановая вспышка + лёгкий импульс масштаба слота при каждом выстреле оружия.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+  - Не проверялось вручную в Play Mode и на реальном телефоне (стоит визуально проверить сглаженную миникарту, слой щитов, кнопку `ЖУРНАЛ`, сторону стика, новые звуки модулей и мигание/сворачивание панели оружия).
+
+## Вычищены все названия сторонних игр из кода, закреплён стандарт префабов
+- Версия: v0.6.348-remove-third-party-names-and-portal-prefab
+- Что сделано:
+  - **Переименованы файлы и классы (с сохранением `.meta` GUID через `git mv`)**:
+    - `ShipBayGodOfWeaponsUI.cs` → [ShipBayUI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/ShipBayUI.cs) (`class ShipBayUI`).
+    - `SpellBrigadeSurvivalDirector.cs` → [ArcaneSurvivalDirector.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Services/ArcaneSurvivalDirector.cs) (`class ArcaneSurvivalDirector`, HUD `ArcaneSurvivalHud`).
+  - **Переименованы свойства, методы и объекты**:
+    - `GameSettingsService.SpellBrigadeMode` (+ PlayerPrefs) → `ArcaneSurvivalMode`.
+    - `main_spell_brigade` → `main_arcane_survival`.
+    - `EnsureEvePostProcessing` / `EvePostProcessingVolume` / `EveGlobalLight2D` → `EnsureSpacePostProcessing` / `SpacePostProcessingVolume` / `SpaceGlobalLight2D`.
+    - `EnsureEveAtmosphereBackdrop` → `EnsureSpaceAtmosphereBackdrop`.
+  - **Очищены все комментарии** в `PickupAudioFeedback.cs`, `DamageContracts.cs`, `KillComboTracker.cs`, `ModuleSynergyService.cs`, `HullPassiveService.cs`, `ShipShieldVisual.cs`, `CombatSpellAndVfxController.cs`, `StartMenuPresenter.cs`, `MainMenuSharedStartMenuController.cs`, `ArcaneSurvivalDirector.cs`.
+  - В [AGENTS.md](file:///e:/Unity/Projects/Rogulike%20AI%201/AGENTS.md) добавлены правила **11** (никаких названий сторонних игр в проекте) и **12** (всё визуальное — редактируемыми префабами).
+- Проверка:
+  - Grep по `Assets/Scripts/`: `0` упоминаний сторонних игр.
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`.
+
+## Отсек корабля: фикс залипания, быстрый обмен (Swap) и авто-открытие клеток
+- Версия: v0.6.347-bay-swap-autounlock-sticky-fix
+- Что сделано ([ShipBayGridModel.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Data/ShipBayGridModel.cs), [ShipBayUI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/ShipBayUI.cs)):
+  - **Фикс залипания предмета снизу**: при отпускании перетаскиваемого предмета из отсека на недопустимую клетку или за пределами сетки он автоматически возвращается на своё исходное место (не застревает призраком под курсором). При удержании предмета клик по закрытой клетке больше не перехватывается одиночной покупкой.
+  - **Быстрый обмен местами (Swap)**: добавлен метод `EvaluatePlacementAdvanced(...)`. Если положить предмет на место, где стоит ровно 1 другой предмет того же типа (оружие↔оружие даже при заполненном лимите, модуль↔модуль), новый предмет сразу встаёт в слот, а заменённый оказывается в руке. При отмене/`Esc`/закрытии отсека заменённый предмет гарантированно возвращается (на старое место, в отсек или в буфер переноса).
+  - **Авто-открытие закрытых клеток под предмет**: при наведении на закрытые клетки с достаточным числом бесплатных жетонов/лома превью горит золотистым и показывает точную цену (`Откроет N кл. (...) и поставит!`); клик открывает все нужные клетки и сразу ставит предмет (поддерживает одновременный Swap). При нехватке лома показывает, сколько именно не хватает.
+  - В `SellHeldItem()` и `OnStashSlotClicked()` добавлен сброс `holdingSwappedFromBay`, чтобы проданный/убранный в буфер предмет не восстанавливался.
+  - Создан редактируемый префаб [WarpPortal_Prefab.prefab](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Resources/VFX/WarpPortal_Prefab.prefab) и материал [WarpPortal2D.mat](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Materials/WarpPortal2D.mat); `BuildGate()` загружает префаб в приоритете (легко менять размер, цвет обода, радиус линзы и скорость завихрений прямо в Unity).
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `errors: []`.
+
+## Обновлены портал (линза-сфера), огненный взрыв, дым, щит и шлейфы дронов по референсам
+- Версия: v0.6.346-reference-lens-portal-fireball-shield-drone-ribbons
+- Что сделано:
+  - **[WarpPortal2D.shader](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Shaders/WarpPortal2D.shader)** и **[SpaceCombatSceneController_WorldSetup.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_WorldSetup.cs)**:
+    - Портал полностью переписан под **круглое тёмное «стекло» гравитационной линзы**: почти прозрачный космос внутри, тонкий бритвенный бело-циановый обод (ярче на двух противоположных серпах Френеля), шелковистые плазменные жгуты вдоль внутренней кромки, 3 скользящих блика на горизонте и мягкое синее свечение снаружи (без плоского диска).
+    - Убран наклон квада (`localRotation = identity`, размер `7.8×7.8`), свечение ядра ослаблено до `0.14`, орбитальные `SpaceLightSweeper2D` пущены по кругу (`2.75`).
+  - **[ExplosionSphere3D.shader](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Shaders/ExplosionSphere3D.shader)**: 3-октавная турбулентность, более контрастный переход от бело-золотого ядра (`#FFF6C2`) через насыщенный янтарно-оранжевый к тёмно-багровой кромке + короткая вспышка зажигания.
+  - **[SmokeCloud3D.shader](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Shaders/SmokeCloud3D.shader)**: более глубокий угольный дым с 3-слойным силуэтом и тёплым оранжевым рассеянным свечением изнутри.
+  - **[EnergyShield2D.shader](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Shaders/EnergyShield2D.shader)**: тонкая чёткая сегментированная сине-сапфировая кромка с гексагональным блеском по периметру (центр остаётся предельно прозрачным).
+  - **[CompanionDrone.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Drones/CompanionDrone.cs)**: тонкий изогнутый орбитальный шлейф (`TrailRenderer`, общий `AdditiveGlow2D`, `time = 0.44s`, ширина `0.052`, отключается на `LowEnd`, очищается при возврате в ангар).
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `failed: false`, `errors: []`, `consoleErrors: 0` (проверено после фикса `GameSettingsService.IsLowEndGraphics`).
+  - Не проверялось вручную в Play Mode и не пересобирались `EXE`/`APK` после `v0.6.346` (если нужно — скажи, соберу оба в 1 проход).
+
+## Исправлены вырезанные шейдеры в билде, ошибки EventSystem/Light2D/ShieldHit_SG и сенсорное управление
+- Версия: v0.6.345-fix-build-shaders-eventsystem-light2d-and-touch
+- Что сделано:
+  - **Шейдеры в билдах (EXE/APK)**: в `ProjectSettings/GraphicsSettings.asset` (`m_AlwaysIncludedShaders`) добавлены все 14 кастомных шейдеров (`AdditiveGlow2D`, `BlackHoleVortex2D`, `DockHoloField2D`, `EnergyShield2D`, `ExplosionSphere3D`, `GravityAnomaly2D`, `HealWave2D`, `PlasmaSphere3D`, `RescueZone2D`, `SmokeCloud3D`, `SpaceVolumetricSprite2D`, `WarpPortal2D`, `WarpTunnel2D`, `SpaceBoosterFlame2D`) + `Sprites/Default`, `URP 2D Sprite-Unlit-Default`, `URP Particles/Unlit`. В [ProjectBuildTools.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Editor/ProjectBuildTools.cs) добавлен пункт `0. Register Always-Included Shaders` (вызывается автоматически перед каждой сборкой).
+  - **Ошибка 2D SRP Batcher (`ShieldHit_SG`)**: в [ShieldHit_SpriteUnlit.shadergraph](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Shaders/ShieldHit_SpriteUnlit.shadergraph) отключены `useTilingAndOffset` и `useTexelSize` у `_MainTex`.
+  - **Дубль глобального `Light2D`**: в [SpaceCombatSceneController_WorldSetup.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_WorldSetup.cs) перед созданием `EveGlobalLight2D` теперь проверяется наличие любого глобального `Light2D` во всей сцене.
+  - **Дубли `EventSystem`**: дедупликация во всех 4 точках ([MainMenuSceneController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/MainMenuSceneController.cs), [MainMenuSharedStartMenuController.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/MainMenuSharedStartMenuController.cs), [SpaceCombatSceneController_UI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_UI.cs), [SectorMapPresenter.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/Presenters/SectorMapPresenter.cs)) — всегда активен ровно 1 `EventSystem`.
+  - **Сенсорное управление в отсеке корабля**: [ShipBayGodOfWeaponsUI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/ShipBayGodOfWeaponsUI.cs) переведён с `Mouse.current` на единый `TryReadActivePointer` (`Touchscreen.current.primaryTouch` → `Mouse.current` → `Pointer.current`), `UpdateHoldActionButtons()` вынесен за пределы блока мыши (кнопки `ПОВЕРНУТЬ`/`ОТМЕНА`/`ПРОДАТЬ` всегда доступны на телефоне).
+  - **Виртуальный джойстик**: перерисованы текстуры кольца (`192×192` с 4 шевронами) и стика (`78×78`), центрирован `pivot = (0.5, 0.5)` и исправлен расчёт вектора в [SpaceCombatSceneController_RuntimeLoop.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Runtime/Bootstrap/SpaceCombatSceneController_RuntimeLoop.cs) (раньше из-за `pivot=(0,0)` стик всегда тянуло вверх-вправо). При включённом сенсорном режиме джойстик создаётся сразу при старте и `CombatLog` автоматически сдвигается выше него (`y = 248`), не перекрывая стик.
+- Проверка:
+  - `unity recompile --json --no-banner --quiet`: `success: true`, `errors: []`, `consoleErrors: 0`.
+  - Переимпорт `ShieldHit_SpriteUnlit.shadergraph` и запись 16 шейдеров в `GraphicsSettings.asset` подтверждены.
+  - Пересобран Android APK `Builds/Android/SpaceFrontier.apk` (`Succeeded`, 6 мин 13 с, файл `52.61 MB` / `55,167,471 bytes`).
+  - Пересобран Windows x64 `Builds/Windows/SpaceFrontier.exe` (`Succeeded`, 52 с, папка `154.9 MB`, отчёт `162,177,896 bytes`).
+  - В обеих сборках 2 неблокирующих сообщения об ошибке `MissileSmoke_Frame_0.png` (проверить отдельно при необходимости); визуальную работу всех шейдеров и сенсора на реальном телефоне нужно проверить вручную.
+
+## Настроены PlayerSettings, иконка и инструменты сборки Windows EXE / Android APK
+- Версия: v0.6.344-player-settings-icon-and-win-android-builds
+- Что сделано:
+  - Добавлена квадратная иконка [AppIcon_SpaceFrontier.png](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Art/UI/AppIcon_SpaceFrontier.png) (`1024×1024`) и назначена для Default, Standalone и Android (включая слоты Adaptive/Legacy/Round).
+  - Создан [ProjectBuildTools.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Editor/ProjectBuildTools.cs) с меню `Space Frontier/Build/*`.
+  - Заполнены `PlayerSettings`: `Space Frontier`, `Space Frontier Studio`, `com.spacefrontier.roguelite`, Landscape для Android, `FullScreenWindow` 1920×1080 для Windows, `ARM64` + `IL2CPP` + debug-подпись APK.
+  - Тест [DamageServiceTests.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Tests/EditMode/DamageServiceTests.cs) обёрнут в `#if UNITY_EDITOR` (исправило падение UnityLinker из-за `nunit.framework`).
+- Проверка:
+  - Первые сборки: `Builds/Windows/SpaceFrontier.exe` (`Succeeded`, `154.45 MB`), `Builds/Android/SpaceFrontier.apk` (`Succeeded`, файл `52.45 MB` / отчёт Unity `1046667263 bytes` до упаковки).
+  - В них не хватало `m_AlwaysIncludedShaders` и фиксов сенсора — исправлено в `v0.6.345`.
+
 ## Разделены цвета связей в отсеке корабля и добавлено живое дыхание подсветки/коннекторов
 - Версия: v0.6.343-bay-distinct-synergy-palette-and-animated-links
 - Что сделано ([ShipBayGodOfWeaponsUI.cs](file:///e:/Unity/Projects/Rogulike%20AI%201/Assets/Scripts/Combat/UI/ShipBayGodOfWeaponsUI.cs)):

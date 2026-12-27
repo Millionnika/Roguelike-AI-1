@@ -1793,10 +1793,10 @@ public void Bind(SpaceCombatSceneController controller)
                 SetVisible(false);
                 if (sceneController != null)
                 {
-                    ShipBayGodOfWeaponsUI bay = sceneController.GetComponent<ShipBayGodOfWeaponsUI>();
+                    ShipBayUI bay = sceneController.GetComponent<ShipBayUI>();
                     if (bay == null)
                     {
-                        bay = sceneController.gameObject.AddComponent<ShipBayGodOfWeaponsUI>();
+                        bay = sceneController.gameObject.AddComponent<ShipBayUI>();
                         bay.Initialize(sceneController);
                     }
                     bay.SetOpen(true);

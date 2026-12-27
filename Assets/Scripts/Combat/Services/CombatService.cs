@@ -642,7 +642,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         }
 
         Vector3 direction = playerPosition - enemy.Transform.position;
-        float blastDamage = Mathf.Max(140f, enemy.KamikazeImpactDamage);
+        float blastDamage = Mathf.Max(55f, enemy.KamikazeImpactDamage * 0.55f);
         DamageInfo impactDamage = BuildDamageInfo(
             amount: blastDamage,
             sourceFaction: CombatFaction.Enemy,
@@ -661,7 +661,7 @@ private bool TryResolveKamikazeImpact(CombatUpdateContext context, EnemyShip ene
         {
             ApplyDamageToPlayer(context, impactDamage, enemy.Id);
         }
-        CombatGpuVfxPool.EmitExplosion(enemy.Transform.position, new Color(1f, 0.32f, 0.08f, 1f), 1.85f, true);
+        CombatGpuVfxPool.EmitExplosion(enemy.Transform.position, new Color(1f, 0.32f, 0.08f, 1f), 1.22f, true);
         FloatingTextService.Spawn(playerPosition, "БУМ! -" + Mathf.RoundToInt(blastDamage), new Color(1f, 0.38f, 0.16f, 1f), 1.3f);
         context.CameraShake?.Invoke(direction, 1.25f);
         enemy.Shield = 0f;
@@ -1913,7 +1913,7 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
         int playerReward = reward > 0
             ? Mathf.Clamp(Mathf.CeilToInt(reward * playerShare), 1, reward)
             : 0;
-        if (GameSettingsService.SpellBrigadeMode && context.SpawnSurvivalXpPickup != null)
+        if (GameSettingsService.ArcaneSurvivalMode && context.SpawnSurvivalXpPickup != null)
         {
             int instantXp = Mathf.Max(2, playerReward / 4);
             int orbXp = Mathf.Max(8, playerReward - instantXp);
@@ -1948,7 +1948,7 @@ private void ApplyDamageToPlayer(CombatUpdateContext context, DamageInfo info, s
                 float proxRadius = Mathf.Max(4.2f, enemy.KamikazeImpactRadius + 0.8f);
                 if (toPlayer.sqrMagnitude <= proxRadius * proxRadius && context.Player.DamageReceiver != null)
                 {
-                    float proxDmg = Mathf.Max(90f, enemy.KamikazeImpactDamage * 0.6f);
+                    float proxDmg = Mathf.Max(35f, enemy.KamikazeImpactDamage * 0.35f);
                     DamageInfo blastInfo = BuildDamageInfo(
                         proxDmg,
                         CombatFaction.Enemy,

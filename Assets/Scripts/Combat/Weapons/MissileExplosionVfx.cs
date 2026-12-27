@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>Lightweight expanding shock rings used for missile impacts.</summary>
 public sealed class MissileExplosionVfx : MonoBehaviour
 {
-    private const int TextureSize = 64;
+    private const int TextureSize = 256;
     private static Material sharedEffectMaterial;
     private static Sprite cachedRingSprite;
     private static Sprite cachedFlashSprite;

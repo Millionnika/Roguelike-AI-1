@@ -223,21 +223,26 @@ public sealed class CombatJuiceAudio : MonoBehaviour
 
     private static AudioClip BuildLevelUpClip()
     {
+        // Grounded sci-fi hydraulic lock + subtle harmonic chord (replaces toy arcade fanfare!)
         const int sr = 44100;
-        float duration = 0.48f;
+        float duration = 0.28f;
         int len = Mathf.RoundToInt(sr * duration);
         float[] d = new float[len];
-        float[] notes = { 523.25f, 659.25f, 783.99f, 1046.5f }; // C5-E5-G5-C6
+        float lp = 0f;
+        uint rng = 0x9E37u;
         for (int i = 0; i < len; i++)
         {
             float t = i / (float)sr;
-            int idx = Mathf.Min(notes.Length - 1, Mathf.FloorToInt(t / 0.095f));
-            float nt = t - idx * 0.095f;
-            float env = Mathf.Exp(-nt * 12f) * Mathf.Clamp01(nt / 0.005f);
-            float s = Mathf.Sin(2f * Mathf.PI * notes[idx] * t) + Mathf.Sin(2f * Mathf.PI * notes[idx] * 2f * t) * 0.28f;
-            d[i] = s * env * 0.35f;
+            rng = rng * 1664525u + 1013904223u;
+            float n = ((rng >> 16) / 32768f) - 1f;
+            lp += 0.14f * (n - lp);
+
+            float bass = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(145f, 88f, t / duration) * t) * Mathf.Exp(-t * 12f);
+            float fifth = (Mathf.Sin(2f * Mathf.PI * 220f * t) * 0.45f + Mathf.Sin(2f * Mathf.PI * 330f * t) * 0.30f) * Mathf.Exp(-t * 9.5f) * Mathf.Clamp01(t / 0.015f);
+            float servoClick = lp * Mathf.Exp(-t * 90f) * 0.6f;
+            d[i] = Mathf.Clamp((bass * 0.55f + fifth * 0.42f + servoClick) * 0.62f, -0.95f, 0.95f);
         }
-        AudioClip c = AudioClip.Create("LevelUp_Proc", len, 1, sr, false);
+        AudioClip c = AudioClip.Create("PowerLock_Proc", len, 1, sr, false);
         c.SetData(d, 0);
         return c;
     }

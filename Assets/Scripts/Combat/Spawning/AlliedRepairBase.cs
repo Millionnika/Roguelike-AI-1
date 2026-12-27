@@ -133,12 +133,13 @@ public sealed class AlliedRepairBase : MonoBehaviour
     private void EnsureStationRadarRing()
     {
         if (transform.Find("StationRadarRing") != null) return;
-        if (cachedUnitRing == null)
+        const int segs = 64;
+        if (cachedUnitRing == null || cachedUnitRing.Length != segs)
         {
-            cachedUnitRing = new Vector3[36];
-            for (int i = 0; i < 36; i++)
+            cachedUnitRing = new Vector3[segs];
+            for (int i = 0; i < segs; i++)
             {
-                float a = i * Mathf.PI * 2f / 36f;
+                float a = i * Mathf.PI * 2f / segs;
                 cachedUnitRing[i] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
             }
         }
@@ -149,23 +150,24 @@ public sealed class AlliedRepairBase : MonoBehaviour
             if (sh != null)
             {
                 sharedDockRingMat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
-                if (sh.name.Contains("AdditiveGlow2D")) sharedDockRingMat.SetFloat("_Intensity", 1.15f);
+                if (sh.name.Contains("AdditiveGlow2D")) sharedDockRingMat.SetFloat("_Intensity", 1.1f);
             }
         }
         GameObject ringGo = new GameObject("StationRadarRing");
         ringGo.transform.SetParent(transform, false);
-        ringGo.transform.localScale = new Vector3(3.35f, 3.35f, 1f);
+        ringGo.transform.localScale = new Vector3(3.45f, 3.45f, 1f);
         LineRenderer lr = ringGo.AddComponent<LineRenderer>();
         lr.useWorldSpace = false;
-        lr.loop = false;
-        lr.positionCount = 26;
-        for (int i = 0; i < 26; i++) lr.SetPosition(i, cachedUnitRing[i]);
-        lr.startWidth = 0.08f;
-        lr.endWidth = 0.02f;
-        lr.sortingOrder = 1;
-        Color c = new Color(0.22f, 0.96f, 0.62f, 0.48f);
+        lr.loop = true;
+        lr.positionCount = segs;
+        for (int i = 0; i < segs; i++) lr.SetPosition(i, cachedUnitRing[i]);
+        lr.numCornerVertices = 2;
+        lr.startWidth = 0.048f;
+        lr.endWidth = 0.048f;
+        lr.sortingOrder = -1;
+        Color c = new Color(0.24f, 0.88f, 0.72f, 0.24f);
         lr.startColor = c;
-        lr.endColor = new Color(c.r, c.g, c.b, 0.04f);
+        lr.endColor = c;
         if (sharedDockRingMat != null) lr.sharedMaterial = sharedDockRingMat;
         radarRingTransform = ringGo.transform;
     }
